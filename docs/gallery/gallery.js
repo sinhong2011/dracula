@@ -198,7 +198,8 @@ async function thumbnails() {
         ctx.fillStyle = getComputedStyle(card).getPropertyValue('--text')
         ctx.font = '13px system-ui'
         ctx.textBaseline = 'middle'
-        ctx.fillText(name, x + 10, y + height / 2, width - 20)
+        const pad = items[i].id === 'search-field' ? 2 : 10
+        ctx.fillText(name, x + pad, y + height / 2, width - pad * 2)
       }
     }
     thumbKey = lang + '/' + dark
@@ -288,7 +289,12 @@ function highlight(code) {
 function detail() {
   const item = items[current]
   $('#surface').dataset.component = item.id
-  $('#surface').setAttribute('role', item.id === 'radio-group' ? 'radiogroup' : 'group')
+  const role = { 'radio-group': 'radiogroup', rating: 'radiogroup', tabs: 'tablist' }[item.id]
+  $('#surface').setAttribute('role', role || 'group')
+  const output = $('#example-output')
+  output.textContent = ''
+  output.setAttribute('role', item.id === 'tabs' ? 'tabpanel' : 'status')
+  output.removeAttribute('aria-labelledby')
   $('#heading').textContent = name(current)
   $('#group').textContent = t(groupOf(item))
   $('#summary').textContent = item.summary[lang]
@@ -297,7 +303,9 @@ function detail() {
   $('#code-view code').replaceChildren(highlight(item.code))
   $('#function').textContent = item.fn
   $('#source').href = item.source
-  $('#markdown').href = '../reference/' + item.id + '.md'
+  const directory = lang === 0 ? '' : locales[lang] + '/'
+  $('#markdown').href = '../reference/' + directory + item.id + '.md'
+  $('#markdown').hreflang = locales[lang]
   $('tbody').replaceChildren(...item.params.map(p => {
     const tr = node('tr')
     for (const label of [p.name, p.type]) {
@@ -327,9 +335,9 @@ function markdown() {
   const item = items[current]
   const fence = '```'
   return [
-    '# Dracula · ' + name(current), item.summary[lang], item.preview,
+    '# Dracula · ' + name(current), item.summary[lang], lang ? item.preview.replace('#', '?lang=' + locales[lang] + '#') : item.preview,
     'Blood ' + bloodVersion + ' · ' + (item.mainOnly ? t('sourceOnly') : release),
-    '[Markdown](' + item.markdown + ')',
+    '[Markdown](' + item.markdownByLocale[locales[lang]] + ')',
     '## ' + t('install'), $('#setup').textContent + ' · ' + $('#setup').href,
     fence + 'sh\n' + $('#commands').textContent + '\n' + fence,
     '## ' + t('usage'), item.hint[lang], fence + 'blood\n' + item.code + '\n' + fence,
@@ -427,6 +435,9 @@ function translate() {
   for (const el of all('[data-t]')) el.textContent = t(el.dataset.t)
   for (const el of all('[data-label]')) labelControl(el, t(el.dataset.label))
   $('#query').placeholder = t('filter')
+  const index = lang ? 'llms.' + locales[lang] + '.txt' : 'llms.txt'
+  $('#llms-index').href = '../' + index
+  $('#llms-index span').textContent = index
   theme()
   navigation()
   route(true)

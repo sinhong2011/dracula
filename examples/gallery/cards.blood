@@ -26,6 +26,12 @@ fn item_name(item: Item, lang: dracula.Locale) -> str {
         .Avatar => dracula.tr(lang, "Avatar", "頭像", "头像")
         .Breadcrumb => dracula.tr(lang, "Breadcrumb", "麵包屑", "面包屑")
         .Pagination => dracula.tr(lang, "Pagination", "分頁", "分页")
+        .Stepper => dracula.tr(lang, "Stepper", "步進器", "步进器")
+        .Rating => dracula.tr(lang, "Rating", "評分", "评分")
+        .SearchField => dracula.tr(lang, "Search field", "搜尋框", "搜索框")
+        .TagGroup => dracula.tr(lang, "Tag group", "標籤群組", "标签组")
+        .Accordion => dracula.tr(lang, "Accordion", "手風琴", "折叠面板")
+        .Tabs => dracula.tr(lang, "Tabs", "分頁標籤", "选项卡")
     }
 }
 
@@ -39,8 +45,8 @@ fn card(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, key: str, item: Item,
         bg: .Some(p.surface), border_w: 1.0, radius: 14.0
         border: .Some(if selected { p.accent } else { ui.Color.over_srgb(p.surface, p.line, 0.6) })
     })
-    // Leave room for the code toolbar below the four rows of controls.
-    let compact = section(item) == .Controls
+    // Leave room for the code toolbar on pages with three or more rows.
+    let compact = section(item) == .Controls || section(item) == .Navigation
     v.col(key, ui.Box { style, gap: if compact { 8.0 } else { 14.0 },
         pad: ui.Insets.xy(20.0, if compact { 12.0 } else { 16.0 }) }) { mut v =>
         let button = v.style(ui.Style {
@@ -123,6 +129,47 @@ fn controls(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
     }
 }
 
+fn forms(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let lang = s.lang
+    v.row("first", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "stepper", .Stepper, 46.0) { mut v =>
+            dracula.paragraph(mut v, p, "label", dracula.tr(lang, "Quantity", "數量", "数量"), .Body)
+            dracula.stepper(mut v, p, "quantity", s.quantity, 1, 9, lang) { value => .Quantity(value) }
+        }
+        card(mut v, s, p, "rating", .Rating, 46.0) { mut v =>
+            dracula.rating(mut v, p, "stars", s.stars, lang) { choice => .Stars(choice) }
+            v.spacer("space", .Fill, .Hug)
+            dracula.label(mut v, p, "score", "${s.stars} / 5", .Body)
+        }
+    }
+    v.row("second", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "search-field", .SearchField, 84.0) { mut v =>
+            v.col("files", ui.Box { gap: 12.0 }) { mut v =>
+                let hint = dracula.tr(lang, "Search files", "搜尋檔案", "搜索文件")
+                dracula.search_field(mut v, p, "search", hint, s.query, lang, .Find,
+                    { id => .ClearSearch(id) }) { move edit => .SearchEdit(move edit) }
+                let found = matching_files(s.query.value)
+                let results = if found.len() > 0 { std.text.join(found, "  ·  ") }
+                    else { dracula.tr(lang, "No results", "找不到結果", "未找到结果") }
+                dracula.paragraph(mut v, p, "matches", results, .Caption)
+                v.describe_live_polite()
+            }
+        }
+        card(mut v, s, p, "tag-group", .TagGroup, 84.0) { mut v =>
+            v.col("topics", ui.Box { gap: 12.0 }) { mut v =>
+                let design = dracula.tr(lang, "Design", "設計", "设计")
+                let code = dracula.tr(lang, "Code", "程式", "代码")
+                let docs = dracula.tr(lang, "Docs", "文件", "文档")
+                dracula.tag_group(mut v, p, "tags", [design, code, docs], s.tags) { index => .Tag(index) }
+                let count = 0u64
+                for active in s.tags { if active { count += 1 } }
+                dracula.label(mut v, p, "count", dracula.tr(lang,
+                    "${count} selected", "已選取 ${count} 項", "已选择 ${count} 项"), .Caption)
+            }
+        }
+    }
+}
+
 fn display(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
     let lang = s.lang
     v.row("pair", ui.Box { gap: 14.0 }) { mut v =>
@@ -148,6 +195,14 @@ fn display(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
             dracula.action(mut v, p, "next", dracula.tr(lang, "Next person", "下一位", "下一位"), .Plain, .NextPerson)
         }
     }
+    card(mut v, s, p, "accordion", .Accordion, if s.expanded is .None { 88.0 } else { 122.0 }) { mut v =>
+        let offline = dracula.tr(lang, "Offline use", "離線使用", "离线使用")
+        let updates = dracula.tr(lang, "Updates", "更新", "更新")
+        let files = dracula.tr(lang, "Open saved files offline.", "離線開啟已儲存的檔案。", "离线打开已保存的文件。")
+        let check = dracula.tr(lang, "Check for updates on launch.", "啟動時檢查更新。", "启动时检查更新。")
+        dracula.accordion(mut v, p, "help", [offline, updates], [files, check],
+            s.expanded) { next => .Expand(next) }
+    }
 }
 
 fn navigation(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
@@ -167,6 +222,24 @@ fn navigation(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
         let first = last - 9
         dracula.label(mut v, p, "results", dracula.tr(lang,
             "Results ${first}–${last} of 50", "第 ${first}–${last} 筆，共 50 筆", "第 ${first}–${last} 条，共 50 条"), .Muted)
+    }
+    card(mut v, s, p, "tabs", .Tabs, 78.0) { mut v =>
+        let inbox = dracula.tr(lang, "Inbox", "收件匣", "收件箱")
+        let sent = dracula.tr(lang, "Sent", "寄件備份", "已发送")
+        let drafts = dracula.tr(lang, "Drafts", "草稿", "草稿")
+        v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
+            dracula.tabs(mut v, p, "mail", [inbox, sent, drafts], s.mailbox) { choice => .Mailbox(choice) }
+            let summary = match s.mailbox {
+                0 => dracula.tr(lang, "3 new messages", "3 封新郵件", "3 封新邮件")
+                1 => dracula.tr(lang, "12 sent", "已寄出 12 封", "已发送 12 封")
+                _ => dracula.tr(lang, "2 drafts", "2 份草稿", "2 份草稿")
+            }
+            let style = dracula.animated(mut v, .Pane, ui.Style {})
+            v.row("mailbox-${s.mailbox}", ui.Box { style }) { mut v =>
+                dracula.label(mut v, p, "summary", summary, .Body)
+                v.describe_live_polite()
+            }
+        }
     }
 }
 

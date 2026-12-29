@@ -3,6 +3,7 @@ namespace gallery
 fn section_name(page: Section, lang: dracula.Locale) -> str {
     match page {
         .Controls => dracula.tr(lang, "Controls", "控制項", "控件")
+        .Forms => dracula.tr(lang, "Forms", "表單", "表单")
         .Display => dracula.tr(lang, "Display", "顯示", "显示")
         .Navigation => dracula.tr(lang, "Navigation", "導覽", "导航")
         .Charts => dracula.tr(lang, "Charts", "圖表", "图表")
@@ -14,6 +15,7 @@ fn section_name(page: Section, lang: dracula.Locale) -> str {
 fn section_key(page: Section) -> str {
     match page {
         .Controls => "controls"
+        .Forms => "forms"
         .Display => "display"
         .Navigation => "navigation"
         .Charts => "charts"
@@ -68,6 +70,13 @@ fn page_icon(mut v: ui.View<Msg>, page: Section, ink: ui.Color) {
                 stroke(mut c, ink, 2.0, 14.0, 18.0, 14.0)
                 stroke(mut c, ink, 13.0, 11.0, 13.0, 17.0)
             }
+            .Forms => {
+                for y in [5.0f32, 14.0f32] {
+                    stroke(mut c, ink, 2.0, y, 4.0, y + 2.0)
+                    stroke(mut c, ink, 4.0, y + 2.0, 7.5, y - 1.5)
+                    stroke(mut c, ink, 11.0, y, 18.0, y)
+                }
+            }
             .Display => {
                 for x in [5.5f32, 14.5f32] {
                     for y in [5.5f32, 14.5f32] {
@@ -113,9 +122,10 @@ fn sidebar(mut v: ui.View<Msg>, app: dracula.App<Model>, p: dracula.Palette) {
             dracula.label(mut v, p, "sub", dracula.tr(lang, "Component gallery", "元件展示", "组件展示"), .Caption)
         }
     }
-    let compact = v.height() < 620.0
+    let compact = v.height() < 600.0
+    let row_height = std.f32.clamp((v.height() - 380.0) / 7.0, 30.0, 42.0)
     v.spacer("gap", .Fill, .Fixed(if compact { 4.0 } else { 14.0 }))
-    for first in [Item.Buttons, Item.Badge, Item.Breadcrumb, Item.Line, Item.Notice, Item.Pane] {
+    for first in [Item.Buttons, Item.Stepper, Item.Badge, Item.Breadcrumb, Item.Line, Item.Notice, Item.Pane] {
         let page = section(first)
         let selected = section(app.state.selected) == page
         let ink = if selected { p.accent } else { p.ink }
@@ -126,7 +136,7 @@ fn sidebar(mut v: ui.View<Msg>, app: dracula.App<Model>, p: dracula.Palette) {
             hover_bg: .Some(ui.Color.over_srgb(p.surface, ink, if selected { 0.17 } else { 0.07 }))
             focus_for: v.scope_id().child(key)
         })
-        v.row(key, ui.Box { style, h: .Fixed(if compact { 32.0 } else { 42.0 }),
+        v.row(key, ui.Box { style, h: .Fixed(row_height),
             gap: 12.0, pad: ui.Insets.xy(12.0, 0.0), align: .Center }) { mut v =>
             page_icon(mut v, page, ink)
             let fg = v.style(ui.Style { color: .Some(ink), font: ui.Font.sized(14.0, ui.FACE_MEDIUM) })
@@ -137,7 +147,7 @@ fn sidebar(mut v: ui.View<Msg>, app: dracula.App<Model>, p: dracula.Palette) {
     v.spacer("space", .Fill, .Fill)
     let line = v.style(ui.Style { bg: .Some(p.line) })
     v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
-    v.col("settings", ui.Box { gap: 15.0, pad: ui.Insets.xy(12.0, 10.0) }) { mut v =>
+    v.col("settings", ui.Box { gap: if compact { 7.0 } else { 15.0 }, pad: ui.Insets.xy(12.0, 10.0) }) { mut v =>
         dracula.label(mut v, p, "accent", dracula.tr(lang, "Accent color", "主題色", "主题色"), .Caption)
         v.row("colors", ui.Box { gap: 12.0 }) { mut v =>
             for i in 0u64..4u64 {

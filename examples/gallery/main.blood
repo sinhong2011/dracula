@@ -2,7 +2,7 @@
 namespace gallery
 
 @derive(Copy, Eq)
-enum Section { Controls, Charts, Feedback, Motion, Display, Navigation }
+enum Section { Controls, Charts, Feedback, Motion, Display, Navigation, Forms }
 
 @derive(Copy, Eq)
 enum Item {
@@ -11,6 +11,7 @@ enum Item {
     Notice, Toast, Dialog, Tooltip
     Navigation, Pane, Popup, Control
     Checkbox, RadioGroup, Badge, Avatar, Breadcrumb, Pagination
+    Stepper, Rating, SearchField, TagGroup, Accordion, Tabs
 }
 
 fn section(item: Item) -> Section {
@@ -19,8 +20,9 @@ fn section(item: Item) -> Section {
         .Line | .Bars | .Ring | .Progress => .Charts
         .Notice | .Toast | .Dialog | .Tooltip => .Feedback
         .Navigation | .Pane | .Popup | .Control => .Motion
-        .Badge | .Avatar => .Display
-        .Breadcrumb | .Pagination => .Navigation
+        .Stepper | .Rating | .SearchField | .TagGroup => .Forms
+        .Badge | .Avatar | .Accordion => .Display
+        .Breadcrumb | .Pagination | .Tabs => .Navigation
     }
 }
 
@@ -45,6 +47,12 @@ struct Model {
     person: u64 = 0
     folder: u64 = 2
     page: u64 = 2
+    quantity: i32 = 3
+    stars: u64 = 4
+    query: ui.TextField = ui.TextField {}
+    tags: [bool; 3] = [true, false, true]
+    expanded: Option<u64> = .Some(0)
+    mailbox: u64 = 0
 }
 
 enum Msg {
@@ -53,6 +61,17 @@ enum Msg {
     Edit(ui.FieldChange), Submit, Menu(dracula.MenuChange), Toast, Open, Close(bool)
     Tip(dracula.TooltipState), Replay(Item)
     Email, Push, Frequency(dracula.RadioPick), NextStatus, NextPerson, Folder(u64), Page(u64)
+    Quantity(i32), Stars(dracula.RadioPick), SearchEdit(ui.FieldChange), ClearSearch(ui.Id), Find
+    Tag(u64), Expand(Option<u64>), Mailbox(dracula.RadioPick)
+}
+
+fn matching_files(query: str) -> Vec<str> {
+    let needle = std.text.ascii_lower_str(query.trim())
+    let found: Vec<str> = []
+    for name in ["Notes.txt", "Budget.csv", "Photo.png"] {
+        if needle == "" || std.text.ascii_lower_str(name).contains(needle) { found.push(name.clone()) }
+    }
+    move found
 }
 
 fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
@@ -94,6 +113,37 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .NextPerson => { app.state.person = (app.state.person + 1) % 3; app.state.selected = .Avatar }
         .Folder(index) => { app.state.folder = index; app.state.selected = .Breadcrumb }
         .Page(number) => { app.state.page = number; app.state.selected = .Pagination }
+        .Quantity(value) => { app.state.quantity = value; app.state.selected = .Stepper }
+        .Stars(choice) => {
+            app.state.selected = .Rating
+            app.state.stars = choice.index
+            cmds.focus(choice.id)
+        }
+        .SearchEdit(edit) => {
+            app.state.selected = .SearchField
+            let _ = app.state.query.apply_change(edit)
+        }
+        .ClearSearch(id) => {
+            app.state.selected = .SearchField
+            app.state.query.set("")
+            cmds.focus(id)
+        }
+        .Find => {
+            app.state.selected = .SearchField
+            if app.state.query.marked_line != "" { return }
+            let found = matching_files(app.state.query.value)
+            if found.len() > 0 { app.state.query.set(found[0]) }
+        }
+        .Tag(index) => {
+            app.state.selected = .TagGroup
+            app.state.tags[index] = !app.state.tags[index]
+        }
+        .Expand(next) => { app.state.expanded = next; app.state.selected = .Accordion }
+        .Mailbox(choice) => {
+            app.state.selected = .Tabs
+            app.state.mailbox = choice.index
+            cmds.focus(choice.id)
+        }
         .Range(value) => { app.state.range = value; app.state.selected = .Segments }
         .Slide(change) => {
             app.state.selected = .Slider
@@ -167,6 +217,7 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
                 v.col(section_key(page), ui.Box { gap: 14.0, style }) { mut v =>
                     match page {
                         .Controls => controls(mut v, app.state, p)
+                        .Forms => forms(mut v, app.state, p)
                         .Charts => charts(mut v, app.state, p)
                         .Feedback => feedback(mut v, app.state, p)
                         .Motion => effects(mut v, app.state, p)

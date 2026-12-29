@@ -9,6 +9,7 @@ assert.deepEqual(items.map(i => i.id), [
   'button', 'switch', 'segmented', 'slider', 'field', 'sparkline', 'bars', 'ring',
   'progress', 'notice', 'toast', 'dialog', 'navigation', 'pane', 'popup', 'control', 'menu',
   'tooltip', 'checkbox', 'radio-group', 'badge', 'avatar', 'breadcrumb', 'pagination',
+  'stepper', 'rating', 'search-field', 'tag-group', 'accordion', 'tabs',
 ], 'Catalog order must match the select_example ABI')
 
 // Check the same plain-text routes an assistant follows with JavaScript off.
@@ -33,7 +34,22 @@ for (const item of items) {
     assert.ok(page.includes(text) && guide.includes(text), path + ' must match the gallery')
   }
 }
-console.log('Verified the documentation index, full guide and ' + items.length + ' Markdown pages')
+for (const [i, locale] of locales.entries()) {
+  const entry = i ? 'llms.' + locale + '.txt' : 'llms.txt'
+  const listing = await docs(entry)
+  assert.ok(home.includes(entry) && gallery.includes(entry) && (!i || index.includes(entry)))
+  for (const item of items) {
+    const path = 'reference/' + (i ? locale + '/' : '') + item.id + '.md'
+    assert.equal(item.markdownByLocale[locale], site + path)
+    assert.ok(listing.includes('[' + item.name[i] + '](' + site + path + ')'), path)
+    const page = await docs(path)
+    for (const text of [item.name[i], item.summary[i], item.hint[i], item.code, item.signature,
+      item.source, site + entry, ...item.params.map(p => p.description[i])]) {
+      assert.ok(page.includes(text), path + ' must match its locale in the gallery')
+    }
+  }
+}
+console.log('Verified the documentation indexes, full guide and ' + items.length * locales.length + ' Markdown pages')
 
 const bytes = await readFile(new URL('../../docs/gallery/components.wasm', import.meta.url))
 const firstLabel = [
@@ -46,10 +62,13 @@ const firstLabel = [
   ['Email updates', '電子郵件更新', '邮件更新'], ['Daily', '每日', '每日'],
   ['Next status', '下一個狀態', '下一个状态'], ['Next person', '下一位', '下一位'],
   ['Home', '首頁', '首页'], ['1'],
+  ['Decrease', '減少', '减少'], ['1 star', '1 顆星', '1 颗星'],
+  ['Search files', '搜尋檔案', '搜索文件'], ['Design', '設計', '设计'],
+  ['Offline use', '離線使用', '离线使用'], ['Inbox', '收件匣', '收件箱'],
 ]
 assert.equal(firstLabel.length, items.length)
 
-for (const [width, height] of [[278, 245], [370, 235], [780, 360]]) {
+for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) {
   const ui = await openWindow(bytes, width, height, width === 370)
   try {
     let now = 0, frame
@@ -309,6 +328,88 @@ for (const [width, height] of [[278, 245], [370, 235], [780, 360]]) {
     assert.ok(current('1'))
     press('下一页')
     assert.ok(current('2') && has('第 11–20 条，共 50 条'))
+
+    select(24)
+    assert.ok(has('Quantity') && has('3'))
+    press('Decrease')
+    key(13)
+    assert.ok(has('1') && (control('Decrease').flags & A11Y_FLAG.disabled))
+    for (let i = 0; i < 9; i++) press('Increase')
+    assert.ok(has('9') && (control('Increase').flags & A11Y_FLAG.disabled))
+    select(24, 1, true)
+    press('減少')
+    assert.ok(has('8') && has('數量'))
+
+    select(25)
+    assert.ok(checked('4 stars') && has('4 / 5'))
+    press('2 stars')
+    assert.ok(checked('2 stars') && !checked('4 stars'))
+    const twoStars = frame.strokeCount
+    key(63235) // Right arrow
+    assert.equal(frame.focus, control('3 stars').id)
+    assert.ok(checked('3 stars'))
+    assert.ok(frame.strokeCount > twoStars, 'Keyboard rating must update the fill while the pointer stays on star two')
+    select(25, 2, true)
+    assert.ok(checked('3 颗星') && has('3 / 5'))
+
+    select(26)
+    assert.ok(has('Notes.txt') && has('Budget.csv') && has('Photo.png'))
+    const search = control('Search files')
+    press('Search files')
+    assert.ok(ui.edit(now += 16, frame.focus, EDIT_OP.type, 0, 0, 'BUD'))
+    tick()
+    assert.ok(!has('Notes.txt') && has('Budget.csv') && !has('Photo.png'))
+    assert.equal(control('Search files').rect[1], search.rect[1])
+    key(13)
+    assert.equal(control('Search files').value, 'Budget.csv')
+    press('Clear search')
+    assert.equal(frame.focus, search.id)
+    assert.ok(has('Notes.txt') && has('Photo.png'))
+    assert.ok(ui.edit(now += 16, frame.focus, EDIT_OP.type, 0, 0, '資料'))
+    key(13)
+    assert.ok(has('No results'))
+    select(26, 1, true)
+    assert.equal(control('搜尋檔案').value, '資料')
+    assert.ok(has('找不到結果'))
+    press('清除搜尋')
+    assert.ok(has('Notes.txt') && has('Budget.csv'))
+    assert.ok(ui.edit(now += 16, frame.focus, EDIT_OP.type, 0, 0, 'png'))
+    tick()
+    key(27)
+    assert.equal(control('搜尋檔案').value, '')
+
+    select(27)
+    assert.ok(current('Design') && !current('Code') && current('Docs'))
+    press('Code')
+    assert.ok(current('Design') && current('Code') && current('Docs') && has('3 selected'))
+    key(32)
+    press('Docs')
+    select(27, 2, true)
+    assert.ok(current('设计') && !current('代码') && !current('文档') && has('已选择 1 项'))
+
+    select(28)
+    const expanded = name => Boolean(control(name).flags & A11Y_FLAG.expanded)
+    assert.ok(expanded('Offline use') && has('Open saved files offline.'))
+    press('Updates')
+    assert.ok(!expanded('Offline use') && expanded('Updates'))
+    assert.ok(has('Check for updates on launch.') && !has('Open saved files offline.'))
+    key(13)
+    assert.ok(!expanded('Offline use') && !expanded('Updates'))
+    select(28, 1, true)
+    press('更新')
+    assert.ok(has('啟動時檢查更新。'))
+
+    select(29)
+    assert.ok(current('Inbox') && has('3 new messages'))
+    press('Sent')
+    assert.ok(current('Sent') && has('12 sent'))
+    key(63235)
+    assert.equal(frame.focus, control('Drafts').id)
+    assert.ok(current('Drafts') && has('2 drafts'))
+    select(29, 2, true)
+    assert.ok(current('草稿') && has('2 份草稿'))
+    press('收件箱')
+    assert.ok(has('3 封新邮件'))
     console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()

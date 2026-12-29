@@ -88,6 +88,97 @@ test "notification channels toggle independently and arrow keys move the radio s
     assert app.state.push && !app.state.email
 }
 
+test "the smallest window fits the sidebar and keeps quantity, rating and tags independent" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let sidebar = ui.key("root").child("gallery").child("sidebar")
+    let forms = content_id().child("samples").child("forms")
+    let stepper = forms.child("first").child("stepper").child("demo").child("quantity")
+    let stars = forms.child("first").child("rating").child("demo").child("stars")
+    let tags = forms.child("second").child("tag-group").child("demo").child("topics").child("tags")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let last = scene.rect_of(sidebar.child("motion")) ?? ui.Rect.zero()
+    let settings = scene.rect_of(sidebar.child("settings")) ?? ui.Rect.zero()
+    assert last.h > 0.0 && last.y + last.h < settings.y && settings.y + settings.h <= 560.0
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("forms"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Stepper && snippet(app.state.selected).contains("dracula.stepper(")
+    assert dracula.testing.click(mut scene, mut app, stepper.child("increase"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.quantity == 4
+    assert dracula.testing.click(mut scene, mut app, stars.child("star-2"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Rating && app.state.stars == 2
+    assert snippet(app.state.selected).contains("dracula.rating(")
+    scene.input_with(mut app, .Key { key: .Right }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.stars == 3 && scene.focused() == stars.child("star-3")
+    assert dracula.testing.click(mut scene, mut app, tags.child("tag-1"), draw, route)
+    assert app.state.selected == .TagGroup && snippet(app.state.selected).contains("dracula.tag_group(")
+    assert app.state.tags[0] && app.state.tags[1] && app.state.tags[2]
+    assert app.state.quantity == 4 && app.state.stars == 3
+}
+
+test "file search completes the first matching name and clears without losing focus" {
+    let app = dracula.App.new(Model { selected: .Stepper })
+    let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)
+    let sh = ui.FakeShell {}
+    let files = content_id().child("samples").child("forms").child("second").child("search-field").child("demo").child("files")
+    let search = files.child("search")
+    let input = search.child("input")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, input, draw, route)
+    scene.input_with(mut app, .Commit { text: "BUD", composed: true }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .SearchField && snippet(app.state.selected).contains("dracula.search_field(")
+    assert scene.a11y.speak(files.child("matches")).contains("Budget.csv")
+    scene.input_with(mut app, .Key { key: .Enter }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.query.value == "Budget.csv"
+    scene.input_with(mut app, .Key { key: .Escape }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.query.value == "" && scene.focused() == input
+    scene.input_with(mut app, .Commit { text: "報告", composed: true }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut app, .Key { key: .Enter }, draw, route)
+    assert app.state.query.value == "報告" && scene.a11y.speak(files.child("matches")).contains("No results")
+    assert dracula.testing.click(mut scene, mut app, search.child("clear"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.query.value == "" && scene.focused() == input && scene.rect_of(search.child("clear")) is .None
+}
+
+test "the accordion switches sections and the mailbox panel follows keyboard focus" {
+    let app = dracula.App.new(Model { selected: .Badge })
+    let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let samples = content_id().child("samples")
+    let help = samples.child("display").child("accordion").child("demo").child("help")
+    let messages = samples.child("navigation").child("tabs").child("demo").child("messages")
+    let mail = messages.child("mail")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert scene.rect_of(help.child("body-0")) is .Some(_)
+    assert dracula.testing.click(mut scene, mut app, help.child("header-1"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Accordion && snippet(app.state.selected).contains("dracula.accordion(")
+    assert scene.rect_of(help.child("body-0")) is .None && scene.rect_of(help.child("body-1")) is .Some(_)
+    assert dracula.testing.click(mut scene, mut app, help.child("header-1"), draw, route)
+    assert app.state.expanded is .None
+    let sidebar = ui.key("root").child("gallery").child("sidebar")
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("navigation"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, mail.child("tab-1"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Tabs && app.state.mailbox == 1
+    assert snippet(app.state.selected).contains("dracula.tabs(")
+    scene.input_with(mut app, .Key { key: .End }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.mailbox == 2 && scene.focused() == mail.child("tab-2")
+    assert scene.a11y.speak(messages.child("mailbox-2").child("summary")).contains("2 drafts")
+}
+
 test "display samples cycle independently and retain the chosen profile across sections" {
     let app = dracula.App.new(Model {})
     let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)

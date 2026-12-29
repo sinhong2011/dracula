@@ -14,9 +14,9 @@ Dracula 負責管理視窗、文字輸入、轉場與剪貼簿回饋。你可以
 
 [文件網站](https://sinhong2011.github.io/dracula/) · [線上示範](https://sinhong2011.github.io/dracula/live/) · [下載版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安裝 Blood 套件](docs/package.md) · [CLI 指令](CLI-HELP.txt)
 
-**[試用 24 個 WebAssembly 範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)**，支援繁中、簡中和英文。每個範例都附有互動預覽、Blood 程式碼、API 參數說明與原始碼連結。v0.5.0 下載版包含 16 個範例。網頁和 `main` 分支另有核取方塊、單選群組、徽章、頭像、麵包屑、分頁、選單和工具提示。
+**[試用 30 個 WebAssembly 範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)**，支援繁中、簡中和英文。可以用鍵盤[搜尋檔案](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field)、[評分](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#rating)或[切換分頁標籤](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs)。每個範例都附有可複製的 Blood 程式碼、API 參數說明與原始碼連結。v0.5.0 下載版包含 16 個範例，網頁和 `main` 分支已收錄全部 30 個。
 
-使用 AI 程式助理時，可以分享[文件索引](https://sinhong2011.github.io/dracula/llms.txt)或[完整指南](https://sinhong2011.github.io/dracula/llms-full.txt)。在元件頁點選「複製給 AI」可取得目前語言的說明與程式碼，也能直接讀取[單一元件的 Markdown 範例](https://sinhong2011.github.io/dracula/reference/checkbox.md)。[三語 JSON 目錄](https://sinhong2011.github.io/dracula/gallery/catalog.json)列有函式簽名和版本資訊。
+使用 AI 程式助理時，可以分享[繁體中文文件索引](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)或[英文完整指南](https://sinhong2011.github.io/dracula/llms-full.txt)。在元件頁點選「複製給 AI」可取得目前語言的說明與程式碼，也能直接讀取[繁中 Markdown 範例](https://sinhong2011.github.io/dracula/reference/zh-Hant/search-field.md)。[三語 JSON 目錄](https://sinhong2011.github.io/dracula/gallery/catalog.json)提供函式簽名、版本資訊和各語言的文件網址。
 
 也可以下載 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) 或 [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip) 原生版元件庫，免裝編譯器即可試用。
 

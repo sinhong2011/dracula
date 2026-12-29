@@ -1,0 +1,56 @@
+# Dracula · 元件索引
+
+> Dracula 是使用 Blood 0.0.26 開發 Windows 和 macOS 桌面應用程式的框架。以下 30 份文件涵蓋函式簽名、參數與程式碼。標示 `main` 的元件需從原始碼使用，其餘元件已收錄於 v0.5.0。
+
+[安裝與開發](https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
+
+## 控制項
+
+- [按鈕](https://sinhong2011.github.io/dracula/reference/zh-Hant/button.md) — `dracula.action`
+- [開關](https://sinhong2011.github.io/dracula/reference/zh-Hant/switch.md) — `dracula.toggle`
+- [核取方塊](https://sinhong2011.github.io/dracula/reference/zh-Hant/checkbox.md) — `dracula.checkbox` · `main`
+- [單選群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/radio-group.md) — `dracula.radio_group` · `main`
+- [分段選項](https://sinhong2011.github.io/dracula/reference/zh-Hant/segmented.md) — `dracula.segmented`
+- [滑桿](https://sinhong2011.github.io/dracula/reference/zh-Hant/slider.md) — `dracula.percent_slider`
+- [輸入框](https://sinhong2011.github.io/dracula/reference/zh-Hant/field.md) — `dracula.field`
+- [選單](https://sinhong2011.github.io/dracula/reference/zh-Hant/menu.md) — `dracula.menu` · `main`
+
+## 表單
+
+- [步進器](https://sinhong2011.github.io/dracula/reference/zh-Hant/stepper.md) — `dracula.stepper` · `main`
+- [評分](https://sinhong2011.github.io/dracula/reference/zh-Hant/rating.md) — `dracula.rating` · `main`
+- [搜尋框](https://sinhong2011.github.io/dracula/reference/zh-Hant/search-field.md) — `dracula.search_field` · `main`
+- [標籤群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/tag-group.md) — `dracula.tag_group` · `main`
+
+## 內容展示
+
+- [徽章](https://sinhong2011.github.io/dracula/reference/zh-Hant/badge.md) — `dracula.badge` · `main`
+- [頭像](https://sinhong2011.github.io/dracula/reference/zh-Hant/avatar.md) — `dracula.avatar` · `main`
+- [手風琴](https://sinhong2011.github.io/dracula/reference/zh-Hant/accordion.md) — `dracula.accordion` · `main`
+
+## 導覽
+
+- [麵包屑](https://sinhong2011.github.io/dracula/reference/zh-Hant/breadcrumb.md) — `dracula.breadcrumb` · `main`
+- [分頁](https://sinhong2011.github.io/dracula/reference/zh-Hant/pagination.md) — `dracula.pagination` · `main`
+- [分頁標籤](https://sinhong2011.github.io/dracula/reference/zh-Hant/tabs.md) — `dracula.tabs` · `main`
+
+## 圖表與進度
+
+- [趨勢圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/sparkline.md) — `dracula.sparkline`
+- [雙向長條圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/bars.md) — `dracula.mirrored_bars`
+- [進度環](https://sinhong2011.github.io/dracula/reference/zh-Hant/ring.md) — `dracula.progress_ring`
+- [進度條](https://sinhong2011.github.io/dracula/reference/zh-Hant/progress.md) — `dracula.progress`
+
+## 提示與回饋
+
+- [行內提示](https://sinhong2011.github.io/dracula/reference/zh-Hant/notice.md) — `dracula.notice`
+- [短暫通知](https://sinhong2011.github.io/dracula/reference/zh-Hant/toast.md) — `dracula.App.flash`
+- [對話框](https://sinhong2011.github.io/dracula/reference/zh-Hant/dialog.md) — `dracula.floating_panel`
+- [工具提示](https://sinhong2011.github.io/dracula/reference/zh-Hant/tooltip.md) — `dracula.tooltip` · `main`
+
+## 動效
+
+- [導覽](https://sinhong2011.github.io/dracula/reference/zh-Hant/navigation.md) — `dracula.animated`
+- [面板](https://sinhong2011.github.io/dracula/reference/zh-Hant/pane.md) — `dracula.animated`
+- [彈出視窗](https://sinhong2011.github.io/dracula/reference/zh-Hant/popup.md) — `dracula.animated`
+- [控制項](https://sinhong2011.github.io/dracula/reference/zh-Hant/control.md) — `dracula.animated`

@@ -131,6 +131,18 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
                     .Avatar => person(mut v, s, p)
                     .Breadcrumb => folders(mut v, s, p)
                     .Pagination => pages(mut v, s, p)
+                    .Stepper => {
+                        center(mut v, p, "title", dracula.tr(lang, "Quantity", "數量", "数量"), .Body)
+                        dracula.stepper(mut v, p, "count", s.quantity, 1, 9, lang) { n => .Quantity(n) }
+                    }
+                    .Rating => {
+                        dracula.rating(mut v, p, "stars", s.stars, lang) { pick => .Rate(pick) }
+                        center(mut v, p, "score", "${s.stars} / 5", .Body)
+                    }
+                    .SearchField => file_search(mut v, s, p)
+                    .TagGroup => tags(mut v, s, p)
+                    .Accordion => sections(mut v, s, p)
+                    .Tabs => mailbox(mut v, s, p)
                     .Segments => choices(mut v, s, p, width)
                     .Slider => slider(mut v, s, p, width)
                     .Field => field(mut v, s, p)

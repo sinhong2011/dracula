@@ -546,10 +546,10 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       return
     }
     const role = e.target.getAttribute?.('role')
-    const radio = role === 'radio' && e.key !== 'PageUp' && e.key !== 'PageDown'
+    const choice = (role === 'radio' || role === 'tab') && e.key !== 'PageUp' && e.key !== 'PageDown'
     const menu = access.parentNode?.dataset?.component === 'menu' &&
       ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
-    if ((role === 'slider' || menu || radio) && navigationKeys.has(e.key) && !e.shiftKey) {
+    if ((role === 'slider' || menu || choice) && navigationKeys.has(e.key) && !e.shiftKey) {
       e.preventDefault()
       setClass('pointer-focus', false)
       send(ev.key, 0, navigationKeys.get(e.key))
@@ -583,6 +583,9 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
     const surfaceEl = access.parentNode
     const component = surfaceEl?.dataset?.component
     const menu = component === 'menu'
+    const tabs = component === 'tabs'
+    const accordion = component === 'accordion'
+    const output = component && document.getElementById('example-output')
     const isSurfaceOwned = node => !!node && (inAccess(node) || (surfaceEl != null && node === surfaceEl))
     const activeWasOwned = isSurfaceOwned(active)
     const activeWasInBase = !!(active && access.contains(active))
@@ -633,26 +636,36 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         }
         if (b.ariaLabel !== c.name) b.ariaLabel = c.name
         if (input) b.syncEditor(c, frame)
-        const isPlainButton = !input && c.role !== ROLE.switch && c.role !== ROLE.radio
+        const isPlainButton = !input && !tabs && c.role !== ROLE.switch && c.role !== ROLE.radio
         const current = component === 'pagination' || component === 'breadcrumb'
         if (current && (c.flags & A11Y_FLAG.selected)) b.setAttribute('aria-current', component === 'pagination' ? 'page' : 'location')
         else b.removeAttribute('aria-current')
         if (!menu && !current && isPlainButton && (c.flags & A11Y_FLAG.selectable)) b.ariaPressed = String(!!(c.flags & A11Y_FLAG.selected))
         else b.removeAttribute('aria-pressed')
-        // Only emit aria-expanded="true" on plain buttons: the 6-bit A11Y_FLAG ABI has no EXPANDABLE
-        // bit, and ARIA 1.2 disallows aria-expanded on textbox/switch (and aria-posinset/aria-setsize
-        // on button/switch/checkbox/textbox; posInSet/setSize stay decoded for Phase 1 set roles).
-        if (isPlainButton && (c.flags & A11Y_FLAG.expanded)) b.setAttribute('aria-expanded', 'true')
+        // The ABI only marks expanded controls. Accordion headers also need an explicit collapsed state.
+        const expanded = !!(c.flags & A11Y_FLAG.expanded)
+        if (isPlainButton && (accordion || expanded)) b.setAttribute('aria-expanded', String(expanded))
         else b.removeAttribute('aria-expanded')
         b.removeAttribute('aria-posinset')
         b.removeAttribute('aria-setsize')
         const isMixedSwitch = c.role === ROLE.switch && c.value === 'mixed'
-        // Only the selected radio participates in Tab in this group.
-        if (c.role === ROLE.radio) {
+        if (tabs) {
+          const selected = !!(c.flags & A11Y_FLAG.selected)
+          b.id = 'example-tab-' + idx
+          b.setAttribute('role', 'tab')
+          b.setAttribute('aria-selected', String(selected))
+          b.tabIndex = selected ? 0 : -1
+          if (output) {
+            b.setAttribute('aria-controls', output.id)
+            if (selected) output.setAttribute('aria-labelledby', b.id)
+          }
+        } else if (input && component === 'search-field') {
+          b.setAttribute('role', 'searchbox')
+        } else if (c.role === ROLE.radio) {
           const selected = !!(c.flags & A11Y_FLAG.checked)
           b.setAttribute('role', 'radio')
           b.setAttribute('aria-checked', String(selected))
-          if (component === 'radio-group') b.tabIndex = selected ? 0 : -1
+          if (component === 'radio-group' || component === 'rating') b.tabIndex = selected ? 0 : -1
         } else if (menu && isOverlay) {
           b.setAttribute('role', 'menuitemradio')
           b.setAttribute('aria-checked', String(!!(c.flags & A11Y_FLAG.selected)))
@@ -695,6 +708,13 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           pendingMoves.delete(c.id)
           insertPreservingFocus(b, host, ref === b ? b.nextSibling : ref)
         }
+      }
+      // Canvas text outside a control (a tab panel, answer or live result)
+      // is otherwise missing from the browser accessibility tree.
+      if (output && (tabs || accordion || ['stepper', 'search-field', 'tag-group', 'badge', 'avatar', 'pagination'].includes(component))) {
+        const captions = new Set(frame.controls.map(c => c.name))
+        const value = frame.runs.map(r => r.text).filter(text => text && !captions.has(text)).join(' ')
+        if (output.textContent !== value) output.textContent = value
       }
       for (const [id, b] of nodes) {
         if (live.has(id)) continue

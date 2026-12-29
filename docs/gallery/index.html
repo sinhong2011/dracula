@@ -7,6 +7,8 @@
   <meta name="description" content="Explore Dracula examples in WebAssembly. Try the controls, copy Blood snippets and check their API parameters.">
   <link rel="icon" href="../mark.svg" type="image/svg+xml">
   <link rel="alternate" href="../llms.txt" type="text/plain" title="Dracula documentation index">
+  <link rel="alternate" href="../llms.zh-Hant.txt" type="text/plain" hreflang="zh-Hant" title="Dracula 元件索引">
+  <link rel="alternate" href="../llms.zh-Hans.txt" type="text/plain" hreflang="zh-Hans" title="Dracula 组件索引">
   <link rel="alternate" href="catalog.json" type="application/json" title="Component catalog">
   <link rel="stylesheet" href="gallery.css">
   <link rel="stylesheet" href="../menu.css">
@@ -55,6 +57,7 @@
         <h1>Dracula components</h1>
         <p>Read the <a href="../llms.txt">Markdown index</a>, <a href="../llms-full.txt">full documentation</a>
         or <a href="catalog.json">trilingual JSON catalog</a>. Interactive previews use JavaScript and WebAssembly.</p>
+        <a lang="zh-Hant" href="../llms.zh-Hant.txt">繁體中文元件索引</a> · <a lang="zh-Hans" href="../llms.zh-Hans.txt">简体中文组件索引</a>
       </noscript>
       <div id="overview">
         <h1 data-t="components"></h1>
@@ -92,6 +95,7 @@
                 <canvas id="labels" aria-hidden="true"></canvas>
                 <div id="access"></div>
               </div>
+              <div id="example-output" aria-live="polite" aria-atomic="true"></div>
               <div id="load" role="status" data-t="loading"></div>
               <p id="error" role="alert" hidden></p>
             </div>
@@ -132,7 +136,7 @@
           </div>
           <a class="direct" id="source" data-icon="external"><span data-t="source"></span></a>
           <a class="direct" id="markdown" data-icon="external">Markdown</a>
-          <a class="direct" href="../llms.txt" data-icon="external">llms.txt</a>
+          <a class="direct" id="llms-index" href="../llms.txt" data-icon="external"><span>llms.txt</span></a>
         </section>
         <nav class="pages"><a id="before" data-icon="left"></a><a id="after" data-icon="right"></a></nav>
       </article>

@@ -6,6 +6,7 @@ enum Item {
     Buttons, Switch, Segments, Slider, Field, Line, Bars, Ring, Progress
     Notice, Toast, Dialog, Navigation, Pane, Popup, Control, Menu, Tooltip
     Checkbox, RadioGroup, Badge, Avatar, Breadcrumb, Pagination
+    Stepper, Rating, SearchField, TagGroup, Accordion, Tabs
 }
 
 @derive(Copy, Eq)
@@ -30,6 +31,12 @@ struct Model {
     person: u64 = 0
     folder: u64 = 2
     page: u64 = 2
+    quantity: i32 = 3
+    stars: u64 = 4
+    query: ui.TextField = ui.TextField {}
+    tags: [bool; 3] = [true, false, true]
+    section: Option<u64> = .Some(0)
+    tab: u64 = 0
     replay: u64 = 0
     feedback: Feedback = .None
     serial: u64 = 0
@@ -40,6 +47,8 @@ enum Msg {
     Press(Feedback), Toggle, Range(i32), Slide(dracula.PercentChange), Edit(ui.FieldChange)
     Submit, Open, Close(bool), Replay, Dismiss(u64), Menu(dracula.MenuChange), Tip(dracula.TooltipState)
     Email, Push, Frequency(dracula.RadioPick), NextStatus, NextPerson, Folder(u64), Page(u64)
+    Quantity(i32), Rate(dracula.RadioPick), Search(ui.FieldChange), Clear(ui.Id), Complete
+    Tag(u64), Expand(Option<u64>), Tab(dracula.RadioPick)
 }
 
 /// Stable order shared by the page index and the WASM smoke test.
@@ -49,7 +58,8 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         Item.Buttons, Item.Switch, Item.Segments, Item.Slider, Item.Field, Item.Line,
         Item.Bars, Item.Ring, Item.Progress, Item.Notice, Item.Toast, Item.Dialog,
         Item.Navigation, Item.Pane, Item.Popup, Item.Control, Item.Menu, Item.Tooltip,
-        Item.Checkbox, Item.RadioGroup, Item.Badge, Item.Avatar, Item.Breadcrumb, Item.Pagination
+        Item.Checkbox, Item.RadioGroup, Item.Badge, Item.Avatar, Item.Breadcrumb, Item.Pagination,
+        Item.Stepper, Item.Rating, Item.SearchField, Item.TagGroup, Item.Accordion, Item.Tabs
     ]
     if index >= items.len().to_u32() || lang > 2 { return false }
     let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
@@ -89,6 +99,28 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .NextPerson => s.person = (s.person + 1) % 3
         .Folder(index) => s.folder = index
         .Page(n) => s.page = n
+        .Quantity(n) => s.quantity = n
+        .Rate(pick) => {
+            s.stars = pick.index
+            cmds.focus(pick.id)
+        }
+        .Search(change) => { let _ = s.query.apply_change(change) }
+        .Clear(id) => {
+            s.query.set("")
+            cmds.focus(id)
+        }
+        .Complete => {
+            if s.query.marked_line == "" {
+                let files = matching_files(s.query.value)
+                if !files.is_empty() { s.query.set(files[0]) }
+            }
+        }
+        .Tag(i) => s.tags[i] = !s.tags[i]
+        .Expand(section) => s.section = section
+        .Tab(pick) => {
+            s.tab = pick.index
+            cmds.focus(pick.id)
+        }
         .Range(n) => s.range = n
         .Slide(change) => match change {
             .Set(x) => { s.level = x; s.dragging = false }

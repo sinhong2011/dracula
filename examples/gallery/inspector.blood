@@ -79,6 +79,27 @@ dracula.label(mut v, p, "name", "Ada Chen", .Body)"#
         .Pagination => r#"dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
     Msg.Page(number)
 }"#
+        .Stepper => r#"dracula.stepper(mut v, p, "quantity", s.quantity, 1, 9, s.lang) { value =>
+    Msg.Quantity(value)
+}"#
+        .Rating => r#"dracula.rating(mut v, p, "stars", s.stars, s.lang) { choice =>
+    Msg.Stars(choice)
+}"#
+        .SearchField => r#"dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
+    Msg.Find, { id => Msg.ClearSearch(id) }) { move edit =>
+    Msg.SearchEdit(move edit)
+}"#
+        .TagGroup => r#"dracula.tag_group(mut v, p, "tags", ["Design", "Code", "Docs"],
+    s.tags) { index => Msg.Tag(index) }"#
+        .Accordion => r#"dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
+    ["Open saved files offline.", "Check for updates on launch."],
+    s.expanded) { next => Msg.Expand(next) }"#
+        .Tabs => r#"v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
+    dracula.tabs(mut v, p, "mail", ["Inbox", "Sent", "Drafts"],
+        s.mailbox) { choice => Msg.Mailbox(choice) }
+    let panels = ["3 new messages", "12 sent", "2 drafts"]
+    dracula.label(mut v, p, "summary", panels[s.mailbox], .Body)
+}"#
     }
 }
 
@@ -101,6 +122,30 @@ fn inspector(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 
 fn hint(item: Item, lang: dracula.Locale) -> str {
     match item {
+        .Stepper => dracula.tr(lang,
+            "Save the new quantity from Msg.Quantity. The buttons stop at the minimum and maximum.",
+            "儲存 Msg.Quantity 傳回的新數量。達到上下限時，對應的按鈕會停用。",
+            "保存 Msg.Quantity 返回的新数量。达到上下限时，对应的按钮会禁用。")
+        .Rating => dracula.tr(lang,
+            "Store choice.index as the score from 1 to 5. Use 0 for no rating and call cmds.focus(choice.id) in update.",
+            "將 choice.index 存為 1 到 5 星的評分，0 表示尚未評分。請在 update 中呼叫 cmds.focus(choice.id)。",
+            "将 choice.index 保存为 1 到 5 星的评分，0 表示尚未评分。请在 update 中调用 cmds.focus(choice.id)。")
+        .SearchField => dracula.tr(lang,
+            "Apply edits to s.query. On clear, call s.query.set(\"\") then cmds.focus(id). Wait for IME composition to finish before searching.",
+            "將編輯套用到 s.query。清除時呼叫 s.query.set(\"\") 和 cmds.focus(id)。請等輸入法完成組字後再送出搜尋。",
+            "将编辑应用到 s.query。清空时调用 s.query.set(\"\") 和 cmds.focus(id)。请等输入法完成组字后再提交搜索。")
+        .TagGroup => dracula.tr(lang,
+            "Keep one boolean per label. Toggle s.tags[index] for each Msg.Tag and preserve the order when translating.",
+            "每個標籤各用一個布林值。收到 Msg.Tag 時切換 s.tags[index]，翻譯時保留標籤順序。",
+            "每个标签各用一个布尔值。收到 Msg.Tag 时切换 s.tags[index]，翻译时保留标签顺序。")
+        .Accordion => dracula.tr(lang,
+            "Keep titles and details in the same order. Store the returned index in s.expanded or .None to close every section.",
+            "標題與內容需按相同順序排列。將傳回的索引存入 s.expanded，或設為 .None 收合所有項目。",
+            "标题与内容需按相同顺序排列。将返回的索引存入 s.expanded，或设为 .None 折叠所有项目。")
+        .Tabs => dracula.tr(lang,
+            "Use choice.index to choose the panel below the tabs. Call cmds.focus(choice.id) in update to move keyboard focus.",
+            "依 choice.index 在分頁標籤下方顯示內容。在 update 中呼叫 cmds.focus(choice.id) 移動鍵盤焦點。",
+            "根据 choice.index 在选项卡下方显示内容。在 update 中调用 cmds.focus(choice.id) 移动键盘焦点。")
         .Checkbox => dracula.tr(lang,
             "Store one boolean per channel. In update, toggle only the value for the message you receive.",
             "每個通知管道各用一個布林值。在 update 中只切換收到訊息的那個選項。",

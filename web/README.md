@@ -2,15 +2,15 @@
 
 [Component gallery](https://sinhong2011.github.io/dracula/gallery/) · [繁體中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant) · [简体中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Desktop gallery](../examples/gallery)
 
-The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 24 interactive Blood examples in WebAssembly. Select a [delivery frequency](https://sinhong2011.github.io/dracula/gallery/#radio-group), [page through results](https://sinhong2011.github.io/dracula/gallery/#pagination), choose a language in the [Menu](https://sinhong2011.github.io/dracula/gallery/#menu), hover over Storage to see the [tooltip](https://sinhong2011.github.io/dracula/gallery/#tooltip), change the [chart range](https://sinhong2011.github.io/dracula/gallery/#sparkline), open a [dialog](https://sinhong2011.github.io/dracula/gallery/#dialog) or replay a [pane transition](https://sinhong2011.github.io/dracula/gallery/#pane). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
+The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 30 interactive Blood examples in WebAssembly. [Filter files](https://sinhong2011.github.io/dracula/gallery/#search-field), [adjust a quantity](https://sinhong2011.github.io/dracula/gallery/#stepper), [choose a rating](https://sinhong2011.github.io/dracula/gallery/#rating), [combine tags](https://sinhong2011.github.io/dracula/gallery/#tag-group), [expand an answer](https://sinhong2011.github.io/dracula/gallery/#accordion) or [switch mailboxes](https://sinhong2011.github.io/dracula/gallery/#tabs). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
 
 The **[live demo](https://sinhong2011.github.io/dracula/live/)** combines several controls in one [Blood view](app/main.blood). Drag the slider to update the progress ring, then switch languages and themes. The value stays in place. You can also focus the slider and press Home, End or an arrow key.
 
 ## Documentation for coding assistants
 
-Share the [index](https://sinhong2011.github.io/dracula/llms.txt) for selective retrieval or the [full text](https://sinhong2011.github.io/dracula/llms-full.txt) for offline use. Each component has its own static URL, for example [Pagination](https://sinhong2011.github.io/dracula/reference/pagination.md). **Copy for AI** includes the active language, usage notes, release availability, signature, parameter descriptions, code and source links. Copying uses the local clipboard.
+Share the index in [English](https://sinhong2011.github.io/dracula/llms.txt), [繁體中文](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt) or [简体中文](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt) for selective retrieval or the [full English guide](https://sinhong2011.github.io/dracula/llms-full.txt) for offline use. Each component has its own static URL, for example [Pagination](https://sinhong2011.github.io/dracula/reference/pagination.md). **Copy for AI** includes the active language, usage notes, release availability, signature, parameter descriptions, code and source links. Copying uses the local clipboard.
 
-The gallery reads the same [JSON catalog](../docs/gallery/catalog.json) as external tools. Read `locales` to index the translated arrays in `items`. The `mainOnly` flag distinguishes examples that require a checkout from those available in `release`. Use `markdown` for plain text and `preview` for the interactive example. A client can retrieve a single reference without running JavaScript or WebAssembly.
+The gallery reads the same [JSON catalog](../docs/gallery/catalog.json) as external tools. Read `locales` to index the translated arrays in `items`. The `mainOnly` flag distinguishes examples that require a checkout from those available in `release`. Use `markdownByLocale[locale]` for localized Markdown, `markdown` for the default English version and `preview` for the interactive example. A client can retrieve a single reference without running JavaScript or WebAssembly.
 
 ```sh
 curl -fsSL https://sinhong2011.github.io/dracula/reference/pagination.md
@@ -42,7 +42,7 @@ The catalog generator uses Python 3.9+ and its standard library. It reads exampl
 
 ## Check the published files
 
-Use Node.js 22.7 or newer and Python 3. Run these checks after rebuilding.
+Use Node.js 22.7 or newer and Python 3.9 or newer. Run these checks after rebuilding.
 
 ```sh
 node web/smoke.mjs
@@ -50,7 +50,7 @@ node web/gallery/smoke.mjs
 python web/gallery/catalog.py --check
 ```
 
-The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 24 examples at three sizes, including checkbox and radio selection, breadcrumb navigation, pagination boundaries, keyboard menu navigation, tooltip dismissal, text input, dialog focus and transition replay. Both run without browser or npm dependencies. The last command checks whether all generated references match their sources without rewriting any files.
+The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 30 examples at four sizes, including keyboard navigation, text input, selection, focus restoration and animation. It also compares all 90 Markdown pages with the catalog and checks the three indexes. Both run without browser or npm dependencies. The last command checks whether all generated references match their sources without rewriting any files.
 
 ## Attribution
 

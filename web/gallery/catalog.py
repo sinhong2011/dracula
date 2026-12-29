@@ -16,13 +16,17 @@ LOCALES = ["en", "zh-Hant", "zh-Hans"]
 # Display order is independent of the stable WASM selector order in ENTRIES.
 GROUPS = {
     "controls": ["button", "switch", "checkbox", "radio-group", "segmented", "slider", "field", "menu"],
-    "display": ["badge", "avatar"],
-    "navigation": ["breadcrumb", "pagination"],
+    "forms": ["stepper", "rating", "search-field", "tag-group"],
+    "display": ["badge", "avatar", "accordion"],
+    "navigation": ["breadcrumb", "pagination", "tabs"],
     "charts": ["sparkline", "bars", "ring", "progress"],
     "feedback": ["notice", "toast", "dialog", "tooltip"],
     "motion": ["navigation", "pane", "popup", "control"],
 }
-MAIN_ONLY = {"menu", "tooltip", "checkbox", "radio-group", "badge", "avatar", "breadcrumb", "pagination"}
+MAIN_ONLY = {
+    "menu", "tooltip", "checkbox", "radio-group", "badge", "avatar", "breadcrumb", "pagination",
+    "stepper", "rating", "search-field", "tag-group", "accordion", "tabs",
+}
 
 # English, Traditional Chinese, Simplified Chinese. Names come from cards.blood.
 KEY = ("Stable ID within the parent.", "在父層中保持不變的識別碼。", "在父级中保持不变的标识符。")
@@ -395,6 +399,93 @@ ENTRIES = [
             "pick": ("Map the requested page number to a message.", "將目標頁碼轉成訊息。", "将目标页码转为消息。"),
         },
     ),
+    (
+        "Stepper", "stepper", "forms", "stepper",
+        ("Adjust the quantity from 1 to 9. Each end disables its own button.",
+         "將數量調整為 1 到 9，達到上下限時對應的按鈕會停用。", "将数量调整为 1 到 9，达到上下限时对应的按钮会禁用。"),
+        ("Store the number from change directly in your model. The stepper calculates the next value for you.",
+         "步進器會計算下一個數值。直接將 change 傳回的數字存入模型即可。",
+         "步进器会计算下一个数值。直接将 change 返回的数字存入模型即可。"),
+        {
+            "value": ("Current integer value.", "目前的整數值。", "当前的整数值。"),
+            "min": ("Lowest allowed value, inclusive.", "允許的最小值。", "允许的最小值。"),
+            "max": ("Highest allowed value, inclusive.", "允許的最大值。", "允许的最大值。"),
+            "lang": ("Locale for the decrease and increase buttons.", "減少與增加按鈕的語言。", "减少和增加按钮的语言。"),
+            "change": ("Map the next value to a message.", "將新數值轉成訊息。", "将新数值转为消息。"),
+        },
+    ),
+    (
+        "Rating", "rating", "forms", "rating",
+        ("Choose a star rating with the pointer or arrow keys.",
+         "點選星星或使用方向鍵評分。", "点击星星或使用方向键评分。"),
+        ("Use 0 for an unrated item. In update, store choice.index as the score and call cmds.focus(choice.id) to move focus.",
+         "用 0 表示尚未評分。在 update 將 choice.index 存為分數，再呼叫 cmds.focus(choice.id) 移動焦點。",
+         "用 0 表示尚未评分。在 update 中将 choice.index 保存为分数，再调用 cmds.focus(choice.id) 移动焦点。"),
+        {
+            "value": ("Number of filled stars, from 0 to 5.", "填滿的星星數量，範圍為 0 到 5。", "填充的星星数量，范围为 0 到 5。"),
+            "lang": ("Locale for accessible star labels.", "供螢幕閱讀器朗讀的星級標籤語言。", "供屏幕阅读器朗读的星级标签语言。"),
+            "pick": ("The index is the score from 1 to 5. The ID identifies the star to focus.",
+                     "索引代表 1 到 5 的分數，識別碼指向要聚焦的星星。", "索引代表 1 到 5 的分数，标识符指向要聚焦的星星。"),
+        },
+    ),
+    (
+        "SearchField", "search-field", "forms", "search_field",
+        ("Filter files as you type. Enter chooses the first match and Escape clears the query.",
+         "輸入文字篩選檔案。按 Enter 選取第一筆結果，按 Esc 清空搜尋框。",
+         "输入文字筛选文件。按 Enter 选择第一条结果，按 Esc 清空搜索框。"),
+        ("Apply edits with s.query.apply_change. On clear, call s.query.set(\"\") and cmds.focus(id). Your app decides how to filter and submit results.",
+         "用 s.query.apply_change 套用編輯。清除時呼叫 s.query.set(\"\") 和 cmds.focus(id)。由應用程式決定如何篩選及送出結果。",
+         "用 s.query.apply_change 应用编辑。清除时调用 s.query.set(\"\") 和 cmds.focus(id)。由应用决定如何筛选及提交结果。"),
+        {
+            "hint": ("Placeholder and accessible name.", "預留文字與無障礙名稱。", "占位文字和无障碍名称。"),
+            "model": ("Search text, selection and IME composition.", "搜尋文字、選取範圍與輸入法組字狀態。", "搜索文本、选区和输入法组字状态。"),
+            "lang": ("Locale for the clear button.", "清除按鈕的語言。", "清除按钮的语言。"),
+            "submit": ("Message for Enter after composition finishes.", "完成組字後按 Enter 送出的訊息。", "完成组字后按 Enter 发送的消息。"),
+            "clear": ("Wrap the input's focus ID in a clear message.", "將輸入框的焦點識別碼包裝成清除訊息。", "将输入框的焦点标识符封装为清除消息。"),
+            "edit": ("Convert each field change into a message.", "將每次文字變更轉成訊息。", "将每次文本更改转为消息。"),
+        },
+    ),
+    (
+        "TagGroup", "tag-group", "forms", "tag_group",
+        ("Combine several tags or turn each one off independently.",
+         "同時選取多個標籤，也能逐一取消。", "同时选择多个标签，也能逐一取消。"),
+        ("Keep one Boolean per label in the same order. Toggle just the flag at the index returned by pick.",
+         "依標籤順序儲存各自的布林值。只切換 pick 傳回的索引所對應的值。",
+         "按标签顺序保存各自的布尔值。只切换 pick 返回的索引所对应的值。"),
+        {
+            "labels": ("Short tag names in display order.", "依顯示順序排列的標籤簡稱。", "按显示顺序排列的标签简称。"),
+            "selected": ("One selection flag for each tag.", "每個標籤的選取狀態。", "每个标签的选中状态。"),
+            "pick": ("Map a zero-based tag index to a message.", "將從 0 開始的標籤索引轉成訊息。", "将从 0 开始的标签索引转为消息。"),
+        },
+    ),
+    (
+        "Accordion", "accordion", "forms", "accordion",
+        ("Open a question to read its answer. Select it again to collapse it.",
+         "點選問題展開答案，再點一次即可收合。", "点击问题展开答案，再点一次即可收起。"),
+        ("Store the option returned by pick. A single optional index lets you open one section at a time or close them all.",
+         "儲存 pick 回傳的選擇性索引，即可一次展開一個區段或全部收合。",
+         "保存 pick 返回的可选索引，即可一次展开一个区段或全部收起。"),
+        {
+            "titles": ("Section headings in display order.", "依顯示順序排列的區段標題。", "按显示顺序排列的区段标题。"),
+            "details": ("Body text paired with each heading.", "各標題對應的內文。", "各标题对应的正文。"),
+            "open": ("Use .Some(index) for a zero-based index or .None to collapse all.",
+                     "以 .Some(index) 指定從 0 開始的索引，或用 .None 全部收合。", "用 .Some(index) 指定从 0 开始的索引，或用 .None 全部收起。"),
+            "pick": ("Map the next open state to a message.", "將新的展開狀態轉成訊息。", "将新的展开状态转为消息。"),
+        },
+    ),
+    (
+        "Tabs", "tabs", "forms", "tabs",
+        ("Switch mailboxes with a click or the arrow keys.",
+         "點選分頁標籤或使用方向鍵切換信箱。", "点击选项卡或使用方向键切换邮箱。"),
+        ("Store choice.index and call cmds.focus(choice.id) in update. Draw the corresponding panel below the tabs and keep its state in your model.",
+         "在 update 儲存 choice.index 並呼叫 cmds.focus(choice.id)。在標籤列下方繪製對應面板，將面板狀態保留在模型中。",
+         "在 update 中保存 choice.index 并调用 cmds.focus(choice.id)。在选项卡下方绘制对应面板，将面板状态保留在模型中。"),
+        {
+            "labels": ("One label per panel.", "每個面板的標籤。", "每个面板的标签。"),
+            "selected": ("Zero-based index of the active tab.", "目前標籤的索引，從 0 開始。", "当前选项卡的索引，从 0 开始。"),
+            "pick": ("Wrap the new index and focus ID in a message.", "將新索引和焦點識別碼轉成訊息。", "将新索引和焦点标识符转为消息。"),
+        },
+    ),
 ]
 
 
@@ -441,37 +532,61 @@ def catalog():
         yield dict(id=slug, name=name, summary=summary, hint=hint, code=snippets[item],
                    fn=f"dracula.{function}", signature=signature, params=params,
                    mainOnly=slug in MAIN_ONLY, source=f"{REPO}/blob/main/{source}#L{line}",
-                   markdown=f"{SITE}reference/{slug}.md", preview=f"{SITE}gallery/#{slug}")
+                   markdown=SITE + reference_path(slug, 0), preview=f"{SITE}gallery/#{slug}",
+                   markdownByLocale={locale: SITE + reference_path(slug, i) for i, locale in enumerate(LOCALES)})
 
 
-def reference(item, standalone=True):
-    """Keep the full guide compact by including shared setup and state only once."""
-    names = " · ".join(dict.fromkeys(item["name"]))
-    links = f"[Interactive example]({item['preview']}) · [Source]({item['source']})"
-    availability = "`main only`" if item["mainOnly"] else f"{RELEASE} and `main`"
+def reference_path(slug, lang):
+    prefix = LOCALES[lang] + "/" if lang else ""
+    return f"reference/{prefix}{slug}.md"
+
+
+def reference(item, lang=0, standalone=True):
+    """Keep shared setup and state in one place in the full guide."""
+    def tr(en, hant, hans):
+        return (en, hant, hans)[lang]
+
+    names = item["name"][lang] + " · " + item["name"][0] if lang else " · ".join(dict.fromkeys(item["name"]))
+    preview = item["preview"].replace("#", "?lang=" + LOCALES[lang] + "#") if lang else item["preview"]
+    demo = tr("Interactive example", "互動範例", "交互示例")
+    source = tr("Source", "原始碼", "源代码")
+    links = f"[{demo}]({preview}) · [{source}]({item['source']})"
+    availability = (tr("`main only`", "僅限 `main`", "仅限 `main`") if item["mainOnly"]
+                    else RELEASE + tr(" and ", " 與 ", " 和 ") + "`main`")
     title = f"{names} · {availability}"
-    context = ("Call this method in `update` on the mutable app." if item["id"] == "toast" else
-               "This is a `draw` excerpt. Use `v` for the view, `p = dracula.palette(app.dark)` for colors "
-               "and `s` for the gallery model. Adapt the `Msg` variants and handle them in `update`.")
+    context = ""
+    if item["id"] == "toast":
+        context = tr("Call this method in `update` on the mutable app.",
+                     "在 `update` 中透過可變的 app 呼叫此方法。", "在 `update` 中通过可变的 app 调用此方法。")
+    elif standalone:
+        context = tr(
+            "This is a `draw` excerpt. Use `v` for the view, `p = dracula.palette(app.dark)` for colors "
+            "and `s` for the gallery model. Adapt the `Msg` variants and handle them in `update`.",
+            "這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。",
+            "这段 `draw` 示例用 `v` 表示视图，`p = dracula.palette(app.dark)` 获取调色板，`s` 表示模型。请根据应用调整 `Msg`，并在 `update` 中处理消息。")
     if standalone:
         title = f"Dracula · {title}"
         if item["mainOnly"]:
-            install = (f"Use the [source package]({REPO}/blob/main/docs/adoption.en.md) for this example. "
-                       f"The {RELEASE} downloads do not include it.\n\n"
-                       f"```sh\ngit clone {REPO}.git\ncd dracula\npwsh -NoProfile -File ./dracula.ps1 gallery\n```")
+            adopt = f"{REPO}/blob/main/docs/" + ("adoption.md" if lang else "adoption.en.md")
+            install = tr(
+                f"Use the [source package]({adopt}) for this example. The {RELEASE} downloads do not include it.",
+                f"此範例需使用[原始碼套件]({adopt})，{RELEASE} 下載版尚未收錄。",
+                f"此示例需要使用[源码包]({adopt})，{RELEASE} 下载版尚未收录。")
+            install += f"\n\n```sh\ngit clone {REPO}.git\ncd dracula\npwsh -NoProfile -File ./dracula.ps1 gallery\n```"
         else:
-            install = (f"Run `dracula gallery` with the [CLI]({SITE}#install) or "
-                       f"[add the Git dependency]({REPO}/blob/main/docs/package.md).")
+            package = f"{REPO}/blob/main/docs/package.md"
+            install = tr(
+                f"Run `dracula gallery` with the [CLI]({SITE}#install) or [add the Git dependency]({package}).",
+                f"透過 [CLI]({SITE}#install) 執行 `dracula gallery`，或[加入 Git 相依套件]({package})。",
+                f"通过 [CLI]({SITE}#install) 运行 `dracula gallery`，或[添加 Git 依赖]({package})。")
         links = f"Blood {BLOOD} · {links}\n\n{install}"
-    elif item["id"] != "toast":
-        context = ""
     if context:
         context += "\n\n"
-    params = "\n".join(f"- `{p['name']}` (`{p['type']}`) {p['description'][0]}" for p in item["params"])
+    params = "\n".join(f"- `{p['name']}` (`{p['type']}`) {p['description'][lang]}" for p in item["params"])
     section = "#" if standalone else "###"
     result = f"""{section} {title}
 
-{item['summary'][0]}
+{item['summary'][lang]}
 
 {links}
 
@@ -483,18 +598,52 @@ def reference(item, standalone=True):
 
 {params}
 
-{section}# Usage
+{section}# {tr("Usage", "用法", "用法")}
 
-{item['hint'][0]}
+{item['hint'][lang]}
 
 {context}```blood
 {item['code']}
 ```
 """
     if standalone:
-        result += (f"\n[Desktop example]({REPO}/blob/main/examples/gallery/main.blood) · "
-                   f"[WASM example]({REPO}/tree/main/web/gallery/app) · [All components]({SITE}llms.txt)\n")
+        desktop = tr("Desktop example", "桌面版範例", "桌面版示例")
+        web = tr("WASM example", "WASM 範例", "WASM 示例")
+        all_items = tr("All components", "全部元件", "全部组件")
+        index = "llms.txt" if not lang else f"llms.{LOCALES[lang]}.txt"
+        result += (f"\n[{desktop}]({REPO}/blob/main/examples/gallery/main.blood) · "
+                   f"[{web}]({REPO}/tree/main/web/gallery/app) · [{all_items}]({SITE}{index})\n")
     return result
+
+
+def chinese_index(by_id, lang):
+    """Language-specific entry points for clients that never execute the gallery."""
+    hant = lang == 1
+    title = "元件索引" if hant else "组件索引"
+    intro = (f"Dracula 是使用 Blood {BLOOD} 開發 Windows 和 macOS 桌面應用程式的框架。"
+             f"以下 {len(by_id)} 份文件涵蓋函式簽名、參數與程式碼。標示 `main` 的元件需從原始碼使用，其餘元件已收錄於 {RELEASE}。"
+             if hant else
+             f"Dracula 是使用 Blood {BLOOD} 开发 Windows 和 macOS 桌面应用的框架。"
+             f"以下 {len(by_id)} 份文档涵盖函数签名、参数和代码。标注 `main` 的组件需要从源码使用，其余组件已收录于 {RELEASE}。")
+    groups = {
+        "controls": ("控制項", "控件"), "forms": ("表單", "表单"),
+        "display": ("內容展示", "内容展示"), "navigation": ("導覽", "导航"),
+        "charts": ("圖表與進度", "图表与进度"), "feedback": ("提示與回饋", "提示与反馈"),
+        "motion": ("動效", "动效"),
+    }
+    guide = "安裝與開發" if hant else "安装与开发"
+    lines = [f"# Dracula · {title}", "", f"> {intro}", "",
+             f"[{guide}]({REPO}/blob/main/README.{LOCALES[lang]}.md) · [JSON]({SITE}gallery/catalog.json) · "
+             f"[English]({SITE}llms.txt) · [Full guide (EN)]({SITE}llms-full.txt)", ""]
+    for group, slugs in GROUPS.items():
+        lines.extend([f"## {groups[group][lang-1]}", ""])
+        for slug in slugs:
+            item = by_id[slug]
+            version = " · `main`" if item["mainOnly"] else ""
+            link = item["markdownByLocale"][LOCALES[lang]]
+            lines.append(f"- [{item['name'][lang]}]({link}) — `{item['fn']}`{version}")
+        lines.append("")
+    return "\n".join(lines)
 
 
 def outputs():
@@ -525,7 +674,7 @@ def outputs():
 - [Git dependency]({REPO}/blob/main/docs/package.md) — package setup and UI permissions for {RELEASE}.
 - [Adopt local sources]({REPO}/blob/main/docs/adoption.en.md) — add Dracula to an existing workspace.
 - [CLI commands]({REPO}/blob/main/CLI-HELP.txt) — development, cache, build and packaging.
-- [繁體中文]({REPO}/blob/main/README.zh-Hant.md) · [简体中文]({REPO}/blob/main/README.zh-Hans.md)
+- [繁體中文]({SITE}llms.zh-Hant.txt) · [简体中文]({SITE}llms.zh-Hans.txt) — localized Markdown references.
 - [Source]({REPO}) · [License]({REPO}/blob/main/LICENSE)
 """]
     # Pull the platform setup, complete example and CLI text from their maintained sources.
@@ -536,7 +685,8 @@ def outputs():
     counter = readme[readme.index("## A window in Blood"):readme.index("## Choose a starting point")].strip()
     cli = (ROOT / "CLI-HELP.txt").read_text(encoding="utf-8").strip()
     native = (GALLERY / "main.blood").read_text(encoding="utf-8")
-    model = native[native.index("struct Model {"):native.index("fn update(")].strip()
+    model_end = native.index("\n}", native.index("enum Msg {")) + 2
+    model = native[native.index("struct Model {"):model_end]
     full = [f"""# Dracula
 
 {intro}
@@ -588,9 +738,12 @@ See the [JSON catalog]({SITE}gallery/catalog.json) for localized names, hints an
             item = by_id[slug]
             status = " · `main only`" if item["mainOnly"] else ""
             index.append(f"- [{item['name'][0]}]({item['markdown']}) — `{item['fn']}`{status}")
-            yield f"reference/{slug}.md", reference(item)
+            for lang in range(len(LOCALES)):
+                yield reference_path(slug, lang), reference(item, lang)
             full.append(reference(item, standalone=False))
         index.append("")
+    for lang in range(1, len(LOCALES)):
+        yield f"llms.{LOCALES[lang]}.txt", chinese_index(by_id, lang)
     yield "llms.txt", "\n".join(index)
     yield "llms-full.txt", "\n".join(full)
 
@@ -600,7 +753,7 @@ def main():
     parser.add_argument("--check", action="store_true", help="Fail if any published reference file is out of date")
     args = parser.parse_args()
     stale = []
-    unlisted = set((DOCS / "reference").glob("*.md"))
+    unlisted = set((DOCS / "reference").rglob("*.md"))
     for path, content in outputs():
         target = DOCS / path
         unlisted.discard(target)
@@ -612,7 +765,7 @@ def main():
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(output)
     if unlisted:
-        parser.error("Review obsolete reference pages: " + ", ".join(sorted(p.name for p in unlisted)))
+        parser.error("Review obsolete reference pages: " + ", ".join(sorted(str(p.relative_to(DOCS)) for p in unlisted)))
     if stale:
         parser.error("Run python web/gallery/catalog.py to refresh " + ", ".join(stale))
 

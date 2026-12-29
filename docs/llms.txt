@@ -6,13 +6,13 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 
 ## Getting started
 
-- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 24 component examples.
+- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 30 component examples.
 - [Component catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Install and create an app](https://sinhong2011.github.io/dracula/#install) — native toolchains and templates.
 - [Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md) — package setup and UI permissions for v0.5.0.
 - [Adopt local sources](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) — add Dracula to an existing workspace.
 - [CLI commands](https://github.com/sinhong2011/dracula/blob/main/CLI-HELP.txt) — development, cache, build and packaging.
-- [繁體中文](https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md) · [简体中文](https://github.com/sinhong2011/dracula/blob/main/README.zh-Hans.md)
+- [繁體中文](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt) · [简体中文](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt) — localized Markdown references.
 - [Source](https://github.com/sinhong2011/dracula) · [License](https://github.com/sinhong2011/dracula/blob/main/LICENSE)
 
 ## Controls
@@ -26,15 +26,24 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Text field](https://sinhong2011.github.io/dracula/reference/field.md) — `dracula.field`
 - [Menu](https://sinhong2011.github.io/dracula/reference/menu.md) — `dracula.menu` · `main only`
 
+## Forms
+
+- [Stepper](https://sinhong2011.github.io/dracula/reference/stepper.md) — `dracula.stepper` · `main only`
+- [Rating](https://sinhong2011.github.io/dracula/reference/rating.md) — `dracula.rating` · `main only`
+- [Search field](https://sinhong2011.github.io/dracula/reference/search-field.md) — `dracula.search_field` · `main only`
+- [Tag group](https://sinhong2011.github.io/dracula/reference/tag-group.md) — `dracula.tag_group` · `main only`
+
 ## Display
 
 - [Badge](https://sinhong2011.github.io/dracula/reference/badge.md) — `dracula.badge` · `main only`
 - [Avatar](https://sinhong2011.github.io/dracula/reference/avatar.md) — `dracula.avatar` · `main only`
+- [Accordion](https://sinhong2011.github.io/dracula/reference/accordion.md) — `dracula.accordion` · `main only`
 
 ## Navigation
 
 - [Breadcrumb](https://sinhong2011.github.io/dracula/reference/breadcrumb.md) — `dracula.breadcrumb` · `main only`
 - [Pagination](https://sinhong2011.github.io/dracula/reference/pagination.md) — `dracula.pagination` · `main only`
+- [Tabs](https://sinhong2011.github.io/dracula/reference/tabs.md) — `dracula.tabs` · `main only`
 
 ## Charts
 
