@@ -1,0 +1,100 @@
+/// Browser-sized controls sharing the desktop Dracula package. The browser
+/// host only transports input, accessibility data and drawing commands.
+namespace live
+
+struct Model {
+    lang: dracula.Locale = .En
+    dark: bool = true
+    level: i32 = 64
+    dragging: bool = false
+    accent: i32 = 0
+}
+
+@derive(Copy)
+enum Msg { Language(dracula.Locale), Theme, Slide(dracula.PercentChange), Accent(i32), Reset }
+
+fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Language(lang) => s.lang = lang
+        .Theme => s.dark = !s.dark
+        .Accent(index) => s.accent = index
+        .Reset => { s.level = 64; s.dragging = false; s.accent = 0 }
+        .Slide(change) => match change {
+            .Set(value) => { s.level = value; s.dragging = false }
+            .Drag { value, live } => { s.level = value; s.dragging = live }
+            .Wheel(_) => {}
+        }
+    }
+    cmds
+}
+
+fn card(mut v: ui.View<Msg>, p: dracula.Palette) -> ui.StyleId {
+    dracula.animated(mut v, .Control, ui.Style {
+        bg: .Some(p.surface), border_w: 1.0, border: .Some(p.line), radius: 14.0
+    })
+}
+
+fn draw(s: Model, mut v: ui.View<Msg>) {
+    let lang = s.lang
+    let base = dracula.palette(s.dark)
+    let accent = match s.accent {
+        1 => base.success
+        2 => ui.Color.from_rgb(if s.dark { 0xffad99 } else { 0xae3922 }, 1.0)
+        _ => base.accent
+    }
+    let p = dracula.Palette { accent, ..base }
+    // Reserve explicit text widths because OutlineText does not measure browser fallback fonts.
+    let narrow = v.width() < 430.0
+    let pad = if narrow { 12.0f32 } else { 22.0f32 }
+    let track = std.f32.max(100.0, v.width() - 2.0 * pad - 2.0 * pad)
+    let canvas = dracula.animated(mut v, .Control, ui.Style { bg: .Some(p.canvas) })
+    let box = card(mut v, p)
+    let title = dracula.tr(lang, "Controls", "控制項", "控件")
+    let level = dracula.tr(lang, "Progress", "進度", "进度")
+    let appearance = dracula.tr(lang, "Accent color", "主題色", "主题色")
+    v.col("gallery", ui.Box { h: .Fill, style: canvas, gap: 14.0, pad: ui.Insets.all(pad), justify: .Center }) { mut v =>
+        v.row("header", ui.Box { align: .Center, justify: .SpaceBetween }) { mut v =>
+            dracula.paragraph(mut v, p, "heading", title, if narrow { .Heading } else { .Title })
+            dracula.language_picker(mut v, p, "language", lang) { locale => .Language(locale) }
+        }
+        v.col("progress", ui.Box { gap: 14.0, style: box, pad: ui.Insets.all(pad) }) { mut v =>
+            v.row("meter", ui.Box { align: .Center, gap: 14.0 }) { mut v =>
+                let ring = if narrow { 54.0f32 } else { 62.0f32 }
+                dracula.progress_ring(mut v, "ring", ui.Size { w: ring, h: ring }, p.line, p.accent, s.level.to_f32(), 100.0, 5.0)
+                v.col("caption", ui.Box { gap: 2.0 }) { mut v =>
+                    dracula.paragraph(mut v, p, "label", level, .Caption)
+                    dracula.paragraph(mut v, p, "value", "${s.level}%", .Title)
+                }
+                let reset = dracula.hover_style(mut v, "reset", ui.Style {
+                    radius: 8.0, border_w: 1.0, border: .Some(p.line), pad: ui.Insets.zero()
+                    color: .Some(p.ink), bg: .Some(p.surface), hover_bg: .Some(p.line)
+                    font: ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
+                })
+                v.button_box("reset", dracula.tr(lang, "Reset", "重設", "重置"),
+                    .Fixed(70.0), .Fixed(36.0), reset, .Reset)
+            }
+            dracula.percent_slider(mut v, "slider", level, s.level, s.dragging,
+                dracula.PercentSpec { width: track, track: p.line, fill: accent, ticks: .Some(p.muted) }) { change => .Slide(change) }
+        }
+        v.col("settings", ui.Box { gap: 14.0, style: box, pad: ui.Insets.all(pad) }) { mut v =>
+            let violet = dracula.tr(lang, "Violet", "紫羅蘭", "紫罗兰")
+            let mint = dracula.tr(lang, "Mint", "薄荷綠", "薄荷绿")
+            let coral = dracula.tr(lang, "Coral", "珊瑚紅", "珊瑚红")
+            v.row("legend", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                dracula.paragraph(mut v, p, "label", appearance, .Body)
+                let mode = dracula.tr(lang, "Dark mode", "深色模式", "深色模式")
+                let caption = v.style(ui.Style {
+                    font: ui.Font.aligned(14.0, ui.FACE_REGULAR, .Right), color: .Some(p.ink)
+                })
+                v.text_box("mode", mode, .Fixed(82.0), .Hug, caption)
+                dracula.toggle(mut v, "theme", mode, s.dark, .Theme, dracula.ToggleSpec {
+                    on: p.accent, off: p.line, thumb: if s.dark { p.on_accent } else { p.surface }, hit_height: 32.0
+                })
+            }
+            dracula.segmented(mut v, "colors", [violet, mint, coral], [0i32, 1i32, 2i32], s.accent,
+                dracula.SegmentSpec { cell: (track - 6.0) / 3.0, track: p.canvas, text: p.ink, thumb: accent, selected: p.on_accent }) {
+                    index => .Accent(index)
+                }
+        }
+    }
+}

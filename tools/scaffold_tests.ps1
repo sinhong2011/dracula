@@ -3,12 +3,13 @@
 param([switch]$Build)
 $ErrorActionPreference = 'Stop'
 $cli = Join-Path $PSScriptRoot '../dracula.ps1'
+if ($Build) { & $cli fetch }
 $licenseHash = (Get-FileHash -LiteralPath "$PSScriptRoot/../LICENSE").Hash
 $work = Join-Path $PSScriptRoot "../dist/scaffold-$([guid]::NewGuid().ToString('N'))"
 foreach ($tray in $false,$true) {
     $name = if ($tray) { 'TrayTest' } else { 'My Notes' }
     $dest = Join-Path $work $name
-    & $cli new $dest -Tray:$tray
+    & $cli new $dest -Tray:$tray -Offline
     if ((Test-Path -LiteralPath "$dest/pkg/dracula_tray") -ne $tray) { throw 'Incorrect plugin set.' }
     if (Test-Path -LiteralPath "$dest/LICENSE") { throw 'Unexpected app license.' }
     foreach ($pkg in Get-ChildItem -LiteralPath "$dest/pkg" -Directory) {
@@ -72,3 +73,35 @@ foreach ($item in $owned) {
     if ((Get-FileHash -LiteralPath $item.Path).Hash -ne $item.Hash) { throw "Changed app file $($item.Path)" }
 }
 Write-Host 'Scaffolding, adoption and sync checks passed.'
+
+# Exercise the public template names through the installed CLI's argument path.
+foreach ($name in 'minimal','sidebar','dashboard','multi-window') {
+    $dest = Join-Path $work $name
+    & $cli -GlobalCli new $dest --template $name --offline
+    $manifest = Get-Content -LiteralPath "$dest/app/package.blood" -Raw
+    $main = Get-Content -LiteralPath "$dest/app/main.blood" -Raw
+    if ($manifest -notmatch 'entry: "app.main"' -or $main -notmatch '(?m)^namespace app\s*$' -or
+        !$main.Contains("const TITLE: str = ""$name""")) { throw "Incorrect generated entry for $name." }
+    if ($name -eq 'minimal') {
+        $before = (Get-FileHash -LiteralPath "$dest/app/main.blood").Hash
+        & $cli add i18n --project $dest
+        & $cli add tray --project $dest
+        Add-Content -LiteralPath "$dest/app/translations.blood" -Value '// app-owned translation'
+        $translations = (Get-FileHash -LiteralPath "$dest/app/translations.blood").Hash
+        & $cli add i18n --project $dest
+        & $cli add tray --project $dest
+        & $cli update --project $dest
+        $manifest = Get-Content -LiteralPath "$dest/app/package.blood" -Raw
+        if ((Get-FileHash -LiteralPath "$dest/app/main.blood").Hash -ne $before -or
+            (Get-FileHash -LiteralPath "$dest/app/translations.blood").Hash -ne $translations -or
+            [regex]::Matches($manifest,'name: "dracula\.tray"').Count -ne 1 -or
+            !(Test-Path -LiteralPath "$dest/pkg/dracula_tray/tray.c")) {
+            throw 'Feature installation changed app files or duplicated a dependency.'
+        }
+    }
+    if ($Build) {
+        & "$dest/dracula.ps1" test
+        & "$dest/dracula.ps1" build
+    }
+}
+Write-Host 'Template selection, feature installation and repeat updates passed.'

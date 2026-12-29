@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17171d">
+  <title>Dracula controls · Blood WebAssembly</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root { color-scheme: dark; background: #17171d; color: #f6f5fc; font: 14px system-ui, sans-serif; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; }
+    #surface {
+      width: min(100vw, 900px);
+      height: clamp(376px, 100dvh, 510px);
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      overflow: hidden;
+    }
+    #status, #error { position: absolute; inset: 0; padding: 12px; text-align: center; align-content: center; pointer-events: none; }
+    #status { color: #c5aeff; }
+    #error { background: #17171d; color: #ffad99; }
+  </style>
+</head>
+<body>
+  <main id="surface" aria-label="Dracula component gallery">
+    <canvas id="back" aria-hidden="true"></canvas>
+    <canvas id="labels" aria-hidden="true"></canvas>
+    <div id="access"></div>
+  </main>
+  <div id="status" role="status">Loading Dracula…</div>
+  <p id="error" role="alert" hidden></p>
+  <noscript><style>#status { display: none }</style>Enable JavaScript and WebAssembly to use this gallery.</noscript>
+  <script type="module">
+    const status = document.getElementById('status')
+    const ready = new MutationObserver(() => {
+      status.hidden = status.textContent.startsWith('Blood /')
+    })
+    ready.observe(status, { childList: true })
+    import('./blood/host.js').catch(() => { status.textContent = 'Unable to load the gallery.' })
+  </script>
+</body>
+</html>

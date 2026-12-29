@@ -24,12 +24,12 @@
     <div>
       <a class="tag" href="https://github.com/sinhong2011/dracula/releases/tag/v0.5.0"><i></i> v0.5.0 &nbsp; / &nbsp; Windows + macOS</a>
       <h1>Native desktop<br>apps in <em>Blood.</em></h1>
-      <p class="intro">Build a window, wire up controls and ship an executable. Dracula gives you a CLI, six project templates and a gallery of working code.</p>
+      <p class="intro">Pick a template and start building. Try the same Dracula controls here in your browser, powered by WebAssembly.</p>
       <div class="actions"><a class="primary" href="#install">Get started <span>↓</span></a><a href="#gallery">Explore the gallery ↗</a></div>
     </div>
-    <figure class="window">
-      <div class="chrome"><b></b><b></b><b></b><span>Dracula &nbsp; / &nbsp; Dashboard</span></div>
-      <img src="images/dashboard.png" alt="Focus log template with weekly activity and editable progress">
+    <figure class="window" id="playground">
+      <div class="chrome"><b></b><b></b><b></b><span>Dracula &nbsp; / &nbsp; Live WASM</span><a aria-label="Open the WebAssembly demo in a new tab" href="live/" target="_blank" rel="noopener">↗</a></div>
+      <iframe title="Interactive Dracula controls running in WebAssembly" src="live/index.html"></iframe>
     </figure>
   </section>
 
@@ -57,7 +57,7 @@ cd MyApp
 dracula dev</pre></div>
       </div>
     </div>
-    <aside>Already using Blood? <a href="https://github.com/sinhong2011/dracula/blob/main/docs/package.md">Install from Git</a> or <a href="https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md">adopt the local packages</a> in your workspace.</aside>
+    <aside>Already using Blood? <a href="https://github.com/sinhong2011/dracula/blob/main/docs/package.md">Install from Git</a> or <a href="https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md">adopt the local packages</a> in your workspace. For the browser example, <a href="https://github.com/sinhong2011/dracula/tree/main/web">see the WASM source</a>.</aside>
   </section>
 
   <section id="templates">

@@ -28,7 +28,7 @@ a:hover { color:white; text-decoration:underline }
 .more a:last-child { border-left:1px solid var(--line); padding-left:18px; color:var(--ink) }
 section { padding-block:64px; border-bottom:1px solid var(--line) }
 .hero,.columns { display:grid; align-items:center; grid-template-columns:.92fr 1.08fr; gap:clamp(32px,4vw,64px) }
-.hero { min-height:520px; padding-block:80px; grid-template-columns: .91fr 1.09fr }
+.hero { min-height:520px; padding-block:68px; grid-template-columns: .88fr 1.12fr }
 .hero>* , .columns>* { min-width:0 }
 h1,h2,h3 { font-weight:650; line-height:1.08; letter-spacing:-.05em }
 h1 { font-size:clamp(44px,5.1vw,65px); margin:23px 0 20px }
@@ -46,7 +46,8 @@ p,dd,aside { color:var(--soft) }
 img { display:block;max-width:100%;height:auto }
 .window { position:relative; border-radius:13px; border:1px solid #50475e; box-shadow:0 24px 64px #05020d85; background:#24232f }
 .window:before { content:''; position:absolute; z-index:-1; inset:-80px -10%; background:radial-gradient(ellipse at center,#8c64ba42,transparent 70%); pointer-events:none }
-.window img { width:100%;border-radius:0 0 12px 12px }
+.window iframe { display:block; width:100%; height:420px; border:0; border-radius:0 0 12px 12px }
+.chrome a { margin-left:auto; font-size:17px; padding-inline:5px }
 .chrome { height:33px; gap:6px; padding-inline:14px; border-bottom:1px solid #ffffff0e; color:#bdb7cf; font:11px var(--mono) }
 .chrome b { width:8px;height:8px;border-radius:50%;background:#ff92ac }
 .chrome b:nth-child(2) { background:#ffd187 }
