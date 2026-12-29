@@ -192,6 +192,7 @@ export const ROLE = Object.freeze({
   switch: 9,
   dialog: 10,
   embed: 11,
+  radio: 12,
 })
 
 export const A11Y_FLAG = Object.freeze({

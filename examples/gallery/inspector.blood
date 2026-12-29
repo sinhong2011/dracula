@@ -63,6 +63,22 @@ let style = dracula.animated(mut v, .Control, ui.Style {
     bg: .Some(ink), radius: if s.rounded { 26.0 } else { 10.0 }
 })
 v.rect("control", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })"#
+        .Checkbox => r#"v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
+    dracula.checkbox(mut v, p, "email", "Email updates", s.email, Msg.Email)
+    dracula.checkbox(mut v, p, "push", "Push notifications", s.push, Msg.Push)
+}"#
+        .RadioGroup => r#"dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
+    s.frequency) { choice => Msg.Frequency(choice) }"#
+        .Badge => r#"dracula.badge(mut v, p, "draft", "Draft", .Info)
+dracula.badge(mut v, p, "review", "In review", .Warning)
+dracula.badge(mut v, p, "published", "Published", .Success)"#
+        .Avatar => r#"dracula.avatar(mut v, p, "user", "AC", "Ada Chen", 44.0)
+dracula.label(mut v, p, "name", "Ada Chen", .Body)"#
+        .Breadcrumb => r#"dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
+    s.folder) { index => Msg.Folder(index) }"#
+        .Pagination => r#"dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
+    Msg.Page(number)
+}"#
     }
 }
 
@@ -85,6 +101,30 @@ fn inspector(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 
 fn hint(item: Item, lang: dracula.Locale) -> str {
     match item {
+        .Checkbox => dracula.tr(lang,
+            "Store one boolean per channel. In update, toggle only the value for the message you receive.",
+            "每個通知管道各用一個布林值。在 update 中只切換收到訊息的那個選項。",
+            "每种通知方式各用一个布尔值。在 update 中只切换收到消息的那个选项。")
+        .RadioGroup => dracula.tr(lang,
+            "Save choice.index in s.frequency and call cmds.focus(choice.id) in update so focus follows the arrow keys.",
+            "在 update 中將 choice.index 存入 s.frequency，並呼叫 cmds.focus(choice.id)，讓焦點隨方向鍵移動。",
+            "在 update 中将 choice.index 存入 s.frequency，并调用 cmds.focus(choice.id)，让焦点随方向键移动。")
+        .Badge => dracula.tr(lang,
+            "Show the status in the text so readers can distinguish the badges without relying on color.",
+            "用文字標明狀態，讓讀者不必依靠顏色也能分辨徽章。",
+            "用文字标明状态，让读者不必依靠颜色也能区分徽章。")
+        .Avatar => dracula.tr(lang,
+            "Use short initials in the circle. Pass the full name for screen readers and show it beside the avatar.",
+            "圓圈內使用簡短的姓名縮寫。將全名傳給螢幕閱讀器，並在頭像旁顯示。",
+            "圆圈内使用简短的姓名缩写。将全名传给屏幕阅读器，并在头像旁显示。")
+        .Breadcrumb => dracula.tr(lang,
+            "Keep the full path. Set s.folder to the selected index, starting at 0 for Home. Reset restores index 2.",
+            "保留完整路徑，將選取的索引寫入 s.folder。首頁索引為 0，重設後回到索引 2。",
+            "保留完整路径，将选中的索引写入 s.folder。首页索引为 0，重置后回到索引 2。")
+        .Pagination => dracula.tr(lang,
+            "Pages start at 1. Save the number from Msg.Page and use it to load that page of results.",
+            "頁碼從 1 開始。儲存 Msg.Page 傳回的頁碼，並載入該頁的結果。",
+            "页码从 1 开始。保存 Msg.Page 返回的页码，并加载该页的结果。")
         .Toast => dracula.tr(lang,
             "Draw app.message with dracula.notice. The default duration is 2.4 seconds.",
             "用 dracula.notice 顯示 app.message，預設會在 2.4 秒後清除。",

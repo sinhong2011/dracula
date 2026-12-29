@@ -6,6 +6,9 @@
 <title>Dracula · Desktop apps in Blood</title>
 <meta name="description" content="Install Dracula, create a native desktop app in Blood, and explore interactive controls on Windows and Apple silicon.">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="alternate" href="llms.txt" type="text/plain" title="Dracula documentation index">
+<link rel="alternate" href="llms-full.txt" type="text/plain" title="Full Dracula documentation">
+<link rel="alternate" href="gallery/catalog.json" type="application/json" title="Component catalog">
 <link rel="stylesheet" href="site.css">
 <link rel="stylesheet" href="menu.css">
 <link rel="stylesheet" href="tooltip.css">
@@ -140,6 +143,7 @@
       <a href="#templates">Templates</a>
       <a href="#gallery">Desktop gallery</a>
       <a href="#cli">CLI reference</a>
+      <a href="#ai">AI tools</a>
       <strong>Explore</strong>
       <a href="gallery/#button">Component docs <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-diag"/></svg></a>
       <a href="https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md">Integration guide <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-diag"/></svg></a>
@@ -199,7 +203,7 @@ dracula dev</pre></div>
         <p><a href="gallery/#button">Try the components online</a> or launch the desktop gallery. Adjust a slider, test a text field or replay a transition. Select an example to inspect its Blood code and copy it into your app.</p>
         <div class="terminal"><div><span>With the CLI</span><button data-copy="galleryCode">Copy</button></div><pre id="galleryCode">dracula gallery</pre></div>
         <h3>Try it without a compiler</h3>
-        <p>Download the standalone app. These preview builds are unsigned on Windows and ad hoc signed on macOS.</p>
+        <p>The v0.5.0 downloads include 16 examples. The <a href="gallery/">web gallery</a> and <a href="https://github.com/sinhong2011/dracula/tree/main/examples/gallery">main branch</a> include eight more. These preview builds are unsigned on Windows and ad hoc signed on macOS.</p>
         <div class="links"><a href="https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip">Windows x64 ↓</a><a href="https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip">Apple silicon ↓</a></div>
       </div>
     </div>
@@ -219,6 +223,28 @@ dracula dev</pre></div>
       <dt>dracula package</dt><dd>Build a release ZIP and checksum in <code>dist/</code>. Run on each target OS. Include additional app assets, signing and notarization in your release process.</dd>
     </dl>
     <a href="https://github.com/sinhong2011/dracula/blob/main/CLI-HELP.txt">Full command list ↗</a>
+  </section>
+
+  <section id="ai">
+    <small>AI tools</small>
+    <h2>Share the docs with AI</h2>
+    <div class="columns">
+      <div>
+        <p>Give your coding assistant the <a href="llms.txt">index URL</a> to look up individual components. The full guide includes installation steps, CLI commands, a complete app and every gallery example.</p>
+        <p>For a single component, choose <strong>Copy for AI</strong> in the <a href="gallery/#checkbox">gallery</a> to copy the example and API in your language. Each component also has a plain <a href="reference/checkbox.md">Markdown page</a>.</p>
+      </div>
+      <div>
+        <div class="terminal">
+          <div><span>Documentation index</span><button data-copy="aiIndex">Copy</button></div>
+          <pre id="aiIndex"><a href="llms.txt">https://sinhong2011.github.io/dracula/llms.txt</a></pre>
+        </div>
+        <div class="links ai-links">
+          <a href="llms-full.txt">Full text ↗</a><button id="copyGuide" hidden>Copy full guide</button>
+          <a href="gallery/catalog.json">JSON catalog ↗</a>
+        </div>
+        <p>The JSON catalog includes signatures, source links, release availability and API notes in English, 繁體中文 and 简体中文.</p>
+      </div>
+    </div>
   </section>
     </div>
   </div>

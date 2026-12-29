@@ -1,0 +1,58 @@
+# Dracula
+
+> Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. It includes a CLI, six templates and reusable UI components.
+
+The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main only`, use the source package from the repository.
+
+## Getting started
+
+- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 24 component examples.
+- [Component catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
+- [Install and create an app](https://sinhong2011.github.io/dracula/#install) — native toolchains and templates.
+- [Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md) — package setup and UI permissions for v0.5.0.
+- [Adopt local sources](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) — add Dracula to an existing workspace.
+- [CLI commands](https://github.com/sinhong2011/dracula/blob/main/CLI-HELP.txt) — development, cache, build and packaging.
+- [繁體中文](https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md) · [简体中文](https://github.com/sinhong2011/dracula/blob/main/README.zh-Hans.md)
+- [Source](https://github.com/sinhong2011/dracula) · [License](https://github.com/sinhong2011/dracula/blob/main/LICENSE)
+
+## Controls
+
+- [Buttons](https://sinhong2011.github.io/dracula/reference/button.md) — `dracula.action`
+- [Switch](https://sinhong2011.github.io/dracula/reference/switch.md) — `dracula.toggle`
+- [Checkbox](https://sinhong2011.github.io/dracula/reference/checkbox.md) — `dracula.checkbox` · `main only`
+- [Radio group](https://sinhong2011.github.io/dracula/reference/radio-group.md) — `dracula.radio_group` · `main only`
+- [Segmented control](https://sinhong2011.github.io/dracula/reference/segmented.md) — `dracula.segmented`
+- [Slider](https://sinhong2011.github.io/dracula/reference/slider.md) — `dracula.percent_slider`
+- [Text field](https://sinhong2011.github.io/dracula/reference/field.md) — `dracula.field`
+- [Menu](https://sinhong2011.github.io/dracula/reference/menu.md) — `dracula.menu` · `main only`
+
+## Display
+
+- [Badge](https://sinhong2011.github.io/dracula/reference/badge.md) — `dracula.badge` · `main only`
+- [Avatar](https://sinhong2011.github.io/dracula/reference/avatar.md) — `dracula.avatar` · `main only`
+
+## Navigation
+
+- [Breadcrumb](https://sinhong2011.github.io/dracula/reference/breadcrumb.md) — `dracula.breadcrumb` · `main only`
+- [Pagination](https://sinhong2011.github.io/dracula/reference/pagination.md) — `dracula.pagination` · `main only`
+
+## Charts
+
+- [Sparkline](https://sinhong2011.github.io/dracula/reference/sparkline.md) — `dracula.sparkline`
+- [Mirrored bars](https://sinhong2011.github.io/dracula/reference/bars.md) — `dracula.mirrored_bars`
+- [Progress ring](https://sinhong2011.github.io/dracula/reference/ring.md) — `dracula.progress_ring`
+- [Progress bar](https://sinhong2011.github.io/dracula/reference/progress.md) — `dracula.progress`
+
+## Feedback
+
+- [Inline notices](https://sinhong2011.github.io/dracula/reference/notice.md) — `dracula.notice`
+- [Toast](https://sinhong2011.github.io/dracula/reference/toast.md) — `dracula.App.flash`
+- [Dialog](https://sinhong2011.github.io/dracula/reference/dialog.md) — `dracula.floating_panel`
+- [Tooltip](https://sinhong2011.github.io/dracula/reference/tooltip.md) — `dracula.tooltip` · `main only`
+
+## Motion
+
+- [Navigation](https://sinhong2011.github.io/dracula/reference/navigation.md) — `dracula.animated`
+- [Pane](https://sinhong2011.github.io/dracula/reference/pane.md) — `dracula.animated`
+- [Popup](https://sinhong2011.github.io/dracula/reference/popup.md) — `dracula.animated`
+- [Control](https://sinhong2011.github.io/dracula/reference/control.md) — `dracula.animated`

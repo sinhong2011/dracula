@@ -121,6 +121,29 @@ function markPosition() {
 markPosition();
 window.addEventListener('scroll', markPosition, { passive: true });
 
+const copyGuide = byId('copyGuide');
+if (navigator.clipboard && window.ClipboardItem) {
+  copyGuide.hidden = false;
+  copyGuide.onclick = async () => {
+    copyGuide.disabled = true;
+    try {
+      // Start the clipboard write during the click, including on Safari.
+      const guide = fetch('llms-full.txt').then(async response => {
+        if (!response.ok) throw Error('Guide unavailable');
+        return new Blob([await response.text()], { type: 'text/plain' });
+      });
+      await navigator.clipboard.write([new ClipboardItem({ 'text/plain': guide })]);
+      copyGuide.textContent = 'Copied';
+    } catch {
+      copyGuide.textContent = 'Open full text to copy';
+    }
+    setTimeout(() => {
+      copyGuide.textContent = 'Copy full guide';
+      copyGuide.disabled = false;
+    }, 1800);
+  };
+}
+
 for (const button of document.querySelectorAll('[data-copy]')) {
   let timeout;
   button.onclick = async () => {

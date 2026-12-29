@@ -14,7 +14,9 @@ Dracula handles windows, input, transitions and clipboard feedback. You keep you
 
 [Documentation](https://sinhong2011.github.io/dracula/) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Releases](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [Git dependency](docs/package.md) · [CLI commands](CLI-HELP.txt)
 
-**[Try 18 WebAssembly examples in the component gallery](https://sinhong2011.github.io/dracula/gallery/)**. Explore controls, charts, feedback and motion in English, Traditional Chinese or Simplified Chinese. Each example includes a Blood snippet you can copy, API parameters and a link to the source. Try [Menu](https://sinhong2011.github.io/dracula/gallery/#menu) and [Tooltip](https://sinhong2011.github.io/dracula/gallery/#tooltip) on the web or from source. The v0.5.0 downloads include the previous 16 examples.
+**[Try 24 WebAssembly examples](https://sinhong2011.github.io/dracula/gallery/)** in English, Traditional Chinese or Simplified Chinese. Each includes an interactive preview, Blood code, API parameters and a source link. The web gallery and `main` add Checkbox, Radio group, Badge, Avatar, Breadcrumb, Pagination, Menu and Tooltip to the 16 examples in v0.5.0.
+
+For coding assistants, share the [documentation index](https://sinhong2011.github.io/dracula/llms.txt) or [full guide](https://sinhong2011.github.io/dracula/llms-full.txt). Choose **Copy for AI** on a component page for a localized excerpt, or read its [Markdown reference](https://sinhong2011.github.io/dracula/reference/checkbox.md). The [JSON catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) includes signatures and release availability.
 
 Download the native gallery for [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) or [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip) to try the examples without a compiler.
 

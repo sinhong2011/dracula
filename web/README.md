@@ -2,9 +2,19 @@
 
 [Component gallery](https://sinhong2011.github.io/dracula/gallery/) · [繁體中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant) · [简体中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Desktop gallery](../examples/gallery)
 
-The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 18 interactive Blood examples in WebAssembly. Choose a language in the [Menu](https://sinhong2011.github.io/dracula/gallery/#menu), hover over Storage to see the [tooltip](https://sinhong2011.github.io/dracula/gallery/#tooltip), change the [chart range](https://sinhong2011.github.io/dracula/gallery/#sparkline), open a [dialog](https://sinhong2011.github.io/dracula/gallery/#dialog) or replay a [pane transition](https://sinhong2011.github.io/dracula/gallery/#pane). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
+The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 24 interactive Blood examples in WebAssembly. Select a [delivery frequency](https://sinhong2011.github.io/dracula/gallery/#radio-group), [page through results](https://sinhong2011.github.io/dracula/gallery/#pagination), choose a language in the [Menu](https://sinhong2011.github.io/dracula/gallery/#menu), hover over Storage to see the [tooltip](https://sinhong2011.github.io/dracula/gallery/#tooltip), change the [chart range](https://sinhong2011.github.io/dracula/gallery/#sparkline), open a [dialog](https://sinhong2011.github.io/dracula/gallery/#dialog) or replay a [pane transition](https://sinhong2011.github.io/dracula/gallery/#pane). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
 
 The **[live demo](https://sinhong2011.github.io/dracula/live/)** combines several controls in one [Blood view](app/main.blood). Drag the slider to update the progress ring, then switch languages and themes. The value stays in place. You can also focus the slider and press Home, End or an arrow key.
+
+## Documentation for coding assistants
+
+Share the [index](https://sinhong2011.github.io/dracula/llms.txt) for selective retrieval or the [full text](https://sinhong2011.github.io/dracula/llms-full.txt) for offline use. Each component has its own static URL, for example [Pagination](https://sinhong2011.github.io/dracula/reference/pagination.md). **Copy for AI** includes the active language, usage notes, release availability, signature, parameter descriptions, code and source links. Copying uses the local clipboard.
+
+The gallery reads the same [JSON catalog](../docs/gallery/catalog.json) as external tools. Read `locales` to index the translated arrays in `items`. The `mainOnly` flag distinguishes examples that require a checkout from those available in `release`. Use `markdown` for plain text and `preview` for the interactive example. A client can retrieve a single reference without running JavaScript or WebAssembly.
+
+```sh
+curl -fsSL https://sinhong2011.github.io/dracula/reference/pagination.md
+```
 
 ## Preview locally
 
@@ -24,11 +34,11 @@ Run the commands below from the repository root. For WebAssembly builds, install
 | --- | --- | --- |
 | [Demo](app/main.blood) | `pwsh -NoProfile -File ./web/build.ps1` | `docs/live/surface.wasm` |
 | [Gallery examples](gallery/app) | `pwsh -NoProfile -File ./web/build.ps1 -Gallery` | `docs/gallery/components.wasm` |
-| [Gallery text and API notes](gallery/catalog.py) or desktop snippets | `python web/gallery/catalog.py` | [docs/gallery/catalog.js](../docs/gallery/catalog.js) |
+| [Catalog](gallery/catalog.py), desktop snippets, API, CLI help or setup instructions | `python web/gallery/catalog.py` | [JSON](../docs/gallery/catalog.json), [index](../docs/llms.txt), [full text](../docs/llms-full.txt) and [Markdown references](../docs/reference) |
 
 Rebuild both modules after changing shared Blood code. The build script stages an isolated workspace, fetches the pinned dependencies, runs `blood check --frozen` and compiles a release module for `wasm32-unknown-unknown`. Add `-Offline` to either command when dependencies are cached.
 
-The catalog generator uses Python 3 and its standard library. It reads example names from [cards.blood](../examples/gallery/cards.blood), code snippets from [inspector.blood](../examples/gallery/inspector.blood) and parameter types from the public Blood signatures. Regenerate the catalog after changing any of these. Keep the entry order aligned with [select_example](gallery/app/main.blood), which maps each page to its preview.
+The catalog generator uses Python 3.9+ and its standard library. It reads example names from [cards.blood](../examples/gallery/cards.blood), code snippets from [inspector.blood](../examples/gallery/inspector.blood) and parameter types from the public Blood signatures. It also reads the setup instructions and counter from the root README, CLI-HELP.txt, the native model, VERSION and the workspace toolchain. Regenerate after changing any of these. Update GROUPS and MAIN_ONLY when adding or releasing components. Keep the entry order aligned with [select_example](gallery/app/main.blood), which maps each page to its preview.
 
 ## Check the published files
 
@@ -40,7 +50,7 @@ node web/gallery/smoke.mjs
 python web/gallery/catalog.py --check
 ```
 
-The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 18 examples at three sizes, including keyboard menu navigation, tooltip dismissal, text input, dialog focus and transition replay. Both run without browser or npm dependencies. The last command checks whether the published catalog matches its sources without rewriting the file.
+The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 24 examples at three sizes, including checkbox and radio selection, breadcrumb navigation, pagination boundaries, keyboard menu navigation, tooltip dismissal, text input, dialog focus and transition replay. Both run without browser or npm dependencies. The last command checks whether all generated references match their sources without rewriting any files.
 
 ## Attribution
 

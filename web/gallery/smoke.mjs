@@ -1,15 +1,39 @@
 // Run the same WASM surface as the documentation. No browser or npm install needed.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { EDIT_OP, EV, STRIDE } from '../../docs/live/blood/abi.js'
+import { A11Y_FLAG, EDIT_OP, EV, STRIDE } from '../../docs/live/blood/abi.js'
 import { openWindow } from '../../docs/live/blood/window.js'
-import { items } from '../../docs/gallery/catalog.js'
+import { items, groups, locales, release, bloodVersion } from '../../docs/gallery/catalog.js'
 
 assert.deepEqual(items.map(i => i.id), [
   'button', 'switch', 'segmented', 'slider', 'field', 'sparkline', 'bars', 'ring',
   'progress', 'notice', 'toast', 'dialog', 'navigation', 'pane', 'popup', 'control', 'menu',
-  'tooltip',
+  'tooltip', 'checkbox', 'radio-group', 'badge', 'avatar', 'breadcrumb', 'pagination',
 ], 'Catalog order must match the select_example ABI')
+
+// Check the same plain-text routes an assistant follows with JavaScript off.
+const site = 'https://sinhong2011.github.io/dracula/'
+const docs = path => readFile(new URL('../../docs/' + path, import.meta.url), 'utf8')
+const [index, guide, home, gallery] = await Promise.all(
+  ['llms.txt', 'llms-full.txt', 'index.html', 'gallery/index.html'].map(docs))
+for (const page of [home, gallery]) {
+  assert.ok(page.includes('llms.txt') && page.includes('catalog.json'))
+}
+assert.deepEqual(locales, ['en', 'zh-Hant', 'zh-Hans'])
+assert.deepEqual(Object.values(groups).flat().sort(), items.map(item => item.id).sort())
+assert.ok(guide.includes('pub fn main()') && guide.includes('dracula doctor'))
+for (const item of items) {
+  const path = 'reference/' + item.id + '.md'
+  assert.equal(item.markdown, site + path)
+  assert.ok(index.includes('](' + item.markdown + ')'), path)
+  const page = await docs(path)
+  assert.ok(page.includes('Blood ' + bloodVersion))
+  assert.ok(page.split('\n')[0].includes(item.mainOnly ? 'main only' : release), path)
+  for (const text of [item.signature, item.code, item.source, item.preview, ...item.params.map(p => p.description[0])]) {
+    assert.ok(page.includes(text) && guide.includes(text), path + ' must match the gallery')
+  }
+}
+console.log('Verified the documentation index, full guide and ' + items.length + ' Markdown pages')
 
 const bytes = await readFile(new URL('../../docs/gallery/components.wasm', import.meta.url))
 const firstLabel = [
@@ -19,7 +43,11 @@ const firstLabel = [
   ['Updates are available', '有可用更新', '有可用更新'], ['Show toast', '顯示通知', '显示通知'],
   ['Open dialog', '開啟對話框', '打开对话框'], ...Array(4).fill(['Replay', '重播', '重播']),
   ['English'], ['Storage', '儲存空間', '存储空间'],
+  ['Email updates', '電子郵件更新', '邮件更新'], ['Daily', '每日', '每日'],
+  ['Next status', '下一個狀態', '下一个状态'], ['Next person', '下一位', '下一位'],
+  ['Home', '首頁', '首页'], ['1'],
 ]
+assert.equal(firstLabel.length, items.length)
 
 for (const [width, height] of [[278, 245], [370, 235], [780, 360]]) {
   const ui = await openWindow(bytes, width, height, width === 370)
@@ -211,6 +239,76 @@ for (const [width, height] of [[278, 245], [370, 235], [780, 360]]) {
     assert.ok(has('已使用 5 GB，共 10 GB'))
     click(5, 5)
     assert.ok(!has('已使用 5 GB，共 10 GB'))
+
+    select(18)
+    const checked = name => Boolean(control(name).flags & A11Y_FLAG.checked)
+    assert.ok(checked('Email updates') && !checked('Push notifications'))
+    press('Push notifications')
+    assert.ok(checked('Push notifications') && checked('Email updates'))
+    key(32) // Space
+    assert.ok(!checked('Push notifications'))
+    press('Email updates')
+    select(18, 1, true)
+    assert.ok(!checked('電子郵件更新') && !checked('推播通知'))
+
+    select(19)
+    assert.ok(checked('Weekly') && !checked('Daily') && !checked('Monthly'))
+    press('Daily')
+    assert.ok(checked('Daily') && !checked('Weekly'))
+    key(63233) // Down arrow
+    assert.equal(frame.focus, control('Weekly').id)
+    assert.ok(checked('Weekly') && !checked('Daily'))
+    key(63235) // Right arrow
+    assert.equal(frame.focus, control('Monthly').id)
+    select(19, 2, true)
+    assert.ok(checked('每月') && !checked('每周'))
+
+    select(20)
+    assert.ok(has('Draft'))
+    press('Next status')
+    assert.ok(has('In review'))
+    key(13)
+    assert.ok(has('Published'))
+    select(20, 1, true)
+    assert.ok(has('已發佈'))
+    press('下一個狀態')
+    assert.ok(has('草稿'))
+
+    select(21)
+    assert.ok(has('AC') && has('Ada Chen'))
+    press('Next person')
+    assert.ok(has('KL') && has('Kai Lee'))
+    key(13)
+    assert.ok(has('SP') && has('Sam Park'))
+    select(21, 2, true)
+    press('下一位')
+    assert.ok(has('AC') && has('Ada Chen'))
+
+    select(22)
+    const current = name => Boolean(control(name).flags & A11Y_FLAG.selected)
+    assert.ok(current('Photos') && !current('Home'))
+    press('Files')
+    assert.ok(current('Files') && !has('Photos'))
+    press('Home')
+    assert.ok(current('Home') && !has('Files'))
+    select(22, 1, true)
+    press('重設')
+    assert.ok(has('首頁') && has('檔案') && has('相片'))
+
+    select(23)
+    assert.ok(current('2') && has('Results 11–20 of 50'))
+    press('Next page')
+    assert.ok(current('3') && !current('2') && has('Results 21–30 of 50'))
+    press('Previous page')
+    assert.ok(current('2'))
+    press('5')
+    assert.ok(current('5') && (control('Next page').flags & A11Y_FLAG.disabled))
+    press('1')
+    assert.ok(current('1') && (control('Previous page').flags & A11Y_FLAG.disabled))
+    select(23, 2, true)
+    assert.ok(current('1'))
+    press('下一页')
+    assert.ok(current('2') && has('第 11–20 条，共 50 条'))
     console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()

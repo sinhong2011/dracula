@@ -545,10 +545,11 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       }
       return
     }
-    const slider = e.target.getAttribute?.('role') === 'slider'
+    const role = e.target.getAttribute?.('role')
+    const radio = role === 'radio' && e.key !== 'PageUp' && e.key !== 'PageDown'
     const menu = access.parentNode?.dataset?.component === 'menu' &&
       ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
-    if ((slider || menu) && navigationKeys.has(e.key) && !e.shiftKey) {
+    if ((role === 'slider' || menu || radio) && navigationKeys.has(e.key) && !e.shiftKey) {
       e.preventDefault()
       setClass('pointer-focus', false)
       send(ev.key, 0, navigationKeys.get(e.key))
@@ -580,7 +581,8 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
     const prevFocus = lastFocus
     const nextFocus = frame.focus ?? 0n
     const surfaceEl = access.parentNode
-    const menu = surfaceEl?.dataset?.component === 'menu'
+    const component = surfaceEl?.dataset?.component
+    const menu = component === 'menu'
     const isSurfaceOwned = node => !!node && (inAccess(node) || (surfaceEl != null && node === surfaceEl))
     const activeWasOwned = isSurfaceOwned(active)
     const activeWasInBase = !!(active && access.contains(active))
@@ -631,8 +633,11 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         }
         if (b.ariaLabel !== c.name) b.ariaLabel = c.name
         if (input) b.syncEditor(c, frame)
-        const isPlainButton = !input && c.role !== ROLE.switch
-        if (!menu && isPlainButton && (c.flags & A11Y_FLAG.selectable)) b.ariaPressed = String(!!(c.flags & A11Y_FLAG.selected))
+        const isPlainButton = !input && c.role !== ROLE.switch && c.role !== ROLE.radio
+        const current = component === 'pagination' || component === 'breadcrumb'
+        if (current && (c.flags & A11Y_FLAG.selected)) b.setAttribute('aria-current', component === 'pagination' ? 'page' : 'location')
+        else b.removeAttribute('aria-current')
+        if (!menu && !current && isPlainButton && (c.flags & A11Y_FLAG.selectable)) b.ariaPressed = String(!!(c.flags & A11Y_FLAG.selected))
         else b.removeAttribute('aria-pressed')
         // Only emit aria-expanded="true" on plain buttons: the 6-bit A11Y_FLAG ABI has no EXPANDABLE
         // bit, and ARIA 1.2 disallows aria-expanded on textbox/switch (and aria-posinset/aria-setsize
@@ -642,11 +647,17 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         b.removeAttribute('aria-posinset')
         b.removeAttribute('aria-setsize')
         const isMixedSwitch = c.role === ROLE.switch && c.value === 'mixed'
-        if (menu && isOverlay) {
+        // Only the selected radio participates in Tab in this group.
+        if (c.role === ROLE.radio) {
+          const selected = !!(c.flags & A11Y_FLAG.checked)
+          b.setAttribute('role', 'radio')
+          b.setAttribute('aria-checked', String(selected))
+          if (component === 'radio-group') b.tabIndex = selected ? 0 : -1
+        } else if (menu && isOverlay) {
           b.setAttribute('role', 'menuitemradio')
           b.setAttribute('aria-checked', String(!!(c.flags & A11Y_FLAG.selected)))
         } else if (c.role === ROLE.switch) {
-          const wantRole = isMixedSwitch ? 'checkbox' : 'switch'
+          const wantRole = isMixedSwitch || component === 'checkbox' ? 'checkbox' : 'switch'
           const checked = isMixedSwitch ? 'mixed' : String(!!(c.flags & A11Y_FLAG.checked))
           if (b.role !== wantRole) b.role = wantRole
           if (b.ariaChecked !== checked) b.ariaChecked = checked

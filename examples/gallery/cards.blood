@@ -20,6 +20,12 @@ fn item_name(item: Item, lang: dracula.Locale) -> str {
         .Navigation => dracula.tr(lang, "Navigation", "導覽", "导航")
         .Popup => dracula.tr(lang, "Popup", "彈出視窗", "弹出窗口")
         .Control => dracula.tr(lang, "Control", "控制項", "控件")
+        .Checkbox => dracula.tr(lang, "Checkbox", "核取方塊", "复选框")
+        .RadioGroup => dracula.tr(lang, "Radio group", "單選群組", "单选组")
+        .Badge => dracula.tr(lang, "Badge", "徽章", "徽章")
+        .Avatar => dracula.tr(lang, "Avatar", "頭像", "头像")
+        .Breadcrumb => dracula.tr(lang, "Breadcrumb", "麵包屑", "面包屑")
+        .Pagination => dracula.tr(lang, "Pagination", "分頁", "分页")
     }
 }
 
@@ -33,7 +39,10 @@ fn card(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, key: str, item: Item,
         bg: .Some(p.surface), border_w: 1.0, radius: 14.0
         border: .Some(if selected { p.accent } else { ui.Color.over_srgb(p.surface, p.line, 0.6) })
     })
-    v.col(key, ui.Box { style, gap: 14.0, pad: ui.Insets.xy(20.0, 16.0) }) { mut v =>
+    // Leave room for the code toolbar below the four rows of controls.
+    let compact = section(item) == .Controls
+    v.col(key, ui.Box { style, gap: if compact { 8.0 } else { 14.0 },
+        pad: ui.Insets.xy(20.0, if compact { 12.0 } else { 16.0 }) }) { mut v =>
         let button = v.style(ui.Style {
             color: .Some(if selected { p.accent } else { p.ink })
             font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD), text_align: .Some(.Left)
@@ -94,6 +103,70 @@ fn controls(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
                     s.menu, dracula.MenuSpec {}) { change => .Menu(change) }
             }
         }
+    }
+    v.row("fourth", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "checkbox", .Checkbox, 96.0) { mut v =>
+            v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
+                let email = dracula.tr(lang, "Email updates", "電子郵件更新", "邮件更新")
+                let push = dracula.tr(lang, "Push notifications", "推播通知", "推送通知")
+                dracula.checkbox(mut v, p, "email", email, s.email, Msg.Email)
+                dracula.checkbox(mut v, p, "push", push, s.push, Msg.Push)
+            }
+        }
+        card(mut v, s, p, "radio-group", .RadioGroup, 96.0) { mut v =>
+            let daily = dracula.tr(lang, "Daily", "每日", "每日")
+            let weekly = dracula.tr(lang, "Weekly", "每週", "每周")
+            let monthly = dracula.tr(lang, "Monthly", "每月", "每月")
+            dracula.radio_group(mut v, p, "frequency", [daily, weekly, monthly],
+                s.frequency) { choice => .Frequency(choice) }
+        }
+    }
+}
+
+fn display(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let lang = s.lang
+    v.row("pair", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "badge", .Badge, 72.0) { mut v =>
+            let (text, tone) = match s.status {
+                0 => (dracula.tr(lang, "Draft", "草稿", "草稿"), dracula.NoticeTone.Info)
+                1 => (dracula.tr(lang, "In review", "審核中", "审核中"), dracula.NoticeTone.Warning)
+                _ => (dracula.tr(lang, "Published", "已發佈", "已发布"), dracula.NoticeTone.Success)
+            }
+            dracula.badge(mut v, p, "status", text, tone)
+            v.spacer("space", .Fill, .Hug)
+            dracula.action(mut v, p, "next", dracula.tr(lang, "Next status", "下一個狀態", "下一个状态"), .Plain, .NextStatus)
+        }
+        card(mut v, s, p, "avatar", .Avatar, 72.0) { mut v =>
+            let (initials, name) = match s.person {
+                0 => ("AC", "Ada Chen")
+                1 => ("KL", "Kai Lee")
+                _ => ("SP", "Sam Park")
+            }
+            dracula.avatar(mut v, p, "user", initials, name, 44.0)
+            dracula.label(mut v, p, "name", name, .Body)
+            v.spacer("space", .Fill, .Hug)
+            dracula.action(mut v, p, "next", dracula.tr(lang, "Next person", "下一位", "下一位"), .Plain, .NextPerson)
+        }
+    }
+}
+
+fn navigation(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let lang = s.lang
+    card(mut v, s, p, "breadcrumb", .Breadcrumb, 44.0) { mut v =>
+        let home = dracula.tr(lang, "Home", "首頁", "首页")
+        let files = dracula.tr(lang, "Files", "檔案", "文件")
+        let photos = dracula.tr(lang, "Photos", "相片", "照片")
+        dracula.breadcrumb(mut v, p, "path", [home, files, photos], s.folder) { index => .Folder(index) }
+        v.spacer("space", .Fill, .Hug)
+        dracula.action(mut v, p, "reset", dracula.tr(lang, "Reset", "重設", "重置"), .Plain, .Folder(2))
+    }
+    card(mut v, s, p, "pagination", .Pagination, 44.0) { mut v =>
+        dracula.pagination(mut v, p, "pages", s.page, 5u64, lang) { number => .Page(number) }
+        v.spacer("space", .Fill, .Hug)
+        let last = s.page * 10
+        let first = last - 9
+        dracula.label(mut v, p, "results", dracula.tr(lang,
+            "Results ${first}–${last} of 50", "第 ${first}–${last} 筆，共 50 筆", "第 ${first}–${last} 条，共 50 条"), .Muted)
     }
 }
 

@@ -2,7 +2,7 @@
 namespace gallery
 
 @derive(Copy, Eq)
-enum Section { Controls, Charts, Feedback, Motion }
+enum Section { Controls, Charts, Feedback, Motion, Display, Navigation }
 
 @derive(Copy, Eq)
 enum Item {
@@ -10,14 +10,17 @@ enum Item {
     Line, Bars, Ring, Progress
     Notice, Toast, Dialog, Tooltip
     Navigation, Pane, Popup, Control
+    Checkbox, RadioGroup, Badge, Avatar, Breadcrumb, Pagination
 }
 
 fn section(item: Item) -> Section {
     match item {
-        .Buttons | .Switch | .Segments | .Slider | .Field | .Menu => .Controls
+        .Buttons | .Switch | .Segments | .Slider | .Field | .Menu | .Checkbox | .RadioGroup => .Controls
         .Line | .Bars | .Ring | .Progress => .Charts
         .Notice | .Toast | .Dialog | .Tooltip => .Feedback
         .Navigation | .Pane | .Popup | .Control => .Motion
+        .Badge | .Avatar => .Display
+        .Breadcrumb | .Pagination => .Navigation
     }
 }
 
@@ -35,6 +38,13 @@ struct Model {
     dialog: bool = false
     replay: u64 = 0
     rounded: bool = false
+    email: bool = true
+    push: bool = false
+    frequency: u64 = 1
+    status: u64 = 0
+    person: u64 = 0
+    folder: u64 = 2
+    page: u64 = 2
 }
 
 enum Msg {
@@ -42,6 +52,7 @@ enum Msg {
     Press(dracula.ActionTone), Toggle, Range(i32), Slide(dracula.PercentChange)
     Edit(ui.FieldChange), Submit, Menu(dracula.MenuChange), Toast, Open, Close(bool)
     Tip(dracula.TooltipState), Replay(Item)
+    Email, Push, Frequency(dracula.RadioPick), NextStatus, NextPerson, Folder(u64), Page(u64)
 }
 
 fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
@@ -72,6 +83,17 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             })
         }
         .Toggle => { app.state.auto_save = !app.state.auto_save; app.state.selected = .Switch }
+        .Email => { app.state.email = !app.state.email; app.state.selected = .Checkbox }
+        .Push => { app.state.push = !app.state.push; app.state.selected = .Checkbox }
+        .Frequency(choice) => {
+            app.state.selected = .RadioGroup
+            app.state.frequency = choice.index
+            cmds.focus(choice.id)
+        }
+        .NextStatus => { app.state.status = (app.state.status + 1) % 3; app.state.selected = .Badge }
+        .NextPerson => { app.state.person = (app.state.person + 1) % 3; app.state.selected = .Avatar }
+        .Folder(index) => { app.state.folder = index; app.state.selected = .Breadcrumb }
+        .Page(number) => { app.state.page = number; app.state.selected = .Pagination }
         .Range(value) => { app.state.range = value; app.state.selected = .Segments }
         .Slide(change) => {
             app.state.selected = .Slider
@@ -148,6 +170,8 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
                         .Charts => charts(mut v, app.state, p)
                         .Feedback => feedback(mut v, app.state, p)
                         .Motion => effects(mut v, app.state, p)
+                        .Display => display(mut v, app.state, p)
+                        .Navigation => navigation(mut v, app.state, p)
                     }
                 }
                 inspector(mut v, app.state, p)

@@ -1,4 +1,4 @@
-"""Build the static gallery index from the same snippets as the native inspector."""
+"""Generate the browser catalog and static documentation from the desktop gallery."""
 
 import argparse
 import json
@@ -7,7 +7,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GALLERY = ROOT / "examples/gallery"
-OUTPUT = ROOT / "docs/gallery/catalog.js"
+DOCS = ROOT / "docs"
+SITE = "https://sinhong2011.github.io/dracula/"
+REPO = "https://github.com/sinhong2011/dracula"
+RELEASE = "v" + (ROOT / "VERSION").read_text().strip()
+BLOOD = re.search(r'toolchain: "([^"]+)"', (ROOT / "workspace.blood").read_text())[1]
+LOCALES = ["en", "zh-Hant", "zh-Hans"]
+# Display order is independent of the stable WASM selector order in ENTRIES.
+GROUPS = {
+    "controls": ["button", "switch", "checkbox", "radio-group", "segmented", "slider", "field", "menu"],
+    "display": ["badge", "avatar"],
+    "navigation": ["breadcrumb", "pagination"],
+    "charts": ["sparkline", "bars", "ring", "progress"],
+    "feedback": ["notice", "toast", "dialog", "tooltip"],
+    "motion": ["navigation", "pane", "popup", "control"],
+}
+MAIN_ONLY = {"menu", "tooltip", "checkbox", "radio-group", "badge", "avatar", "breadcrumb", "pagination"}
 
 # English, Traditional Chinese, Simplified Chinese. Names come from cards.blood.
 KEY = ("Stable ID within the parent.", "在父層中保持不變的識別碼。", "在父级中保持不变的标识符。")
@@ -303,6 +318,83 @@ ENTRIES = [
                         "绘制一个可聚焦的按钮。保留原本操作，或让帮助按钮发送 .Visible。"),
         },
     ),
+    (
+        "Checkbox", "checkbox", "widgets", "checkbox",
+        ("Choose email updates, push notifications or both.",
+         "選擇電子郵件更新、推播通知，或同時開啟兩者。", "选择邮件更新、推送通知，或同时开启两者。"),
+        ("Keep a Boolean for each independent choice. Toggle it in update when the box or its label is activated.",
+         "每個選項各用一個布林值。使用者點選方塊或文字時，在 update 切換對應的值。",
+         "每个选项各用一个布尔值。用户点击方框或文字时，在 update 中切换对应的值。"),
+        {
+            "label": ("Visible and accessible label.", "畫面與螢幕閱讀器共用的標籤。", "界面和屏幕阅读器共用的标签。"),
+            "checked": ("True draws the check mark.", "設為 true 時顯示勾號。", "设为 true 时显示对勾。"),
+            "msg": ("Message sent when the choice is toggled.", "切換選項時送出的訊息。", "切换选项时发送的消息。"),
+        },
+    ),
+    (
+        "RadioGroup", "radio-group", "widgets", "radio_group",
+        ("Pick a delivery frequency with a click or the arrow keys.",
+         "點選選項或使用方向鍵選擇通知頻率。", "点击选项或使用方向键选择通知频率。"),
+        ("In update, store choice.index and call cmds.focus(choice.id) so focus follows the selected option.",
+         "在 update 儲存 choice.index，並呼叫 cmds.focus(choice.id)，讓焦點移到選取的項目。",
+         "在 update 中保存 choice.index，调用 cmds.focus(choice.id)，让焦点移到选中的项目。"),
+        {
+            "labels": ("Options in display order.", "依顯示順序排列的選項。", "按显示顺序排列的选项。"),
+            "selected": ("Zero-based index of the selected option.", "選取項目的索引，從 0 開始。", "选中项的索引，从 0 开始。"),
+            "pick": ("Wrap the index and focus ID in an app message.", "將索引和焦點識別碼轉成訊息。", "将索引和焦点标识符转为消息。"),
+        },
+    ),
+    (
+        "Badge", "badge", "widgets", "badge",
+        ("Move a draft through review to publication and watch its status change.",
+         "將草稿送審再發佈，觀察狀態徽章的變化。", "将草稿送审再发布，观察状态徽章的变化。"),
+        ("Pair a short status label with a tone. Keep the label meaningful even when the color is hard to distinguish.",
+         "搭配簡短的狀態文字與顏色，讓使用者在難以分辨顏色時也能讀懂狀態。",
+         "搭配简短的状态文字和颜色，让用户在难以分辨颜色时也能读懂状态。"),
+        {
+            "text": ("Status label.", "狀態文字。", "状态文字。"),
+            "tone": ("Choose .Info, .Success, .Warning or .Error.", "可選 .Info、.Success、.Warning 或 .Error。", "可选 .Info、.Success、.Warning 或 .Error。"),
+        },
+    ),
+    (
+        "Avatar", "avatar", "widgets", "avatar",
+        ("Switch people to see their initials in a circular avatar.",
+         "切換人物，查看圓形頭像中的姓名縮寫。", "切换人物，查看圆形头像中的姓名缩写。"),
+        ("Provide initials separately from the full name so you can choose a suitable abbreviation for each language.",
+         "分別提供縮寫和全名，方便依語言選擇合適的簡稱。", "分别提供缩写和全名，方便按语言选择合适的简称。"),
+        {
+            "initials": ("Short text inside the circle.", "圓形內的簡短文字。", "圆形内的简短文字。"),
+            "name": ("Full name for assistive technology.", "供輔助技術讀取的全名。", "供辅助技术读取的全名。"),
+            "size": ("Diameter in points.", "直徑，單位為點。", "直径，单位为点。"),
+        },
+    ),
+    (
+        "Breadcrumb", "breadcrumb", "widgets", "breadcrumb",
+        ("Go back to a parent folder, then reset the path to Photos.",
+         "點選上層資料夾，再重設路徑回到「相片」。", "点击上级文件夹，再重置路径回到“照片”。"),
+        ("Keep the full path in your model. Update the current index to show just the path to the selected folder.",
+         "在模型中保留完整路徑，更新目前索引即可顯示通往所選資料夾的路徑。",
+         "在模型中保留完整路径，更新当前索引即可显示通往所选文件夹的路径。"),
+        {
+            "labels": ("Path components, starting with the root.", "從根目錄開始的各層名稱。", "从根目录开始的各层名称。"),
+            "current": ("Zero-based index of the current location.", "目前位置的索引，從 0 開始。", "当前位置的索引，从 0 开始。"),
+            "pick": ("Map a destination index to a message.", "將目的地索引轉成訊息。", "将目标位置索引转为消息。"),
+        },
+    ),
+    (
+        "Pagination", "pagination", "widgets", "pagination",
+        ("Jump to a page or move one page at a time with the arrows.",
+         "點選頁碼直接跳頁，或用箭頭逐頁瀏覽。", "点击页码直接跳页，或用箭头逐页浏览。"),
+        ("Page numbers start at 1. Store the chosen page in update and use it to load the matching records.",
+         "頁碼從 1 開始。在 update 儲存所選頁碼，再載入該頁的資料。",
+         "页码从 1 开始。在 update 中保存所选页码，再加载该页的数据。"),
+        {
+            "page": ("Current page, starting at 1.", "目前頁碼，從 1 開始。", "当前页码，从 1 开始。"),
+            "total": ("Number of pages.", "總頁數。", "总页数。"),
+            "lang": ("Locale for the page controls.", "分頁控制項使用的語言。", "分页控件使用的语言。"),
+            "pick": ("Map the requested page number to a message.", "將目標頁碼轉成訊息。", "将目标页码转为消息。"),
+        },
+    ),
 ]
 
 
@@ -328,7 +420,8 @@ def declaration(path, function):
     for param in match[1].strip().rstrip(",").split(","):
         name, type_ = param.split(":", 1)
         result[name.split()[-1]] = type_.split("=", 1)[0].strip()
-    return result, 1 + text.count("\n", 0, match.start())
+    signature = match[0].removesuffix(" {")
+    return result, 1 + text.count("\n", 0, match.start()), signature
 
 
 def catalog():
@@ -337,7 +430,7 @@ def catalog():
     for item, slug, module, function, summary, hint, descriptions in ENTRIES:
         name = json.loads("[" + labels[item] + "]")
         source = f"pkg/dracula/{module}.blood"
-        types, line = declaration(source, function)
+        types, line, signature = declaration(source, function)
         docs = {**COMMON, **descriptions}
         if descriptions.keys() - types.keys() or types.keys() - docs.keys():
             raise ValueError(f"Update the parameter descriptions for {function}")
@@ -346,21 +439,182 @@ def catalog():
             if len(translations) != 3 or not all(translations):
                 raise ValueError(f"Missing translation for {item}")
         yield dict(id=slug, name=name, summary=summary, hint=hint, code=snippets[item],
-                   fn=f"dracula.{function}", source=f"{source}#L{line}", params=params)
+                   fn=f"dracula.{function}", signature=signature, params=params,
+                   mainOnly=slug in MAIN_ONLY, source=f"{REPO}/blob/main/{source}#L{line}",
+                   markdown=f"{SITE}reference/{slug}.md", preview=f"{SITE}gallery/#{slug}")
+
+
+def reference(item, standalone=True):
+    """Keep the full guide compact by including shared setup and state only once."""
+    names = " · ".join(dict.fromkeys(item["name"]))
+    links = f"[Interactive example]({item['preview']}) · [Source]({item['source']})"
+    availability = "`main only`" if item["mainOnly"] else f"{RELEASE} and `main`"
+    title = f"{names} · {availability}"
+    context = ("Call this method in `update` on the mutable app." if item["id"] == "toast" else
+               "This is a `draw` excerpt. Use `v` for the view, `p = dracula.palette(app.dark)` for colors "
+               "and `s` for the gallery model. Adapt the `Msg` variants and handle them in `update`.")
+    if standalone:
+        title = f"Dracula · {title}"
+        if item["mainOnly"]:
+            install = (f"Use the [source package]({REPO}/blob/main/docs/adoption.en.md) for this example. "
+                       f"The {RELEASE} downloads do not include it.\n\n"
+                       f"```sh\ngit clone {REPO}.git\ncd dracula\npwsh -NoProfile -File ./dracula.ps1 gallery\n```")
+        else:
+            install = (f"Run `dracula gallery` with the [CLI]({SITE}#install) or "
+                       f"[add the Git dependency]({REPO}/blob/main/docs/package.md).")
+        links = f"Blood {BLOOD} · {links}\n\n{install}"
+    elif item["id"] != "toast":
+        context = ""
+    if context:
+        context += "\n\n"
+    params = "\n".join(f"- `{p['name']}` (`{p['type']}`) {p['description'][0]}" for p in item["params"])
+    section = "#" if standalone else "###"
+    result = f"""{section} {title}
+
+{item['summary'][0]}
+
+{links}
+
+{section}# {item['fn']}
+
+```blood
+{item['signature']}
+```
+
+{params}
+
+{section}# Usage
+
+{item['hint'][0]}
+
+{context}```blood
+{item['code']}
+```
+"""
+    if standalone:
+        result += (f"\n[Desktop example]({REPO}/blob/main/examples/gallery/main.blood) · "
+                   f"[WASM example]({REPO}/tree/main/web/gallery/app) · [All components]({SITE}llms.txt)\n")
+    return result
+
+
+def outputs():
+    items = list(catalog())
+    by_id = {item["id"]: item for item in items}
+    order = [slug for group in GROUPS.values() for slug in group]
+    if sorted(order) != sorted(by_id) or len(items) != len(by_id) or MAIN_ONLY - by_id.keys():
+        raise ValueError("Every example needs a unique id and exactly one group")
+    data = dict(schemaVersion=1, release=RELEASE, bloodVersion=BLOOD, locales=LOCALES,
+                groups=GROUPS, items=items)
+    yield "gallery/catalog.json", json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+
+    intro = (f"Dracula is an MIT-licensed toolkit for native Blood {BLOOD} desktop apps on Windows x64 "
+             "and macOS Apple silicon. It includes a CLI, six templates and reusable UI components.")
+    availability = (f"The gallery tracks `main`. {len(items) - len(MAIN_ONLY)} examples ship in {RELEASE}. "
+                    "For examples marked `main only`, use the source package from the repository.")
+    index = [f"""# Dracula
+
+> {intro}
+
+{availability}
+
+## Getting started
+
+- [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
+- [Component catalog]({SITE}gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
+- [Install and create an app]({SITE}#install) — native toolchains and templates.
+- [Git dependency]({REPO}/blob/main/docs/package.md) — package setup and UI permissions for {RELEASE}.
+- [Adopt local sources]({REPO}/blob/main/docs/adoption.en.md) — add Dracula to an existing workspace.
+- [CLI commands]({REPO}/blob/main/CLI-HELP.txt) — development, cache, build and packaging.
+- [繁體中文]({REPO}/blob/main/README.zh-Hant.md) · [简体中文]({REPO}/blob/main/README.zh-Hans.md)
+- [Source]({REPO}) · [License]({REPO}/blob/main/LICENSE)
+"""]
+    # Pull the platform setup, complete example and CLI text from their maintained sources.
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    start = readme.index("## Install the CLI")
+    setup = readme[start:readme.index("<details>", start)].strip()
+    setup = re.sub(r"\]\((?!https?://)([^)]+)\)", rf"]({REPO}/blob/main/\1)", setup)
+    counter = readme[readme.index("## A window in Blood"):readme.index("## Choose a starting point")].strip()
+    cli = (ROOT / "CLI-HELP.txt").read_text(encoding="utf-8").strip()
+    native = (GALLERY / "main.blood").read_text(encoding="utf-8")
+    model = native[native.index("struct Model {"):native.index("fn update(")].strip()
+    full = [f"""# Dracula
+
+{intro}
+
+{availability}
+
+{setup}
+
+## Use components from main
+
+For examples marked `main only`, create a project from a checkout. The local script copies the framework sources into the new project.
+
+```sh
+git clone {REPO}.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 new ../MyApp --template minimal
+cd ../MyApp
+pwsh -NoProfile -File ./dracula.ps1 dev
+```
+
+For an existing workspace, follow the [source adoption guide]({REPO}/blob/main/docs/adoption.en.md).
+Choose either a vendored package or a Git dependency for the same package name.
+
+{counter}
+
+## CLI commands
+
+```text
+{cli}
+```
+
+## Component reference
+
+Each signature comes from the Blood package on `main`. The snippets are excerpts from the
+[desktop gallery]({REPO}/blob/main/examples/gallery/main.blood). In `draw`, `v` is the view,
+`p = dracula.palette(app.dark)` supplies the colors and `s` is your model. Adapt the fields
+and `Msg` variants below to your app. Handle each message in `update`. The gallery uses
+`Item` to select the example in the inspector.
+
+```blood
+{model}
+```
+
+See the [JSON catalog]({SITE}gallery/catalog.json) for localized names, hints and parameter descriptions.
+"""]
+    for group, slugs in GROUPS.items():
+        index.append(f"## {group.title()}\n")
+        for slug in slugs:
+            item = by_id[slug]
+            status = " · `main only`" if item["mainOnly"] else ""
+            index.append(f"- [{item['name'][0]}]({item['markdown']}) — `{item['fn']}`{status}")
+            yield f"reference/{slug}.md", reference(item)
+            full.append(reference(item, standalone=False))
+        index.append("")
+    yield "llms.txt", "\n".join(index)
+    yield "llms-full.txt", "\n".join(full)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Fail if the published catalog is out of date")
+    parser.add_argument("--check", action="store_true", help="Fail if any published reference file is out of date")
     args = parser.parse_args()
-    data = json.dumps(list(catalog()), ensure_ascii=False, indent=2)
-    output = ("export const items = " + data + ";\n").encode("utf-8")
-    if args.check:
-        if not OUTPUT.is_file() or OUTPUT.read_bytes() != output:
-            parser.error("Run python web/gallery/catalog.py to refresh docs/gallery/catalog.js")
-    else:
-        OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-        OUTPUT.write_bytes(output)
+    stale = []
+    unlisted = set((DOCS / "reference").glob("*.md"))
+    for path, content in outputs():
+        target = DOCS / path
+        unlisted.discard(target)
+        output = content.encode("utf-8")
+        if args.check:
+            if not target.is_file() or target.read_bytes() != output:
+                stale.append(path)
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(output)
+    if unlisted:
+        parser.error("Review obsolete reference pages: " + ", ".join(sorted(p.name for p in unlisted)))
+    if stale:
+        parser.error("Run python web/gallery/catalog.py to refresh " + ", ".join(stale))
 
 
 if __name__ == "__main__":

@@ -125,6 +125,12 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
                 match s.item {
                     .Buttons => buttons(mut v, lang, p)
                     .Switch => toggle(mut v, s, p)
+                    .Checkbox => checkboxes(mut v, s, p)
+                    .RadioGroup => frequency(mut v, s, p)
+                    .Badge => status(mut v, s, p)
+                    .Avatar => person(mut v, s, p)
+                    .Breadcrumb => folders(mut v, s, p)
+                    .Pagination => pages(mut v, s, p)
                     .Segments => choices(mut v, s, p, width)
                     .Slider => slider(mut v, s, p, width)
                     .Field => field(mut v, s, p)

@@ -1,0 +1,898 @@
+# Dracula
+
+Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. It includes a CLI, six templates and reusable UI components.
+
+The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main only`, use the source package from the repository.
+
+## Install the CLI
+
+Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Git and PowerShell 7. Put `blood` on PATH or set `BLOOD_EXE` to its full path.
+
+| Platform | Native build tools |
+| --- | --- |
+| Windows x64 | Visual Studio C++ x64 Build Tools, Windows SDK, LLVM Clang and `lld-link` |
+| macOS | Xcode Command Line Tools |
+
+**Windows x64** · [install.ps1](https://github.com/sinhong2011/dracula/blob/main/install.ps1)
+
+```powershell
+Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
+./install.ps1
+```
+
+Open a new terminal so the command is on PATH.
+
+**macOS · Apple silicon** · [install.sh](https://github.com/sinhong2011/dracula/blob/main/install.sh)
+
+```sh
+curl -fL https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh -o install.sh
+sh ./install.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+The installer checks the toolkit archive against its SHA-256 file. Keep `~/.local/bin` on PATH in your shell profile.
+
+## Create an app
+
+```sh
+dracula doctor
+dracula new MyNotes --template minimal
+cd MyNotes
+dracula dev
+```
+
+Use a new directory. Edit `app/main.blood` and save to rebuild. A successful build restarts your app. If compilation fails, your last working window stays open. Use `--offline` with a warm cache to skip fetching.
+
+Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--template`. The default is `starter`. Add `--run` to launch once after creation.
+
+[minimal](https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood) · [starter](https://github.com/sinhong2011/dracula/blob/main/examples/starter/main.blood) · [sidebar](https://github.com/sinhong2011/dracula/blob/main/examples/sidebar/main.blood) · [dashboard](https://github.com/sinhong2011/dracula/blob/main/examples/dashboard/main.blood) · [multi-window](https://github.com/sinhong2011/dracula/blob/main/examples/multi_window/main.blood) · [tray](https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood)
+
+Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for existing apps.
+
+## Use components from main
+
+For examples marked `main only`, create a project from a checkout. The local script copies the framework sources into the new project.
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 new ../MyApp --template minimal
+cd ../MyApp
+pwsh -NoProfile -File ./dracula.ps1 dev
+```
+
+For an existing workspace, follow the [source adoption guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md).
+Choose either a vendored package or a Git dependency for the same package name.
+
+## A window in Blood
+
+This counter sends `Msg.Add` when you click the button. The handler increments the count and the next draw displays it.
+
+```blood
+namespace app
+
+@derive(Copy) enum Msg { Add }
+@derive(Copy) struct Model { count: u64 = 0 }
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(app.dark)
+    let bg = v.style(ui.Style { bg: .Some(p.canvas) })
+    v.col("root", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
+        dracula.label(mut v, p, "count", "Count ${app.state.count}", .Title)
+        dracula.action(mut v, p, "add", "Add one", .Primary, Msg.Add)
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg { .Add => app.state.count += 1 }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        dracula.run(dracula.Window { title: "Counter", width: 640.0, height: 420.0 },
+            dracula.App.new(Model {}), draw, update)
+    }
+}
+```
+
+To try the counter, replace `app/main.blood` in a new project and update the task-specific tests in `app/main_tests.blood`.
+
+## CLI commands
+
+```text
+Dracula | Native Blood desktop apps
+
+  dracula doctor                         Check Blood 0.0.26 and native build tools
+  dracula new MyApp [--template NAME]    Create a workspace and fetch dependencies
+  dracula new MyApp --run                Open the app after creation
+  dracula gallery                        Browse components and copy Blood examples
+
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window
+
+  From your project
+  dracula dev                            Rebuild and restart after a successful save
+  dracula run                            Build and run once
+  dracula build [--release] [--profile]  Build to dist/ and optionally report timings
+  dracula build --watch                  Rebuild on save without launching
+  dracula package                        Create a release ZIP for the current platform
+  dracula fetch | check | lint | test    Manage dependencies and verify code
+  dracula cache stats | clean --dry-run  Inspect cache usage or preview a cleanup
+  dracula add tray | i18n                Add a tray dependency or translation helpers
+  dracula update                         Sync vendored packages from the installed kit
+
+  dracula adopt DIR [-Tray]              Install into an existing prepared workspace
+  dracula sync DIR                       Refresh installed packages after checking edits
+  dracula --version | --help             Print the version or this guide
+
+  Use --offline with new, dev or gallery to skip fetching.
+  Use --project DIR with build, run, dev, package, add or update to select an app.
+  Project-local ./dracula.ps1 handles builds. Use the global CLI for kit operations.
+  https://sinhong2011.github.io/dracula/
+```
+
+## Component reference
+
+Each signature comes from the Blood package on `main`. The snippets are excerpts from the
+[desktop gallery](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood). In `draw`, `v` is the view,
+`p = dracula.palette(app.dark)` supplies the colors and `s` is your model. Adapt the fields
+and `Msg` variants below to your app. Handle each message in `update`. The gallery uses
+`Item` to select the example in the inspector.
+
+```blood
+struct Model {
+    lang: dracula.Locale = .En
+    selected: Item = .Buttons
+    accent: i32 = 0
+    auto_save: bool = true
+    level: i32 = 64
+    live: bool = false
+    range: i32 = 1
+    draft: ui.TextField = ui.TextField {}
+    menu: dracula.MenuState = dracula.MenuState {}
+    tip: dracula.TooltipState = .Hidden
+    dialog: bool = false
+    replay: u64 = 0
+    rounded: bool = false
+    email: bool = true
+    push: bool = false
+    frequency: u64 = 1
+    status: u64 = 0
+    person: u64 = 0
+    folder: u64 = 2
+    page: u64 = 2
+}
+
+enum Msg {
+    Inspect(Item), Language(dracula.Locale), Theme, Accent(i32), Copy
+    Press(dracula.ActionTone), Toggle, Range(i32), Slide(dracula.PercentChange)
+    Edit(ui.FieldChange), Submit, Menu(dracula.MenuChange), Toast, Open, Close(bool)
+    Tip(dracula.TooltipState), Replay(Item)
+    Email, Push, Frequency(dracula.RadioPick), NextStatus, NextPerson, Folder(u64), Page(u64)
+}
+```
+
+See the [JSON catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) for localized names, hints and parameter descriptions.
+
+### Buttons · 按鈕 · 按钮 · v0.5.0 and `main`
+
+Try Save, Cancel and Delete to compare button styles.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L113)
+
+#### dracula.action
+
+```blood
+pub fn action<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: ActionTone, move msg: Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `text` (`str`) Label shown on the button.
+- `tone` (`ActionTone`) Choose .Primary, .Plain, .Quiet or .Danger.
+- `msg` (`Msg`) Message sent on activation.
+
+#### Usage
+
+Use .Primary for the main action and .Danger for destructive actions. Handle each message in update.
+
+```blood
+dracula.action(mut v, p, "save", "Save", .Primary, Msg.Press(.Primary))
+dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Press(.Plain))
+dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))
+```
+
+### Switch · 開關 · 开关 · v0.5.0 and `main`
+
+Turn automatic saving on or off.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#switch) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L37)
+
+#### dracula.toggle
+
+```blood
+pub fn toggle<Msg>(
+    mut v: ui.View<Msg>, key: str, label: str, checked: bool, move action: Msg,
+    spec: ToggleSpec,
+)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `key` (`str`) Stable ID within the parent.
+- `label` (`str`) Accessible name for the switch.
+- `checked` (`bool`) Current on or off state.
+- `action` (`Msg`) Message to toggle the value in your model.
+- `spec` (`ToggleSpec`) Track colors, thumb, size, hit height and disabled state.
+
+#### Usage
+
+Draw the visible label beside the switch. Pass the same text to label for screen readers.
+
+```blood
+dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
+    dracula.ToggleSpec { on: p.accent, off: p.line,
+        thumb: if s.auto_save { p.on_accent } else { p.surface } })
+```
+
+### Checkbox · 核取方塊 · 复选框 · `main only`
+
+Choose email updates, push notifications or both.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#checkbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
+
+#### dracula.checkbox
+
+```blood
+pub fn checkbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str, checked: bool, move msg: Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `label` (`str`) Visible and accessible label.
+- `checked` (`bool`) True draws the check mark.
+- `msg` (`Msg`) Message sent when the choice is toggled.
+
+#### Usage
+
+Keep a Boolean for each independent choice. Toggle it in update when the box or its label is activated.
+
+```blood
+v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
+    dracula.checkbox(mut v, p, "email", "Email updates", s.email, Msg.Email)
+    dracula.checkbox(mut v, p, "push", "Push notifications", s.push, Msg.Push)
+}
+```
+
+### Radio group · 單選群組 · 单选组 · `main only`
+
+Pick a delivery frequency with a click or the arrow keys.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#radio-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L67)
+
+#### dracula.radio_group
+
+```blood
+pub fn radio_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `labels` (`[str]`) Options in display order.
+- `selected` (`u64`) Zero-based index of the selected option.
+- `pick` (`|RadioPick| -> Msg`) Wrap the index and focus ID in an app message.
+
+#### Usage
+
+In update, store choice.index and call cmds.focus(choice.id) so focus follows the selected option.
+
+```blood
+dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
+    s.frequency) { choice => Msg.Frequency(choice) }
+```
+
+### Segmented control · 分段選項 · 分段控件 · v0.5.0 and `main`
+
+Switch between day, week and month.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#segmented) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L115)
+
+#### dracula.segmented
+
+```blood
+pub fn segmented<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], values: [i32],
+    selected: i32, spec: SegmentSpec, pick: |i32| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `key` (`str`) Stable ID within the parent.
+- `labels` (`[str]`) Visible options in display order.
+- `values` (`[i32]`) One integer per label in the same order.
+- `selected` (`i32`) Value to highlight. An unknown value leaves all options clear.
+- `spec` (`SegmentSpec`) Cell width, colors and font.
+- `pick` (`|i32| -> Msg`) Maps the chosen value to a message.
+
+#### Usage
+
+Give each label a unique integer. Keep those values stable when translating the labels.
+
+```blood
+dracula.segmented(mut v, "range", ["Day", "Week", "Month"], [0i32, 1i32, 2i32],
+    s.range, dracula.SegmentSpec { cell: 78.0, track: p.canvas, text: p.ink,
+        thumb: p.accent, selected: p.on_accent }) { value => Msg.Range(value) }
+```
+
+### Slider · 滑桿 · 滑块 · v0.5.0 and `main`
+
+Drag the thumb or use the arrow keys to adjust the percentage.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#slider) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L34)
+
+#### dracula.percent_slider
+
+```blood
+pub fn percent_slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: i32,
+    live: bool, spec: PercentSpec, change: |PercentChange| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `key` (`str`) Stable ID within the parent.
+- `label` (`str`) Accessible name for the slider.
+- `value` (`i32`) Integer percentage clamped to 0–100.
+- `live` (`bool`) True during a drag. Clear on release or cancel.
+- `spec` (`PercentSpec`) Width, colors, optional ticks and wheel input.
+- `change` (`|PercentChange| -> Msg`) Converts .Set, .Drag or .Wheel into a message.
+
+#### Usage
+
+Store both fields from .Drag. Pass live back on the next draw so the thumb follows the pointer without easing.
+
+```blood
+dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
+    dracula.PercentSpec { width: 220.0, track: p.line, fill: p.accent }) { change =>
+    Msg.Slide(change)
+}
+```
+
+### Text field · 輸入框 · 输入框 · v0.5.0 and `main`
+
+Type a message and press Enter to submit it.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L149)
+
+#### dracula.field
+
+```blood
+pub fn field<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, hint: str, model: ui.TextField,
+    move submit: Msg, edit: |move ui.FieldChange| -> Msg,
+)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) ID of the input itself. Use it to request focus.
+- `hint` (`str`) Placeholder shown when the field is empty.
+- `model` (`ui.TextField`) Text, selection and IME composition state.
+- `submit` (`Msg`) Message for Enter after composition finishes.
+- `edit` (`|move ui.FieldChange| -> Msg`) Wraps each edit in an app message.
+
+#### Usage
+
+Apply edits with s.draft.apply_change. If you add a submit button, check that marked_line is empty before sending.
+
+```blood
+dracula.field(mut v, p, "text", "Type a message", s.draft, Msg.Submit) { move change =>
+    Msg.Edit(move change)
+}
+```
+
+### Menu · 選單 · 菜单 · `main only`
+
+Choose a language for this preview. The documentation stays in your current language.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#menu) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
+
+#### dracula.menu
+
+```blood
+pub fn menu<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], state: MenuState,
+    spec: MenuSpec, send: |MenuChange| -> Msg,
+)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `labels` (`[str]`) Options in display order. Keep the same order when translating them.
+- `state` (`MenuState`) Tracks the selected index and whether the menu is open.
+- `spec` (`MenuSpec`) Position and width in points. By default the trigger is centered horizontally.
+- `send` (`|MenuChange| -> Msg`) Wrap each MenuChange in an app message.
+
+#### Usage
+
+Store dracula.MenuState in your model. Handle Msg.Menu(change) with dracula.update_menu(mut app.state.menu, mut cmds, change). Use ↑ and ↓ to move, Enter to select and Escape to cancel.
+
+```blood
+v.stack("picker", ui.Box.fixed(220.0, 166.0)) { mut v =>
+    dracula.menu(mut v, p, "language", ["English", "繁體中文", "简体中文"],
+        s.menu, dracula.MenuSpec {}) { change => Msg.Menu(change) }
+}
+```
+
+### Badge · 徽章 · `main only`
+
+Move a draft through review to publication and watch its status change.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#badge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L88)
+
+#### dracula.badge
+
+```blood
+pub fn badge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `text` (`str`) Status label.
+- `tone` (`NoticeTone`) Choose .Info, .Success, .Warning or .Error.
+
+#### Usage
+
+Pair a short status label with a tone. Keep the label meaningful even when the color is hard to distinguish.
+
+```blood
+dracula.badge(mut v, p, "draft", "Draft", .Info)
+dracula.badge(mut v, p, "review", "In review", .Warning)
+dracula.badge(mut v, p, "published", "Published", .Success)
+```
+
+### Avatar · 頭像 · 头像 · `main only`
+
+Switch people to see their initials in a circular avatar.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#avatar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L105)
+
+#### dracula.avatar
+
+```blood
+pub fn avatar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, initials: str, name: str, size: f32)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `initials` (`str`) Short text inside the circle.
+- `name` (`str`) Full name for assistive technology.
+- `size` (`f32`) Diameter in points.
+
+#### Usage
+
+Provide initials separately from the full name so you can choose a suitable abbreviation for each language.
+
+```blood
+dracula.avatar(mut v, p, "user", "AC", "Ada Chen", 44.0)
+dracula.label(mut v, p, "name", "Ada Chen", .Body)
+```
+
+### Breadcrumb · 麵包屑 · 面包屑 · `main only`
+
+Go back to a parent folder, then reset the path to Photos.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#breadcrumb) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L153)
+
+#### dracula.breadcrumb
+
+```blood
+pub fn breadcrumb<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64, pick: |u64| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `labels` (`[str]`) Path components, starting with the root.
+- `current` (`u64`) Zero-based index of the current location.
+- `pick` (`|u64| -> Msg`) Map a destination index to a message.
+
+#### Usage
+
+Keep the full path in your model. Update the current index to show just the path to the selected folder.
+
+```blood
+dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
+    s.folder) { index => Msg.Folder(index) }
+```
+
+### Pagination · 分頁 · 分页 · `main only`
+
+Jump to a page or move one page at a time with the arrows.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L180)
+
+#### dracula.pagination
+
+```blood
+pub fn pagination<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, page: u64, total: u64, lang: Locale, pick: |u64| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `page` (`u64`) Current page, starting at 1.
+- `total` (`u64`) Number of pages.
+- `lang` (`Locale`) Locale for the page controls.
+- `pick` (`|u64| -> Msg`) Map the requested page number to a message.
+
+#### Usage
+
+Page numbers start at 1. Store the chosen page in update and use it to load the matching records.
+
+```blood
+dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
+    Msg.Page(number)
+}
+```
+
+### Sparkline · 趨勢圖 · 趋势图 · v0.5.0 and `main`
+
+Switch time ranges to compare peaks across 17 samples.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#sparkline) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L24)
+
+#### dracula.sparkline
+
+```blood
+pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size, samples: [u64], color: ui.Color, count: u64)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `key` (`str`) Stable ID within the parent.
+- `size` (`ui.Size`) Width and height of the chart in points.
+- `samples` (`[u64]`) Values in drawing order, scaled to the peak.
+- `color` (`ui.Color`) Line color and tint for the area below it.
+- `count` (`u64`) Expected sample count. Use 2 to 65 points.
+
+#### Usage
+
+Keep count equal to the sample length. An incomplete series draws a flat baseline.
+
+```blood
+dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
+    [12u64, 23, 17, 29, 42, 30, 38, 32, 28, 39, 51, 38, 49, 45, 64, 58, 77],
+    p.accent, 17)
+```
+
+### Mirrored bars · 雙向長條圖 · 双向柱状图 · v0.5.0 and `main`
+
+Compare incoming and outgoing traffic on one axis.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#bars) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L60)
+
+#### dracula.mirrored_bars
+
+```blood
+pub fn mirrored_bars<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size,
+    upper: [u64], lower: [u64], colors: BarColors, count: u64, active: bool = true)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `key` (`str`) Stable ID within the parent.
+- `size` (`ui.Size`) Chart width and height in points.
+- `upper` (`[u64]`) Values that extend above the axis.
+- `lower` (`[u64]`) Values that extend below the axis.
+- `colors` (`BarColors`) Colors for both series, the tracks and the axis.
+- `count` (`u64`) Expected length of each series.
+- `active` (`bool`) Defaults to true. Set false to show only the grid.
+
+#### Usage
+
+Pair the samples by index. Both series use the same peak, so equal values produce equal bar lengths.
+
+```blood
+dracula.mirrored_bars(mut v, "traffic", ui.Size { w: 280.0, h: 96.0 },
+    [24u64, 14, 38, 28, 26, 16, 12, 22, 28, 37, 30, 22, 17, 15, 8, 12, 14, 10,
+        7, 11, 16, 28, 22, 29, 37, 32, 30, 45, 48, 37, 40, 28, 31, 21, 19, 10],
+    [12u64, 16, 25, 18, 31, 15, 19, 25, 21, 30, 14, 11, 9, 17, 28, 19, 15, 12,
+        18, 13, 20, 17, 11, 32, 24, 23, 17, 19, 12, 16, 29, 32, 25, 18, 12, 8],
+    dracula.BarColors { upper: p.accent, lower: p.warning,
+        track: p.canvas, axis: p.surface }, 36)
+```
+
+### Progress ring · 進度環 · 进度环 · v0.5.0 and `main`
+
+Press +10 to extend the arc clockwise or −10 to shorten it.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#ring) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
+
+#### dracula.progress_ring
+
+```blood
+pub fn progress_ring<Msg>(
+    mut v: ui.View<Msg>, key: str, size: ui.Size, track: ui.Color, ink: ui.Color,
+    value: f32, total: f32 = 1.0, width: f32 = 3.0,
+)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `key` (`str`) Stable ID within the parent.
+- `size` (`ui.Size`) Canvas dimensions in points.
+- `track` (`ui.Color`) Color of the empty track.
+- `ink` (`ui.Color`) Color of the completed portion.
+- `value` (`f32`) Completed amount in the same units as total.
+- `total` (`f32`) Full amount. Defaults to 1.0. Use 100.0 for percentages.
+- `width` (`f32`) Stroke width in points. Defaults to 3.0.
+
+#### Usage
+
+Use a square canvas for an even margin. The ring fits the shorter side and starts at the top.
+
+```blood
+dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },
+    p.line, p.accent, s.level.to_f32(), 100.0, 6.0)
+```
+
+### Progress bar · 進度條 · 进度条 · v0.5.0 and `main`
+
+Adjust the percentage with −10 and +10 to see the bar fill.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#progress) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L5)
+
+#### dracula.progress
+
+```blood
+pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size,
+    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `key` (`str`) ID of the full track.
+- `fill_key` (`str`) Child ID for measuring the fill in tests.
+- `size` (`ui.Size`) Full width and thickness of the bar in points.
+- `track` (`ui.Color`) Color of the empty track.
+- `ink` (`ui.Color`) Color of the completed portion.
+- `value` (`f32`) Completed amount in the same units as total.
+- `total` (`f32`) Full amount. Defaults to 1.0. Use 100.0 for percentages.
+
+#### Usage
+
+Pass completed and total counts directly. The bar stops at full width and stays empty for a nonpositive total.
+
+```blood
+dracula.progress(mut v, "bar", "filled", ui.Size { w: 280.0, h: 8.0 },
+    p.line, p.accent, s.level.to_f32(), 100.0)
+```
+
+### Inline notices · 行內提示 · 行内提示 · v0.5.0 and `main`
+
+Compare information, success and error messages in place.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L183)
+
+#### dracula.notice
+
+```blood
+pub fn notice<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `text` (`str`) Message that wraps to the available width.
+- `tone` (`NoticeTone`) Choose .Info, .Success, .Warning or .Error.
+
+#### Usage
+
+Give each notice its own key. The symbol and color follow the tone, and screen readers announce the message politely.
+
+```blood
+dracula.notice(mut v, p, "info", "Updates are available", .Info)
+dracula.notice(mut v, p, "ok", "All files are up to date", .Success)
+dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
+```
+
+### Toast · 短暫通知 · 短时通知 · v0.5.0 and `main`
+
+Show a save confirmation that clears after 2.4 seconds.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#toast) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L39)
+
+#### dracula.App.flash
+
+```blood
+pub fn App.flash<S>(mut app: App<S>, text: str, error: bool = false, ms: u64 = 2400)
+```
+
+- `app` (`App<S>`) App instance that owns the message.
+- `text` (`str`) Message to display. An empty string clears it.
+- `error` (`bool`) Set true to mark the message as an error.
+- `ms` (`u64`) Duration in milliseconds. The default is 2400. Zero keeps it visible.
+
+#### Usage
+
+Call app.flash in update. In draw, show app.message with dracula.notice. A new message replaces the previous one.
+
+Call this method in `update` on the mutable app.
+
+```blood
+app.flash("Your changes are saved")
+```
+
+### Dialog · 對話框 · 对话框 · v0.5.0 and `main`
+
+Open the dialog and confirm or cancel the action.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#dialog) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L88)
+
+#### dracula.floating_panel
+
+```blood
+pub fn floating_panel<Msg>(
+    mut v: ui.View<Msg>, layer: str, key: str, box: ui.Box, spec: PanelSpec,
+    move backdrop: Backdrop<Msg>, body: |mut ui.View<Msg>| -> (),
+)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `layer` (`str`) Key for the overlay and its backdrop.
+- `key` (`str`) Panel ID under the layer’s position node.
+- `box` (`ui.Box`) Panel dimensions, spacing and style.
+- `spec` (`PanelSpec`) Position, scrolling, scrim and shadow. Centers by default.
+- `backdrop` (`Backdrop<Msg>`) Use .Dialog to block clicks behind the panel.
+- `body` (`|mut ui.View<Msg>| -> ()`) Draw the dialog contents and actions here.
+
+#### Usage
+
+Place the panel in a stack. Disable background controls while it is open and return focus to the opener on close.
+
+```blood
+let style = v.style(ui.Style { bg: .Some(p.surface), radius: 16.0 })
+dracula.floating_panel(mut v, "layer", "panel",
+    ui.Box { style, w: .Fixed(380.0), pad: ui.Insets.all(24.0) },
+    dracula.PanelSpec {}, .Dialog) { mut v =>
+    dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Close(false))
+}
+```
+
+### Tooltip · 工具提示 · `main only`
+
+Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tooltip) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
+
+#### dracula.tooltip
+
+```blood
+pub fn tooltip<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, text: str, state: TooltipState,
+    send: |TooltipState| -> Msg, trigger: |mut ui.View<Msg>| -> (),
+)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `text` (`str`) Short explanation of the control. An empty string disables the hint.
+- `state` (`TooltipState`) Hidden, Visible or Dismissed. After Escape, moving within the button keeps the hint closed.
+- `send` (`|TooltipState| -> Msg`) Convert a tooltip state change into an app message.
+- `trigger` (`|mut ui.View<Msg>| -> ()`) Draw one focusable button. Keep its action or send .Visible for a help button.
+
+#### Usage
+
+Start with dracula.TooltipState.Hidden. In update, assign the state from Msg.Tip(state) to app.state.tip. Reserve 40 points above the button for the hint.
+
+```blood
+dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
+    { state => Msg.Tip(state) }) { mut v =>
+    dracula.action(mut v, p, "storage", "Storage", .Plain, Msg.Tip(.Visible))
+}
+```
+
+### Navigation · 導覽 · 导航 · v0.5.0 and `main`
+
+Replay the short entrance for a navigation item.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#navigation) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+
+#### dracula.animated
+
+```blood
+pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `effect` (`Effect`) .Navigation starts 3 points below the final position and takes 160 ms.
+- `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
+- `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
+
+#### Usage
+
+Keep the parent mounted. Change the child key when the destination changes to replay the entrance.
+
+```blood
+let style = dracula.animated(mut v, .Navigation, ui.Style { bg: .Some(p.accent) })
+v.rect("navigation", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+```
+
+### Pane · 面板 · v0.5.0 and `main`
+
+Replay a content pane sliding up and fading in.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#pane) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+
+#### dracula.animated
+
+```blood
+pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `effect` (`Effect`) .Pane starts 6 points below the final position and takes 220 ms.
+- `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
+- `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
+
+#### Usage
+
+For a pane with an autofocus field, set immediate_input to true. The pane still slides in while the field accepts typing.
+
+```blood
+let style = dracula.animated(mut v, .Pane, ui.Style { bg: .Some(p.accent) })
+v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+```
+
+### Popup · 彈出視窗 · 弹出窗口 · v0.5.0 and `main`
+
+Replay a popup settling into place from above.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#popup) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+
+#### dracula.animated
+
+```blood
+pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `effect` (`Effect`) .Popup starts 4 points above the final position and takes 160 ms.
+- `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
+- `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
+
+#### Usage
+
+Mount the popup when it opens. Removing it closes it immediately because this effect has no exit fade.
+
+```blood
+let style = dracula.animated(mut v, .Popup, ui.Style { bg: .Some(p.accent) })
+v.rect("popup", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+```
+
+### Control · 控制項 · 控件 · v0.5.0 and `main`
+
+Toggle the color and corner radius of one control.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#control) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+
+#### dracula.animated
+
+```blood
+pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `effect` (`Effect`) .Control interpolates style changes over 160 ms without an entrance offset.
+- `base` (`ui.Style`) Set bg and radius to the target color and corner radius.
+- `immediate_input` (`bool`) This preset already skips the entrance fade.
+
+#### Usage
+
+Keep the same key as the style changes. Replacing the control loses its previous shape and color.
+
+```blood
+let ink = if s.rounded { p.success } else { p.accent }
+let style = dracula.animated(mut v, .Control, ui.Style {
+    bg: .Some(ink), radius: if s.rounded { 26.0 } else { 10.0 }
+})
+v.rect("control", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+```

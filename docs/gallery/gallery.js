@@ -1,7 +1,7 @@
-import { items } from './catalog.js'
+import { items, groups, locales, release, bloodVersion } from './catalog.js'
 import { bindMenu } from '../menu.js'
 import { bindTooltips } from '../tooltip.js'
-import { icon, locales, text } from './ui.js'
+import { icon, text } from './ui.js'
 import { EV, ROLE } from '../live/blood/abi.js'
 import { openWindow } from '../live/blood/window.js'
 import { renderer } from '../live/blood/render.js'
@@ -9,19 +9,13 @@ import { start } from '../live/blood/host.js'
 
 const $ = selector => document.querySelector(selector)
 const all = selector => [...document.querySelectorAll(selector)]
-const groups = {
-  controls: ['button', 'switch', 'segmented', 'slider', 'field', 'menu'],
-  charts: ['sparkline', 'bars', 'ring', 'progress'],
-  feedback: ['notice', 'toast', 'dialog', 'tooltip'],
-  motion: ['navigation', 'pane', 'popup', 'control']
-}
 const groupOf = item => Object.keys(groups).find(key => groups[key].includes(item.id))
 // The order of WASM selectors is stable, even as categories gain new examples.
 const displayOrder = Object.values(groups).flat().map(id => items.findIndex(item => item.id === id))
 const repo = 'https://github.com/sinhong2011/dracula/blob/main/'
 const commands = {
   new: 'dracula new MyApp --template minimal\ncd MyApp\ndracula dev',
-  git: 'blood pkg add github:sinhong2011/dracula@v0.5.0 --path=pkg/dracula --allow-ffi\nblood check --frozen'
+  git: 'blood pkg add github:sinhong2011/dracula@' + release + ' --path=pkg/dracula --allow-ffi\nblood check --frozen'
 }
 const mobile = matchMedia('(max-width: 940px)')
 const scheme = matchMedia('(prefers-color-scheme: dark)')
@@ -256,7 +250,7 @@ for (const b of all('[data-size]')) b.onclick = () => {
 }
 
 function install() {
-  const fromSource = ['menu', 'tooltip'].includes(items[current].id)
+  const fromSource = items[current].mainOnly
   $('#methods').hidden = fromSource
   $('#install-note').hidden = !fromSource
   const setup = $('#setup')
@@ -294,6 +288,7 @@ function highlight(code) {
 function detail() {
   const item = items[current]
   $('#surface').dataset.component = item.id
+  $('#surface').setAttribute('role', item.id === 'radio-group' ? 'radiogroup' : 'group')
   $('#heading').textContent = name(current)
   $('#group').textContent = t(groupOf(item))
   $('#summary').textContent = item.summary[lang]
@@ -301,7 +296,8 @@ function detail() {
   $('#snippet').replaceChildren(highlight(item.code))
   $('#code-view code').replaceChildren(highlight(item.code))
   $('#function').textContent = item.fn
-  $('#source').href = repo + item.source
+  $('#source').href = item.source
+  $('#markdown').href = '../reference/' + item.id + '.md'
   $('tbody').replaceChildren(...item.params.map(p => {
     const tr = node('tr')
     for (const label of [p.name, p.type]) {
@@ -331,12 +327,15 @@ function markdown() {
   const item = items[current]
   const fence = '```'
   return [
-    '# ' + name(current), item.summary[lang], location.href,
+    '# Dracula · ' + name(current), item.summary[lang], item.preview,
+    'Blood ' + bloodVersion + ' · ' + (item.mainOnly ? t('sourceOnly') : release),
+    '[Markdown](' + item.markdown + ')',
     '## ' + t('install'), $('#setup').textContent + ' · ' + $('#setup').href,
     fence + 'sh\n' + $('#commands').textContent + '\n' + fence,
     '## ' + t('usage'), item.hint[lang], fence + 'blood\n' + item.code + '\n' + fence,
     t('excerpt'), ...all('#usage a').map(a => a.textContent + ' · ' + a.href),
     '## ' + item.fn,
+    fence + 'blood\n' + item.signature + '\n' + fence,
     item.params.map(p => '- `' + p.name + '` (`' + p.type + '`) ' + p.description[lang]).join('\n'),
     $('#source').href
   ].join('\n\n')

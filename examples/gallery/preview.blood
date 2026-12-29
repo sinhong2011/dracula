@@ -4,10 +4,12 @@ namespace gallery.preview
 pub fn main() -> u8 {
     provide { ui.WindowHost } {
         let app = dracula.App.new(gallery.Model {})
-        let win = ui.Window.open(1040.0, 730.0, "Dracula Gallery", .Dark, .Headless {})
+        // Include all eight controls and the complete inspector in one capture.
+        let height = 814.0f32
+        let win = ui.Window.open(1040.0, height, "Dracula Gallery", .Dark, .Headless {})
         if !win.is_open() { return 2u8 }
         defer win.close()
-        let scene = ui.Scene.open<gallery.Msg>(384, 1040.0, 730.0)
+        let scene = ui.Scene.open<gallery.Msg>(384, 1040.0, height)
         for _ in 0..3 {
             let kind = scene.step_host_with(app, mut win, gallery.draw)
             let _ = win.present_offscreen(mut scene, kind, false)

@@ -1,0 +1,56 @@
+namespace live
+
+fn checkboxes(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let email = dracula.tr(s.lang, "Email updates", "電子郵件更新", "邮件更新")
+    let push = dracula.tr(s.lang, "Push notifications", "推播通知", "推送通知")
+    v.col("notifications", ui.Box { w: .Hug, gap: 4.0 }) { mut v =>
+        dracula.checkbox(mut v, p, "email", email, s.email, .Email)
+        dracula.checkbox(mut v, p, "push", push, s.push, .Push)
+    }
+}
+
+fn frequency(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let daily = dracula.tr(s.lang, "Daily", "每日", "每日")
+    let weekly = dracula.tr(s.lang, "Weekly", "每週", "每周")
+    let monthly = dracula.tr(s.lang, "Monthly", "每月", "每月")
+    dracula.radio_group(mut v, p, "delivery", [daily, weekly, monthly], s.frequency) { pick => .Frequency(pick) }
+}
+
+fn status(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let (label, tone) = match s.status {
+        0 => (dracula.tr(s.lang, "Draft", "草稿", "草稿"), dracula.NoticeTone.Info)
+        1 => (dracula.tr(s.lang, "In review", "審核中", "审核中"), dracula.NoticeTone.Warning)
+        _ => (dracula.tr(s.lang, "Published", "已發佈", "已发布"), dracula.NoticeTone.Success)
+    }
+    dracula.badge(mut v, p, "status", label, tone)
+    action(mut v, p, s.lang, "next", dracula.tr(s.lang, "Next status", "下一個狀態", "下一个状态"), .Plain, .NextStatus)
+}
+
+fn person(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let (initials, name) = match s.person {
+        0 => ("AC", "Ada Chen")
+        1 => ("KL", "Kai Lee")
+        _ => ("SP", "Sam Park")
+    }
+    v.row("person", ui.Box { w: .Hug, gap: 12.0, align: .Center }) { mut v =>
+        dracula.avatar(mut v, p, "avatar", initials, name, 44.0)
+        dracula.label(mut v, p, "name", name, .Body)
+    }
+    action(mut v, p, s.lang, "next", dracula.tr(s.lang, "Next person", "下一位", "下一位"), .Plain, .NextPerson)
+}
+
+fn folders(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let home = dracula.tr(s.lang, "Home", "首頁", "首页")
+    let files = dracula.tr(s.lang, "Files", "檔案", "文件")
+    let photos = dracula.tr(s.lang, "Photos", "相片", "照片")
+    dracula.breadcrumb(mut v, p, "path", [home, files, photos], s.folder) { i => .Folder(i) }
+    action(mut v, p, s.lang, "reset", dracula.tr(s.lang, "Reset", "重設", "重置"), .Plain, .Folder(2))
+}
+
+fn pages(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    dracula.pagination(mut v, p, "pages", s.page, 5, s.lang) { n => .Page(n) }
+    let last = s.page * 10
+    let first = last - 9
+    center(mut v, dracula.Palette { ink: p.muted, ..p }, "results", dracula.tr(s.lang,
+        "Results ${first}–${last} of 50", "第 ${first}–${last} 筆，共 50 筆", "第 ${first}–${last} 条，共 50 条"), .Muted)
+}

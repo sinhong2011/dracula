@@ -6,6 +6,8 @@
   <title>Components · Dracula</title>
   <meta name="description" content="Explore Dracula examples in WebAssembly. Try the controls, copy Blood snippets and check their API parameters.">
   <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="alternate" href="../llms.txt" type="text/plain" title="Dracula documentation index">
+  <link rel="alternate" href="catalog.json" type="application/json" title="Component catalog">
   <link rel="stylesheet" href="gallery.css">
   <link rel="stylesheet" href="../menu.css">
   <link rel="stylesheet" href="../tooltip.css">
@@ -19,7 +21,7 @@
       <a class="brand" href="../"><img src="../mark.svg" alt="" width="28" height="28">Dracula</a>
       <div class="links">
         <a href="../#install" data-t="install"></a><a href="#" aria-current="page" data-t="components"></a>
-        <a href="../#templates" data-t="templates"></a><a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a>
+        <a href="../#templates" data-t="templates"></a><a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a><a href="../#ai" data-t="aiDocs">AI tools</a>
       </div>
       <div class="tools">
         <button class="icon" id="search" data-label="search" data-icon="search" data-shortcut="/" aria-keyshortcuts="/ Control+k Meta+k"></button>
@@ -45,11 +47,15 @@
       <p class="empty" data-t="empty" hidden></p>
       <div class="mobile more">
         <a href="../#install" data-t="install"></a><a href="../#templates" data-t="templates"></a>
-        <a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a>
+        <a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a><a href="../#ai" data-t="aiDocs"></a>
       </div>
     </aside>
     <main>
-      <noscript>Enable JavaScript and WebAssembly to try the examples. <a href="../#gallery">Download the desktop gallery</a></noscript>
+      <noscript>
+        <h1>Dracula components</h1>
+        <p>Read the <a href="../llms.txt">Markdown index</a>, <a href="../llms-full.txt">full documentation</a>
+        or <a href="catalog.json">trilingual JSON catalog</a>. Interactive previews use JavaScript and WebAssembly.</p>
+      </noscript>
       <div id="overview">
         <h1 data-t="components"></h1>
         <p class="lead" data-t="intro"></p>
@@ -125,6 +131,8 @@
             </table>
           </div>
           <a class="direct" id="source" data-icon="external"><span data-t="source"></span></a>
+          <a class="direct" id="markdown" data-icon="external">Markdown</a>
+          <a class="direct" href="../llms.txt" data-icon="external">llms.txt</a>
         </section>
         <nav class="pages"><a id="before" data-icon="left"></a><a id="after" data-icon="right"></a></nav>
       </article>

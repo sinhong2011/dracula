@@ -62,6 +62,88 @@ test "inspect samples and keep local changes when switching language and theme" 
     assert !app.state.rounded
 }
 
+test "notification channels toggle independently and arrow keys move the radio selection and focus" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(384, 1040.0, 730.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let row = content_id().child("samples").child("controls").child("fourth")
+    let alerts = row.child("checkbox").child("demo").child("alerts")
+    let choices = row.child("radio-group").child("demo").child("frequency")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, alerts.child("push"), draw, route)
+    assert app.state.selected == .Checkbox && app.state.push && app.state.email
+    assert snippet(app.state.selected).contains("dracula.checkbox(")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, alerts.child("email"), draw, route)
+    assert app.state.push && !app.state.email
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, choices.child("option-0"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .RadioGroup && app.state.frequency == 0
+    assert snippet(app.state.selected).contains("dracula.radio_group(")
+    scene.input_with(mut app, .Key { key: .Up }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.frequency == 2 && scene.focused() == choices.child("option-2")
+    assert app.state.push && !app.state.email
+}
+
+test "display samples cycle independently and retain the chosen profile across sections" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let sidebar = ui.key("root").child("gallery").child("sidebar")
+    let pair = content_id().child("samples").child("display").child("pair")
+    let badge = pair.child("badge").child("demo")
+    let avatar = pair.child("avatar").child("demo")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("display"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Badge && snippet(app.state.selected).contains("dracula.badge(")
+    for status in [1u64, 2, 0] {
+        assert dracula.testing.click(mut scene, mut app, badge.child("next"), draw, route)
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+        assert app.state.status == status && app.state.person == 0
+    }
+    assert dracula.testing.click(mut scene, mut app, avatar.child("next"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Avatar && snippet(app.state.selected).contains("dracula.avatar(")
+    assert scene.a11y.speak(avatar.child("user")).contains("Kai Lee")
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("motion"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("display"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.person == 1 && scene.a11y.speak(avatar.child("user")).contains("Kai Lee")
+}
+
+test "navigation resets the breadcrumb without changing the selected results page" {
+    let app = dracula.App.new(Model { lang: .ZhHant })
+    let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let sidebar = ui.key("root").child("gallery").child("sidebar")
+    let nav = content_id().child("samples").child("navigation")
+    let breadcrumb = nav.child("breadcrumb").child("demo")
+    let path = breadcrumb.child("path")
+    let pages = nav.child("pagination").child("demo").child("pages")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("navigation"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, path.child("part-1"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.folder == 1 && scene.rect_of(path.child("part-2")) is .None
+    assert snippet(app.state.selected).contains("dracula.breadcrumb(")
+    assert dracula.testing.click(mut scene, mut app, pages.child("next"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.page == 3 && app.state.selected == .Pagination
+    assert snippet(app.state.selected).contains("dracula.pagination(")
+    assert dracula.testing.click(mut scene, mut app, breadcrumb.child("reset"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Breadcrumb && app.state.folder == 2 && app.state.page == 3
+    assert scene.rect_of(path.child("part-2")) is .Some(_)
+}
+
 test "menu selects an option, restores focus and keeps the gallery locale independent" {
     let app = dracula.App.new(Model {})
     let scene = ui.Scene.open<Msg>(384, 1040.0, 730.0)

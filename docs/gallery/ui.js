@@ -1,5 +1,4 @@
-// Same locale order as the generated desktop examples and select_example.
-export const locales = ['en', 'zh-Hant', 'zh-Hans']
+// Same locale order as the catalog and select_example.
 export const text = {
   components: ['Components', '元件', '组件'],
   intro: ['Try {count} examples in WebAssembly. Open one to explore its Blood code and API.', '在瀏覽器中試用 {count} 個 WebAssembly 範例，點開元件查看 Blood 程式碼與 API。', '在浏览器中试用 {count} 个 WebAssembly 示例，点开组件查看 Blood 代码与 API。'],
@@ -18,6 +17,8 @@ export const text = {
   categories: ['Categories', '分類', '分类'],
   all: ['All', '全部', '全部'],
   controls: ['Controls', '控制項', '控件'],
+  display: ['Display', '內容展示', '内容展示'],
+  navigation: ['Navigation', '導覽', '导航'],
   charts: ['Charts & progress', '圖表與進度', '图表与进度'],
   feedback: ['Feedback', '提示與回饋', '提示与反馈'],
   motion: ['Motion', '動效', '动效'],
@@ -31,7 +32,8 @@ export const text = {
   previous: ['Previous', '上一個', '上一个'],
   next: ['Next', '下一個', '下一个'],
   copyCode: ['Copy code', '複製程式碼', '复制代码'],
-  copyPage: ['Copy page', '複製頁面', '复制页面'],
+  copyPage: ['Copy for AI', '複製給 AI', '复制给 AI'],
+  aiDocs: ['AI tools', 'AI 工具', 'AI 工具'],
   copyCommand: ['Copy commands', '複製指令', '复制命令'],
   copied: ['Copied', '已複製', '已复制'],
   failed: ['Clipboard unavailable', '無法使用剪貼簿', '剪贴板不可用'],
@@ -61,6 +63,8 @@ const paths = {
   sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19m-14 0 1.5-1.5m11-11L19 5',
   all: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   controls: 'M3 7h8m5 0h5M3 17h3m5 0h10M16 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM11 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z',
+  display: 'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2ZM3 10h18M10 10v10',
+  navigation: 'M21 3 3 11l8 2 2 8z',
   charts: 'M3 3v17h18M8 16v-6m5 6V4m5 12V8',
   feedback: 'M3 5q0-2 2-2h14q2 0 2 2v11q0 2-2 2H9l-6 4zM7 8h10M7 13h6',
   motion: 'M3 6h12M1 12h8M5 18h10m2-11 5 5-5 5m-4-5h9',

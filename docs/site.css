@@ -153,6 +153,10 @@ aside { border-left:2px solid var(--edge); padding:0 16px; margin-top:24px }
 .picker,.links { gap:6px; flex-wrap:wrap }
 .picker button,.links a { background:var(--subtle); font-size:13px; border-radius:7px; padding:6px 12px; color:var(--muted); font-weight:500 }
 .links a { color:var(--ink) }
+.ai-links { margin-top:14px }
+.ai-links button { font-size:13px; font-weight:500; border-radius:7px; padding:6px 12px; background:var(--ink); color:var(--panel) }
+.ai-links button:hover { opacity:.85 }
+#aiIndex a { color:var(--ink) }
 .terminal { background:var(--subtle); padding:6px; border-radius:13px; color:var(--muted) }
 .terminal+.terminal { margin-top:14px }
 .terminal>div { justify-content:space-between; font-size:12px; font-weight:550; padding:0 7px 6px }
