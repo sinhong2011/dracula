@@ -6,7 +6,7 @@ enum Section { Controls, Charts, Feedback, Motion }
 
 @derive(Copy, Eq)
 enum Item {
-    Buttons, Switch, Segments, Slider, Field
+    Buttons, Switch, Segments, Slider, Field, Menu
     Line, Bars, Ring, Progress
     Notice, Toast, Dialog
     Navigation, Pane, Popup, Control
@@ -14,7 +14,7 @@ enum Item {
 
 fn section(item: Item) -> Section {
     match item {
-        .Buttons | .Switch | .Segments | .Slider | .Field => .Controls
+        .Buttons | .Switch | .Segments | .Slider | .Field | .Menu => .Controls
         .Line | .Bars | .Ring | .Progress => .Charts
         .Notice | .Toast | .Dialog => .Feedback
         .Navigation | .Pane | .Popup | .Control => .Motion
@@ -30,6 +30,7 @@ struct Model {
     live: bool = false
     range: i32 = 1
     draft: ui.TextField = ui.TextField {}
+    menu: dracula.MenuState = dracula.MenuState {}
     dialog: bool = false
     replay: u64 = 0
     rounded: bool = false
@@ -38,11 +39,13 @@ struct Model {
 enum Msg {
     Inspect(Item), Language(dracula.Locale), Theme, Accent(i32), Copy
     Press(dracula.ActionTone), Toggle, Range(i32), Slide(dracula.PercentChange)
-    Edit(ui.FieldChange), Submit, Toast, Open, Close(bool), Replay(Item)
+    Edit(ui.FieldChange), Submit, Menu(dracula.MenuChange), Toast, Open, Close(bool), Replay(Item)
 }
 
 fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     let lang = app.state.lang
+    // The popup lives inside its card. An action in another card closes it.
+    if !(msg is .Menu(_)) { app.state.menu.open = false }
     match move msg {
         .Inspect(item) => {
             app.state.selected = item
@@ -85,6 +88,10 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             let value = app.state.draft.value.trim().clone()
             if value == "" { app.flash(dracula.tr(lang, "Enter a message", "請輸入訊息", "请输入消息"), true) }
             else { app.flash(value) }
+        }
+        .Menu(change) => {
+            app.state.selected = .Menu
+            dracula.update_menu(mut app.state.menu, mut cmds, change)
         }
         .Toast => {
             app.state.selected = .Toast

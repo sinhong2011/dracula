@@ -7,7 +7,7 @@ import { items } from '../../docs/gallery/catalog.js'
 
 assert.deepEqual(items.map(i => i.id), [
   'button', 'switch', 'segmented', 'slider', 'field', 'sparkline', 'bars', 'ring',
-  'progress', 'notice', 'toast', 'dialog', 'navigation', 'pane', 'popup', 'control',
+  'progress', 'notice', 'toast', 'dialog', 'navigation', 'pane', 'popup', 'control', 'menu',
 ], 'Catalog order must match the select_example ABI')
 
 const bytes = await readFile(new URL('../../docs/gallery/components.wasm', import.meta.url))
@@ -17,6 +17,7 @@ const firstLabel = [
   ['Day', '日', '日'], ['Day', '日', '日'], ['−10'], ['−10'],
   ['Updates are available', '有可用更新', '有可用更新'], ['Show toast', '顯示通知', '显示通知'],
   ['Open dialog', '開啟對話框', '打开对话框'], ...Array(4).fill(['Replay', '重播', '重播']),
+  ['English'],
 ]
 
 for (const [width, height] of [[278, 245], [370, 235], [780, 360]]) {
@@ -41,8 +42,11 @@ for (const [width, height] of [[278, 245], [370, 235], [780, 360]]) {
     }
     function press(name, fraction = 0.5) {
       const [left, top, w, h] = control(name).rect
-      const x = Math.round(16 * (left + w * fraction))
-      const y = Math.round(16 * (top + h / 2))
+      click(left + w * fraction, top + h / 2)
+    }
+    function click(px, py) {
+      const x = Math.round(16 * px)
+      const y = Math.round(16 * py)
       for (const event of [EV.move, EV.down, EV.up]) {
         frame = ui.step(now += 16, event, 0, x, y)
       }
@@ -72,7 +76,7 @@ for (const [width, height] of [[278, 245], [370, 235], [780, 360]]) {
         }
       }
     }
-    assert.throws(() => ui.selectExample(16, 0, false))
+    assert.throws(() => ui.selectExample(items.length, 0, false))
     assert.throws(() => ui.selectExample(0, 3, false))
 
     select(0)
@@ -155,7 +159,27 @@ for (const [width, height] of [[278, 245], [370, 235], [780, 360]]) {
     const old = frame.quads.slice(0, STRIDE.quad)
     press('Replay')
     assert.notDeepEqual(frame.quads.slice(0, STRIDE.quad), old)
-    console.log('All 16 previews passed at ' + width + ' × ' + height)
+    select(16)
+    assert.ok(control('English').overlay && frame.strokeCount === 4)
+    press('繁體中文')
+    assert.ok(!control('繁體中文').overlay)
+    press('繁體中文')
+    assert.equal(frame.focus, control('繁體中文').id)
+    key(63233) // Down arrow
+    assert.equal(frame.focus, control('简体中文').id)
+    assert.ok(control('繁體中文').flags & 4)
+    key(13)
+    select(16, 1, true)
+    assert.ok(!control('简体中文').overlay)
+    const trigger = control('简体中文').id
+    press('简体中文')
+    key(27)
+    assert.equal(frame.focus, trigger)
+    press('简体中文')
+    click(5, 5)
+    assert.equal(frame.focus, trigger)
+    assert.ok(!control('简体中文').overlay)
+    console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()
   }

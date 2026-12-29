@@ -1,3 +1,5 @@
+import { bindMenu } from './menu.js';
+
 const byId = id => document.getElementById(id);
 const repo = 'https://github.com/sinhong2011/dracula';
 const download = repo + '/releases/download/v0.5.0/';
@@ -84,23 +86,18 @@ toggle.onclick = () => {
 };
 
 const menu = byId('menu');
-const language = byId('language');
+bindMenu(byId('language'));
 function setMenu(open) {
   byId('navLinks').classList.toggle('expanded', open);
   menu.setAttribute('aria-expanded', String(open));
 }
 document.addEventListener('click', event => {
-  if (!language.contains(event.target)) language.open = false;
   const open = menu.contains(event.target) && menu.getAttribute('aria-expanded') !== 'true';
   setMenu(open);
   if (open && !event.detail) byId('navLinks').querySelector('a').focus();
 });
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
-  if (language.open) {
-    language.open = false;
-    language.querySelector('summary').focus();
-  }
   if (menu.getAttribute('aria-expanded') === 'true') {
     setMenu(false);
     menu.focus();

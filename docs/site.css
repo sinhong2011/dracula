@@ -50,13 +50,8 @@ header nav { height:56px; max-width:1520px; margin:auto; padding-inline:clamp(18
 .github { gap:7px; margin-right:10px }
 #navLinks a,.github { opacity:.83 }
 #navLinks a:hover,.github:hover { opacity:1; text-decoration:underline }
-.more button,summary,.quick button { width:32px; height:32px; display:grid; place-items:center; cursor:pointer; border-radius:7px }
-summary { list-style:none }
-summary::-webkit-details-marker { display:none }
-details { position:relative }
-details>div { position:absolute; top:40px; right:-12px; width:130px; padding:6px; background:var(--panel); color:var(--ink); border:1px solid var(--edge); border-radius:12px; box-shadow:0 12px 32px #13121d23 }
-details a { display:block; padding:7px 12px; border-radius:6px }
-details a:hover,.more button:hover,summary:hover,.quick button:hover { background:color-mix(in srgb,currentColor 9%,transparent) }
+.more button,.quick button { width:32px; height:32px; display:grid; place-items:center; cursor:pointer; border-radius:7px }
+.more button:hover,.quick button:hover { background:color-mix(in srgb,currentColor 9%,transparent) }
 #menu, [data-theme=dark] #theme svg:last-child, :root:not([data-theme=dark]) #theme svg:first-child { display:none }
 .navCta { margin-left:12px; font-weight:600; padding:6px 16px; border-radius:20px; background:white; color:#1a1424 }
 .solid .navCta { color:var(--panel); background:var(--ink) }
@@ -223,7 +218,7 @@ footer .brand { margin-right:auto; color:var(--ink) }
   .wrap { padding-inline:14px }
   header nav { padding-inline:14px; gap:12px }
   .more { gap:2px }
-  .more button,summary { height:36px; width:36px }
+  .more button { height:36px; width:36px }
   .github { margin-right:0; width:36px; height:36px; justify-content:center }
   .github span,.stageTitle h2 span,.caption span,.actions .icon { display:none }
   .tag { gap:9px; font-size:12px }

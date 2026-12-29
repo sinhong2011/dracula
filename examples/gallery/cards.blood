@@ -7,6 +7,7 @@ fn item_name(item: Item, lang: dracula.Locale) -> str {
         .Switch => dracula.tr(lang, "Switch", "開關", "开关")
         .Slider => dracula.tr(lang, "Slider", "滑桿", "滑块")
         .Field => dracula.tr(lang, "Text field", "輸入框", "输入框")
+        .Menu => dracula.tr(lang, "Menu", "選單", "菜单")
         .Line => dracula.tr(lang, "Sparkline", "趨勢圖", "趋势图")
         .Bars => dracula.tr(lang, "Mirrored bars", "雙向長條圖", "双向柱状图")
         .Progress => dracula.tr(lang, "Progress bar", "進度條", "进度条")
@@ -80,10 +81,18 @@ fn controls(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
             dracula.label(mut v, p, "value", "${s.level}%", .Body)
         }
     }
-    card(mut v, s, p, "field", .Field, 42.0) { mut v =>
-        let hint = dracula.tr(lang, "Type a message and press Enter", "輸入訊息後按 Enter", "输入消息后按 Enter")
-        dracula.field(mut v, p, "text", hint, s.draft, .Submit) { move change => .Edit(move change) }
-        dracula.action(mut v, p, "send", dracula.tr(lang, "Show message", "顯示訊息", "显示消息"), .Plain, .Submit)
+    v.row("third", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "field", .Field, 42.0) { mut v =>
+            let hint = dracula.tr(lang, "Type a message", "輸入訊息", "输入消息")
+            dracula.field(mut v, p, "text", hint, s.draft, .Submit) { move change => .Edit(move change) }
+            dracula.action(mut v, p, "send", dracula.tr(lang, "Send", "送出", "发送"), .Plain, .Submit)
+        }
+        card(mut v, s, p, "menu", .Menu, if s.menu.open { 166.0 } else { 42.0 }) { mut v =>
+            v.stack("picker", ui.Box.fill()) { mut v =>
+                dracula.menu(mut v, p, "language", ["English", "繁體中文", "简体中文"],
+                    s.menu, dracula.MenuSpec {}) { change => .Menu(change) }
+            }
+        }
     }
 }
 

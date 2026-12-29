@@ -306,9 +306,8 @@ const keyCode = key => key === 'Enter' ? 13
   : typeof key === 'string' && key.length === 1 ? key.codePointAt(0)
   : 0
 
-// The gallery exposes a single numeric control. Pass its navigation keys to
-// Blood's percent_slider using ui.window.HOST_KEY_* wire values.
-const sliderKeys = new Map([
+// Pass only keys owned by the active Blood control to ui.window.HOST_KEY_*.
+const navigationKeys = new Map([
   ['ArrowUp', 63232], ['ArrowDown', 63233], ['ArrowLeft', 63234], ['ArrowRight', 63235],
   ['Home', 63273], ['End', 63275], ['PageUp', 63276], ['PageDown', 63277],
 ])
@@ -546,10 +545,13 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       }
       return
     }
-    if (e.target.getAttribute?.('role') === 'slider' && sliderKeys.has(e.key) && !e.shiftKey) {
+    const slider = e.target.getAttribute?.('role') === 'slider'
+    const menu = access.parentNode?.dataset?.component === 'menu' &&
+      ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+    if ((slider || menu) && navigationKeys.has(e.key) && !e.shiftKey) {
       e.preventDefault()
       setClass('pointer-focus', false)
-      send(ev.key, 0, sliderKeys.get(e.key))
+      send(ev.key, 0, navigationKeys.get(e.key))
       return
     }
     const code = keyCode(e.key)
@@ -578,6 +580,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
     const prevFocus = lastFocus
     const nextFocus = frame.focus ?? 0n
     const surfaceEl = access.parentNode
+    const menu = surfaceEl?.dataset?.component === 'menu'
     const isSurfaceOwned = node => !!node && (inAccess(node) || (surfaceEl != null && node === surfaceEl))
     const activeWasOwned = isSurfaceOwned(active)
     const activeWasInBase = !!(active && access.contains(active))
@@ -629,7 +632,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         if (b.ariaLabel !== c.name) b.ariaLabel = c.name
         if (input) b.syncEditor(c, frame)
         const isPlainButton = !input && c.role !== ROLE.switch
-        if (isPlainButton && (c.flags & A11Y_FLAG.selectable)) b.ariaPressed = String(!!(c.flags & A11Y_FLAG.selected))
+        if (!menu && isPlainButton && (c.flags & A11Y_FLAG.selectable)) b.ariaPressed = String(!!(c.flags & A11Y_FLAG.selected))
         else b.removeAttribute('aria-pressed')
         // Only emit aria-expanded="true" on plain buttons: the 6-bit A11Y_FLAG ABI has no EXPANDABLE
         // bit, and ARIA 1.2 disallows aria-expanded on textbox/switch (and aria-posinset/aria-setsize
@@ -639,7 +642,10 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         b.removeAttribute('aria-posinset')
         b.removeAttribute('aria-setsize')
         const isMixedSwitch = c.role === ROLE.switch && c.value === 'mixed'
-        if (c.role === ROLE.switch) {
+        if (menu && isOverlay) {
+          b.setAttribute('role', 'menuitemradio')
+          b.setAttribute('aria-checked', String(!!(c.flags & A11Y_FLAG.selected)))
+        } else if (c.role === ROLE.switch) {
           const wantRole = isMixedSwitch ? 'checkbox' : 'switch'
           const checked = isMixedSwitch ? 'mixed' : String(!!(c.flags & A11Y_FLAG.checked))
           if (b.role !== wantRole) b.role = wantRole
@@ -648,6 +654,10 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           b.removeAttribute('role')
           b.removeAttribute('aria-checked')
         }
+        if (menu && !isOverlay) {
+          b.setAttribute('aria-haspopup', 'menu')
+          b.setAttribute('aria-expanded', 'false')
+        } else b.removeAttribute('aria-haspopup')
         const desc = !input && c.value && c.value !== c.name && !isMixedSwitch ? c.value : ''
         // ui.web v2 represents this demo's slider as a button with a numeric value.
         if (isPlainButton && /^\d{1,3}$/.test(desc)) {
@@ -700,6 +710,10 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         dropNode(id, b)
       }
       const activeStillComposing = !!(activeWasInAccess && active.isComposing?.())
+      if (!menu && accessOverlay?.getAttribute?.('role') === 'menu') {
+        accessOverlay.removeAttribute('role')
+        accessOverlay.removeAttribute('aria-labelledby')
+      }
       const wantModal = !!(frame.modal && accessOverlay)
       let modalJustOpened = false
       let modalRestoreTarget = null
@@ -752,6 +766,15 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         }
       }
 
+      if (menu && accessOverlay) {
+        if (ovIx) {
+          accessOverlay.setAttribute('role', 'menu')
+          accessOverlay.setAttribute('aria-labelledby', surfaceEl.getAttribute('aria-labelledby'))
+        } else {
+          accessOverlay.removeAttribute('role')
+          accessOverlay.removeAttribute('aria-labelledby')
+        }
+      }
       const focusMoved = nextFocus !== prevFocus
       if (focusMoved) syncedFocus = 0n
       const target = nextFocus !== 0n && !parked.has(nextFocus) ? nodes.get(nextFocus) ?? null : null

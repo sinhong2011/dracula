@@ -14,7 +14,7 @@ Dracula 負責管理視窗、文字輸入、轉場與剪貼簿回饋。你可以
 
 [文件網站](https://sinhong2011.github.io/dracula/) · [線上示範](https://sinhong2011.github.io/dracula/live/) · [下載版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安裝 Blood 套件](docs/package.md) · [CLI 指令](CLI-HELP.txt)
 
-**[在瀏覽器試用元件庫的 16 個 WebAssembly 範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)**。控制項、圖表、回饋與動效範例都支援繁中、簡中和英文。每個範例都附有可複製的 Blood 程式碼、API 參數說明與原始碼連結。
+**[在瀏覽器試用元件庫的 17 個 WebAssembly 範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)**。控制項、圖表、回饋與動效範例都支援繁中、簡中和英文。每個範例都附有可複製的 Blood 程式碼、API 參數說明與原始碼連結。最新的[選單](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#menu)可在線上或從原始碼試用。v0.5.0 下載版包含原有的 16 個範例。
 
 也可以下載 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) 或 [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip) 原生版元件庫，免裝編譯器即可試用。
 

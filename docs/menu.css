@@ -1,0 +1,97 @@
+.doc-menu {
+  --menu-accent: var(--accent, var(--link));
+  position: relative;
+}
+.doc-menu summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 8px;
+  border-radius: 9px;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 550;
+}
+.doc-menu summary::-webkit-details-marker { display: none }
+.doc-menu summary:hover, .doc-menu[open] summary {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.doc-menu summary:focus:not(:focus-visible) { outline: none }
+.doc-menu summary:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 2px }
+.doc-menu summary::after {
+  content: '';
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  width: 5px;
+  height: 5px;
+  opacity: .72;
+  margin: -3px 2px 0 1px;
+  transform: rotate(45deg);
+}
+.doc-menu[open] summary::after { transform: translateY(3px) rotate(225deg) }
+.doc-menu [role=menu] {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 174px;
+  padding: 5px;
+  border-radius: 14px;
+  border: 1px solid var(--line, var(--edge));
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 2px 5px #0a07110a, 0 12px 30px -6px #0a07112e;
+  transform-origin: top right;
+}
+[data-theme=dark] .doc-menu [role=menu] {
+  box-shadow: 0 2px 6px #0002, 0 14px 32px -4px #0006;
+}
+.doc-menu [role^=menuitem] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 11px;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: normal;
+  font-weight: 500;
+  border-radius: 9px;
+  color: inherit;
+}
+.doc-menu [role^=menuitem] + [role^=menuitem] { margin-top: 2px }
+.doc-menu [aria-checked=true] {
+  background: color-mix(in srgb, var(--menu-accent) 11%, transparent);
+  color: var(--menu-accent);
+  font-weight: 600;
+}
+.doc-menu [aria-checked=true]::after {
+  content: '';
+  width: 5px;
+  height: 10px;
+  border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0;
+  transform: translate(-2px,-1px) rotate(45deg);
+}
+.doc-menu [role^=menuitem]:hover { background: color-mix(in srgb, currentColor 9%, transparent) }
+.doc-menu [role^=menuitem]:focus-visible {
+  outline: 1.5px solid var(--menu-accent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .doc-menu summary, .doc-menu [role^=menuitem] { transition: background .14s, color .14s }
+  .doc-menu summary::after { transition: transform .15s ease }
+  .doc-menu[open] [role=menu] { animation: open-menu .15s ease-out }
+  @keyframes open-menu { from { opacity: 0; transform: translateY(-4px) scale(.985) } }
+}
+@media (pointer: coarse) {
+  .doc-menu summary { min-height: 38px }
+  .doc-menu [role^=menuitem] { min-height: 44px; font-size: 14px }
+}

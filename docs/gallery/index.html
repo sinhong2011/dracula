@@ -4,16 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Components · Dracula</title>
-  <meta name="description" content="Explore 16 Dracula examples in WebAssembly. Try the controls, copy Blood snippets and check their API parameters.">
+  <meta name="description" content="Explore Dracula examples in WebAssembly. Try the controls, copy Blood snippets and check their API parameters.">
   <link rel="icon" href="../mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="../menu.css">
   <link rel="preload" as="fetch" crossorigin href="components.wasm">
   <script type="module" src="gallery.js"></script>
 </head>
 <body>
   <header>
     <nav class="top">
-      <button class="icon mobile" id="menu" data-label="browse" data-icon="menu" aria-expanded="false" aria-controls="side"></button>
+      <button class="icon mobile" id="nav-toggle" data-label="browse" data-icon="menu" aria-expanded="false" aria-controls="side"></button>
       <a class="brand" href="../"><img src="../mark.svg" alt="" width="28" height="28">Dracula</a>
       <div class="links">
         <a href="../#install" data-t="install"></a><a href="#" aria-current="page" data-t="components"></a>
@@ -22,11 +23,14 @@
       <div class="tools">
         <button class="icon" id="search" data-label="search" data-icon="search"></button>
         <a class="icon github" href="https://github.com/sinhong2011/dracula" aria-label="GitHub" title="GitHub" data-icon="github"></a>
-        <label class="locale"><span data-icon="globe"></span>
-          <select id="lang" data-label="language">
-            <option lang="en" value="en">EN</option><option lang="zh-Hant" value="zh-Hant">繁體</option><option lang="zh-Hans" value="zh-Hans">简体</option>
-          </select>
-        </label>
+        <details class="doc-menu" id="language">
+          <summary id="lang" role="button" aria-haspopup="menu" aria-expanded="false" aria-controls="locales" data-icon="globe"><span>EN</span></summary>
+          <div role="menu" id="locales" data-label="language">
+            <button role="menuitemradio" lang="en" data-short="EN" aria-checked="true">English</button>
+            <button role="menuitemradio" lang="zh-Hant" data-short="繁體" aria-checked="false">繁體中文</button>
+            <button role="menuitemradio" lang="zh-Hans" data-short="简体" aria-checked="false">简体中文</button>
+          </div>
+        </details>
         <button class="icon" id="theme"></button>
         <a class="primary" href="../#install" data-t="start"></a>
       </div>
@@ -89,6 +93,7 @@
         </section>
         <section id="install">
           <h2 data-t="install"></h2>
+          <p id="install-note" data-t="sourceOnly" hidden></p>
           <div class="seg" id="methods">
             <button data-method="new" data-t="newApp"></button>
             <button data-method="git" data-t="existing"></button>

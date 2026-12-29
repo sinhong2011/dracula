@@ -1221,5 +1221,91 @@ export const items = [
         ]
       }
     ]
+  },
+  {
+    "id": "menu",
+    "name": [
+      "Menu",
+      "選單",
+      "菜单"
+    ],
+    "summary": [
+      "Choose a language for this preview. The documentation stays in your current language.",
+      "試著在選單中切換語言。這只會改變範例中的選項，文件語言會保持不變。",
+      "试着在菜单中切换语言。这里只会改变示例中的选项，文档语言保持不变。"
+    ],
+    "hint": [
+      "Store dracula.MenuState in your model. Handle Msg.Menu(change) with dracula.update_menu(mut app.state.menu, mut cmds, change). Use ↑ and ↓ to move, Enter to select and Escape to cancel.",
+      "在模型中存放 dracula.MenuState，收到 Msg.Menu(change) 時呼叫 dracula.update_menu(mut app.state.menu, mut cmds, change)。使用上下鍵移動、Enter 選取、Esc 取消。",
+      "在模型中存储 dracula.MenuState，收到 Msg.Menu(change) 时调用 dracula.update_menu(mut app.state.menu, mut cmds, change)。使用上下键移动、Enter 选择、Esc 取消。"
+    ],
+    "code": "v.stack(\"picker\", ui.Box.fixed(220.0, 166.0)) { mut v =>\n    dracula.menu(mut v, p, \"language\", [\"English\", \"繁體中文\", \"简体中文\"],\n        s.menu, dracula.MenuSpec {}) { change => Msg.Menu(change) }\n}",
+    "fn": "dracula.menu",
+    "source": "pkg/dracula/menu.blood#L47",
+    "params": [
+      {
+        "name": "v",
+        "type": "ui.View<Msg>",
+        "description": [
+          "Current view passed to draw.",
+          "傳入 draw 的目前檢視。",
+          "传入 draw 的当前视图。"
+        ]
+      },
+      {
+        "name": "p",
+        "type": "Palette",
+        "description": [
+          "Theme colors from dracula.palette(app.dark).",
+          "由 dracula.palette(app.dark) 取得的主題色。",
+          "由 dracula.palette(app.dark) 获取的主题色。"
+        ]
+      },
+      {
+        "name": "key",
+        "type": "str",
+        "description": [
+          "Stable ID within the parent.",
+          "在父層中保持不變的識別碼。",
+          "在父级中保持不变的标识符。"
+        ]
+      },
+      {
+        "name": "labels",
+        "type": "[str]",
+        "description": [
+          "Options in display order. Keep the same order when translating them.",
+          "依顯示順序排列的選項。翻譯時請保留原本的順序。",
+          "按显示顺序排列的选项。翻译时请保留原顺序。"
+        ]
+      },
+      {
+        "name": "state",
+        "type": "MenuState",
+        "description": [
+          "Tracks the selected index and whether the menu is open.",
+          "記錄選取項目的索引和選單開啟狀態。",
+          "记录选中项的索引和菜单打开状态。"
+        ]
+      },
+      {
+        "name": "spec",
+        "type": "MenuSpec",
+        "description": [
+          "Position and width in points. By default the trigger is centered horizontally.",
+          "位置與寬度，單位為點。觸發按鈕預設水平置中。",
+          "位置和宽度，单位为点。触发按钮默认水平居中。"
+        ]
+      },
+      {
+        "name": "send",
+        "type": "|MenuChange| -> Msg",
+        "description": [
+          "Wrap each MenuChange in an app message.",
+          "將每次 MenuChange 轉成應用程式訊息。",
+          "将每次 MenuChange 转为应用消息。"
+        ]
+      }
+    ]
   }
 ];

@@ -15,14 +15,14 @@
 body, p, h1, h2, pre { margin: 0 }
 [hidden], .mobile { display: none !important }
 a, button, select { color: inherit; cursor: pointer; text-decoration: none }
-:where(button, select, input):not(:where(#surface *)) { border: none; background: none; padding: 0; color: inherit; font: inherit }
-a, button, .locale { transition: background .14s, color .14s, border-color .14s }
+:where(button, input):not(:where(#surface *)) { border: none; background: none; padding: 0; color: inherit; font: inherit }
+a, button { transition: background .14s, color .14s, border-color .14s }
 a:hover, .direct { color: var(--accent) }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 svg { flex: none; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round }
 header { position: sticky; top: 0; z-index: 5; background: var(--page) }
 .top, .layout { max-width: 1520px; margin: auto; padding-inline: var(--gutter) }
-.top, .brand, .links, .tools, .icon, .locale, .filter, .row, .crumb, .seg button, .pages, .pages a, .direct { display: flex; align-items: center }
+.top, .brand, .links, .tools, .icon, .filter, .row, .crumb, .seg button, .pages, .pages a, .direct { display: flex; align-items: center }
 .top { height: var(--top); font-size: 13px; font-weight: 500 }
 .brand { font-size: 17px; letter-spacing: -.04em; gap: 8px; font-weight: 650 }
 .links { margin-left: 34px; gap: 24px }
@@ -30,11 +30,7 @@ header { position: sticky; top: 0; z-index: 5; background: var(--page) }
 .tools { gap: 4px; margin-left: auto }
 .icon { justify-content: center; min-width: 32px; height: 32px; border-radius: 9px; gap: 6px; color: var(--text) }
 .tools .icon { color: inherit }
-.icon:hover, .locale:hover, .pages a:hover { background: var(--soft); color: var(--ink) }
-.locale { border-radius: 9px; padding-left: 8px; position: relative }
-.locale span { position: absolute; pointer-events: none }
-.locale select { appearance: none; padding: 5px 4px 5px 21px; font-size: 12px; color: var(--ink) }
-.locale option { background: var(--panel) }
+.icon:hover, .pages a:hover { background: var(--soft); color: var(--ink) }
 .primary { margin-left: 10px; padding: 6px 14px; border-radius: 20px; font-weight: 600 }
 .primary, .primary:hover, .seg [aria-pressed=true], #notification { color: var(--page); background: var(--ink) }
 .primary:hover { opacity: .86 }
@@ -138,7 +134,7 @@ th { font-weight: 600 }
 @media (max-width: 940px) {
   .links { display: none }
   .mobile { display: flex !important }
-  #menu { margin-right: 9px }
+  #nav-toggle { margin-right: 9px }
   .layout, .layout:has(#detail:not([hidden])) { display: block }
   #side { position: fixed; z-index: 4; background: var(--page); inset: var(--top) auto 0 0; width: min(308px,88vw); padding: 16px 22px 40px; display: none; overscroll-behavior: contain }
   #side.open { display: block }
@@ -168,6 +164,8 @@ th { font-weight: 600 }
 @media (max-width: 375px) {
   .github { display: none }
   .tools { gap: 0 }
+  #nav-toggle { margin-right: 4px }
+  #lang { gap: 4px; padding-inline: 5px }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important }

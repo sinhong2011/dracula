@@ -263,6 +263,25 @@ ENTRIES = [
             "immediate_input": ("This preset already skips the entrance fade.", "此預設本身就會略過進場淡入。", "此预设本身就会跳过入场淡入。"),
         },
     ),
+    (
+        "Menu", "menu", "menu", "menu",
+        ("Choose a language for this preview. The documentation stays in your current language.",
+         "試著在選單中切換語言。這只會改變範例中的選項，文件語言會保持不變。",
+         "试着在菜单中切换语言。这里只会改变示例中的选项，文档语言保持不变。"),
+        ("Store dracula.MenuState in your model. Handle Msg.Menu(change) with dracula.update_menu(mut app.state.menu, mut cmds, change). Use ↑ and ↓ to move, Enter to select and Escape to cancel.",
+         "在模型中存放 dracula.MenuState，收到 Msg.Menu(change) 時呼叫 dracula.update_menu(mut app.state.menu, mut cmds, change)。使用上下鍵移動、Enter 選取、Esc 取消。",
+         "在模型中存储 dracula.MenuState，收到 Msg.Menu(change) 时调用 dracula.update_menu(mut app.state.menu, mut cmds, change)。使用上下键移动、Enter 选择、Esc 取消。"),
+        {
+            "labels": ("Options in display order. Keep the same order when translating them.",
+                       "依顯示順序排列的選項。翻譯時請保留原本的順序。", "按显示顺序排列的选项。翻译时请保留原顺序。"),
+            "state": ("Tracks the selected index and whether the menu is open.",
+                      "記錄選取項目的索引和選單開啟狀態。", "记录选中项的索引和菜单打开状态。"),
+            "spec": ("Position and width in points. By default the trigger is centered horizontally.",
+                     "位置與寬度，單位為點。觸發按鈕預設水平置中。", "位置和宽度，单位为点。触发按钮默认水平居中。"),
+            "send": ("Wrap each MenuChange in an app message.",
+                     "將每次 MenuChange 轉成應用程式訊息。", "将每次 MenuChange 转为应用消息。"),
+        },
+    ),
 ]
 
 

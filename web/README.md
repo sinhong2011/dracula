@@ -2,7 +2,7 @@
 
 [Component gallery](https://sinhong2011.github.io/dracula/gallery/) · [繁體中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant) · [简体中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Desktop gallery](../examples/gallery)
 
-The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 16 interactive Blood examples in WebAssembly. Compare [button styles](https://sinhong2011.github.io/dracula/gallery/#button), change the [chart range](https://sinhong2011.github.io/dracula/gallery/#sparkline), open a [dialog](https://sinhong2011.github.io/dracula/gallery/#dialog) or replay a [pane transition](https://sinhong2011.github.io/dracula/gallery/#pane). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
+The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 17 interactive Blood examples in WebAssembly. Choose a language in the [Menu](https://sinhong2011.github.io/dracula/gallery/#menu), compare [button styles](https://sinhong2011.github.io/dracula/gallery/#button), change the [chart range](https://sinhong2011.github.io/dracula/gallery/#sparkline), open a [dialog](https://sinhong2011.github.io/dracula/gallery/#dialog) or replay a [pane transition](https://sinhong2011.github.io/dracula/gallery/#pane). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
 
 The **[live demo](https://sinhong2011.github.io/dracula/live/)** combines several controls in one [Blood view](app/main.blood). Drag the slider to update the progress ring, then switch languages and themes. The value stays in place. You can also focus the slider and press Home, End or an arrow key.
 
@@ -40,7 +40,7 @@ node web/gallery/smoke.mjs
 python web/gallery/catalog.py --check
 ```
 
-The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 16 examples at three sizes, including text input, dialog focus and transition replay. Both run without browser or npm dependencies. The last command checks whether the published catalog matches its sources without rewriting the file.
+The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 17 examples at three sizes, including keyboard menu navigation, text input, dialog focus and transition replay. Both run without browser or npm dependencies. The last command checks whether the published catalog matches its sources without rewriting the file.
 
 ## Attribution
 

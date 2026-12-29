@@ -25,7 +25,7 @@ test "inspect samples and keep local changes when switching language and theme" 
     scene.input_with(mut app, .Key { key: .End }, draw, route)
     assert app.state.selected == .Slider && app.state.level == 100 && !app.state.live
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
-    let field = controls.child("field").child("demo").child("text")
+    let field = controls.child("third").child("field").child("demo").child("text")
     assert dracula.testing.click(mut scene, mut app, field, draw, route)
     scene.input_with(mut app, .Commit { text: "保持原文", composed: true }, draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
@@ -60,6 +60,35 @@ test "inspect samples and keep local changes when switching language and theme" 
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert dracula.testing.click(mut scene, mut app, control, draw, route)
     assert !app.state.rounded
+}
+
+test "menu selects an option, restores focus and keeps the gallery locale independent" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(384, 1040.0, 730.0)
+    let sh = ui.FakeShell {}
+    let card = content_id().child("samples").child("controls").child("third").child("menu")
+    let picker = card.child("demo").child("picker").child("language")
+    let trigger = picker.child("anchor").child("trigger")
+    let panel = picker.child("layer").child("position").child("panel")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, trigger, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.menu.open && app.state.selected == .Menu
+    assert snippet(app.state.selected).contains("dracula.menu(")
+    assert dracula.testing.click(mut scene, mut app, panel.child("row-1"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert !app.state.menu.open && app.state.menu.selected == 1 && app.state.lang == .En
+    assert scene.focused() == trigger && scene.rect_of(panel) is .None
+    assert dracula.testing.click(mut scene, mut app, trigger, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut app, .Key { key: .Escape }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert !app.state.menu.open && app.state.menu.selected == 1 && scene.focused() == trigger
+    assert dracula.testing.click(mut scene, mut app, trigger, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let sidebar = ui.key("root").child("gallery").child("sidebar")
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("charts"), draw, route)
+    assert !app.state.menu.open && app.state.selected == .Line
 }
 
 test "modal preview traps input, handles Escape and restores focus" {

@@ -20,6 +20,10 @@ dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))"#
         .Field => r#"dracula.field(mut v, p, "text", "Type a message", s.draft, Msg.Submit) { move change =>
     Msg.Edit(move change)
 }"#
+        .Menu => r#"v.stack("picker", ui.Box.fixed(220.0, 166.0)) { mut v =>
+    dracula.menu(mut v, p, "language", ["English", "繁體中文", "简体中文"],
+        s.menu, dracula.MenuSpec {}) { change => Msg.Menu(change) }
+}"#
         .Line => r#"dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
     [12u64, 23, 17, 29, 42, 30, 38, 32, 28, 39, 51, 38, 49, 45, 64, 58, 77],
     p.accent, 17)"#
@@ -109,6 +113,10 @@ fn hint(item: Item, lang: dracula.Locale) -> str {
             "Apply edits with s.draft.apply_change. Wait for IME composition to finish before submitting.",
             "用 s.draft.apply_change 更新文字，待輸入法完成組字後再送出。",
             "用 s.draft.apply_change 更新文本，等待输入法完成组字后再提交。")
+        .Menu => dracula.tr(lang,
+            "Store dracula.MenuState in your model. Handle Msg.Menu(change) with dracula.update_menu(mut s.menu, mut cmds, change).",
+            "在模型中保留 dracula.MenuState，用 dracula.update_menu(mut s.menu, mut cmds, change) 處理 Msg.Menu(change)。",
+            "在模型中保存 dracula.MenuState，用 dracula.update_menu(mut s.menu, mut cmds, change) 处理 Msg.Menu(change)。")
         .Slider => dracula.tr(lang,
             "Store the Drag value and live flag in your model. Clear live when dragging ends.",
             "儲存 Drag 的數值與 live 狀態，結束拖曳時把 live 設為 false。",

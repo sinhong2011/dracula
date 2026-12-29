@@ -7,7 +7,8 @@
 <meta name="description" content="Install Dracula, create a native desktop app in Blood, and explore interactive controls on Windows and Apple silicon.">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site.css">
-<script defer src="site.js"></script>
+<link rel="stylesheet" href="menu.css">
+<script type="module" src="site.js"></script>
 </head>
 <body id="top">
 <svg width="0" height="0" class="symbols" aria-hidden="true">
@@ -37,11 +38,12 @@
     </div>
     <div class="more">
       <a class="github" href="https://github.com/sinhong2011/dracula" aria-label="Dracula on GitHub"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-github"/></svg><span>GitHub</span></a>
-      <details id="language">
-        <summary aria-label="Read the guides in Chinese" title="Chinese guides"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-globe"/></svg></summary>
-        <div>
-          <a href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md" lang="zh-Hant">繁體中文</a>
-          <a href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hans.md" lang="zh-Hans">简体中文</a>
+      <details id="language" class="doc-menu">
+        <summary role="button" aria-label="Guide language" aria-haspopup="menu" aria-expanded="false" aria-controls="guides" title="Guide language"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-globe"/></svg></summary>
+        <div role="menu" id="guides" aria-label="Read the guide on GitHub">
+          <a role="menuitem" href="https://github.com/sinhong2011/dracula/blob/main/README.md" lang="en">English<svg class="icon" width="14" height="14" aria-hidden="true"><use href="#ico-diag"/></svg></a>
+          <a role="menuitem" href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md" lang="zh-Hant">繁體中文<svg class="icon" width="14" height="14" aria-hidden="true"><use href="#ico-diag"/></svg></a>
+          <a role="menuitem" href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hans.md" lang="zh-Hans">简体中文<svg class="icon" width="14" height="14" aria-hidden="true"><use href="#ico-diag"/></svg></a>
         </div>
       </details>
       <button id="theme" aria-label="Switch color scheme"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-sun"/></svg><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-moon"/></svg></button>

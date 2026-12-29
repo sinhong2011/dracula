@@ -4,7 +4,7 @@ namespace live
 @derive(Copy, Eq)
 enum Item {
     Buttons, Switch, Segments, Slider, Field, Line, Bars, Ring, Progress
-    Notice, Toast, Dialog, Navigation, Pane, Popup, Control
+    Notice, Toast, Dialog, Navigation, Pane, Popup, Control, Menu
 }
 
 @derive(Copy, Eq)
@@ -20,6 +20,7 @@ struct Model {
     range: i32 = 1
     draft: ui.TextField = ui.TextField {}
     dialog: bool = false
+    menu: dracula.MenuState = dracula.MenuState { open: true }
     replay: u64 = 0
     feedback: Feedback = .None
     serial: u64 = 0
@@ -28,7 +29,7 @@ struct Model {
 
 enum Msg {
     Press(Feedback), Toggle, Range(i32), Slide(dracula.PercentChange), Edit(ui.FieldChange)
-    Submit, Open, Close(bool), Replay, Dismiss(u64)
+    Submit, Open, Close(bool), Replay, Dismiss(u64), Menu(dracula.MenuChange)
 }
 
 /// Stable order shared by the page index and the WASM smoke test.
@@ -37,9 +38,9 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
     let items = [
         Item.Buttons, Item.Switch, Item.Segments, Item.Slider, Item.Field, Item.Line,
         Item.Bars, Item.Ring, Item.Progress, Item.Notice, Item.Toast, Item.Dialog,
-        Item.Navigation, Item.Pane, Item.Popup, Item.Control
+        Item.Navigation, Item.Pane, Item.Popup, Item.Control, Item.Menu
     ]
-    if index >= 16 || lang > 2 { return false }
+    if index >= items.len().to_u32() || lang > 2 { return false }
     let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
     let item = items[index.to_u64()]
     if win.app.item != item {
@@ -64,6 +65,7 @@ fn flash(mut s: Model, mut cmds: ui.Cmds<Msg>, feedback: Feedback) {
 fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match move msg {
         .Toggle => s.auto_save = !s.auto_save
+        .Menu(change) => dracula.update_menu(mut s.menu, mut cmds, change)
         .Range(n) => s.range = n
         .Slide(change) => match change {
             .Set(x) => { s.level = x; s.dragging = false }

@@ -1,4 +1,5 @@
 import { items } from './catalog.js'
+import { bindMenu } from '../menu.js'
 import { icon, locales, text } from './ui.js'
 import { ROLE } from '../live/blood/abi.js'
 import { openWindow } from '../live/blood/window.js'
@@ -8,12 +9,14 @@ import { start } from '../live/blood/host.js'
 const $ = selector => document.querySelector(selector)
 const all = selector => [...document.querySelectorAll(selector)]
 const groups = {
-  controls: ['button', 'switch', 'segmented', 'slider', 'field'],
+  controls: ['button', 'switch', 'segmented', 'slider', 'field', 'menu'],
   charts: ['sparkline', 'bars', 'ring', 'progress'],
   feedback: ['notice', 'toast', 'dialog'],
   motion: ['navigation', 'pane', 'popup', 'control']
 }
 const groupOf = item => Object.keys(groups).find(key => groups[key].includes(item.id))
+// The order of WASM selectors is stable, even as categories gain new examples.
+const displayOrder = Object.values(groups).flat().map(id => items.findIndex(item => item.id === id))
 const repo = 'https://github.com/sinhong2011/dracula/blob/main/'
 const commands = {
   new: 'dracula new MyApp --template minimal\ncd MyApp\ndracula dev',
@@ -56,9 +59,9 @@ const cards = items.map(({id}) => {
   canvas.setAttribute('aria-hidden', 'true')
   thumb.append(canvas)
   a.append(thumb, node('strong'), node('small'))
-  $('#grid').append(a)
   return a
 })
+$('#grid').append(...displayOrder.map(i => cards[i]))
 
 function navigation() {
   const links = $('#groups')
@@ -119,7 +122,7 @@ function drawer(open) {
   const show = mobile.matches && open
   $('#scrim').hidden = !show
   $('#side').classList.toggle('open', show)
-  $('#menu').setAttribute('aria-expanded', show)
+  $('#nav-toggle').setAttribute('aria-expanded', show)
   $('main').inert = show
 }
 function search() {
@@ -132,7 +135,7 @@ $('#query').onkeydown = e => {
   if (e.key === 'Enter' && !e.isComposing) $('#groups details a:not([hidden])')?.click()
 }
 $('#search').onclick = search
-$('#menu').onclick = () => drawer($('#scrim').hidden)
+$('#nav-toggle').onclick = () => drawer($('#scrim').hidden)
 $('#scrim').onclick = () => drawer(false)
 $('#groups').onclick = e => {
   if (!e.target.closest('a')) return
@@ -146,7 +149,7 @@ document.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.isComposing) return
   if (e.key === 'Escape' && !$('#scrim').hidden) {
     drawer(false)
-    $('#menu').focus()
+    $('#nav-toggle').focus()
   }
   if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') ||
       (e.key === '/' && !e.target.closest('input, textarea, #surface'))) {
@@ -248,10 +251,21 @@ for (const b of all('[data-size]')) b.onclick = () => {
 }
 
 function install() {
+  // Menu was added after the published 0.5.0 toolkit.
+  const fromSource = items[current].id === 'menu'
+  $('#methods').hidden = fromSource
+  $('#install-note').hidden = !fromSource
+  const setup = $('#setup')
+  if (fromSource) {
+    $('#install-label').textContent = 'Git · main'
+    $('#commands').textContent = 'git clone https://github.com/sinhong2011/dracula.git\ncd dracula\npwsh -NoProfile -File ./dracula.ps1 gallery'
+    setup.replaceChildren(icon('external'), t('adopt'))
+    setup.href = repo + (lang === 1 ? 'docs/adoption.md' : 'docs/adoption.en.md')
+    return
+  }
   pressed('#methods', $('[data-method="' + method + '"]'))
   $('#install-label').textContent = method === 'new' ? 'Dracula CLI' : 'Blood · Git'
   $('#commands').textContent = commands[method]
-  const setup = $('#setup')
   setup.replaceChildren(icon('external'), t(method === 'new' ? 'prerequisites' : 'permissions'))
   setup.href = method === 'new' ? '../#install' : repo + 'docs/package.md'
 }
@@ -275,6 +289,7 @@ function highlight(code) {
 }
 function detail() {
   const item = items[current]
+  $('#surface').dataset.component = item.id
   $('#heading').textContent = name(current)
   $('#group').textContent = t(groupOf(item))
   $('#summary').textContent = item.summary[lang]
@@ -294,7 +309,7 @@ function detail() {
     return tr
   }))
   for (const [link, nav, delta, key] of [['#prev', '#before', -1, 'previous'], ['#next', '#after', 1, 'next']]) {
-    const n = current + delta
+    const n = displayOrder[displayOrder.indexOf(current) + delta]
     const label = items[n] ? name(n) : t('components')
     $(link).href = $(nav).href = '#' + (items[n]?.id ?? '')
     $(nav).replaceChildren(icon($(nav).dataset.icon), label)
@@ -314,7 +329,7 @@ function markdown() {
   return [
     '# ' + name(current), item.summary[lang], location.href,
     '## ' + t('install'), $('#setup').textContent + ' · ' + $('#setup').href,
-    fence + 'sh\n' + commands[method] + '\n' + fence,
+    fence + 'sh\n' + $('#commands').textContent + '\n' + fence,
     '## ' + t('usage'), item.hint[lang], fence + 'blood\n' + item.code + '\n' + fence,
     t('excerpt'), ...all('#usage a').map(a => a.textContent + ' · ' + a.href),
     '## ' + item.fn,
@@ -331,7 +346,7 @@ function notify(message) {
 }
 for (const b of all('[data-copy]')) b.onclick = async () => {
   const key = b.dataset.copy
-  const value = key === 'page' ? markdown() : key === 'install' ? commands[method] : items[current].code
+  const value = key === 'page' ? markdown() : key === 'install' ? $('#commands').textContent : items[current].code
   try {
     await navigator.clipboard.writeText(value)
     notify(t('copied'))
@@ -397,7 +412,15 @@ function theme() {
   tooltip($('#theme'), t(dark ? 'light' : 'dark'))
 }
 function translate() {
-  document.documentElement.lang = $('#lang').value = locales[lang]
+  document.documentElement.lang = locales[lang]
+  for (const option of all('#locales button')) {
+    const selected = option.lang === locales[lang]
+    option.setAttribute('aria-checked', selected)
+    if (selected) {
+      $('#lang span').textContent = option.dataset.short
+      tooltip($('#lang'), t('language') + ' · ' + option.textContent)
+    }
+  }
   for (const el of all('[data-t]')) el.textContent = t(el.dataset.t)
   for (const el of all('[data-label]')) tooltip(el, t(el.dataset.label))
   $('#query').placeholder = t('filter')
@@ -423,14 +446,14 @@ function syncTheme() {
 scheme.addEventListener('change', syncTheme)
 window.addEventListener('storage', syncTheme)
 window.addEventListener('pageshow', e => { if (e.persisted) syncTheme() })
-$('#lang').onchange = e => {
-  lang = locales.indexOf(e.target.value)
+bindMenu($('#language'), option => {
+  lang = locales.indexOf(option.lang)
   save('lang', locales[lang])
   const url = new URL(location.href)
   url.searchParams.set('lang', locales[lang])
   history.replaceState(null, '', url)
   translate()
-}
+})
 window.addEventListener('hashchange', () => route())
 $('#outline').onclick = e => {
   if (e.target.closest('a')?.hash === location.hash) route()

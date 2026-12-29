@@ -14,7 +14,7 @@ Dracula handles windows, input, transitions and clipboard feedback. You keep you
 
 [Documentation](https://sinhong2011.github.io/dracula/) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Releases](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [Git dependency](docs/package.md) · [CLI commands](CLI-HELP.txt)
 
-**[Try 16 WebAssembly examples in the component gallery](https://sinhong2011.github.io/dracula/gallery/)**. Explore controls, charts, feedback and motion in English, Traditional Chinese or Simplified Chinese. Each example includes a Blood snippet you can copy, API parameters and a link to the source.
+**[Try 17 WebAssembly examples in the component gallery](https://sinhong2011.github.io/dracula/gallery/)**. Explore controls, charts, feedback and motion in English, Traditional Chinese or Simplified Chinese. Each example includes a Blood snippet you can copy, API parameters and a link to the source. The new [Menu](https://sinhong2011.github.io/dracula/gallery/#menu) is available on the web and in the source checkout. The v0.5.0 downloads include the previous 16 examples.
 
 Download the native gallery for [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) or [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip) to try the examples without a compiler.
 
