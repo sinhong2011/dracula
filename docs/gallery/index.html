@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Components · Dracula</title>
+  <meta name="description" content="Explore 16 Dracula examples in WebAssembly. Try the controls, copy Blood snippets and check their API parameters.">
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="preload" as="fetch" crossorigin href="components.wasm">
+  <script type="module" src="gallery.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="top">
+      <button class="icon mobile" id="menu" data-label="browse" data-icon="menu" aria-expanded="false" aria-controls="side"></button>
+      <a class="brand" href="../"><img src="../mark.svg" alt="" width="28" height="28">Dracula</a>
+      <div class="links">
+        <a href="../#install" data-t="install"></a><a href="#" aria-current="page" data-t="components"></a>
+        <a href="../#templates" data-t="templates"></a><a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a>
+      </div>
+      <div class="tools">
+        <button class="icon" id="search" data-label="search" data-icon="search"></button>
+        <a class="icon github" href="https://github.com/sinhong2011/dracula" aria-label="GitHub" title="GitHub" data-icon="github"></a>
+        <label class="locale"><span data-icon="globe"></span>
+          <select id="lang" data-label="language">
+            <option lang="en" value="en">EN</option><option lang="zh-Hant" value="zh-Hant">繁體</option><option lang="zh-Hans" value="zh-Hans">简体</option>
+          </select>
+        </label>
+        <button class="icon" id="theme"></button>
+        <a class="primary" href="../#install" data-t="start"></a>
+      </div>
+    </nav>
+  </header>
+  <div id="scrim" hidden></div>
+  <div class="layout">
+    <aside id="side">
+      <label class="filter"><span data-icon="search"></span><input type="search" id="query" autocomplete="off" data-label="filter"><kbd>/</kbd></label>
+      <nav id="groups" data-label="components"></nav>
+      <p class="empty" data-t="empty" hidden></p>
+      <div class="mobile more">
+        <a href="../#install" data-t="install"></a><a href="../#templates" data-t="templates"></a>
+        <a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a>
+      </div>
+    </aside>
+    <main>
+      <noscript>Enable JavaScript and WebAssembly to try the examples. <a href="../#gallery">Download the desktop gallery</a></noscript>
+      <div id="overview">
+        <h1 data-t="components"></h1>
+        <p class="lead" data-t="intro"></p>
+        <div id="filters" role="group" data-label="categories"></div>
+        <div id="grid"></div>
+        <p class="empty" data-t="empty" hidden></p>
+      </div>
+      <article id="detail" hidden>
+        <div class="row">
+          <div class="crumb"><a href="#" data-t="components"></a><span data-icon="caret"></span><span id="group"></span></div>
+          <button class="icon" id="copy-page" data-copy="page" data-icon="copy" data-label="copyPage"><span data-t="copyPage"></span></button>
+          <a class="icon" id="prev" data-icon="left"></a><a class="icon" id="next" data-icon="right"></a>
+        </div>
+        <h1 id="heading"></h1>
+        <p class="lead" id="summary"></p>
+        <section id="preview" data-label="preview">
+          <div class="row toolbar">
+            <div class="seg" id="modes">
+              <button data-mode="preview" data-label="preview" data-icon="eye"><span data-t="preview"></span></button>
+              <button data-mode="code" data-label="code" data-icon="code"><span data-t="code"></span></button>
+            </div>
+            <div class="seg" id="sizes">
+              <button data-size="100%" data-icon="fit" data-label="fit" aria-pressed="true"></button>
+              <button data-size="640px" data-icon="monitor" data-label="wide" aria-pressed="false"></button>
+              <button data-size="480px" data-icon="tablet" data-label="tablet" aria-pressed="false"></button>
+              <button data-size="320px" data-icon="mobile" data-label="phone" aria-pressed="false"></button>
+            </div>
+            <button class="icon" data-copy="snippet" data-icon="copy" data-label="copyCode"></button>
+          </div>
+          <div id="frame">
+            <div class="stage">
+              <div id="surface" data-manual role="group" aria-labelledby="heading">
+                <canvas id="back" aria-hidden="true"></canvas>
+                <canvas id="labels" aria-hidden="true"></canvas>
+                <div id="access"></div>
+              </div>
+              <div id="load" role="status" data-t="loading"></div>
+              <p id="error" role="alert" hidden></p>
+            </div>
+          </div>
+          <pre id="code-view" hidden><code></code></pre>
+        </section>
+        <section id="install">
+          <h2 data-t="install"></h2>
+          <div class="seg" id="methods">
+            <button data-method="new" data-t="newApp"></button>
+            <button data-method="git" data-t="existing"></button>
+          </div>
+          <div class="block">
+            <div class="row"><strong id="install-label"></strong><button class="icon" data-label="copyCommand" data-copy="install" data-icon="copy"></button></div>
+            <pre><code id="commands"></code></pre>
+          </div>
+          <a class="direct" id="setup" data-icon="external"></a>
+        </section>
+        <section id="usage">
+          <h2 data-t="usage"></h2>
+          <p id="hint"></p>
+          <div class="block">
+            <div class="row"><strong>Blood</strong><button class="icon" data-label="copyCode" data-copy="snippet" data-icon="copy"></button></div>
+            <pre><code id="snippet"></code></pre>
+          </div>
+          <p class="note" data-t="excerpt"></p>
+          <a class="direct" href="https://github.com/sinhong2011/dracula/tree/main/examples/gallery" data-icon="external"><span data-t="native"></span></a>
+          <a class="direct" href="https://github.com/sinhong2011/dracula/tree/main/web/gallery/app" data-icon="external"><span data-t="web"></span></a>
+        </section>
+        <section id="api">
+          <h2>API</h2><code id="function"></code>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th data-t="param"></th><th data-t="type"></th><th data-t="description"></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <a class="direct" id="source" data-icon="external"><span data-t="source"></span></a>
+        </section>
+        <nav class="pages"><a id="before" data-icon="left"></a><a id="after" data-icon="right"></a></nav>
+      </article>
+    </main>
+    <aside id="outline" hidden>
+      <strong data-t="here"></strong>
+      <nav>
+        <a href="#preview" data-t="preview"></a>
+        <a href="#install" data-t="install"></a>
+        <a href="#usage" data-t="usage"></a>
+        <a href="#api">API</a>
+      </nav>
+    </aside>
+  </div>
+  <div role="status" id="notification"></div>
+</body>
+</html>

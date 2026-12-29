@@ -1,0 +1,137 @@
+namespace live
+
+fn notices(mut v: ui.View<Msg>, lang: dracula.Locale, p: dracula.Palette) {
+    v.col("notices", ui.Box { gap: 10.0 }) { mut v =>
+        dracula.notice(mut v, p, "info", dracula.tr(lang, "Updates are available", "有可用更新", "有可用更新"), .Info)
+        dracula.notice(mut v, p, "ok", dracula.tr(lang, "All files are up to date", "所有檔案皆為最新版本", "所有文件均为最新版本"), .Success)
+        dracula.notice(mut v, p, "error", dracula.tr(lang, "Could not connect", "無法連線到伺服器", "无法连接到服务器"), .Error)
+    }
+}
+
+/// Canvas uses the browser's CJK fallback face. Reserve a full em for each
+/// wide grapheme even when the outline font reports a smaller advance.
+fn excerpt(mut v: ui.View<Msg>, text: str, width: f32) -> str {
+    let font = dracula.TextRole.Body.font()
+    let at = 0u64
+    let used = 0.0f32
+    let end = 0u64
+    while at < text.len() {
+        let next = text.next_grapheme(at)
+        let cluster = text[at..next]
+        let advance = v.measure_text(cluster, font)
+        used += if cluster.len() >= 3 { std.f32.max(15.0, advance) } else { advance }
+        if used > width { return "${text[0..end]}…" }
+        if used <= width - 15.0 { end = next }
+        at = next
+    }
+    text.clone()
+}
+
+fn toast(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32) {
+    let text = match s.feedback {
+        .Saved => dracula.tr(s.lang, "Changes saved", "已儲存變更", "已保存更改")
+        .Cancelled => dracula.tr(s.lang, "Cancelled", "已取消", "已取消")
+        .Deleted => dracula.tr(s.lang, "Item deleted", "已刪除項目", "已删除项目")
+        .Empty => dracula.tr(s.lang, "Enter a message first", "請先輸入訊息", "请先输入消息")
+        .Submitted => excerpt(mut v, s.submitted, width - 58.0)
+        .Confirmed => dracula.tr(s.lang, "Confirmed", "已確認", "已确认")
+        .None => ""
+    }
+    let y = v.height() - 62.0
+    let style = v.style(ui.Style { bg: .Some(p.surface), radius: 8.0 })
+    dracula.floating_panel(mut v, "toast", "body", ui.Box { w: .Fixed(width), style },
+        dracula.PanelSpec { y }, .Passive) { mut v =>
+        dracula.notice(mut v, p, "status", text, if s.feedback == .Empty { .Error } else { .Success })
+    }
+}
+
+fn dialog(mut v: ui.View<Msg>, lang: dracula.Locale, p: dracula.Palette, width: f32) {
+    let style = v.style(ui.Style { bg: .Some(p.surface), radius: 14.0 })
+    dracula.floating_panel(mut v, "layer", "panel",
+        ui.Box { style, w: .Fixed(width), gap: 16.0, pad: ui.Insets.all(20.0) }, dracula.PanelSpec {}, .Dialog) { mut v =>
+        v.key(.Escape, ui.Mods {}, .Close(false))
+        dracula.paragraph(mut v, p, "title", dracula.tr(lang, "Save changes?", "儲存變更？", "保存更改？"), .Heading)
+        v.row("actions", ui.Box { gap: 10.0, justify: .End }) { mut v =>
+            action(mut v, p, lang, "cancel", dracula.tr(lang, "Cancel", "取消", "取消"), .Plain, .Close(false))
+            action(mut v, p, lang, "accept", dracula.tr(lang, "Confirm", "確認", "确认"), .Primary, .Close(true))
+        }
+    }
+}
+
+/// Remount entering views with a new key. Each replay also changes the
+/// content so the end state is clear when reduced motion is enabled.
+fn effects(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let alt = s.replay % 2 == 1
+    let color = if alt { p.success } else { p.accent }
+    let tint = ui.Color.over_srgb(p.surface, color, 0.12)
+    match s.item {
+        .Navigation => {
+            let style = dracula.animated(mut v, .Navigation, ui.Style { bg: .Some(tint), radius: 9.0 })
+            let bar = v.style(ui.Style { bg: .Some(color), radius: 2.0 })
+            let label = if alt { dracula.tr(s.lang, "Sent", "寄件備份", "已发送") } else { dracula.tr(s.lang, "Inbox", "收件匣", "收件箱") }
+            let ink = dracula.Palette { ink: color, ..p }
+            v.row("nav-${s.replay}", ui.Box { style, w: .Fixed(206.0), align: .Center, pad: ui.Insets.all(12.0), gap: 10.0 }) { mut v =>
+                v.rect("mark", ui.Box { style: bar, w: .Fixed(4.0), h: .Fixed(20.0) })
+                dracula.paragraph(mut v, ink, "destination", label, .Body)
+                dracula.label(mut v, ink, "count", if alt { "8" } else { "12" }, .Body)
+            }
+        }
+        .Pane => {
+            let style = dracula.animated(mut v, .Pane, ui.Style {
+                bg: .Some(p.surface), border_w: 1.0, border: .Some(tint), radius: 12.0
+            })
+            let label = if alt { dracula.tr(s.lang, "Uploads", "上傳量", "上传量") } else { dracula.tr(s.lang, "Downloads", "下載量", "下载量") }
+            let data: Vec<u64> = if alt { [5, 12, 30, 25, 26, 14, 18, 9, 18, 5] } else { [2, 16, 9, 18, 26, 13, 10, 28, 19, 34] }
+            v.col("pane-${s.replay}", ui.Box { style, w: .Fixed(212.0), pad: ui.Insets.xy(16.0, 12.0), gap: 10.0 }) { mut v =>
+                v.row("title", ui.Box { align: .Center }) { mut v =>
+                    dracula.paragraph(mut v, p, "label", label, .Body)
+                    dracula.label(mut v, p, "total", if alt { "8 GB" } else { "16 GB" }, .Caption)
+                }
+                dracula.sparkline(mut v, "trend", ui.Size { w: 180.0, h: 50.0 }, data.view_of(), color, data.len())
+            }
+        }
+        .Popup => {
+            let style = dracula.animated(mut v, .Popup, ui.Style {
+                bg: .Some(p.surface), radius: 8.0, shadow_blur: 14.0, shadow_dy: 4.0, shadow_alpha: 0.16
+            })
+            let label = if alt { dracula.tr(s.lang, "Draft saved", "已儲存草稿", "已保存草稿") } else { dracula.tr(s.lang, "Draft ready", "草稿已就緒", "草稿已就绪") }
+            v.col("popup-${s.replay}", ui.Box { style, w: .Fixed(174.0) }) { mut v =>
+                dracula.notice(mut v, p, "result", label, if alt { .Success } else { .Info })
+            }
+        }
+        _ => {
+            // Interpolate the existing control in place, retaining its stable key.
+            let style = dracula.animated(mut v, .Control, ui.Style { bg: .Some(color), radius: if alt { 27.0 } else { 10.0 } })
+            v.rect("control", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+        }
+    }
+    action(mut v, p, s.lang, "play", dracula.tr(s.lang, "Replay", "重播", "重播"), .Plain, .Replay)
+}
+
+fn draw(s: Model, mut v: ui.View<Msg>) {
+    let p = dracula.palette(s.dark)
+    let width = std.f32.min(340.0, std.f32.max(120.0, v.width() - 32.0))
+    let lang = s.lang
+    v.stack("root", ui.Box.fill()) { mut v =>
+        v.col("stage", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            if s.dialog { v.describe(ui.DISABLED, "") }
+            v.col("body", ui.Box { w: .Fixed(width), gap: 16.0, align: .Center, justify: .Center }) { mut v =>
+                match s.item {
+                    .Buttons => buttons(mut v, lang, p)
+                    .Switch => toggle(mut v, s, p)
+                    .Segments => choices(mut v, s, p, width)
+                    .Slider => slider(mut v, s, p, width)
+                    .Field => field(mut v, s, p)
+                    .Line | .Bars => charts(mut v, s, p, width)
+                    .Ring | .Progress => meter(mut v, s, p, width)
+                    .Notice => notices(mut v, lang, p)
+                    .Toast => action(mut v, p, lang, "show", dracula.tr(lang, "Show toast", "顯示通知", "显示通知"), .Primary, .Press(.Saved))
+                    .Dialog => action(mut v, p, lang, "open", dracula.tr(lang, "Open dialog", "開啟對話框", "打开对话框"), .Plain, .Open)
+                    _ => effects(mut v, s, p)
+                }
+            }
+        }
+        if s.feedback != .None && !s.dialog { toast(mut v, s, p, width) }
+        if s.dialog { dialog(mut v, lang, p, width) }
+    }
+}

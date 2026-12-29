@@ -885,7 +885,7 @@ export async function start(opts = {}) {
     failRuntime(err, true)
   }
   const [wasmRes, renRes] = await Promise.allSettled([
-    load('surface.wasm').then(r => r.arrayBuffer()),
+    opts.bytes ?? load('surface.wasm').then(r => r.arrayBuffer()),
     renderer(back, onDeviceLost, overlayBack),
   ])
   let destroyRenderer = renRes.status === 'fulfilled' ? renRes.value[2] : () => {}
@@ -924,7 +924,9 @@ export async function start(opts = {}) {
   let ui
   try {
     ui = await openWindow(bytes, posFinite(surface.clientWidth), height, matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if (opts.example) ui.selectExample(...opts.example)
   } catch (err) {
+    try { ui?.close() } catch {}
     destroyRenderer()
     removeCreatedOverlays()
     throw err
@@ -1275,6 +1277,11 @@ export async function start(opts = {}) {
       accessOverlay.classList.toggle('inspect', e.target.checked)
     })
     teardown.announce = announcer.announce
+    teardown.selectExample = (...args) => {
+      releasePointer()
+      ui.selectExample(...args)
+      send()
+    }
     if (!showShapes) applyShapesVis()
     if (!showLabels) applyLabelsVis()
     resize()
@@ -1294,6 +1301,6 @@ function fail(err) {
   }
 }
 
-if (typeof document !== 'undefined' && document.getElementById('surface')) {
+if (typeof document !== 'undefined' && document.getElementById('surface')?.hasAttribute('data-manual') === false) {
   start().catch(fail)
 }

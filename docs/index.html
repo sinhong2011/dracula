@@ -9,32 +9,141 @@
 <link rel="stylesheet" href="site.css">
 <script defer src="site.js"></script>
 </head>
-<body>
-<header>
-  <nav class="wrap" aria-label="Documentation">
-    <a class="brand" href="#top"><img src="mark.svg" alt="" width="32" height="32">Dracula</a>
-    <a href="#install">Install</a><a href="#templates">Templates</a><a href="#gallery">Gallery</a><a href="#cli">CLI</a>
-    <div class="more"><a href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md" lang="zh-Hant">繁體</a>
-    <a href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hans.md" lang="zh-Hans">简体</a>
-    <a href="https://github.com/sinhong2011/dracula">GitHub ↗</a></div>
+<body id="top">
+<svg width="0" height="0" class="symbols" aria-hidden="true">
+  <symbol id="ico-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+  <symbol id="ico-diag" viewBox="0 0 24 24"><path d="M6 18 18 6m-10 0h10v10"/></symbol>
+  <symbol id="ico-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H5a2 2 0 0 0-2 2v10h2"/></symbol>
+  <symbol id="ico-box" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="ico-chart" viewBox="0 0 24 24"><path d="M4 19V9m5 10V4m6 15v-7m5 7V6" stroke-width="2.8"/></symbol>
+  <symbol id="ico-code" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5m12-10 5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="ico-menu" viewBox="0 0 24 24"><path d="M3 7h18M3 17h18"/></symbol>
+  <symbol id="ico-terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m8 0h8"/></symbol>
+  <symbol id="ico-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></symbol>
+  <symbol id="ico-moon" viewBox="0 0 24 24"><path d="M10.5 2.8A9.3 9.3 0 1 0 21 13.6a8.8 8.8 0 0 1-10.5-10.8Z"/></symbol>
+  <symbol id="ico-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19m-14 0 1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="ico-github" viewBox="0 0 24 24"><path d="M9 21c-4 1-4-2-6-2m12 4v-4a3 3 0 0 0-1-2.5c4-.5 7-2 7-7a5.5 5.5 0 0 0-1.5-4A5 5 0 0 0 19 1.8c-1.3 0-3 .9-4 1.5a12 12 0 0 0-6 0C8 2.7 6.3 1.8 5 1.8A5 5 0 0 0 4.5 5.5 5.5 5.5 0 0 0 3 9.5c0 5 3 6.5 7 7A3 3 0 0 0 9 19v4"/></symbol>
+</svg>
+<a href="#install" class="skip">Skip to installation</a>
+<header id="masthead">
+  <nav aria-label="Main">
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="27" height="27">Dracula</a>
+    <div id="navLinks">
+      <a href="#install">Install</a>
+      <a href="gallery/">Components</a>
+      <a href="#templates">Templates</a>
+      <a href="#gallery">Desktop gallery</a>
+      <a href="#cli">CLI</a>
+    </div>
+    <div class="more">
+      <a class="github" href="https://github.com/sinhong2011/dracula" aria-label="Dracula on GitHub"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-github"/></svg><span>GitHub</span></a>
+      <details id="language">
+        <summary aria-label="Read the guides in Chinese" title="Chinese guides"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-globe"/></svg></summary>
+        <div>
+          <a href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md" lang="zh-Hant">繁體中文</a>
+          <a href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hans.md" lang="zh-Hans">简体中文</a>
+        </div>
+      </details>
+      <button id="theme" aria-label="Switch color scheme"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-sun"/></svg><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-moon"/></svg></button>
+      <a class="navCta" href="#install">Get started</a>
+      <button id="menu" aria-expanded="false" aria-controls="navLinks" aria-label="Navigation"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-menu"/></svg></button>
+    </div>
   </nav>
 </header>
-<main id="top" class="wrap">
-  <section class="hero">
-    <div>
-      <a class="tag" href="https://github.com/sinhong2011/dracula/releases/tag/v0.5.0"><i></i> v0.5.0 &nbsp; / &nbsp; Windows + macOS</a>
-      <h1>Native desktop<br>apps in <em>Blood.</em></h1>
-      <p class="intro">Pick a template and start building. Try the same Dracula controls here in your browser, powered by WebAssembly.</p>
-      <div class="actions"><a class="primary" href="#install">Get started <span>↓</span></a><a href="#gallery">Explore the gallery ↗</a></div>
+<main>
+  <section class="hero" aria-labelledby="title">
+    <a class="tag" href="https://github.com/sinhong2011/dracula/releases/tag/v0.5.0"><span>v0.5.0</span>Windows x64 &nbsp;·&nbsp; Apple silicon <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
+    <h1 id="title">Native desktop apps<br><em>built with Blood.</em></h1>
+    <p class="intro">Dracula gives you six app templates, reusable controls and a CLI for building on Windows and macOS.</p>
+    <div class="actions">
+      <a class="primary" href="#install">Get started <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
+      <a href="gallery/"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-box"/></svg> Browse components</a>
     </div>
-    <figure class="window" id="playground">
-      <div class="chrome"><b></b><b></b><b></b><span>Dracula &nbsp; / &nbsp; Live WASM</span><a aria-label="Open the WebAssembly demo in a new tab" href="live/" target="_blank" rel="noopener">↗</a></div>
-      <iframe title="Interactive Dracula controls running in WebAssembly" src="live/index.html"></iframe>
-    </figure>
+    <div class="quick">
+      <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-terminal"/></svg><code id="quickCode">dracula new MyApp --template minimal --run</code>
+      <button data-copy="quickCode" aria-label="Copy project command" title="Copy project command"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-copy"/></svg></button>
+    </div>
   </section>
 
+  <div class="content">
+  <section id="playground" class="wrap" aria-label="Interactive preview">
+    <div class="stageTools">
+      <div role="group" aria-label="Preview" class="switcher" id="stagePicker">
+        <button aria-pressed="true" aria-controls="dashboard"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-chart"/></svg>Dashboard</button>
+        <button aria-pressed="false" aria-controls="source"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-code"/></svg>Blood source</button>
+      </div>
+      <div class="stageMeta"><span><i></i>Controls · WebAssembly</span><a href="live/" target="_blank" rel="noopener" aria-label="Open the WebAssembly controls in a new tab">Open demo <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-diag"/></svg></a></div>
+    </div>
+    <div class="playArea">
+      <article class="stageCard" id="dashboard">
+        <div class="stageTitle">
+          <h2><img src="mark.svg" alt="" width="21" height="21">Focus log <span>/ &nbsp;Dashboard</span></h2>
+          <div role="group" class="switcher" id="period" aria-label="Chart period">
+            <button aria-pressed="true" data-days="7">7D</button>
+            <button aria-pressed="false" data-days="14">14D</button>
+            <button aria-pressed="false" data-days="30">30D</button>
+          </div>
+        </div>
+        <div class="metrics">
+          <div>Today<strong id="current">64%</strong></div>
+          <div>Daily average<strong id="mean">57%</strong></div>
+          <div>Best day<strong id="peak">90%</strong></div>
+        </div>
+        <div class="plot">
+          <div class="axis" aria-hidden="true"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0%</span></div>
+          <div class="graph">
+            <svg viewBox="0 0 700 156" preserveAspectRatio="none" id="chart" role="img" aria-label="Daily focus progress">
+              <defs>
+                <linearGradient id="plotFill" x1="0" x2="0" y1="0" y2="1">
+                  <stop stop-color="currentColor" stop-opacity=".38"/>
+                  <stop offset="1" stop-color="currentColor" stop-opacity=".025"/>
+                </linearGradient>
+              </defs>
+              <path d="M0 0H700M0 39H700M0 78H700M0 117H700M0 156H700" fill="none" stroke="var(--edge)" stroke-dasharray="4 5"/>
+              <path id="fill" fill="url(#plotFill)"/>
+              <path id="line" fill="none" stroke="currentColor" stroke-width="2.3" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <span class="plotDot" id="plotDot"></span>
+            <span class="plotHint" id="plotHint" hidden></span>
+            <div class="labels" id="labels" aria-hidden="true"></div>
+          </div>
+        </div>
+        <p class="caption">Move the progress slider to change today’s value. <span>Sample data</span></p>
+      </article>
+      <article class="stageCard" id="source" hidden>
+        <div class="stageTitle">
+          <h2><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-code"/></svg>Progress slider</h2>
+          <a href="https://github.com/sinhong2011/dracula/blob/main/web/app/main.blood">Full example <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-diag"/></svg></a>
+        </div>
+        <p>The live controls use Dracula’s Blood package, compiled to WebAssembly. The dashboard reads the slider value in the browser.</p>
+        <div class="terminal">
+          <div><span>web/app/main.blood</span><button data-copy="sliderCode">Copy</button></div>
+<pre id="sliderCode">dracula.percent_slider(mut v, "slider", level,
+    s.level, s.dragging, dracula.PercentSpec {
+        width: track, track: p.line,
+        fill: accent, ticks: .Some(p.muted)
+    }) { change =&gt; .Slide(change) }</pre>
+        </div>
+        <a href="gallery/#button">Explore the component reference <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
+      </article>
+      <iframe title="Interactive Dracula controls running in WebAssembly" src="live/index.html"></iframe>
+    </div>
+  </section>
+
+  <div class="wrap docs">
+    <nav class="toc" aria-label="On this page">
+      <strong>On this page</strong>
+      <a href="#install">Installation</a>
+      <a href="#templates">Templates</a>
+      <a href="#gallery">Desktop gallery</a>
+      <a href="#cli">CLI reference</a>
+      <strong>Explore</strong>
+      <a href="gallery/#button">Component docs <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-diag"/></svg></a>
+      <a href="https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md">Integration guide <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-diag"/></svg></a>
+    </nav>
+    <div class="chapters">
   <section id="install">
-    <small>01 &nbsp; / &nbsp; Quick start</small>
+    <small>Getting started</small>
     <h2>Install the CLI</h2>
     <div class="columns">
       <div>
@@ -61,7 +170,7 @@ dracula dev</pre></div>
   </section>
 
   <section id="templates">
-    <small>02 &nbsp; / &nbsp; Templates</small>
+    <small>Templates</small>
     <h2>Choose your starting point</h2>
     <div class="columns">
       <div>
@@ -79,12 +188,12 @@ dracula dev</pre></div>
   </section>
 
   <section id="gallery">
-    <small>03 &nbsp; / &nbsp; Components</small>
+    <small>Desktop gallery</small>
     <h2>Try the native gallery</h2>
     <div class="columns gallery">
       <a href="images/gallery.png"><img src="images/gallery.png" alt="Interactive gallery of controls with a live code inspector" loading="lazy"></a>
       <div>
-        <p>Adjust a slider, test a text field or replay a transition. Select an example to inspect its Blood code and copy it into your app.</p>
+        <p><a href="gallery/#button">Try the components online</a> or launch the desktop gallery. Adjust a slider, test a text field or replay a transition. Select an example to inspect its Blood code and copy it into your app.</p>
         <div class="terminal"><div><span>With the CLI</span><button data-copy="galleryCode">Copy</button></div><pre id="galleryCode">dracula gallery</pre></div>
         <h3>Try it without a compiler</h3>
         <p>Download the standalone app. These preview builds are unsigned on Windows and ad hoc signed on macOS.</p>
@@ -94,7 +203,7 @@ dracula dev</pre></div>
   </section>
 
   <section id="cli">
-    <small>04 &nbsp; / &nbsp; CLI reference</small>
+    <small>CLI reference</small>
     <h2>Develop and distribute</h2>
     <dl>
       <dt>dracula dev</dt><dd>Fetch dependencies, build and restart on save. Use <code>--offline</code> with a warm cache.</dd>
@@ -108,6 +217,9 @@ dracula dev</pre></div>
     </dl>
     <a href="https://github.com/sinhong2011/dracula/blob/main/CLI-HELP.txt">Full command list ↗</a>
   </section>
+    </div>
+  </div>
+  </div>
 </main>
 <footer class="wrap"><a class="brand" href="#top"><img src="mark.svg" alt="" width="25" height="25">Dracula</a><a href="https://github.com/sinhong2011/dracula/blob/main/LICENSE">MIT License</a><a href="https://github.com/sinhong2011/dracula/issues">Issues ↗</a></footer>
 </body>

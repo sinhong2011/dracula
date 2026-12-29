@@ -12,9 +12,11 @@
 
 Dracula 负责窗口管理、输入处理、转场动画和剪贴板操作反馈。你可以用 `Model` 保存应用状态，用 Blood 的 `ui.View` 绘制界面，在 `update` 中处理消息。[待办清单示例](examples/starter/main.blood) 展示了这些部分如何配合工作。
 
-[文档网站](https://sinhong2011.github.io/dracula/) · [试用 WebAssembly 组件](https://sinhong2011.github.io/dracula/live/) · [下载版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安装 Blood 包](docs/package.md) · [CLI 命令](CLI-HELP.txt)
+[文档网站](https://sinhong2011.github.io/dracula/) · [在线演示](https://sinhong2011.github.io/dracula/live/) · [下载版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安装 Blood 包](docs/package.md) · [CLI 命令](CLI-HELP.txt)
 
-下载原生 Gallery，无需安装编译器即可试用 16 个交互示例。 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) · [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip)
+**[在浏览器中试用组件库的 16 个 WebAssembly 示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans)**。控件、图表、反馈和动效示例都支持简体中文、繁体中文和英文。每个示例都附有可复制的 Blood 代码、API 参数说明和源码链接。
+
+也可以下载 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) 或 [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip) 原生版组件库，无需安装编译器即可试用。
 
 ## 安装 CLI
 

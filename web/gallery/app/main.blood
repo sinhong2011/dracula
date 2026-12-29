@@ -1,0 +1,95 @@
+/// One surface per documentation preview. Selectors live in the host page.
+namespace live
+
+@derive(Copy, Eq)
+enum Item {
+    Buttons, Switch, Segments, Slider, Field, Line, Bars, Ring, Progress
+    Notice, Toast, Dialog, Navigation, Pane, Popup, Control
+}
+
+@derive(Copy, Eq)
+enum Feedback { None, Saved, Cancelled, Deleted, Empty, Submitted, Confirmed }
+
+struct Model {
+    item: Item = .Buttons
+    lang: dracula.Locale = .En
+    dark: bool = true
+    auto_save: bool = true
+    level: i32 = 64
+    dragging: bool = false
+    range: i32 = 1
+    draft: ui.TextField = ui.TextField {}
+    dialog: bool = false
+    replay: u64 = 0
+    feedback: Feedback = .None
+    serial: u64 = 0
+    submitted: str = ""
+}
+
+enum Msg {
+    Press(Feedback), Toggle, Range(i32), Slide(dracula.PercentChange), Edit(ui.FieldChange)
+    Submit, Open, Close(bool), Replay, Dismiss(u64)
+}
+
+/// Stable order shared by the page index and the WASM smoke test.
+@export("select_example")
+pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
+    let items = [
+        Item.Buttons, Item.Switch, Item.Segments, Item.Slider, Item.Field, Item.Line,
+        Item.Bars, Item.Ring, Item.Progress, Item.Notice, Item.Toast, Item.Dialog,
+        Item.Navigation, Item.Pane, Item.Popup, Item.Control
+    ]
+    if index >= 16 || lang > 2 { return false }
+    let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
+    let item = items[index.to_u64()]
+    if win.app.item != item {
+        win.app.item = item
+        win.app.dragging = false
+        win.app.dialog = false
+        win.app.feedback = .None
+        win.app.replay = 0
+    }
+    win.app.lang = match lang { 1 => .ZhHant, 2 => .ZhHans, _ => .En }
+    win.app.dark = dark
+    win.surface.win.invalidate()
+    std.hot.try_box_put(handle, move win) is .None
+}
+
+fn flash(mut s: Model, mut cmds: ui.Cmds<Msg>, feedback: Feedback) {
+    s.feedback = feedback
+    s.serial += 1
+    cmds.after(std.time.millis(2400), .Dismiss(s.serial))
+}
+
+fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        .Toggle => s.auto_save = !s.auto_save
+        .Range(n) => s.range = n
+        .Slide(change) => match change {
+            .Set(x) => { s.level = x; s.dragging = false }
+            .Drag { value, live } => { s.level = value; s.dragging = live }
+            .Wheel(_) => {}
+        }
+        .Edit(change) => { let _ = s.draft.apply_change(change) }
+        .Submit => {
+            if s.draft.marked_line == "" {
+                s.submitted = s.draft.value.trim().clone()
+                flash(mut s, mut cmds, if s.submitted == "" { .Empty } else { .Submitted })
+            }
+        }
+        .Press(result) => flash(mut s, mut cmds, result)
+        .Dismiss(token) => { if token == s.serial { s.feedback = .None } }
+        .Open => {
+            s.dialog = true
+            s.feedback = .None
+            cmds.focus(ui.key("root").child("layer").child("position").child("panel").child("actions").child("cancel"))
+        }
+        .Close(confirm) => {
+            s.dialog = false
+            if confirm { flash(mut s, mut cmds, .Confirmed) }
+            cmds.focus(ui.key("root").child("stage").child("body").child("open"))
+        }
+        .Replay => s.replay += 1
+    }
+    cmds
+}

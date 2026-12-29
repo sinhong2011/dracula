@@ -1,0 +1,440 @@
+import { items } from './catalog.js'
+import { icon, locales, text } from './ui.js'
+import { ROLE } from '../live/blood/abi.js'
+import { openWindow } from '../live/blood/window.js'
+import { renderer } from '../live/blood/render.js'
+import { start } from '../live/blood/host.js'
+
+const $ = selector => document.querySelector(selector)
+const all = selector => [...document.querySelectorAll(selector)]
+const groups = {
+  controls: ['button', 'switch', 'segmented', 'slider', 'field'],
+  charts: ['sparkline', 'bars', 'ring', 'progress'],
+  feedback: ['notice', 'toast', 'dialog'],
+  motion: ['navigation', 'pane', 'popup', 'control']
+}
+const groupOf = item => Object.keys(groups).find(key => groups[key].includes(item.id))
+const repo = 'https://github.com/sinhong2011/dracula/blob/main/'
+const commands = {
+  new: 'dracula new MyApp --template minimal\ncd MyApp\ndracula dev',
+  git: 'blood pkg add github:sinhong2011/dracula@v0.5.0 --path=pkg/dracula --allow-ffi\nblood check --frozen'
+}
+const mobile = matchMedia('(max-width: 940px)')
+const scheme = matchMedia('(prefers-color-scheme: dark)')
+function read(key) {
+  try { return localStorage.getItem('dracula-' + key) } catch { return null }
+}
+function save(key, value) {
+  try { localStorage.setItem('dracula-' + key, value) } catch { /* Storage can be disabled. */ }
+}
+const preferred = new URL(location.href).searchParams.get('lang') || read('lang')
+let lang = Math.max(0, locales.indexOf(preferred))
+let dark = read('theme') ? read('theme') === 'dark' : scheme.matches
+let category = 'all', current = -1, method = 'new'
+const t = key => text[key][lang]
+const name = i => items[i].name[lang]
+function node(tag, value) {
+  const el = document.createElement(tag)
+  if (value !== undefined) el.textContent = value
+  return el
+}
+function tooltip(el, value) {
+  el.title = value
+  el.setAttribute('aria-label', value)
+}
+function pressed(container, active) {
+  for (const b of all(container + ' button')) b.setAttribute('aria-pressed', b === active)
+}
+
+for (const el of all('[data-icon]')) el.prepend(icon(el.dataset.icon))
+const cards = items.map(({id}) => {
+  const a = node('a')
+  a.href = '#' + id
+  const thumb = node('div')
+  thumb.className = 'thumb'
+  const canvas = node('canvas')
+  canvas.setAttribute('aria-hidden', 'true')
+  thumb.append(canvas)
+  a.append(thumb, node('strong'), node('small'))
+  $('#grid').append(a)
+  return a
+})
+
+function navigation() {
+  const links = $('#groups')
+  const filters = $('#filters')
+  links.replaceChildren()
+  filters.replaceChildren()
+  const overview = node('a')
+  overview.id = 'all'
+  overview.href = '#'
+  overview.append(icon('all'), t('components'))
+  links.append(overview)
+  for (const [key, ids] of Object.entries({ all: items.map(item => item.id), ...groups })) {
+    const filter = node('button', t(key))
+    filter.append(node('small', ids.length))
+    filter.dataset.filter = key
+    filter.onclick = () => { category = key; filterItems() }
+    filters.append(filter)
+    if (key === 'all') continue
+
+    const details = node('details')
+    details.open = true
+    const summary = node('summary')
+    const count = node('span', ids.length)
+    count.className = 'count'
+    summary.append(icon(key), t(key), count, icon('caret'))
+    details.append(summary)
+    for (const id of ids) {
+      const i = items.findIndex(item => item.id === id)
+      const a = node('a', name(i))
+      a.href = '#' + id
+      a.dataset.item = i
+      details.append(a)
+      cards[i].querySelector('strong').textContent = name(i)
+      cards[i].querySelector('small').textContent = items[i].summary[lang]
+    }
+    links.append(details)
+  }
+  filterItems()
+}
+
+function filterItems() {
+  const q = $('#query').value.toLowerCase().trim()
+  const matches = items.map(item => [...item.name, item.fn, item.id].some(s => s.toLowerCase().includes(q)))
+  for (const a of all('[data-item]')) a.hidden = !matches[a.dataset.item]
+  for (const d of all('#groups details')) {
+    d.hidden = !d.querySelector('a:not([hidden])')
+    if (q) d.open = true
+  }
+  cards.forEach((a, i) => {
+    a.hidden = !matches[i] || (category !== 'all' && groupOf(items[i]) !== category)
+  })
+  pressed('#filters', $('button[data-filter="' + category + '"]'))
+  $('#side .empty').hidden = matches.some(Boolean)
+  $('#overview .empty').hidden = cards.some(a => !a.hidden)
+}
+
+function drawer(open) {
+  const show = mobile.matches && open
+  $('#scrim').hidden = !show
+  $('#side').classList.toggle('open', show)
+  $('#menu').setAttribute('aria-expanded', show)
+  $('main').inert = show
+}
+function search() {
+  drawer(true)
+  $('#query').focus()
+  $('#query').select()
+}
+$('#query').oninput = filterItems
+$('#query').onkeydown = e => {
+  if (e.key === 'Enter' && !e.isComposing) $('#groups details a:not([hidden])')?.click()
+}
+$('#search').onclick = search
+$('#menu').onclick = () => drawer($('#scrim').hidden)
+$('#scrim').onclick = () => drawer(false)
+$('#groups').onclick = e => {
+  if (!e.target.closest('a')) return
+  $('#query').value = ''
+  category = 'all'
+  filterItems()
+  drawer(false)
+}
+mobile.onchange = () => drawer(false)
+document.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.isComposing) return
+  if (e.key === 'Escape' && !$('#scrim').hidden) {
+    drawer(false)
+    $('#menu').focus()
+  }
+  if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') ||
+      (e.key === '/' && !e.target.closest('input, textarea, #surface'))) {
+    e.preventDefault()
+    search()
+  }
+})
+
+// Cache the module bytes. Render all index images with one short-lived,
+// reduced-motion window. The detail viewer owns its own live input state.
+let bytes
+function loadModule() {
+  return bytes ??= fetch(new URL('./components.wasm', import.meta.url)).then(response => {
+    if (!response.ok) throw Error('WASM request failed (' + response.status + ')')
+    return response.arrayBuffer()
+  })
+}
+let thumbKey = ''
+async function thumbnails() {
+  const key = lang + '/' + dark
+  if (thumbKey === key) return
+  const w = 370, h = 235, scale = 2
+  const win = await openWindow(await loadModule(), w, h, true)
+  try {
+    const wrapper = node('div')
+    const base = node('canvas'), ink = node('canvas')
+    base.width = ink.width = w * scale
+    base.height = ink.height = h * scale
+    wrapper.append(base)
+    const [, draw] = await renderer(base)
+    for (const [i, card] of cards.entries()) {
+      win.selectExample(i, lang, dark)
+      // Blood can fade in newly mounted controls even with reduced motion.
+      win.step(i * 500)
+      const frame = win.step(i * 500 + 400)
+      draw(frame, w, h, scale, { baseInk: ink.getContext('2d') })
+      const canvas = card.querySelector('canvas')
+      canvas.width = w * scale
+      canvas.height = h * scale
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(wrapper.firstChild, 0, 0)
+      ctx.drawImage(ink, 0, 0)
+      // In the viewer the input is native HTML over Blood's field background.
+      for (const { role, name, rect: [x,y,width,height] } of frame.controls) {
+        if (role !== ROLE.textField) continue
+        ctx.scale(scale, scale)
+        ctx.fillStyle = getComputedStyle(card).getPropertyValue('--text')
+        ctx.font = '13px system-ui'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(name, x + 10, y + height / 2, width - 20)
+      }
+    }
+    thumbKey = lang + '/' + dark
+  } finally { win.close() }
+}
+
+let live
+async function preview() {
+  try {
+    const data = await loadModule()
+    if (current < 0) return
+    if (!live) {
+      live = start({bytes: data, example: [current, lang, dark]})
+      await live
+    } else {
+      const host = await live
+      if (current >= 0) host.selectExample(current, lang, dark)
+    }
+  } catch (err) {
+    console.error(err)
+    $('#error').hidden = false
+    $('#error').textContent = t('unavailable')
+    live = null
+  } finally {
+    $('#load').hidden = true
+  }
+}
+function mode(value) {
+  pressed('#modes', $('[data-mode="' + value + '"]'))
+  $('#sizes').hidden = $('#frame').hidden = value !== 'preview'
+  $('#code-view').hidden = value !== 'code'
+  if (value === 'preview') fitSizes()
+}
+function fitSizes() {
+  const width = $('#preview').clientWidth
+  if (!width) return
+  const options = all('[data-size]')
+  for (const b of options.slice(1)) {
+    b.hidden = parseInt(b.dataset.size, 10) >= width
+    if (b.hidden && b.getAttribute('aria-pressed') === 'true') options[0].click()
+  }
+  $('#sizes').hidden = $('#frame').hidden || options.at(-1).hidden
+}
+new ResizeObserver(fitSizes).observe($('#preview'))
+for (const b of all('[data-mode]')) b.onclick = () => mode(b.dataset.mode)
+for (const b of all('[data-size]')) b.onclick = () => {
+  pressed('#sizes', b)
+  $('.stage').style.width = 'min(100%, ' + b.dataset.size + ')'
+}
+
+function install() {
+  pressed('#methods', $('[data-method="' + method + '"]'))
+  $('#install-label').textContent = method === 'new' ? 'Dracula CLI' : 'Blood · Git'
+  $('#commands').textContent = commands[method]
+  const setup = $('#setup')
+  setup.replaceChildren(icon('external'), t(method === 'new' ? 'prerequisites' : 'permissions'))
+  setup.href = method === 'new' ? '../#install' : repo + 'docs/package.md'
+}
+for (const b of all('[data-method]')) b.onclick = () => {
+  method = b.dataset.method
+  install()
+}
+
+function highlight(code) {
+  const contents = document.createDocumentFragment()
+  const pattern = /(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b(?:let|mut|move|match|if|else|true|false|fn|dracula)\b|\.[A-Z]\w*)/g
+  for (const [i, token] of code.split(pattern).entries()) {
+    if (i % 2 === 0) contents.append(token)
+    else {
+      const span = node('span', token)
+      span.className = token.startsWith('//') ? 'comment' : token[0] === '"' ? 'string' : 'keyword'
+      contents.append(span)
+    }
+  }
+  return contents
+}
+function detail() {
+  const item = items[current]
+  $('#heading').textContent = name(current)
+  $('#group').textContent = t(groupOf(item))
+  $('#summary').textContent = item.summary[lang]
+  $('#hint').textContent = item.hint[lang]
+  $('#snippet').replaceChildren(highlight(item.code))
+  $('#code-view code').replaceChildren(highlight(item.code))
+  $('#function').textContent = item.fn
+  $('#source').href = repo + item.source
+  $('tbody').replaceChildren(...item.params.map(p => {
+    const tr = node('tr')
+    for (const label of [p.name, p.type]) {
+      const td = node('td')
+      td.append(node('code', label))
+      tr.append(td)
+    }
+    tr.append(node('td', p.description[lang]))
+    return tr
+  }))
+  for (const [link, nav, delta, key] of [['#prev', '#before', -1, 'previous'], ['#next', '#after', 1, 'next']]) {
+    const n = current + delta
+    const label = items[n] ? name(n) : t('components')
+    $(link).href = $(nav).href = '#' + (items[n]?.id ?? '')
+    $(nav).replaceChildren(icon($(nav).dataset.icon), label)
+    tooltip($(link), t(key) + ' · ' + label)
+  }
+  for (const a of all('#outline a')) {
+    a.dataset.section ??= a.hash.slice(1)
+    a.href = '#' + item.id + '/' + a.dataset.section
+  }
+  install()
+  preview()
+}
+
+function markdown() {
+  const item = items[current]
+  const fence = '```'
+  return [
+    '# ' + name(current), item.summary[lang], location.href,
+    '## ' + t('install'), $('#setup').textContent + ' · ' + $('#setup').href,
+    fence + 'sh\n' + commands[method] + '\n' + fence,
+    '## ' + t('usage'), item.hint[lang], fence + 'blood\n' + item.code + '\n' + fence,
+    t('excerpt'), ...all('#usage a').map(a => a.textContent + ' · ' + a.href),
+    '## ' + item.fn,
+    item.params.map(p => '- `' + p.name + '` (`' + p.type + '`) ' + p.description[lang]).join('\n'),
+    $('#source').href
+  ].join('\n\n')
+}
+
+let noticeTimer
+function notify(message) {
+  clearTimeout(noticeTimer)
+  $('#notification').textContent = message
+  noticeTimer = setTimeout(() => { $('#notification').textContent = '' }, 2400)
+}
+for (const b of all('[data-copy]')) b.onclick = async () => {
+  const key = b.dataset.copy
+  const value = key === 'page' ? markdown() : key === 'install' ? commands[method] : items[current].code
+  try {
+    await navigator.clipboard.writeText(value)
+    notify(t('copied'))
+  } catch {
+    const field = node('textarea')
+    field.value = value
+    document.body.append(field)
+    field.select()
+    try { notify(t(document.execCommand('copy') ? 'copied' : 'failed')) }
+    finally { field.remove(); b.focus() }
+  }
+}
+
+function outline() {
+  if (current < 0) return
+  const links = all('#outline a')
+  const active = links.filter(a => document.getElementById(a.dataset.section).getBoundingClientRect().top <= 110).pop()
+  const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+  for (const a of links) {
+    if (a === (atEnd ? links.at(-1) : active || links[0])) a.setAttribute('aria-current', 'location')
+    else a.removeAttribute('aria-current')
+  }
+}
+function route(translate = false) {
+  const [id, section] = location.hash.slice(1).split('/')
+  const index = items.findIndex(item => item.id === id)
+  const changed = current !== index
+  current = index
+  document.title = (current < 0 ? t('components') : name(current)) + ' · Dracula'
+  $('#overview').hidden = current >= 0
+  $('#detail').hidden = $('#outline').hidden = current < 0
+  $('#groups [aria-current]')?.removeAttribute('aria-current')
+  const link = current < 0 ? $('#all') : $('[data-item="' + current + '"]')
+  link.setAttribute('aria-current', 'page')
+  if (link.parentElement.tagName === 'DETAILS') link.parentElement.open = true
+  if (current < 0) {
+    thumbnails().catch(err => {
+      console.error(err)
+      notify(t('unavailable'))
+      for (const thumb of all('.thumb')) thumb.hidden = true
+    })
+  } else if (changed || translate) {
+    if (changed) mode('preview')
+    detail()
+  }
+  if (!translate) {
+    const target = all('#detail section').find(el => el.id === section)
+    if (target) target.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }
+  if (current >= 0 && !mobile.matches) {
+    const side = $('#side')
+    const rect = link.getBoundingClientRect()
+    if (rect.bottom > innerHeight || rect.top < side.getBoundingClientRect().top) {
+      side.scrollTop += rect.top - innerHeight / 2
+    }
+  }
+  outline()
+}
+function theme() {
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  $('#theme').replaceChildren(icon(dark ? 'sun' : 'moon'))
+  tooltip($('#theme'), t(dark ? 'light' : 'dark'))
+}
+function translate() {
+  document.documentElement.lang = $('#lang').value = locales[lang]
+  for (const el of all('[data-t]')) el.textContent = t(el.dataset.t)
+  for (const el of all('[data-label]')) tooltip(el, t(el.dataset.label))
+  $('#query').placeholder = t('filter')
+  theme()
+  navigation()
+  route(true)
+}
+function changeTheme(next) {
+  if (dark === next) return
+  dark = next
+  theme()
+  if (current < 0) route(true)
+  else preview()
+}
+$('#theme').onclick = () => {
+  changeTheme(!dark)
+  save('theme', dark ? 'dark' : 'light')
+}
+function syncTheme() {
+  const pref = read('theme')
+  changeTheme(pref ? pref === 'dark' : scheme.matches)
+}
+scheme.addEventListener('change', syncTheme)
+window.addEventListener('storage', syncTheme)
+window.addEventListener('pageshow', e => { if (e.persisted) syncTheme() })
+$('#lang').onchange = e => {
+  lang = locales.indexOf(e.target.value)
+  save('lang', locales[lang])
+  const url = new URL(location.href)
+  url.searchParams.set('lang', locales[lang])
+  history.replaceState(null, '', url)
+  translate()
+}
+window.addEventListener('hashchange', () => route())
+$('#outline').onclick = e => {
+  if (e.target.closest('a')?.hash === location.hash) route()
+}
+window.addEventListener('scroll', outline, { passive: true })
+translate()
+if (location.hash.includes('/')) route()

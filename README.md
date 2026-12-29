@@ -12,9 +12,11 @@
 
 Dracula handles windows, input, transitions and clipboard feedback. You keep your app state in a `Model`, draw it with Blood’s `ui.View`, and handle messages in `update`. The [starter](examples/starter/main.blood) shows how those pieces fit together in a working task list.
 
-[Documentation](https://sinhong2011.github.io/dracula/) · [Try the WebAssembly demo](https://sinhong2011.github.io/dracula/live/) · [Releases](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [Git dependency](docs/package.md) · [CLI commands](CLI-HELP.txt)
+[Documentation](https://sinhong2011.github.io/dracula/) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Releases](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [Git dependency](docs/package.md) · [CLI commands](CLI-HELP.txt)
 
-Download the native gallery and try 16 interactive examples without a compiler. [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) · [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip)
+**[Try 16 WebAssembly examples in the component gallery](https://sinhong2011.github.io/dracula/gallery/)**. Explore controls, charts, feedback and motion in English, Traditional Chinese or Simplified Chinese. Each example includes a Blood snippet you can copy, API parameters and a link to the source.
+
+Download the native gallery for [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) or [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip) to try the examples without a compiler.
 
 ## Install the CLI
 

@@ -1,0 +1,73 @@
+namespace live
+
+/// OutlineText estimates the width of CJK fallback glyphs. Use explicit widths
+/// for CJK labels so the browser can paint them at full size.
+fn action(mut v: ui.View<Msg>, p: dracula.Palette, lang: dracula.Locale, key: str, label: str,
+    tone: dracula.ActionTone, move msg: Msg) {
+    if lang == .En {
+        dracula.action(mut v, p, key, label, tone, move msg)
+        return
+    }
+    let (bg, fg) = match tone {
+        .Primary => (p.accent, p.on_accent)
+        .Danger => (ui.Color.over_srgb(p.surface, p.danger, 0.09), p.danger)
+        _ => (p.surface, p.ink)
+    }
+    let style = dracula.hover_style(mut v, key, ui.Style {
+        radius: 8.0, border_w: if tone == .Plain { 1.0 } else { 0.0 }
+        border: .Some(p.line), pad: ui.Insets.zero()
+        color: .Some(fg), bg: .Some(bg), hover_bg: .Some(ui.Color.over_srgb(bg, fg, 0.08))
+        font: ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
+        focus_for: v.scope_id().child(key)
+    })
+    let width = 30.0 + 15.0 * (label.len() / 3).to_f32()
+    v.button_box(key, label, .Fixed(width), .Fixed(36.0), style, move msg)
+}
+
+fn center(mut v: ui.View<Msg>, p: dracula.Palette, key: str, text: str, role: dracula.TextRole) {
+    let style = v.style(ui.Style { font: role.font(), text_align: .Some(.Center), color: .Some(p.ink) })
+    v.text_box(key, text, .Fill, .Hug, style)
+}
+
+fn buttons(mut v: ui.View<Msg>, lang: dracula.Locale, p: dracula.Palette) {
+    v.row("buttons", ui.Box { gap: 10.0, align: .Center, justify: .Center }) { mut v =>
+        action(mut v, p, lang, "save", dracula.tr(lang, "Save", "儲存", "保存"), .Primary, .Press(.Saved))
+        action(mut v, p, lang, "cancel", dracula.tr(lang, "Cancel", "取消", "取消"), .Plain, .Press(.Cancelled))
+        action(mut v, p, lang, "delete", dracula.tr(lang, "Delete", "刪除", "删除"), .Danger, .Press(.Deleted))
+    }
+}
+
+fn toggle(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let name = dracula.tr(s.lang, "Save automatically", "自動儲存", "自动保存")
+    v.row("row", ui.Box { w: .Fixed(212.0), align: .Center, gap: 14.0 }) { mut v =>
+        dracula.paragraph(mut v, p, "label", name, .Body)
+        dracula.toggle(mut v, "auto", name, s.auto_save, .Toggle,
+            dracula.ToggleSpec { on: p.accent, off: p.line, thumb: if s.auto_save { p.on_accent } else { p.surface } })
+    }
+}
+
+fn choices(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32) {
+    let lang = s.lang
+    let day = dracula.tr(lang, "Day", "日", "日")
+    let week = dracula.tr(lang, "Week", "週", "周")
+    let month = dracula.tr(lang, "Month", "月", "月")
+    dracula.segmented(mut v, "range", [day, week, month], [0i32, 1i32, 2i32], s.range,
+        dracula.SegmentSpec { cell: std.f32.min(82.0, (width - 6.0) / 3.0),
+            track: ui.Color.over_srgb(p.surface, p.line, 0.48), text: p.ink, thumb: p.accent, selected: p.on_accent }) { value =>
+            .Range(value)
+        }
+}
+
+fn slider(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32) {
+    center(mut v, p, "value", "${s.level}%", .Title)
+    dracula.percent_slider(mut v, "level", dracula.tr(s.lang, "Level", "數值", "数值"), s.level, s.dragging,
+        dracula.PercentSpec { width, track: p.line, fill: p.accent, ticks: .Some(p.muted) }) { change => .Slide(change) }
+}
+
+fn field(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let hint = dracula.tr(s.lang, "Type a message", "輸入訊息", "输入消息")
+    v.row("form", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+        dracula.field(mut v, p, "text", hint, s.draft, .Submit) { move change => .Edit(move change) }
+        action(mut v, p, s.lang, "send", dracula.tr(s.lang, "Send", "送出", "发送"), .Primary, .Submit)
+    }
+}

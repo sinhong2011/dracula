@@ -1,0 +1,51 @@
+namespace live
+
+fn charts(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32) {
+    let size = ui.Size { w: width, h: 105.0 }
+    if s.item == .Line {
+        let samples: Vec<u64> = match s.range {
+            0 => [38, 29, 25, 36, 45, 42, 28, 31, 40, 41, 52, 47, 34, 30, 48, 49, 61]
+            1 => [12, 23, 17, 29, 42, 30, 38, 32, 28, 39, 51, 38, 49, 45, 64, 58, 77]
+            _ => [24, 29, 50, 68, 52, 44, 47, 59, 50, 35, 25, 22, 34, 40, 37, 46, 55]
+        }
+        dracula.sparkline(mut v, "trend", size, samples.view_of(), p.accent, samples.len())
+        v.describe_label(dracula.tr(s.lang, "Activity", "活動量", "活动量"))
+    } else {
+        let first: Vec<u64> = [24, 14, 38, 28, 26, 16, 12, 22, 28, 37, 30, 22, 17, 15, 8, 12, 14, 10,
+            7, 11, 16, 28, 22, 29, 37, 32, 30, 45, 48, 37, 40, 28, 31, 21, 19, 10]
+        let second: Vec<u64> = [12, 16, 25, 18, 31, 15, 19, 25, 21, 30, 14, 11, 9, 17, 28, 19, 15, 12,
+            18, 13, 20, 17, 11, 32, 24, 23, 17, 19, 12, 16, 29, 32, 25, 18, 12, 8]
+        let start = match s.range { 0 => 12u64, 1 => 0u64, _ => 25u64 }
+        let upper: Vec<u64> = []
+        let lower: Vec<u64> = []
+        for i in 0u64..first.len() {
+            let idx = (i + start) % first.len()
+            upper.push(first[idx])
+            lower.push(second[idx])
+        }
+        dracula.mirrored_bars(mut v, "bars", size, upper.view_of(), lower.view_of(),
+            dracula.BarColors { upper: p.accent, lower: p.warning, track: p.line, axis: p.canvas }, upper.len())
+        v.describe_label(dracula.tr(s.lang, "Incoming and outgoing traffic", "傳入與傳出流量", "传入与传出流量"))
+    }
+    choices(mut v, s, p, width)
+}
+
+fn meter(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32) {
+    if s.item == .Ring {
+        v.stack("gauge", ui.Box.fixed(104.0, 104.0)) { mut v =>
+            dracula.progress_ring(mut v, "ring", ui.Size { w: 104.0, h: 104.0 }, p.line, p.accent, s.level.to_f32(), 100.0, 7.0)
+            v.describe_label(dracula.tr(s.lang, "Progress", "進度", "进度"))
+            v.col("caption", ui.Box { h: .Fill, justify: .Center }) { mut v =>
+                center(mut v, p, "value", "${s.level}%", .Heading)
+            }
+        }
+    } else {
+        center(mut v, p, "value", "${s.level}%", .Title)
+        dracula.progress(mut v, "bar", "filled", ui.Size { w: width, h: 10.0 }, p.line, p.accent, s.level.to_f32(), 100.0)
+        v.describe_label(dracula.tr(s.lang, "Progress", "進度", "进度"))
+    }
+    v.row("adjust", ui.Box { gap: 10.0, align: .Center, justify: .Center }) { mut v =>
+        dracula.action(mut v, p, "less", "−10", .Plain, .Slide(.Set(std.num.max(0, s.level - 10))))
+        dracula.action(mut v, p, "more", "+10", .Plain, .Slide(.Set(std.num.min(100, s.level + 10))))
+    }
+}

@@ -1,31 +1,47 @@
 # Dracula in the browser
 
-[Live demo](https://sinhong2011.github.io/dracula/live/) · [Desktop gallery](../examples/gallery) · [Dracula](../README.md)
+[Component gallery](https://sinhong2011.github.io/dracula/gallery/) · [繁體中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant) · [简体中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Desktop gallery](../examples/gallery)
 
-The [Blood view](app/main.blood) draws the same segmented controls, slider, switch and progress ring used by the desktop framework. Drag the slider or focus it and press Home, End or an arrow key. Switch languages and themes while the value stays in place.
+The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 16 interactive Blood examples in WebAssembly. Compare [button styles](https://sinhong2011.github.io/dracula/gallery/#button), change the [chart range](https://sinhong2011.github.io/dracula/gallery/#sparkline), open a [dialog](https://sinhong2011.github.io/dracula/gallery/#dialog) or replay a [pane transition](https://sinhong2011.github.io/dracula/gallery/#pane). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
 
-[bridge.blood](app/bridge.blood) exposes a `ui.web.Surface` with a separate state handle per window. The generated WebAssembly module has no host imports. JavaScript forwards events, draws the frames on Canvas 2D and mirrors controls into the accessibility tree. The [published files](../docs/live) include the compiled module, so previewing the demo only needs a static HTTP server.
+The **[live demo](https://sinhong2011.github.io/dracula/live/)** combines several controls in one [Blood view](app/main.blood). Drag the slider to update the progress ring, then switch languages and themes. The value stays in place. You can also focus the slider and press Home, End or an arrow key.
 
-## Preview
+## Preview locally
 
-From the repository root, start a local server and open [the preview](http://127.0.0.1:8080/live/).
+Both pages include compiled modules. Run the following command from the repository root and open the [local gallery](http://127.0.0.1:8080/gallery/#button) or [local demo](http://127.0.0.1:8080/live/).
 
 ```sh
 python -m http.server 8080 --bind 127.0.0.1 --directory docs
 ```
 
-With Node.js 22.7 or newer, run `node web/smoke.mjs` from the repository root to test the published module at four viewport widths. It sends pointer events through the browser adapter and checks the resulting values, language and theme.
+## Edit and rebuild
 
-## Rebuild
+The [gallery views](gallery/app) and the demo share [Dracula’s core package](../pkg/dracula), the [dependency lockfile](package.lock) and a [Blood bridge](app/bridge.blood). The bridge gives each window its own `ui.web.Surface`. JavaScript forwards input, draws frames on Canvas 2D and mirrors controls into the accessibility tree.
 
-Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), LLVM with Clang and `wasm-ld`, and PowerShell 7. Place the tools on `PATH` or point `BLOOD_EXE` and `BLOOD_WASM_LD` at their executables.
+Run the commands below from the repository root. For WebAssembly builds, install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), LLVM with Clang and `wasm-ld`, and PowerShell 7. Place the tools on `PATH` or set `BLOOD_EXE` and `BLOOD_WASM_LD` to their executable paths.
+
+| When you edit | Run | Output |
+| --- | --- | --- |
+| [Demo](app/main.blood) | `pwsh -NoProfile -File ./web/build.ps1` | `docs/live/surface.wasm` |
+| [Gallery examples](gallery/app) | `pwsh -NoProfile -File ./web/build.ps1 -Gallery` | `docs/gallery/components.wasm` |
+| [Gallery text and API notes](gallery/catalog.py) or desktop snippets | `python web/gallery/catalog.py` | [docs/gallery/catalog.js](../docs/gallery/catalog.js) |
+
+Rebuild both modules after changing shared Blood code. The build script stages an isolated workspace, fetches the pinned dependencies, runs `blood check --frozen` and compiles a release module for `wasm32-unknown-unknown`. Add `-Offline` to either command when dependencies are cached.
+
+The catalog generator uses Python 3 and its standard library. It reads example names from [cards.blood](../examples/gallery/cards.blood), code snippets from [inspector.blood](../examples/gallery/inspector.blood) and parameter types from the public Blood signatures. Regenerate the catalog after changing any of these. Keep the entry order aligned with [select_example](gallery/app/main.blood), which maps each page to its preview.
+
+## Check the published files
+
+Use Node.js 22.7 or newer and Python 3. Run these checks after rebuilding.
 
 ```sh
-pwsh -NoProfile -File ./web/build.ps1
+node web/smoke.mjs
+node web/gallery/smoke.mjs
+python web/gallery/catalog.py --check
 ```
 
-The script stages [the core package](../pkg/dracula) and the web app in an isolated workspace under `web/dist/`. It fetches the pinned dependencies and checks the workspace, then compiles with `--target wasm32-unknown-unknown --emit cdylib --release --frozen` and replaces `docs/live/surface.wasm`. Use `-Offline` when the dependencies are already cached.
+The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 16 examples at three sizes, including text input, dialog focus and transition replay. Both run without browser or npm dependencies. The last command checks whether the published catalog matches its sources without rewriting the file.
 
 ## Attribution
 
-The [browser runtime](../docs/live/blood) adapts [Blood ui.web v0.0.26](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/web/js), © 2026 Anomaly, distributed under the [MIT License](../docs/live/blood/LICENSE). The renderer uses the Canvas 2D path, and the host exposes the gallery slider’s numeric value and forwards keyboard navigation to Blood. The gallery uses [Dracula’s MIT License](../LICENSE).
+The [browser runtime](../docs/live/blood) adapts [Blood ui.web v0.0.26](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/web/js), © 2026 Anomaly, distributed under the [MIT License](../docs/live/blood/LICENSE). Dracula’s examples and gallery use [Dracula’s MIT License](../LICENSE). The [Ashlar UI button documentation](https://ashlarui.com/docs/button) inspired the gallery’s preview, code and API layout.

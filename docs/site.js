@@ -46,7 +46,8 @@ for (const button of choices) {
     preview.hidden = !image;
     byId('trayCode').hidden = Boolean(image);
     if (image) {
-      preview.src = 'images/' + image + '.png';
+      const asset = name === 'starter' ? 'starter-en-' + document.documentElement.dataset.theme : image;
+      preview.src = 'images/' + asset + '.png';
       preview.alt = detail;
     } else {
       byId('trayCode').textContent = 'let tray = dracula.tray.open(\n    TITLE, show_label(lang), quit_label(lang)\n)\ndefer { if tray { dracula.tray.close() } }';
@@ -54,20 +55,181 @@ for (const button of choices) {
   };
 }
 
+
+const scheme = matchMedia('(prefers-color-scheme: dark)');
+const toggle = byId('theme');
+let preferred;
+function readPreference() {
+  try { preferred = localStorage.getItem('dracula-theme'); } catch {}
+  if (preferred !== 'dark' && preferred !== 'light') preferred = null;
+  applyTheme();
+}
+function applyTheme() {
+  const theme = preferred || (scheme.matches ? 'dark' : 'light');
+  document.documentElement.dataset.theme = theme;
+  toggle.ariaLabel = 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' mode';
+  toggle.title = toggle.ariaLabel;
+  if (byId('templateImage').src.includes('starter-en-')) {
+    byId('templateImage').src = 'images/starter-en-' + theme + '.png';
+  }
+}
+readPreference();
+window.addEventListener('pageshow', readPreference);
+window.addEventListener('storage', readPreference);
+scheme.addEventListener('change', applyTheme);
+toggle.onclick = () => {
+  preferred = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('dracula-theme', preferred); } catch {}
+  applyTheme();
+};
+
+const menu = byId('menu');
+const language = byId('language');
+function setMenu(open) {
+  byId('navLinks').classList.toggle('expanded', open);
+  menu.setAttribute('aria-expanded', String(open));
+}
+document.addEventListener('click', event => {
+  if (!language.contains(event.target)) language.open = false;
+  const open = menu.contains(event.target) && menu.getAttribute('aria-expanded') !== 'true';
+  setMenu(open);
+  if (open && !event.detail) byId('navLinks').querySelector('a').focus();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (language.open) {
+    language.open = false;
+    language.querySelector('summary').focus();
+  }
+  if (menu.getAttribute('aria-expanded') === 'true') {
+    setMenu(false);
+    menu.focus();
+  }
+});
+const sections = [...document.querySelectorAll('.chapters section')];
+let currentSection;
+function markPosition() {
+  byId('masthead').classList.toggle('solid', scrollY > 32);
+  let active = sections[0];
+  for (const section of sections) if (section.getBoundingClientRect().top < 135) active = section;
+  if (scrollY + innerHeight >= document.documentElement.scrollHeight - 4) active = sections.at(-1);
+  if (active === currentSection) return;
+  currentSection = active;
+  for (const link of document.querySelectorAll('.toc a[href^="#"]')) {
+    if (link.hash === '#' + active.id) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+markPosition();
+window.addEventListener('scroll', markPosition, { passive: true });
+
 for (const button of document.querySelectorAll('[data-copy]')) {
+  let timeout;
   button.onclick = async () => {
     const block = byId(button.dataset.copy);
+    let feedback = 'Copied';
     try {
       await navigator.clipboard.writeText(block.textContent);
-      button.textContent = 'Copied';
     } catch {
       const selection = window.getSelection();
       const range = document.createRange();
       range.selectNodeContents(block);
       selection.removeAllRanges();
       selection.addRange(range);
-      button.textContent = 'Selected';
+      feedback = 'Selected';
     }
-    setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+    clearTimeout(timeout);
+    const iconOnly = Boolean(button.querySelector('svg'));
+    if (iconOnly) button.dataset.feedback = feedback;
+    else button.textContent = feedback;
+    timeout = setTimeout(() => {
+      if (iconOnly) delete button.dataset.feedback;
+      else button.textContent = 'Copy';
+    }, 1600);
   };
 }
+
+// The daily samples illustrate the dashboard layout. The final point always
+// follows the accessible value exposed by the real Blood slider in the iframe.
+const historyData = [24,51,32,63,90,54,67,40,72,67,35,54,79,86,52,38,57,34,64,87,65,75,52,20,60,35,80,50,90,64];
+let period = 7;
+let days = [];
+const graph = document.querySelector('.graph');
+function dayLabel(index) {
+  return index === days.length - 1 ? 'Today' : (days.length - 1 - index) + 'd ago';
+}
+function showPoint(index, tooltip = false) {
+  const x = index * 100 / (days.length - 1);
+  const y = 100 - days[index];
+  const dot = byId('plotDot');
+  dot.style.left = x + '%';
+  dot.style.top = y + '%';
+  const hint = byId('plotHint');
+  hint.hidden = !tooltip;
+  if (tooltip) {
+    hint.style.left = 'clamp(42px, ' + x + '%, 100% - 42px)';
+    hint.style.top = y + '%';
+    hint.textContent = dayLabel(index) + ' · ' + days[index] + '%';
+  }
+}
+function plot() {
+  days = historyData.slice(-period);
+  byId('current').textContent = days.at(-1) + '%';
+  byId('mean').textContent = Math.round(days.reduce((total,n) => total + n) / period) + '%';
+  byId('peak').textContent = Math.max(...days) + '%';
+  byId('chart').setAttribute('aria-label', 'Last ' + period + ' days of focus progress in percent. ' + days.join(', '));
+  const step = 700 / (days.length - 1);
+  let path = 'M0 ' + (100 - days[0]) * 1.56;
+  for (let i = 1; i < days.length; i++) {
+    const x = step * i, y = (100 - days[i]) * 1.56;
+    path += ' C' + (x - step * .6) + ' ' + (100 - days[i-1]) * 1.56 + ' ' + (x - step * .4) + ' ' + y + ' ' + x + ' ' + y;
+  }
+  byId('fill').setAttribute('d', path + ' L700 156 H0 Z');
+  byId('line').setAttribute('d', path);
+  byId('labels').replaceChildren(...Array.from({ length:4 }, (_, i) => {
+    const label = document.createElement('span');
+    label.textContent = dayLabel(Math.round(i * (days.length - 1) / 3));
+    return label;
+  }));
+  showPoint(days.length - 1);
+}
+plot();
+graph.onpointermove = e => {
+  const x = Math.min(1, Math.max(0, (e.clientX - graph.getBoundingClientRect().left) / graph.clientWidth));
+  showPoint(Math.round(x * (days.length - 1)), true);
+};
+graph.onpointerleave = () => showPoint(days.length - 1);
+for (const group of document.querySelectorAll('.switcher')) {
+  const buttons = group.querySelectorAll('button');
+  for (const button of buttons) button.onclick = () => {
+    for (const choice of buttons) {
+      choice.setAttribute('aria-pressed', String(choice === button));
+      const result = choice.getAttribute('aria-controls');
+      if (result) byId(result).hidden = button !== choice;
+    }
+    if (button.dataset.days) {
+      period = Number(button.dataset.days);
+      plot();
+    }
+  };
+}
+const frame = document.querySelector('#playground iframe');
+let watch;
+function observeValue() {
+  watch?.disconnect();
+  const access = frame.contentDocument?.getElementById('access');
+  if (!access) return;
+  function readValue() {
+    const slider = access.querySelector('[role="slider"]');
+    if (!slider) return;
+    const value = Number(slider.getAttribute('aria-valuenow'));
+    if (value === historyData.at(-1) || !Number.isFinite(value)) return;
+    historyData[historyData.length - 1] = value;
+    plot();
+  }
+  watch = new MutationObserver(readValue);
+  watch.observe(access, { subtree:true, childList:true, attributeFilter:['aria-valuenow'] });
+  readValue();
+}
+frame.addEventListener('load', observeValue);
+observeValue();

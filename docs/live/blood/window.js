@@ -193,6 +193,11 @@ export async function openWindow(bytes, width, height, reduced) {
 
   return {
     get dead() { return dead },
+    selectExample(index, lang, dark) {
+      return guard(() => {
+        if (!e.select_example?.(handle, index, lang, dark ? 1 : 0)) throw Error('Unknown gallery example')
+      })
+    },
     edit(now, id, command, anchor, caret, data = '', basis = undefined) {
       const payload = encoder.encode(data)
       if (payload.length > MAX_EDIT_BYTES) return false
