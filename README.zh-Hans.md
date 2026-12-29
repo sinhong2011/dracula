@@ -12,6 +12,8 @@
 
 Dracula 负责窗口管理、输入处理、转场动画和剪贴板操作反馈。你可以用 `Model` 保存应用状态，用 Blood 的 `ui.View` 绘制界面，在 `update` 中处理消息。[待办清单示例](examples/starter/main.blood) 展示了这些部分如何配合工作。
 
+[通过 Blood 包管理器安装](docs/package.md)
+
 ## 运行示例
 
 安装 [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) 和 PowerShell 7。将 `blood` 所在目录加入 `PATH`，或将 `BLOOD_EXE` 设为可执行文件的完整路径。
@@ -40,6 +42,7 @@ Set-Location dracula
 ```powershell
 ./dracula.ps1 new ../MyNotes
 Set-Location ../MyNotes
+./dracula.ps1 fetch
 ./dracula.ps1 test
 ./dracula.ps1 run
 ```

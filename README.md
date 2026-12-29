@@ -12,6 +12,8 @@
 
 Dracula handles windows, input, transitions and clipboard feedback. You keep your app state in a `Model`, draw it with Blood’s `ui.View`, and handle messages in `update`. The [starter](examples/starter/main.blood) shows how those pieces fit together in a working task list.
 
+[Install as a Blood dependency](docs/package.md)
+
 ## Run the starter
 
 Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) and PowerShell 7. Put `blood` on your `PATH` or set `BLOOD_EXE` to its full path.
@@ -40,6 +42,7 @@ From the Dracula checkout, choose a destination that doesn’t exist yet.
 ```powershell
 ./dracula.ps1 new ../MyNotes
 Set-Location ../MyNotes
+./dracula.ps1 fetch
 ./dracula.ps1 test
 ./dracula.ps1 run
 ```

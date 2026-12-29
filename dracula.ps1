@@ -104,6 +104,7 @@ if ($Command -in 'new','adopt','sync') {
     }
     Write-Host "Created $target"
     Write-Host "  Set-Location -LiteralPath '$target'"
+    Write-Host '  ./dracula.ps1 fetch'
     Write-Host '  ./dracula.ps1 test'
     Write-Host '  ./dracula.ps1 run'
     return

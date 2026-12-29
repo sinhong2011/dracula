@@ -1,0 +1,39 @@
+# Use Dracula as a Blood dependency
+
+[Back to Dracula](../README.md) · [Vendoring with the CLI](adoption.en.md) · [繁體中文](adoption.md)
+
+Use this route if you already have a Blood app and want Blood to manage updates in `package.lock`. Choose either a Git dependency or a local copy of `pkg/dracula` in a workspace. Adding both gives Blood two packages with the same name.
+
+## Existing desktop app
+
+With Blood 0.0.26, check that your app already declares these UI dependencies. The desktop UI calls native code, and Blood checks permissions in the consuming app.
+
+```blood
+Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+```
+
+Run this from the directory containing your app’s `package.blood`.
+
+```sh
+blood pkg add github:sinhong2011/dracula@v0.1.0 --path=pkg/dracula --allow-ffi
+blood check --frozen
+```
+
+## New package without UI permissions
+
+Use `blood new demo`, then add the following `deps` field to the `Package` in `demo/package.blood`. Keep the entry and package name. Run `blood pkg lock` and `blood pkg fetch` in `demo`, review the lockfile and commit it.
+
+```blood
+deps: [
+    Dep { name: "dracula", source: .Git { url: "https://github.com/sinhong2011/dracula.git", tag: "v0.1.0", path: "pkg/dracula" }, allow_ffi: true }
+    Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+    Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+]
+```
+
+Try the [counter](../README.md#a-window-in-blood) in `main.blood` with `namespace demo`. Use `blood build demo.main --frozen -o demo.exe` on Windows or `blood build demo.main --frozen -o demo` on macOS.
+
+To add the separate Windows tray package, use `blood pkg add github:sinhong2011/dracula@v0.1.0 --path=pkg/dracula_tray --name=dracula.tray --allow-ffi`. See the [tray example](../examples/traydemo/main.blood) for the required host and event polling.
+
+To upgrade, edit the Git tag in your manifest, run `blood pkg lock` and `blood pkg fetch`, then run your native tests. The CLI’s `sync` and `update` commands apply to vendored projects only.
