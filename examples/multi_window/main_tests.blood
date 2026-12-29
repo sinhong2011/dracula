@@ -1,0 +1,32 @@
+namespace multi_window
+
+test "panel edits and main window settings share one state across reopens" {
+    provide { ui.WindowHost } {
+        let runner = ui.app.Runner.open_headless<Win, Msg>()
+        defer runner.close()
+        let app = dracula.App.new(Model {})
+        let opts = dracula.Window { title: TITLE, idle_ms: 0 }
+        assert dracula.next_multi(mut runner, Win.Main, opts, mut app, subscribe, draw, update)
+        assert runner.open_count() == 1
+        assert runner.send(mut app, .Main, .Choose(4), update)
+        assert runner.send(mut app, .Main, .Panel(true), update)
+        assert dracula.next_multi(mut runner, Win.Main, opts, mut app, subscribe, draw, update)
+        assert runner.open_count() == 2 && runner.is_open(.Panel)
+        assert runner.send(mut app, .Panel, .Next, update)
+        assert app.state.selected == 0
+        assert runner.send(mut app, .Main, .Language(.ZhHans), update)
+        assert runner.send(mut app, .Main, .Theme, update)
+        assert dracula.next_multi(mut runner, Win.Main, opts, mut app, subscribe, draw, update)
+        assert runner.send(mut app, .Panel, .Next, update)
+        let (_, hex, label) = swatch(app.state.selected, app.state.lang)
+        assert label == "天蓝" && hex == "#82BDFF" && !app.dark
+        assert runner.send(mut app, .Panel, .Panel(false), update)
+        assert dracula.next_multi(mut runner, Win.Main, opts, mut app, subscribe, draw, update)
+        assert !runner.is_open(.Panel)
+        assert runner.send(mut app, .Main, .Panel(true), update)
+        assert dracula.next_multi(mut runner, Win.Main, opts, mut app, subscribe, draw, update)
+        assert runner.is_open(.Panel) && app.state.selected == 1
+        assert runner.send(mut app, .Main, .Quit, update)
+        assert !dracula.next_multi(mut runner, Win.Main, opts, mut app, subscribe, draw, update)
+    }
+}

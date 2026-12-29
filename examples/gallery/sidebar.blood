@@ -1,0 +1,142 @@
+namespace gallery
+
+fn section_name(page: Section, lang: dracula.Locale) -> str {
+    match page {
+        .Controls => dracula.tr(lang, "Controls", "控制項", "控件")
+        .Charts => dracula.tr(lang, "Charts", "圖表", "图表")
+        .Feedback => dracula.tr(lang, "Feedback", "回饋", "反馈")
+        .Motion => dracula.tr(lang, "Motion", "動效", "动效")
+    }
+}
+
+fn section_key(page: Section) -> str {
+    match page { .Controls => "controls", .Charts => "charts", .Feedback => "feedback", .Motion => "motion" }
+}
+
+fn colors(dark: bool, choice: i32) -> dracula.Palette {
+    let base = dracula.palette(dark)
+    let accent = match choice {
+        1 => base.success
+        2 => ui.Color.from_rgb(if dark { 0xffad99 } else { 0xae3922 }, 1.0)
+        3 => ui.Color.from_rgb(if dark { 0x84cdff } else { 0x195da1 }, 1.0)
+        _ => base.accent
+    }
+    dracula.Palette { accent, ..base }
+}
+
+fn brand(mut v: ui.View<Msg>, p: dracula.Palette) {
+    v.canvas_static("mark", ui.Size { w: 36.0, h: 32.0 }) { mut c =>
+        // Folded wings and a tapered body, using the current theme colors.
+        let a = p.accent
+        let b = ui.Color.mix_srgb(a, p.surface, 0.32)
+        for d in [-1.0f32, 1.0f32] {
+            let tip = ui.canvas.Pt.new(18.0 + 18.0 * d, 5.0)
+            let fold = ui.canvas.Pt.new(18.0 + 12.0 * d, 20.0)
+            let shoulder = ui.canvas.Pt.new(18.0 + 5.0 * d, 12.0)
+            let ear = ui.canvas.Pt.new(18.0 + 5.0 * d, 4.0)
+            let chin = ui.canvas.Pt.new(18.0, 29.0)
+            let middle = ui.canvas.Pt.new(18.0, 11.0)
+            c.tri(tip, fold, shoulder, a, b, a, 0u32)
+            c.tri(fold, chin, shoulder, b, a, b, 0u32)
+            c.tri(chin, shoulder, middle, b, a, a, 0u32)
+            c.tri(middle, ear, shoulder, a, a, a, 0u32)
+        }
+    }
+    v.decorative()
+}
+
+fn stroke(mut c: ui.canvas.Ctx, ink: ui.Color, x: f32, y: f32, end_x: f32, end_y: f32) {
+    c.line(ui.canvas.Pt.new(x, y), ui.canvas.Pt.new(end_x, end_y),
+        ui.canvas.StrokeStyle { ink, width: 1.7, caps: ui.CAP_ROUND })
+}
+
+fn page_icon(mut v: ui.View<Msg>, page: Section, ink: ui.Color) {
+    v.canvas_static("icon", ui.Size { w: 20.0, h: 20.0 }) { mut c =>
+        match page {
+            .Controls => {
+                stroke(mut c, ink, 2.0, 6.0, 18.0, 6.0)
+                stroke(mut c, ink, 7.0, 3.0, 7.0, 9.0)
+                stroke(mut c, ink, 2.0, 14.0, 18.0, 14.0)
+                stroke(mut c, ink, 13.0, 11.0, 13.0, 17.0)
+            }
+            .Charts => {
+                stroke(mut c, ink, 4.0, 11.0, 4.0, 17.0)
+                stroke(mut c, ink, 10.0, 3.0, 10.0, 17.0)
+                stroke(mut c, ink, 16.0, 7.0, 16.0, 17.0)
+            }
+            .Feedback => {
+                c.arc(ui.canvas.Pt.new(10.0, 10.0), 7.8, 0.0, 6.2831853,
+                    ui.canvas.StrokeStyle { ink, width: 1.7 })
+                stroke(mut c, ink, 10.0, 6.0, 10.0, 6.3)
+                stroke(mut c, ink, 10.0, 9.5, 10.0, 14.0)
+            }
+            .Motion => {
+                stroke(mut c, ink, 3.0, 5.0, 8.0, 10.0)
+                stroke(mut c, ink, 8.0, 10.0, 3.0, 15.0)
+                stroke(mut c, ink, 11.0, 5.0, 16.0, 10.0)
+                stroke(mut c, ink, 16.0, 10.0, 11.0, 15.0)
+            }
+        }
+    }
+    v.decorative()
+}
+
+fn sidebar(mut v: ui.View<Msg>, app: dracula.App<Model>, p: dracula.Palette) {
+    let lang = app.state.lang
+    v.row("brand", ui.Box { gap: 10.0, align: .Center, pad: ui.Insets.xy(10.0, 6.0) }) { mut v =>
+        brand(mut v, p)
+        v.col("text", ui.Box { gap: 1.0 }) { mut v =>
+            dracula.label(mut v, p, "name", "Dracula", .Heading)
+            dracula.label(mut v, p, "sub", dracula.tr(lang, "Component gallery", "元件展示", "组件展示"), .Caption)
+        }
+    }
+    v.spacer("gap", .Fill, .Fixed(14.0))
+    for first in [Item.Buttons, Item.Line, Item.Notice, Item.Pane] {
+        let page = section(first)
+        let selected = section(app.state.selected) == page
+        let ink = if selected { p.accent } else { p.ink }
+        let name = section_name(page, lang)
+        let key = section_key(page)
+        let style = dracula.animated(mut v, .Control, ui.Style {
+            radius: 9.0, bg: .Some(ui.Color.over_srgb(p.surface, ink, if selected { 0.12 } else { 0.0 }))
+            hover_bg: .Some(ui.Color.over_srgb(p.surface, ink, if selected { 0.17 } else { 0.07 }))
+            focus_for: v.scope_id().child(key)
+        })
+        v.row(key, ui.Box { style, h: .Fixed(42.0), gap: 12.0, pad: ui.Insets.xy(12.0, 0.0), align: .Center }) { mut v =>
+            page_icon(mut v, page, ink)
+            let fg = v.style(ui.Style { color: .Some(ink), font: ui.Font.sized(14.0, ui.FACE_MEDIUM) })
+            v.text("name", name, fg)
+        }
+        dracula.activate(mut v, name, .Inspect(first), .Radio(selected))
+    }
+    v.spacer("space", .Fill, .Fill)
+    let line = v.style(ui.Style { bg: .Some(p.line) })
+    v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
+    v.col("settings", ui.Box { gap: 15.0, pad: ui.Insets.xy(12.0, 10.0) }) { mut v =>
+        dracula.label(mut v, p, "accent", dracula.tr(lang, "Accent color", "主題色", "主题色"), .Caption)
+        v.row("colors", ui.Box { gap: 12.0 }) { mut v =>
+            for i in 0u64..4u64 {
+                let choice = i.to_i32()
+                let ink = colors(app.dark, choice).accent
+                let on = app.state.accent == choice
+                let label = match choice {
+                    1 => dracula.tr(lang, "Mint", "薄荷綠", "薄荷绿")
+                    2 => dracula.tr(lang, "Coral", "珊瑚紅", "珊瑚红")
+                    3 => dracula.tr(lang, "Sky", "天空藍", "天空蓝")
+                    _ => dracula.tr(lang, "Violet", "紫羅蘭", "紫罗兰")
+                }
+                let outer = dracula.animated(mut v, .Control, ui.Style {
+                    corners: .Circle, border_w: 1.5, border: .Some(if on { ink } else { ui.Color.clear() })
+                    hover_border: .Some(ink)
+                })
+                v.row_ix(i, ui.Box { w: .Fixed(30.0), h: .Fixed(30.0), style: outer, pad: ui.Insets.all(4.0) }) { mut v =>
+                    let swatch = v.style(ui.Style { bg: .Some(ink), corners: .Circle })
+                    v.rect("swatch", ui.Box { h: .Fill, style: swatch })
+                }
+                dracula.activate(mut v, label, .Accent(choice), .Radio(on))
+            }
+        }
+        dracula.theme_switch(mut v, p, "theme", lang, app.dark, .Theme)
+        dracula.language_picker(mut v, p, "language", lang) { choice => .Language(choice) }
+    }
+}

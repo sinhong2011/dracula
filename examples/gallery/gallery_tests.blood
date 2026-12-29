@@ -1,0 +1,84 @@
+namespace gallery
+
+fn route(mut app: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut app, move msg, mut cmds)
+    move cmds
+}
+
+test "inspect samples and keep local changes when switching language and theme" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(384, 1040.0, 730.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let samples = content_id().child("samples")
+    let controls = samples.child("controls")
+    let sidebar = ui.key("root").child("gallery").child("sidebar")
+    let settings = sidebar.child("settings")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let toggle = controls.child("second").child("switch").child("demo").child("auto").child("action")
+    assert dracula.testing.click(mut scene, mut app, toggle, draw, route)
+    assert !app.state.auto_save && app.state.selected == .Switch
+    assert snippet(app.state.selected).contains("dracula.toggle")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let slider = controls.child("second").child("slider").child("demo").child("level").child("action")
+    scene.input_with(mut app, .Focus { id: slider }, draw, route)
+    scene.input_with(mut app, .Key { key: .End }, draw, route)
+    assert app.state.selected == .Slider && app.state.level == 100 && !app.state.live
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let field = controls.child("field").child("demo").child("text")
+    assert dracula.testing.click(mut scene, mut app, field, draw, route)
+    scene.input_with(mut app, .Commit { text: "保持原文", composed: true }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut app, .Key { key: .Enter }, draw, route)
+    assert app.state.selected == .Field && app.message == "保持原文"
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, settings.child("language").child("set").child("c0"), draw, route)
+    assert app.state.lang == .ZhHant && app.state.draft.value == "保持原文" && app.message == ""
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, settings.child("theme").child("toggle").child("action"), draw, route)
+    assert !app.dark
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, settings.child("colors").index(1), draw, route)
+    assert app.state.accent == 1
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("charts"), draw, route)
+    assert app.state.selected == .Line && app.state.level == 100
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let bars = samples.child("charts").child("graphs").child("bars")
+    assert dracula.testing.click(mut scene, mut app, bars.child("heading").child("inspect"), draw, route)
+    assert snippet(app.state.selected).contains("dracula.mirrored_bars")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("motion"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let motion = samples.child("motion").index(0).child("navigation")
+    assert dracula.testing.click(mut scene, mut app, motion.child("demo").child("play"), draw, route)
+    assert app.state.selected == .Navigation && app.state.replay == 1
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let control = samples.child("motion").index(1).child("control").child("demo").child("play")
+    assert dracula.testing.click(mut scene, mut app, control, draw, route)
+    assert app.state.selected == .Control && app.state.rounded
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, control, draw, route)
+    assert !app.state.rounded
+}
+
+test "modal preview traps input, handles Escape and restores focus" {
+    let app = dracula.App.new(Model { selected: .Notice })
+    let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)
+    let sh = ui.FakeShell {}
+    let opener = content_id().child("samples").child("feedback").child("pair").child("dialog").child("demo").child("open")
+    let actions = ui.key("root").child("layer").child("position").child("panel").child("actions")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, opener, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.dialog && scene.focused() == actions.child("cancel")
+    scene.input_with(mut app, .Key { key: .Escape }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert !app.state.dialog && scene.focused() == opener && app.message == ""
+    assert dracula.testing.click(mut scene, mut app, opener, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, ui.key("root").child("gallery").child("sidebar").child("charts"), draw, route)
+    assert app.state.dialog && app.state.selected == .Dialog
+    assert dracula.testing.click(mut scene, mut app, actions.child("accept"), draw, route)
+    assert !app.state.dialog && app.message == "Confirmed"
+}

@@ -1,0 +1,84 @@
+namespace dashboard
+
+const TITLE: str = "Focus log"
+const GOAL: u64 = 420
+
+@derive(Copy)
+struct Model {
+    lang: dracula.Locale = .En
+    today: u64 = 45
+}
+
+@derive(Copy)
+enum Msg { Add, Undo, Theme, Language(dracula.Locale) }
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Add => app.state.today = std.num.min(app.state.today + 15, 1440u64)
+        .Undo => if app.state.today >= 15 { app.state.today -= 15 }
+        .Theme => app.dark = !app.dark
+        .Language(lang) => app.state.lang = lang
+    }
+}
+
+fn minutes(lang: dracula.Locale, value: u64) -> str {
+    dracula.format_text(dracula.tr(lang, "{0} min", "{0} 分鐘", "{0} 分钟"), ["$value"])
+}
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(app.dark)
+    let lang = app.state.lang
+    // Supply your own data here. The chart and summary share the same seven daily totals.
+    let days = [20u64, 60, 35, 80, 50, 90, app.state.today]
+    let total = 0u64
+    for day in days { total += day }
+    let at_goal = total >= GOAL
+    let ink = if at_goal { p.success } else { p.accent }
+    let bg = dracula.animated(mut v, .Control, ui.Style { bg: .Some(p.canvas) })
+    let card = dracula.animated(mut v, .Control, ui.Style { bg: .Some(p.surface), radius: 16.0 })
+    v.col("dashboard", ui.Box { h: .Fill, style: bg, pad: ui.Insets.all(24.0), gap: 16.0 }) { mut v =>
+        v.row("header", ui.Box { gap: 18.0, align: .Center }) { mut v =>
+            dracula.paragraph(mut v, p, "title", dracula.tr(lang, "Focus log", "專注紀錄", "专注记录"), .Title)
+            dracula.language_picker(mut v, p, "language", lang) { next => Msg.Language(next) }
+            dracula.theme_switch(mut v, p, "theme", lang, app.dark, Msg.Theme)
+        }
+        v.row("summary", ui.Box { gap: 16.0, align: .Center, style: card, pad: ui.Insets.all(20.0) }) { mut v =>
+            dracula.progress_ring(mut v, "meter", ui.Size { w: 64.0, h: 64.0 },
+                p.line, ink, total.to_f32(), GOAL.to_f32(), 6.0)
+            v.col("week", ui.Box { gap: 4.0 }) { mut v =>
+                dracula.label(mut v, p, "period", dracula.tr(lang, "Last 7 days", "近 7 天", "近 7 天"), .Muted)
+                dracula.label(mut v, p, "total", minutes(lang, total), .Title)
+            }
+            let goal = if at_goal { dracula.tr(lang, "Goal reached", "已達標", "已达标") }
+                else { dracula.tr(lang, "Weekly goal", "每週目標", "每周目标") }
+            v.col("goal", ui.Box { w: .Hug, align: .End, gap: 4.0 }) { mut v =>
+                dracula.label(mut v, p, "label", goal, .Muted)
+                dracula.label(mut v, p, "value", minutes(lang, GOAL), .Heading)
+            }
+        }
+        v.col("chart", ui.Box { style: card, pad: ui.Insets.all(20.0), gap: 8.0, h: .Fill }) { mut v =>
+            v.row("toolbar", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                dracula.label(mut v, p, "today", dracula.tr(lang, "Today", "今天", "今天"), .Muted)
+                dracula.paragraph(mut v, p, "value", minutes(lang, app.state.today), .Heading)
+                let step = minutes(lang, 15)
+                if app.state.today > 0 { dracula.action(mut v, p, "undo", "− $step", .Plain, Msg.Undo) }
+                if app.state.today < 1440 { dracula.action(mut v, p, "add", "+ $step", .Primary, Msg.Add) }
+            }
+            let size = ui.Size { w: v.width() - 88.0, h: v.height() - 366.0 }
+            dracula.sparkline(mut v, "history", size, days, ink, 7)
+            v.row("axis", ui.Box { justify: .SpaceBetween }) { mut v =>
+                dracula.label(mut v, p, "start", dracula.tr(lang, "6 days ago", "6 天前", "6 天前"), .Caption)
+                dracula.label(mut v, p, "end", dracula.tr(lang, "Today", "今天", "今天"), .Caption)
+            }
+        }
+        dracula.label(mut v, p, "sample", dracula.tr(lang, "Sample data resets on restart.",
+            "重新啟動後會還原範例資料。", "重启后会恢复示例数据。"), .Caption)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        dracula.run(dracula.Window { title: TITLE, width: 760.0, height: 520.0, min_height: 460.0 },
+            dracula.App.new(Model {}), draw, update)
+    }
+}

@@ -12,18 +12,57 @@
 
 Dracula handles windows, input, transitions and clipboard feedback. You keep your app state in a `Model`, draw it with Blood’s `ui.View`, and handle messages in `update`. The [starter](examples/starter/main.blood) shows how those pieces fit together in a working task list.
 
-[Install as a Blood dependency](docs/package.md)
+[Documentation](https://sinhong2011.github.io/dracula/) · [Releases](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [Git dependency](docs/package.md) · [CLI commands](CLI-HELP.txt)
 
-## Run the starter
+Download the native gallery and try 16 interactive examples without a compiler. [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) · [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip)
 
-Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) and PowerShell 7. Put `blood` on your `PATH` or set `BLOOD_EXE` to its full path.
+## Install the CLI
+
+Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Git and PowerShell 7. Put `blood` on PATH or set `BLOOD_EXE` to its full path.
 
 | Platform | Native build tools |
 | --- | --- |
 | Windows x64 | Visual Studio C++ x64 Build Tools, Windows SDK, LLVM Clang and `lld-link` |
 | macOS | Xcode Command Line Tools |
 
-Run these commands in PowerShell 7.
+**Windows x64** · [install.ps1](install.ps1)
+
+```powershell
+Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
+./install.ps1
+```
+
+Open a new terminal so the command is on PATH.
+
+**macOS · Apple silicon** · [install.sh](install.sh)
+
+```sh
+curl -fL https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh -o install.sh
+sh ./install.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+The installer checks the toolkit archive against its SHA-256 file. Keep `~/.local/bin` on PATH in your shell profile.
+
+## Create an app
+
+```sh
+dracula doctor
+dracula new MyNotes --template minimal
+cd MyNotes
+dracula dev
+```
+
+Use a new directory. Edit `app/main.blood` and save to rebuild. A successful build restarts your app. If compilation fails, your last working window stays open. Use `--offline` with a warm cache to skip fetching.
+
+Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--template`. The default is `starter`. Add `--run` to launch once after creation.
+
+[minimal](examples/minimal/main.blood) · [starter](examples/starter/main.blood) · [sidebar](examples/sidebar/main.blood) · [dashboard](examples/dashboard/main.blood) · [multi-window](examples/multi_window/main.blood) · [tray](examples/traydemo/main.blood)
+
+Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](docs/adoption.en.md) for existing apps.
+
+<details>
+<summary>Run the starter directly from source</summary>
 
 ```powershell
 git clone https://github.com/sinhong2011/dracula.git
@@ -35,21 +74,21 @@ Set-Location dracula
 
 The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a task, then switch languages again. The labels change and your draft stays intact. Tasks last for the current session.
 
-## Create an app
+</details>
 
-From the Dracula checkout, choose a destination that doesn’t exist yet.
+## Explore and ship
 
-```powershell
-./dracula.ps1 new ../MyNotes
-Set-Location ../MyNotes
-./dracula.ps1 fetch
-./dracula.ps1 test
-./dracula.ps1 run
-```
+![Dracula Gallery](docs/images/gallery.png)
 
-Start in `app/main.blood`. The generated workspace includes the framework source, build scripts and lockfiles, so you can build it independently. Commit both `dracula.lock` and `package.lock`.
+| Command | Result |
+| --- | --- |
+| `dracula gallery` | Open the [gallery](examples/gallery) and copy editable examples. |
+| `dracula add i18n` | Create a translation helper and test in `app/translations.blood`. |
+| `dracula add tray` | Install the Windows tray dependency. Connect it to your event loop as in the [tray example](examples/traydemo/main.blood). |
+| `dracula update` | Sync managed packages from your installed kit. Reinstall the CLI to get a newer kit. |
+| `dracula package` | Write a release ZIP and SHA-256 checksum under `dist/` on the current platform. |
 
-**Already have a Blood app?** Follow the [integration guide](docs/adoption.en.md) to add Dracula while keeping your build scripts and native code.
+Packages include your executable and the Dracula notice. Windows builds are unsigned. macOS builds include an ad hoc signed `.app`. Supply your own additional resources, distribution signatures and notarization.
 
 ## A window in Blood
 

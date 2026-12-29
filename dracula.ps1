@@ -1,29 +1,42 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param(
-    [Parameter(Position=0)]
-    [ValidateSet('new','adopt','sync','doctor','fetch','check','lint','test','build','run','preview','cache')]
-    [string]$Command = 'doctor',
+    [Parameter(Position=0)][string]$Command,
     [Parameter(Position=1)][string]$Path,
-    [switch]$Tray,
-    [switch]$Release,
-    [switch]$Watch,
+    [switch]$GlobalCli, [switch]$Tray, [switch]$Release, [switch]$Watch,
+    [string]$Template, [switch]$Run, [switch]$Offline,
+    [switch]$Help, [switch]$Version,
     [ValidateSet('auto','clang')][string]$Linker,
     [Alias('Profile')][switch]$BuildProfile,
     [Alias('Dry-Run')][switch]$DryRun,
-    [switch]$All,
-    [switch]$Json,
-    [string]$Project,
+    [switch]$All, [switch]$Json, [string]$Project,
     [Parameter(ValueFromRemainingArguments)][string[]]$Options = @()
 )
 $ErrorActionPreference = 'Stop'
-# pwsh -File binds double-dash options as named parameters. Interactive
-# PowerShell passes them as positional strings instead.
+# With pwsh -File double-dash flags bind by name. Interactive PowerShell
+# passes them positionally, so normalize both calling conventions.
+if ($Version -or $Command -in 'version','--version') {
+    Write-Output "Dracula $((Get-Content -Raw -LiteralPath "$PSScriptRoot/VERSION").Trim())"
+    return
+}
+if ($Help -or $Command -in 'help','--help' -or $Path -eq '--help' -or '--help' -in $Options) {
+    Get-Content -LiteralPath "$PSScriptRoot/CLI-HELP.txt"
+    return
+}
+if (!$Command) { $Command = 'doctor' }
 if ($Path -like '--*') { $Options = @($Path) + $Options; $Path = $null }
 for ($i=0; $i -lt $Options.Count; $i++) {
     switch ($Options[$i]) {
         '--profile' { $BuildProfile = $true }
         '--watch'   { $Watch = $true }
+        '--template' {
+            $i++
+            if ($Template -or !$Options[$i]) { throw 'Expected --template NAME.' }
+            $Template = $Options[$i]
+        }
+        '--run'     { $Run = $true }
+        '--offline' { $Offline = $true }
+        '--tray'    { $Tray = $true }
         '--linker' {
             $i++
             if ($Linker -or $Options[$i] -notin 'auto','clang') { throw 'Expected --linker auto|clang.' }
@@ -35,63 +48,94 @@ for ($i=0; $i -lt $Options.Count; $i++) {
         '--json'    { $Json = $true }
         '--project' {
             $i++
-            if ($Project -or !$Options[$i] -or $Options[$i].StartsWith('-')) { throw 'Expected --project <workspace>.' }
+            if ($Project -or !$Options[$i] -or $Options[$i].StartsWith('--')) { throw 'Expected --project <workspace>.' }
             $Project = $Options[$i]
         }
         default { throw "Unknown argument: $($Options[$i])" }
     }
 }
-if ($BuildProfile -and $Command -ne 'build') { throw 'Use --profile with build.' }
-if ($Watch -and $Command -ne 'build') { throw 'Use --watch with build.' }
-if ($Linker -and $Command -ne 'build') { throw 'Use --linker with build.' }
-if ($Json -and $Command -ne 'cache' -and !$BuildProfile) { throw 'Use --json with cache or build --profile.' }
-if (($All -or $DryRun) -and ($Command -ne 'cache' -or $Path -ne 'clean')) { throw 'Use --all and --dry-run only with cache clean.' }
-if ($Project -and $Command -notin 'build','cache') { throw 'Use --project with build or cache.' }
-if ($Project -and $Tray) { throw 'Use -Tray only with a framework example.' }
-$workspaceRoot = $PSScriptRoot
-if ($Project) {
-    $workspaceRoot = (Resolve-Path -LiteralPath $Project).ProviderPath
-    if (!(Test-Path -LiteralPath "$workspaceRoot/workspace.blood" -PathType Leaf)) {
-        throw "Expected workspace.blood in $workspaceRoot"
-    }
+if ($Command -notin 'new','sync','adopt','doctor','check','fetch','lint','test','build','cache','preview','run','dev','gallery','package','add','update') {
+    throw "Unknown command '$Command'. Run dracula help."
 }
-$example = if ($Tray) { 'traydemo' } else { 'starter' }
-$generated = Test-Path -LiteralPath "$PSScriptRoot/app/package.blood"
+if ($BuildProfile -and $Command -notin 'build','dev','package') { throw 'Use --profile with build, dev or package.' }
+if ($Watch -and $Command -ne 'build') { throw 'Use --watch with build.' }
+if ($Linker -and $Command -notin 'build','dev','package') { throw 'Use --linker with build, dev or package.' }
+if ($Json -and $Command -ne 'cache' -and !($BuildProfile -and $Command -eq 'build')) { throw 'Use --json with cache or build --profile.' }
+if (($All -or $DryRun) -and ($Command -ne 'cache' -or $Path -ne 'clean')) { throw 'Use --all and --dry-run only with cache clean.' }
+if ($Project -and $Command -notin 'add','build','dev','package','cache','update','run','fetch','check','lint','test') { throw 'This command does not accept --project.' }
+if ($Project -and $Tray) { throw 'Use -Tray only with a framework example.' }
+if ($Tray -and $Command -notin 'new','adopt','run','build','dev','package') { throw 'Unexpected -Tray.' }
+if (($Template -or $Run) -and $Command -ne 'new') { throw 'Use --template and --run with new.' }
+if ($Offline -and $Command -notin 'new','gallery','dev') { throw 'Use --offline with new, gallery or dev.' }
+if ($Tray -and $Template) { throw 'Choose -Tray or --template.' }
 
-if ($Command -in 'new','adopt','sync') {
-    if ($generated) { throw 'Use new, adopt or sync from the original Dracula workspace.' }
-    if (!$Path) { throw "Usage: ./dracula.ps1 $Command ../MyApp" }
-    $target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+$kit = $PSScriptRoot
+$generated = Test-Path -LiteralPath "$kit/app/package.blood"
+$workspaceRoot = $kit
+$example = if ($Tray) { 'traydemo' } else { 'starter' }
+if ($Command -eq 'gallery') {
+    if ($generated) { throw 'Use the installed dracula gallery command or run it from the Dracula checkout.' }
+    $example = 'gallery'
+} elseif ($Project) {
+    $workspaceRoot = (Resolve-Path -LiteralPath $Project).ProviderPath
+} elseif ($GlobalCli -and $Command -notin 'doctor','new','adopt','sync','preview') {
+    # Resolve the nearest workspace without running any scripts from that project.
+    $dir = Get-Item -LiteralPath $PWD
+    while ($dir -and !(Test-Path -LiteralPath "$($dir.FullName)/workspace.blood" -PathType Leaf)) { $dir = $dir.Parent }
+    if (!$dir) { throw 'No workspace.blood here or above. Use dracula new MyApp or --project DIR.' }
+    $workspaceRoot = $dir.FullName
+}
+if (!(Test-Path -LiteralPath "$workspaceRoot/workspace.blood" -PathType Leaf)) { throw "Expected workspace.blood in $workspaceRoot" }
+
+if ($Command -in 'new','adopt','sync','update','add') {
+    if ($generated) { throw 'Use the installed dracula command or the original framework checkout to manage packages.' }
+    if ($Command -eq 'add') {
+        if ($Path -notin 'tray','i18n') { throw 'Usage: dracula add tray|i18n [--project DIR]' }
+        & "$kit/tools/add.ps1" -Target $workspaceRoot -Feature $Path
+        return
+    }
+    if ($Command -eq 'update') {
+        if ($Path) { throw 'Use dracula update [--project DIR].' }
+        $target = $workspaceRoot
+    } else {
+        if (!$Path) { throw "Usage: dracula $Command ../MyApp" }
+        $target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+    }
     if ($Command -eq 'adopt') {
         if (!(Test-Path -LiteralPath "$target/package.blood" -PathType Leaf) -or
             !(Test-Path -LiteralPath "$target/workspace.blood" -PathType Leaf)) {
             throw 'Expected a workspace with package.blood at its root. See docs/adoption.md.'
         }
-        & "$PSScriptRoot/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray
+        & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray
         Write-Host 'Installed Dracula sources. Your manifests and package.lock are unchanged.'
         return
     }
-    if ($Command -eq 'sync') {
-        if ($Tray) { throw 'Sync detects the installed packages automatically.' }
-        & "$PSScriptRoot/tools/packages.ps1" -Target $target
+    if ($Command -in 'sync','update') {
+        & "$kit/tools/packages.ps1" -Target $target
         return
     }
+    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'}
+    if ($Template) {
+        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window or tray." }
+        $example = $choices[$Template]
+        $Tray = $example -eq 'traydemo'
+    }
+    $templateDir = "$kit/examples/$example"
+    if (!(Test-Path -LiteralPath "$templateDir/main.blood")) { throw "Missing template $example. Reinstall Dracula." }
     $name = Split-Path $target -Leaf
-    if ($name -notmatch '^[\p{L}\p{N}_][\p{L}\p{N} _-]{0,63}$') {
+    if ($name -notmatch '^[\p{L}\p{N}_][\p{L}\p{N} _-]{0,63}$' -or $name.EndsWith(' ') -or $name -match '^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$') {
         throw 'Use a project name of up to 64 letters, digits, spaces, underscores or hyphens.'
     }
     if (Test-Path -LiteralPath $target) { throw "Destination already exists: $target" }
-    # Create a new directory exclusively. Never merge files into an existing app.
     $null = New-Item -ItemType Directory -Path $target
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
-    & "$PSScriptRoot/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray
-    foreach ($file in 'package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1') {
-        Copy-Item -LiteralPath "$PSScriptRoot/$file" -Destination "$target/$file"
+    & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray
+    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/doctor.ps1') {
+        Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
-    $workspace = (Get-Content -Raw -LiteralPath "$PSScriptRoot/workspace.blood").Replace('"examples/*"', '"app"')
+    $workspace = (Get-Content -Raw -LiteralPath "$kit/workspace.blood").Replace('"examples/*"', '"app"')
     Set-Content -LiteralPath "$target/workspace.blood" -Value $workspace -NoNewline
-    $template = "$PSScriptRoot/examples/$example"
-    foreach ($file in Get-ChildItem -LiteralPath $template -Filter '*.blood' -File) {
+    foreach ($file in Get-ChildItem -LiteralPath $templateDir -Filter '*.blood' -File) {
         if ($file.Name -eq 'preview.blood') { continue }
         $source = Get-Content -LiteralPath $file.FullName -Raw
         $source = $source.Replace("namespace $example", 'namespace app')
@@ -103,31 +147,42 @@ if ($Command -in 'new','adopt','sync') {
         Set-Content -LiteralPath "$target/app/$($file.Name)" -Value $source -NoNewline
     }
     Write-Host "Created $target"
-    Write-Host "  Set-Location -LiteralPath '$target'"
-    Write-Host '  ./dracula.ps1 fetch'
-    Write-Host '  ./dracula.ps1 test'
-    Write-Host '  ./dracula.ps1 run'
+    $invocation = if ($GlobalCli) { 'dracula' } else { './dracula.ps1' }
+    Write-Host "  Set-Location -LiteralPath '$($target.Replace("'","''"))'"
+    if ($Offline) { Write-Host "  $invocation fetch  # when online" }
+    Write-Host "  $invocation test"
+    Write-Host "  $invocation dev"
+    if (!$Offline) {
+        try { & "$kit/dracula.ps1" fetch -Project $target }
+        catch { throw "Project created. Run dracula doctor, then retry fetch in $target. $($_.Exception.Message)" }
+    }
+    if ($Run) { & "$kit/dracula.ps1" run -Project $target }
     return
 }
 
 if ($Command -eq 'cache') {
     if ($Path -notin 'stats','clean' -or $Tray -or $Release) {
-        throw 'Usage: ./dracula.ps1 cache stats|clean [--project DIR] [--json] [clean only: --dry-run --all]'
+        throw 'Usage: dracula cache stats|clean [--project DIR] [--json] [clean only: --dry-run --all]'
     }
 } elseif ($Path) { throw 'Use --project <workspace> for a separate build workspace.' }
-if ($Tray -and $generated) { throw 'Use -Tray in the framework workspace.' }
+if ($Tray -and ($generated -or $workspaceRoot -ne $kit)) { throw 'Use -Tray in the framework workspace.' }
 if ($Command -eq 'preview' -and ($Tray -or $generated)) { throw 'Preview is for the starter example.' }
-$entry = if ($generated) { 'app' } else { $example }
+$entry = $example
 if ($Command -eq 'cache') { $entry = $Path }
-elseif ($Project) {
-    if (Test-Path -LiteralPath "$workspaceRoot/app/package.blood" -PathType Leaf) { $entry = 'app' }
-    elseif (Test-Path -LiteralPath "$workspaceRoot/package.blood" -PathType Leaf) {
+elseif (Test-Path -LiteralPath "$workspaceRoot/app/package.blood" -PathType Leaf) { $entry = 'app' }
+elseif ($workspaceRoot -ne $kit) {
+    if (Test-Path -LiteralPath "$workspaceRoot/package.blood" -PathType Leaf) {
         $manifest = Get-Content -LiteralPath "$workspaceRoot/package.blood" -Raw
         if ($manifest -notmatch '(?m)^\s*entry:\s*"([a-zA-Z_][\w.]*)\.main"') {
             throw 'Expected a package.blood entry of the form "name.main".'
         }
         $entry = $Matches[1]
-    } else { throw 'Expected package.blood or app/package.blood for --project.' }
+    } elseif (!(Test-Path -LiteralPath "$workspaceRoot/examples/starter/main.blood")) { throw 'Expected package.blood or app/package.blood in the project.' }
+}
+if ($Command -eq 'dev') { $Watch = $true }
+if ($Command -eq 'package') { $Release = $true }
+if ($Command -in 'dev','gallery' -and !$Offline) {
+    & "$kit/dracula.ps1" fetch -Project $workspaceRoot
 }
 # Launch-VsDevShell changes many process settings. Keep that initialization in
 # a child shell. With a ready toolchain we can restore the temporary settings here.

@@ -1,0 +1,23 @@
+namespace sidebar
+
+fn route(mut app: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut app, move msg, mut cmds)
+    move cmds
+}
+
+test "changing pages preserves each trail status and mounted navigation" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(128, 640.0, 420.0)
+    let sh = ui.FakeShell {}
+    let sidebar = ui.key("desk").child("sidebar")
+    let content = ui.key("desk").child("content")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("trail-1"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.page == 1 && scene.rect_of(content.child("page-0")) is .None
+    assert dracula.testing.click(mut scene, mut app, content.child("page-1").child("toggle"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("trail-0"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.page == 0 && !app.state.walked[0] && app.state.walked[1]
+    assert scene.rect_of(content.child("progress").child("fill")) is .Some(fill) && fill.w == 128.0
+}

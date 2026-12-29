@@ -17,12 +17,20 @@ if (!$compiler -and $IsWindows) {
     $local = "$env:LOCALAPPDATA\Programs\Blood-$version\bin\blood.exe"
     if (Test-Path -LiteralPath $local) { $compiler = $local }
 }
-if (!$compiler) { $compiler = (Get-Command blood -CommandType Application).Source }
+if ($Command -eq 'doctor') {
+    & "$PSScriptRoot/doctor.ps1" -Compiler $compiler -RequiredVersion $version
+    exit $LASTEXITCODE
+}
+if (!$compiler) { $compiler = (Get-Command blood -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
+if (!$compiler -or !(Test-Path -LiteralPath $compiler -PathType Leaf)) {
+    throw "Blood $version not found. Set BLOOD_EXE, or run dracula doctor for setup instructions."
+}
 $compiler = (Resolve-Path -LiteralPath $compiler).Path
 $banner = & $compiler --version 2>&1 | Out-String
 if ($LASTEXITCODE -or !$banner.StartsWith("blood $version ")) {
     throw "Blood $version is required. Point BLOOD_EXE to the compiler. Found $banner"
 }
+if ($Command -eq 'fetch') { & $compiler pkg fetch; exit $LASTEXITCODE }
 if ($Command -eq 'cache') {
     & "$PSScriptRoot/cache.ps1" -Action $Entry -Compiler $compiler -DryRun:$DryRun -All:$All -Json:$Json
     exit 0
@@ -35,18 +43,9 @@ if ($IsWindows) {
         & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null
     }
     $env:Path = "$env:ProgramFiles\LLVM\bin;$env:Path"
-    if ($Command -eq 'doctor') { $null = Get-Command lld-link.exe,editbin.exe }
 }
 $mode = if ($Release) { '--release' } else { '--dev' }
 switch ($Command) {
-    'doctor' {
-        $clang = (Get-Command clang -CommandType Application | Select-Object -First 1).Source
-        Write-Host "$($banner.Trim()) at $compiler"
-        Write-Host "clang at $clang"
-        if ($IsWindows) { Write-Host "Windows SDK $env:WindowsSDKVersion" }
-        exit 0
-    }
-    'fetch' { & $compiler pkg fetch; exit $LASTEXITCODE }
     'check' { & $compiler check --frozen; exit $LASTEXITCODE }
     'lint'  { & $compiler lint --frozen; exit $LASTEXITCODE }
     'test'  { & $compiler test --engine native --frozen $mode; exit $LASTEXITCODE }
@@ -96,13 +95,50 @@ function Invoke-DraculaBuild {
         Write-Host "Profile saved to $report"
     }
 }
+function Stop-DraculaPreview([hashtable]$Session) {
+    $child = $Session.process
+    if ($child) {
+        try {
+            if (!$child.HasExited) {
+                if (!$child.CloseMainWindow() -or !$child.WaitForExit(800)) { $child.Kill(); $child.WaitForExit() }
+            }
+        } finally { $child.Dispose(); $Session.process = $null }
+    }
+    if ($Session.file -and (Test-Path -LiteralPath $Session.file)) {
+        Remove-Item -LiteralPath $Session.file -ErrorAction SilentlyContinue
+        $Session.file = $null
+    }
+}
 if ($Watch) {
-    & "$PSScriptRoot/watch.ps1" -Build { Invoke-DraculaBuild }
+    $session = @{}
+    try {
+        & "$PSScriptRoot/watch.ps1" -Build {
+            Invoke-DraculaBuild
+            if ($Command -eq 'dev') {
+                # Do not lock the compiler's target on Windows. A failed build
+                # leaves the previous, still working instance alone.
+                $ext = [IO.Path]::GetExtension($binary)
+                $runPath = Join-Path (Split-Path $binary -Parent) "dracula-dev-$([guid]::NewGuid().ToString('N'))$ext"
+                [IO.File]::Copy($binary, $runPath)
+                Stop-DraculaPreview $session
+                $session.file = $runPath
+                $start = [Diagnostics.ProcessStartInfo]::new($runPath)
+                $start.UseShellExecute = $false
+                $start.WorkingDirectory = $Workspace
+                $session.process = [Diagnostics.Process]::Start($start)
+                [Console]::Error.WriteLine("Started $name (pid $($session.process.Id)).")
+            }
+        }
+    } finally { Stop-DraculaPreview $session }
     return
 }
 Invoke-DraculaBuild
+if ($Command -eq 'package') {
+    & "$PSScriptRoot/package.ps1" -Binary $binary -Workspace $Workspace -Entry $Entry
+    return
+}
 if ($Command -eq 'preview') { Set-Location -LiteralPath dist }
-if ($Command -in 'run','preview') {
+if ($Command -in 'run','preview','gallery') {
     & $binary | Out-Host
     exit $LASTEXITCODE
 }

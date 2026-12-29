@@ -1,0 +1,125 @@
+namespace multi_window
+
+const TITLE: str = "Color desk"
+const COLORS: u64 = 5
+
+@derive(Copy, Eq)
+enum Win { Main, Panel }
+
+@derive(Copy)
+struct Model {
+    lang: dracula.Locale = .En
+    selected: u64 = 0
+    panel: bool = false
+}
+
+@derive(Copy)
+enum Msg { Choose(u64), Next, Panel(bool), CopyHex, Theme, Language(dracula.Locale), Quit }
+
+fn swatch(index: u64, lang: dracula.Locale) -> (u32, str, str) {
+    match index {
+        0 => (0xb8a1fa, "#B8A1FA", dracula.tr(lang, "Lilac", "丁香紫", "丁香紫"))
+        1 => (0x82bdff, "#82BDFF", dracula.tr(lang, "Sky", "天藍", "天蓝"))
+        2 => (0x6cdcb5, "#6CDCB5", dracula.tr(lang, "Mint", "薄荷綠", "薄荷绿"))
+        3 => (0xffcd70, "#FFCD70", dracula.tr(lang, "Honey", "蜂蜜黃", "蜂蜜黄"))
+        _ => (0xff8c9d, "#FF8C9D", dracula.tr(lang, "Coral", "珊瑚紅", "珊瑚红"))
+    }
+}
+
+// The panel exists only while declared. Both windows use the same model.
+fn subscribe(app: dracula.App<Model>, mut sh: ui.app.Shell<Win, Msg>) {
+    sh.on_close(Msg.Quit)
+    if app.state.panel {
+        let title = dracula.tr(app.state.lang, "Swatch", "色票", "色板")
+        sh.window_with(.Panel, title, ui.app.WindowSpec {
+            kind: .FloatingPanel { size: ui.Size { w: 320.0, h: 180.0 } }
+            theme: if app.dark { .Dark } else { .Light }
+        })
+        sh.on_close(Msg.Panel(false))
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Choose(i) => if i < COLORS { app.state.selected = i }
+        .Next => app.state.selected = (app.state.selected + 1) % COLORS
+        .Panel(open) => app.state.panel = open
+        .CopyHex => {
+            let lang = app.state.lang
+            let (_, hex, _) = swatch(app.state.selected, lang)
+            app.copy_text(hex, dracula.tr(lang, "Copied $hex", "已複製 $hex", "已复制 $hex"),
+                dracula.tr(lang, "Clipboard unavailable", "無法寫入剪貼簿", "无法写入剪贴板"))
+        }
+        .Theme => app.dark = !app.dark
+        .Language(lang) => { app.state.lang = lang; app.flash("") }
+        .Quit => cmds.quit()
+    }
+}
+
+fn draw(id: Win, app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(app.dark)
+    let lang = app.state.lang
+    let (rgb, hex, name) = swatch(app.state.selected, lang)
+    let main = id == .Main
+    let bg = dracula.animated(mut v, .Control, ui.Style { bg: .Some(p.canvas) })
+    let chip = dracula.animated(mut v, .Control, ui.Style {
+        bg: .Some(ui.Color.from_rgb(rgb, 1.0)), radius: 14.0
+    })
+    let pad = if main { 24.0f32 } else { 14.0f32 }
+    v.col("desk", ui.Box { h: .Fill, style: bg, pad: ui.Insets.all(pad), gap: 14.0 }) { mut v =>
+        if main {
+            v.row("header", ui.Box { gap: 16.0, align: .Center }) { mut v =>
+                dracula.paragraph(mut v, p, "title", dracula.tr(lang, "Color desk", "調色盤", "调色盘"), .Title)
+                dracula.language_picker(mut v, p, "language", lang) { next => Msg.Language(next) }
+                dracula.theme_switch(mut v, p, "theme", lang, app.dark, Msg.Theme)
+            }
+        }
+        v.rect("selected", ui.Box { h: .Fill, style: chip })
+        v.describe_image(name)
+        v.row("current", ui.Box { align: .Center, justify: .SpaceBetween }) { mut v =>
+            dracula.label(mut v, p, "name", name, .Heading)
+            dracula.label(mut v, p, "hex", hex, .Body)
+        }
+        if main {
+            v.row("palette", ui.Box { gap: 10.0 }) { mut v =>
+                for i in 0u64..COLORS {
+                    let (color, _, label) = swatch(i, lang)
+                    let selected = i == app.state.selected
+                    let key = "choice-$i"
+                    let style = dracula.animated(mut v, .Control, ui.Style {
+                        bg: .Some(ui.Color.from_rgb(color, 1.0)), radius: 10.0
+                        border: .Some(p.ink), border_w: if selected { 3.0 } else { 0.0 }
+                        focus_for: v.scope_id().child(key)
+                    })
+                    v.button_box(key, "", .Fill, .Fixed(48.0), style, Msg.Choose(i))
+                    v.describe_label(label)
+                    v.describe_radio(selected)
+                }
+            }
+            if app.message != "" {
+                dracula.notice(mut v, p, "status", app.message, if app.error { .Error } else { .Success })
+            }
+        }
+        v.row("actions", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+            if main {
+                dracula.action(mut v, p, "copy", dracula.tr(lang, "Copy hex", "複製色碼", "复制色值"), .Primary, Msg.CopyHex)
+            } else {
+                dracula.action(mut v, p, "next", dracula.tr(lang, "Next", "下一個", "下一个"), .Primary, Msg.Next)
+            }
+            let button = if app.state.panel { dracula.tr(lang, "Close panel", "關閉面板", "关闭面板") }
+                else { dracula.tr(lang, "Open panel", "開啟面板", "打开面板") }
+            dracula.action(mut v, p, "panel", button, .Plain, Msg.Panel(!app.state.panel))
+        }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        let runner = ui.app.Runner.open<Win, Msg>()
+        defer runner.close()
+        let app = dracula.App.new(Model {})
+        let opts = dracula.Window { title: TITLE, width: 700.0, height: 460.0 }
+        while dracula.next_multi(mut runner, Win.Main, opts, mut app, subscribe, draw, update) {}
+        if runner.open_error_count() != 0 { 2u8 } else { 0u8 }
+    }
+}

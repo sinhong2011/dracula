@@ -1,0 +1,87 @@
+/// Resolve the installed distribution, even when invoked from another project
+/// through PATH or a macOS symlink. Never run a script from the caller's folder.
+namespace dracula_cli
+
+// In a release the executable lives alone in bin/. Putting dracula.ps1 on PATH
+// alongside dracula.exe would let PowerShell select the script first.
+fn install_dir(target: std.path.PathFlavor, exe: str) -> str {
+    let dir = std.path.parent_in(target, exe) ?? ""
+    if !std.path.is_abs_in(target, dir) { return "" }
+    if std.text.eq_ignore_ascii_case(std.path.file_name_in(target, dir) ?? "", "bin") {
+        return std.path.parent_in(target, dir) ?? ""
+    }
+    dir
+}
+
+fn exit_status(status: std.sys.Exit) -> u8 {
+    match status {
+        .Code { code } => code
+        .Signal { number } => 128u8 + (number % 128u8)
+        .Unknown => 1u8
+    }
+}
+
+fn command(move shell: str, move script: str) -> std.sys.RawCommand needs { std.sys.Env } {
+    // Pass separate argument words to -File. No shell text or -Command evaluation.
+    let argv: Vec<std.bytes.Bytes> = []
+    for word in [shell, "-NoLogo", "-NoProfile", "-File", script, "-GlobalCli"] {
+        argv.push(std.bytes.Bytes.from_vec(std.bytes.of_str(word)))
+    }
+    loop (i: u64 = 0) {
+        let .Some(word) = std.sys.Env.arg_bytes(i) else { break }
+        argv.push(move word)
+        continue(i + 1)
+    }
+    std.sys.RawCommand.new(move argv)
+}
+
+fn launch(home: str) -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process }
+    fails { std.sys.IoError, std.Malformed } {
+    let target = std.path.host_flavor()
+    let first = std.sys.Env.arg(0) ?? "--help"
+    if first == "--version" || first == "version" || first == "-V" {
+        let version = std.sys.Fs.read_text(std.path.join_in(target, home, "VERSION"))?
+        std.sys.Stdio.write_out("Dracula ${version.trim()}\n")?
+        return 0u8
+    }
+    if first == "--help" || first == "help" || first == "-h" {
+        let help = std.sys.Fs.read_text(std.path.join_in(target, home, "CLI-HELP.txt"))?
+        std.sys.Stdio.write_out(help)?
+        return 0u8
+    }
+    let script = std.path.join_in(target, home, "dracula.ps1")
+    if !std.sys.Fs.exists(script)? {
+        std.sys.Stdio.eprintln("Dracula is missing $script. Reinstall the complete CLI bundle.")
+        return 1u8
+    }
+    let .Some(shell) = std.sys.which("pwsh", .BinaryOnly) else {
+        std.sys.Stdio.eprintln("Dracula requires PowerShell 7. Install it and put pwsh on PATH.")
+        return 127u8
+    }
+    let child = command(move shell, move script)
+    let streams = std.sys.SpawnOptions {
+        stdin: .Inherit, stdout: .Inherit, stderr: .Inherit
+        own_group: false, reset_sigpipe: true
+    }
+    exit_status(std.sys.run_raw_inherit(child, streams)?)
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } {
+    try {
+        let home = install_dir(std.path.host_flavor(), std.sys.Process.self_path()?)
+        if home.is_empty() {
+            std.sys.Stdio.eprintln("Dracula could not locate the CLI installation.")
+            return 1u8
+        }
+        launch(home)?
+    } catch {
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("Dracula found invalid UTF-8 in the installed CLI files.")
+            1u8
+        }
+        std.sys.IoError { path, kind } => {
+            std.sys.Stdio.eprintln("Dracula could not access $path ($kind).")
+            1u8
+        }
+    }
+}

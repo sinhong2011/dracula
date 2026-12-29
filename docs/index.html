@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dracula · Desktop apps in Blood</title>
+<meta name="description" content="Install Dracula, create a native desktop app in Blood, and explore interactive controls on Windows and Apple silicon.">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<header>
+  <nav class="wrap" aria-label="Documentation">
+    <a class="brand" href="#top"><img src="mark.svg" alt="" width="32" height="32">Dracula</a>
+    <a href="#install">Install</a><a href="#templates">Templates</a><a href="#gallery">Gallery</a><a href="#cli">CLI</a>
+    <div class="more"><a href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md" lang="zh-Hant">繁體</a>
+    <a href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hans.md" lang="zh-Hans">简体</a>
+    <a href="https://github.com/sinhong2011/dracula">GitHub ↗</a></div>
+  </nav>
+</header>
+<main id="top" class="wrap">
+  <section class="hero">
+    <div>
+      <a class="tag" href="https://github.com/sinhong2011/dracula/releases/tag/v0.5.0"><i></i> v0.5.0 &nbsp; / &nbsp; Windows + macOS</a>
+      <h1>Native desktop<br>apps in <em>Blood.</em></h1>
+      <p class="intro">Build a window, wire up controls and ship an executable. Dracula gives you a CLI, six project templates and a gallery of working code.</p>
+      <div class="actions"><a class="primary" href="#install">Get started <span>↓</span></a><a href="#gallery">Explore the gallery ↗</a></div>
+    </div>
+    <figure class="window">
+      <div class="chrome"><b></b><b></b><b></b><span>Dracula &nbsp; / &nbsp; Dashboard</span></div>
+      <img src="images/dashboard.png" alt="Focus log template with weekly activity and editable progress">
+    </figure>
+  </section>
+
+  <section id="install">
+    <small>01 &nbsp; / &nbsp; Quick start</small>
+    <h2>Install the CLI</h2>
+    <div class="columns">
+      <div>
+        <div class="picker" aria-label="Operating system" role="group">
+          <button data-os="windows" aria-pressed="true">Windows x64</button><button data-os="mac" aria-pressed="false">macOS · Apple silicon</button>
+        </div>
+        <p>Install <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.26">Blood 0.0.26</a>, Git and PowerShell 7. Put <code>blood</code> on PATH or set <code>BLOOD_EXE</code> to its absolute path.</p>
+        <p id="native">Install Visual Studio C++ x64 Build Tools, Windows SDK and LLVM with Clang and lld-link.</p>
+        <p id="after">Run the installer in PowerShell 7. Open a new terminal for the next commands.</p>
+        <p><a id="review" href="https://github.com/sinhong2011/dracula/blob/v0.5.0/install.ps1">Review the installer ↗</a></p>
+      </div>
+      <div class="steps">
+        <div class="terminal"><div><span id="shell">PowerShell 7</span><button data-copy="installCode">Copy</button></div>
+<pre id="installCode">Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
+./install.ps1</pre></div>
+        <div class="terminal"><div><span>First window</span><button data-copy="startCode">Copy</button></div>
+<pre id="startCode">dracula doctor
+dracula new MyApp --template minimal
+cd MyApp
+dracula dev</pre></div>
+      </div>
+    </div>
+    <aside>Already using Blood? <a href="https://github.com/sinhong2011/dracula/blob/main/docs/package.md">Install from Git</a> or <a href="https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md">adopt the local packages</a> in your workspace.</aside>
+  </section>
+
+  <section id="templates">
+    <small>02 &nbsp; / &nbsp; Templates</small>
+    <h2>Choose your starting point</h2>
+    <div class="columns">
+      <div>
+        <div class="picker" id="choices" role="group" aria-label="Project template">
+          <button aria-pressed="true">minimal</button><button>starter</button><button>sidebar</button><button>dashboard</button><button>multi-window</button><button>tray</button>
+        </div>
+        <p id="detail" aria-live="polite">A small counter with a reset button, a language picker and a theme switch.</p>
+        <div class="terminal"><div><span>Create and run</span><button data-copy="createCode">Copy</button></div>
+        <pre id="createCode">dracula new Counter --template minimal --run</pre></div>
+        <p><a id="templateLink" href="https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood">View the source ↗</a></p>
+      </div>
+      <figure class="screen"><img id="templateImage" src="images/minimal.png" alt="The minimal counter template"><pre id="trayCode" hidden></pre></figure>
+    </div>
+    <p>Edit <code>app/main.blood</code>. The model holds state, <code>draw</code> lays out the view and <code>update</code> handles messages. Save while <code>dracula dev</code> runs to restart the app after a successful build.</p>
+  </section>
+
+  <section id="gallery">
+    <small>03 &nbsp; / &nbsp; Components</small>
+    <h2>Try the native gallery</h2>
+    <div class="columns gallery">
+      <a href="images/gallery.png"><img src="images/gallery.png" alt="Interactive gallery of controls with a live code inspector" loading="lazy"></a>
+      <div>
+        <p>Adjust a slider, test a text field or replay a transition. Select an example to inspect its Blood code and copy it into your app.</p>
+        <div class="terminal"><div><span>With the CLI</span><button data-copy="galleryCode">Copy</button></div><pre id="galleryCode">dracula gallery</pre></div>
+        <h3>Try it without a compiler</h3>
+        <p>Download the standalone app. These preview builds are unsigned on Windows and ad hoc signed on macOS.</p>
+        <div class="links"><a href="https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip">Windows x64 ↓</a><a href="https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip">Apple silicon ↓</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cli">
+    <small>04 &nbsp; / &nbsp; CLI reference</small>
+    <h2>Develop and distribute</h2>
+    <dl>
+      <dt>dracula dev</dt><dd>Fetch dependencies, build and restart on save. Use <code>--offline</code> with a warm cache.</dd>
+      <dt>dracula add i18n</dt><dd>Create an editable translations file and test. Built-in helpers support English and both Chinese scripts.</dd>
+      <dt>dracula add tray</dt><dd>Add the Windows tray package to a generated app. Wire up <a href="https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood">open, poll and close</a> in your event loop.</dd>
+      <dt>dracula test</dt><dd>Run native tests against the locked dependencies.</dd>
+      <dt>dracula build --profile</dt><dd>Inspect compiler timings and object reuse. Add <code>--watch</code> to rebuild without launching.</dd>
+      <dt>dracula cache stats</dt><dd>Compare project and shared caches. Preview cleanup with <code>dracula cache clean --dry-run</code>.</dd>
+      <dt>dracula update</dt><dd>Sync from the installed kit. Locally edited framework files stop the update. Your app code stays yours.</dd>
+      <dt>dracula package</dt><dd>Build a release ZIP and checksum in <code>dist/</code>. Run on each target OS. Include additional app assets, signing and notarization in your release process.</dd>
+    </dl>
+    <a href="https://github.com/sinhong2011/dracula/blob/main/CLI-HELP.txt">Full command list ↗</a>
+  </section>
+</main>
+<footer class="wrap"><a class="brand" href="#top"><img src="mark.svg" alt="" width="25" height="25">Dracula</a><a href="https://github.com/sinhong2011/dracula/blob/main/LICENSE">MIT License</a><a href="https://github.com/sinhong2011/dracula/issues">Issues ↗</a></footer>
+</body>
+</html>

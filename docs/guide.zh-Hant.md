@@ -8,6 +8,8 @@
 
 ## 建立第一個 app
 
+若已依[安裝說明](../README.zh-Hant.md)裝好 CLI，可從任意目錄執行 `dracula new MyNotes --template minimal --run`。進入 MyNotes 後，用 `dracula dev` 監看檔案、重新建置及重啟。使用 `dracula package` 為目前平台產生 ZIP 和校驗碼。
+
 在 Dracula 根目錄以 PowerShell 7 執行。目標目錄必須尚未存在。
 
 ```powershell
@@ -117,7 +119,7 @@ let label = dracula.format_text(page, ["2", "9"])  // 共 9 項，第 2 項
 ../MyNotes/dracula.ps1 test
 ```
 
-`sync` 先比對 `dracula.lock` 與所有受管來源，再更新框架檔案。若本機修改或移除受管檔，或新版移除了舊版的來源，會在寫入前停止，需先人工合併。它保留 `app/`、建置腳本、workspace 與 Blood 鎖檔。若框架升級牽涉工具鏈或外部依賴，需另行更新上述檔案。未提供遠端套件發佈、安裝程式或自動更新。
+`sync` 先比對 `dracula.lock` 與所有受管來源，再更新框架檔案。若本機修改或移除受管檔，或新版移除了舊版的來源，會在寫入前停止，需先人工合併。它保留 `app/`、建置腳本、workspace 與 Blood 鎖檔。若框架升級牽涉工具鏈或外部依賴，需另行更新上述檔案。也可選用 [Git 套件](package.md)。已安裝全域 CLI 的專案可在工作區執行 `dracula update`，從本機工具包同步框架。
 
 ## 建置分析與快取
 

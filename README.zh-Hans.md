@@ -12,18 +12,57 @@
 
 Dracula 负责窗口管理、输入处理、转场动画和剪贴板操作反馈。你可以用 `Model` 保存应用状态，用 Blood 的 `ui.View` 绘制界面，在 `update` 中处理消息。[待办清单示例](examples/starter/main.blood) 展示了这些部分如何配合工作。
 
-[通过 Blood 包管理器安装](docs/package.md)
+[文档网站](https://sinhong2011.github.io/dracula/) · [下载版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安装 Blood 包](docs/package.md) · [CLI 命令](CLI-HELP.txt)
 
-## 运行示例
+下载原生 Gallery，无需安装编译器即可试用 16 个交互示例。 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) · [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip)
 
-安装 [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) 和 PowerShell 7。将 `blood` 所在目录加入 `PATH`，或将 `BLOOD_EXE` 设为可执行文件的完整路径。
+## 安装 CLI
+
+安装 [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26)、Git 和 PowerShell 7。将 `blood` 加入 PATH，或将 `BLOOD_EXE` 设为可执行文件的完整路径。
 
 | 平台 | 原生构建工具 |
 | --- | --- |
 | Windows x64 | Visual Studio C++ x64 Build Tools、Windows SDK、LLVM Clang 和 `lld-link` |
 | macOS | Xcode Command Line Tools |
 
-在 PowerShell 7 中运行以下命令。
+**Windows x64** · [install.ps1](install.ps1)
+
+```powershell
+Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
+./install.ps1
+```
+
+安装后打开新终端，让 PATH 设置生效。
+
+**macOS · Apple silicon** · [install.sh](install.sh)
+
+```sh
+curl -fL https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh -o install.sh
+sh ./install.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+安装程序会校验工具包的 SHA-256。在 macOS 上，可以将最后一行加入 shell 配置文件。
+
+## 创建第一个应用
+
+```sh
+dracula doctor
+dracula new MyNotes --template minimal
+cd MyNotes
+dracula dev
+```
+
+请选择尚不存在的目录。修改 `app/main.blood` 并保存，构建成功后应用会自动重启，失败时保留上次的窗口。已有缓存时可加 `--offline` 跳过下载。
+
+用 `--template` 选择[模板](https://sinhong2011.github.io/dracula/#templates)，默认为 `starter`。加上 `--run` 即可在创建后直接运行。
+
+[minimal](examples/minimal/main.blood) · [starter](examples/starter/main.blood) · [sidebar](examples/sidebar/main.blood) · [dashboard](examples/dashboard/main.blood) · [multi-window](examples/multi_window/main.blood) · [tray](examples/traydemo/main.blood)
+
+请将 `dracula.lock` 与 `package.lock` 纳入版本控制。生成的项目也附有 `./dracula.ps1`，可以独立构建。已有 Blood 项目请参考[接入指南](docs/adoption.md)。
+
+<details>
+<summary>从源码运行待办清单示例</summary>
 
 ```powershell
 git clone https://github.com/sinhong2011/dracula.git
@@ -35,21 +74,21 @@ Set-Location dracula
 
 示例默认使用繁体中文。在侧边栏选择**简体**，输入一条待办事项，再切换语言。界面文字会随之更新，输入框里的草稿会保留。关闭应用后，待办事项不会保存。
 
-## 创建应用
+</details>
 
-在 Dracula 仓库根目录运行以下命令。新项目的目标目录必须尚未创建。
+## 浏览组件并打包
 
-```powershell
-./dracula.ps1 new ../MyNotes
-Set-Location ../MyNotes
-./dracula.ps1 fetch
-./dracula.ps1 test
-./dracula.ps1 run
-```
+![Dracula Gallery](docs/images/gallery.png)
 
-从 `app/main.blood` 开始编写应用。生成的工作区已包含框架源码、构建脚本和锁文件，可以独立构建。提交代码时，请一并提交 `dracula.lock` 和 `package.lock`。
+| 命令 | 功能 |
+| --- | --- |
+| `dracula gallery` | 打开[组件库](examples/gallery)，试用组件并复制示例。 |
+| `dracula add i18n` | 在 `app/translations.blood` 创建翻译函数和测试。 |
+| `dracula add tray` | 安装 Windows 托盘包，按[示例](examples/traydemo/main.blood)接入事件循环。 |
+| `dracula update` | 从已安装的 CLI 同步框架包。升级 CLI 请重新运行新版安装程序。 |
+| `dracula package` | 在 `dist/` 生成当前平台的发行 ZIP 和 SHA-256 校验值。 |
 
-**已有 Blood 应用？** 参考[接入指南（繁体中文）](docs/adoption.md)，在保留现有构建脚本和原生代码的基础上引入 Dracula。
+打包内容包括可执行文件和 Dracula 许可证。Windows 版未签名，macOS 的 `.app` 使用临时签名。额外资源、正式签名和公证由发布者处理。
 
 ## 用 Blood 创建窗口
 

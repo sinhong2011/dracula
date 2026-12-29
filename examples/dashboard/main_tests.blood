@@ -1,0 +1,37 @@
+namespace dashboard
+
+fn route(mut app: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut app, move msg, mut cmds)
+    move cmds
+}
+
+test "editing the current day updates the chart and its goal meter" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(128, 640.0, 460.0)
+    let sh = ui.FakeShell {}
+    let dashboard = ui.key("dashboard")
+    let total = dashboard.child("summary").child("week").child("total")
+    let goal = dashboard.child("summary").child("goal").child("label")
+    let actions = dashboard.child("chart").child("toolbar")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert scene.a11y.speak(total).contains("380 min")
+    for _ in 0..3 {
+        assert dracula.testing.click(mut scene, mut app, actions.child("add"), draw, route)
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    }
+    assert app.state.today == 90 && scene.a11y.speak(total).contains("425 min")
+    assert scene.a11y.speak(goal).contains("Goal reached")
+    assert dracula.testing.click(mut scene, mut app, actions.child("undo"), draw, route)
+    assert app.state.today == 75
+}
+
+test "daily minutes stay within a day in every locale" {
+    let app = dracula.App.new(Model { today: 0 })
+    let cmds = ui.Cmds.new<Msg>()
+    update(mut app, .Undo, mut cmds)
+    assert app.state.today == 0
+    app.state.today = 1440
+    update(mut app, .Add, mut cmds)
+    update(mut app, .Language(.ZhHant), mut cmds)
+    assert minutes(app.state.lang, app.state.today) == "1440 分鐘"
+}

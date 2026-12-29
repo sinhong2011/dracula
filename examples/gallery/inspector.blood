@@ -1,0 +1,121 @@
+namespace gallery
+
+/// Code fragments assume a draw callback with v, p and s from the gallery.
+/// Toast uses a mutable app inside update.
+fn snippet(item: Item) -> str {
+    match item {
+        .Buttons => r#"dracula.action(mut v, p, "save", "Save", .Primary, Msg.Press(.Primary))
+dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Press(.Plain))
+dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))"#
+        .Segments => r#"dracula.segmented(mut v, "range", ["Day", "Week", "Month"], [0i32, 1i32, 2i32],
+    s.range, dracula.SegmentSpec { cell: 78.0, track: p.canvas, text: p.ink,
+        thumb: p.accent, selected: p.on_accent }) { value => Msg.Range(value) }"#
+        .Switch => r#"dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
+    dracula.ToggleSpec { on: p.accent, off: p.line,
+        thumb: if s.auto_save { p.on_accent } else { p.surface } })"#
+        .Slider => r#"dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
+    dracula.PercentSpec { width: 220.0, track: p.line, fill: p.accent }) { change =>
+    Msg.Slide(change)
+}"#
+        .Field => r#"dracula.field(mut v, p, "text", "Type a message", s.draft, Msg.Submit) { move change =>
+    Msg.Edit(move change)
+}"#
+        .Line => r#"dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
+    [12u64, 23, 17, 29, 42, 30, 38, 32, 28, 39, 51, 38, 49, 45, 64, 58, 77],
+    p.accent, 17)"#
+        .Bars => r#"dracula.mirrored_bars(mut v, "traffic", ui.Size { w: 280.0, h: 96.0 },
+    [24u64, 14, 38, 28, 26, 16, 12, 22, 28, 37, 30, 22, 17, 15, 8, 12, 14, 10,
+        7, 11, 16, 28, 22, 29, 37, 32, 30, 45, 48, 37, 40, 28, 31, 21, 19, 10],
+    [12u64, 16, 25, 18, 31, 15, 19, 25, 21, 30, 14, 11, 9, 17, 28, 19, 15, 12,
+        18, 13, 20, 17, 11, 32, 24, 23, 17, 19, 12, 16, 29, 32, 25, 18, 12, 8],
+    dracula.BarColors { upper: p.accent, lower: p.warning,
+        track: p.canvas, axis: p.surface }, 36)"#
+        .Progress => r#"dracula.progress(mut v, "bar", "filled", ui.Size { w: 280.0, h: 8.0 },
+    p.line, p.accent, s.level.to_f32(), 100.0)"#
+        .Ring => r#"dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },
+    p.line, p.accent, s.level.to_f32(), 100.0, 6.0)"#
+        .Notice => r#"dracula.notice(mut v, p, "info", "Updates are available", .Info)
+dracula.notice(mut v, p, "ok", "All files are up to date", .Success)
+dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)"#
+        .Toast => r#"app.flash("Your changes are saved")"#
+        .Dialog => r#"let style = v.style(ui.Style { bg: .Some(p.surface), radius: 16.0 })
+dracula.floating_panel(mut v, "layer", "panel",
+    ui.Box { style, w: .Fixed(380.0), pad: ui.Insets.all(24.0) },
+    dracula.PanelSpec {}, .Dialog) { mut v =>
+    dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Close(false))
+}"#
+        .Pane => r#"let style = dracula.animated(mut v, .Pane, ui.Style { bg: .Some(p.accent) })
+v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })"#
+        .Popup => r#"let style = dracula.animated(mut v, .Popup, ui.Style { bg: .Some(p.accent) })
+v.rect("popup", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })"#
+        .Navigation => r#"let style = dracula.animated(mut v, .Navigation, ui.Style { bg: .Some(p.accent) })
+v.rect("navigation", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })"#
+        .Control => r#"let ink = if s.rounded { p.success } else { p.accent }
+let style = dracula.animated(mut v, .Control, ui.Style {
+    bg: .Some(ink), radius: if s.rounded { 26.0 } else { 10.0 }
+})
+v.rect("control", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })"#
+    }
+}
+
+fn inspector(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let lang = s.lang
+    let bg = ui.Color.over_srgb(p.canvas, p.surface, 0.55)
+    let style = v.style(ui.Style { bg: .Some(bg), radius: 14.0, border_w: 1.0, border: .Some(p.line) })
+    v.col("inspector", ui.Box { style, gap: 14.0, pad: ui.Insets.xy(20.0, 16.0) }) { mut v =>
+        v.row("toolbar", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+            dracula.label(mut v, p, "item", item_name(s.selected, lang), .Heading)
+            dracula.label(mut v, p, "context", if s.selected == .Toast { "update" } else { "draw" }, .Caption)
+            v.spacer("space", .Fill, .Hug)
+            dracula.action(mut v, p, "copy", dracula.tr(lang, "Copy code", "複製程式碼", "复制代码"), .Primary, .Copy)
+        }
+        let mono = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_MONO), color: .Some(p.accent) })
+        v.text_box("source", snippet(s.selected), .Fill, .Hug, mono)
+        dracula.paragraph(mut v, p, "usage", hint(s.selected, lang), .Caption)
+    }
+}
+
+fn hint(item: Item, lang: dracula.Locale) -> str {
+    match item {
+        .Toast => dracula.tr(lang,
+            "Draw app.message with dracula.notice. The default duration is 2.4 seconds.",
+            "用 dracula.notice 顯示 app.message，預設會在 2.4 秒後清除。",
+            "用 dracula.notice 显示 app.message，默认会在 2.4 秒后清除。")
+        .Dialog => dracula.tr(lang,
+            "Place the panel in a stack. Disable the controls behind it and restore focus on close.",
+            "請在堆疊中建立對話框，停用背景控制項，關閉時還原焦點。",
+            "请在堆叠中创建对话框，禁用背景控件，关闭时还原焦点。")
+        .Pane | .Popup | .Navigation => dracula.tr(lang,
+            "Change the view key to replay the entrance under a stable parent.",
+            "保留父層，變更子視圖的識別碼即可重播進場動畫。",
+            "保留父级，更改子视图的标识符即可重播入场动画。")
+        .Control => dracula.tr(lang,
+            "Keep the same key when the style changes so the transition can run.",
+            "變更樣式時保留相同識別碼，讓控制項平順過渡。",
+            "更改样式时保留相同标识符，让控件平滑过渡。")
+        .Line | .Bars => dracula.tr(lang,
+            "Match the sample count to the length of each series. Incomplete series show the baseline or grid.",
+            "取樣數需與每組資料的長度相同。資料不完整時只會顯示基線或格線。",
+            "采样数需与每组数据的长度相同。数据不完整时只显示基线或网格。")
+        .Ring | .Progress => dracula.tr(lang,
+            "Both meters use s.level, a value between 0 and 100.",
+            "兩個進度指示器都使用 s.level，數值範圍是 0 到 100。",
+            "两个进度指示器都使用 s.level，数值范围为 0 到 100。")
+        .Notice => dracula.tr(lang,
+            "Use a different key for each notice. Choose Info, Success, Warning or Error.",
+            "每則提示使用不同的識別碼，可選用 Info、Success、Warning 或 Error。",
+            "每条提示使用不同的标识符，可选择 Info、Success、Warning 或 Error。")
+        .Field => dracula.tr(lang,
+            "Apply edits with s.draft.apply_change. Wait for IME composition to finish before submitting.",
+            "用 s.draft.apply_change 更新文字，待輸入法完成組字後再送出。",
+            "用 s.draft.apply_change 更新文本，等待输入法完成组字后再提交。")
+        .Slider => dracula.tr(lang,
+            "Store the Drag value and live flag in your model. Clear live when dragging ends.",
+            "儲存 Drag 的數值與 live 狀態，結束拖曳時把 live 設為 false。",
+            "保存 Drag 的数值和 live 状态，结束拖动时将 live 设为 false。")
+        _ => dracula.tr(lang,
+            "Use your app’s Msg variants and handle them in update. Get p from dracula.palette(app.dark).",
+            "將 Msg 換成應用程式的訊息，在 update 處理。用 dracula.palette(app.dark) 取得 p。",
+            "将 Msg 换成应用的消息，在 update 中处理。用 dracula.palette(app.dark) 获取 p。")
+    }
+}

@@ -1,0 +1,46 @@
+namespace minimal
+
+const TITLE: str = "Counter"
+
+@derive(Copy)
+struct Model { count: u64 = 0, lang: dracula.Locale = .En }
+
+@derive(Copy)
+enum Msg { Add, Reset, Theme, Language(dracula.Locale) }
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(app.dark)
+    let lang = app.state.lang
+    let bg = dracula.animated(mut v, .Control, ui.Style { bg: .Some(p.canvas) })
+    v.col("root", ui.Box { h: .Fill, style: bg, pad: ui.Insets.all(24.0) }) { mut v =>
+        v.row("settings", ui.Box { align: .Center }) { mut v =>
+            dracula.language_picker(mut v, p, "language", lang) { next => Msg.Language(next) }
+            v.rect("space", ui.Box { w: .Fill })
+            dracula.theme_switch(mut v, p, "theme", lang, app.dark, Msg.Theme)
+        }
+        v.col("counter", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 12.0 }) { mut v =>
+            dracula.label(mut v, p, "title", dracula.tr(lang, "Count", "計數", "计数"), .Muted)
+            dracula.label(mut v, p, "number", "${app.state.count}", .Title)
+            v.row("actions", ui.Box { justify: .Center, gap: 8.0 }) { mut v =>
+                dracula.action(mut v, p, "add", dracula.tr(lang, "Add one", "加一", "加一"), .Primary, Msg.Add)
+                dracula.action(mut v, p, "reset", dracula.tr(lang, "Reset", "歸零", "归零"), .Plain, Msg.Reset)
+            }
+        }
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Add => app.state.count += 1
+        .Reset => app.state.count = 0
+        .Theme => app.dark = !app.dark
+        .Language(next) => app.state.lang = next
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        dracula.run(dracula.Window { title: TITLE, width: 500.0, height: 320.0, min_width: 380.0, min_height: 260.0 },
+            dracula.App.new(Model {}), draw, update)
+    }
+}

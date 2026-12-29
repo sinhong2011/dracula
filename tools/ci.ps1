@@ -1,0 +1,102 @@
+#Requires -Version 7.0
+# Run in a disposable checkout. Give -CompilerArchive to use an already
+# downloaded Blood release. Local and downloaded archives get the same checks.
+[CmdletBinding()]
+param([string]$CompilerArchive, [string]$OutputDirectory)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$version = (Get-Content -Raw -LiteralPath "$root/VERSION").Trim()
+if ($version -cnotmatch '^\d+\.\d+\.\d+$') { throw 'Expected a numeric VERSION.' }
+$arch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString()
+# Pinned against the GitHub release asset digests for anomalyco/blood v0.0.26.
+if ($IsWindows -and $arch -eq 'X64') {
+    $asset = 'blood-0.0.26-windows-x86_64.zip'
+    $sha = '99ce754484151e748bb0a02d67c5e2889c25ba56f1b1a805a28bc4d96d3f3cbb'
+    $platform = 'windows-x64'
+    $archive = "dracula-$version-$platform.zip"
+    $installer = 'install.ps1'
+} elseif ($IsMacOS -and $arch -eq 'Arm64') {
+    $asset = 'blood-0.0.26-macos-arm64.tar.gz'
+    $sha = 'd057a989731a975d68da322a5cee546b72dff5a0553ae9a7df0bf3cdbe2bf028'
+    $platform = 'macos-arm64'
+    $archive = "dracula-$version-$platform.tar.gz"
+    $installer = 'install.sh'
+} else {
+    throw 'Supported release hosts are Windows x64 and macOS arm64.'
+}
+$work = Join-Path ([IO.Path]::GetTempPath()) "dracula-ci-$([guid]::NewGuid().ToString('N'))"
+$null = New-Item -ItemType Directory -Path "$work/toolchain"
+if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "dist/release-$platform" }
+$drop = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
+if (!$CompilerArchive) {
+    $CompilerArchive = Join-Path $work $asset
+    Invoke-WebRequest "https://github.com/anomalyco/blood/releases/download/v0.0.26/$asset" `
+        -OutFile $CompilerArchive -MaximumRetryCount 3 -RetryIntervalSec 5
+}
+if ((Get-FileHash -LiteralPath $CompilerArchive -Algorithm SHA256).Hash -ne $sha) {
+    throw "Unexpected SHA-256 for $asset"
+}
+$env:BLOOD_TOOLCHAIN = 'local'
+if ($IsWindows) {
+    [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $CompilerArchive).ProviderPath, "$work/toolchain")
+    $env:BLOOD_EXE = Join-Path $work 'toolchain/bin/blood.exe'
+    $vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
+    $vs = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (!$vs) { throw 'Missing Visual Studio C++ x64 toolchain.' }
+    & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null
+    $env:PATH = "$env:ProgramFiles\LLVM\bin;$env:PATH"
+} else {
+    & tar -xzf $CompilerArchive -C "$work/toolchain"
+    if ($LASTEXITCODE) { throw "Cannot extract $asset." }
+    $env:BLOOD_EXE = Join-Path $work 'toolchain/blood'
+}
+if (!(Test-Path -LiteralPath $env:BLOOD_EXE -PathType Leaf)) { throw "Missing compiler at $env:BLOOD_EXE" }
+$env:PATH = (Split-Path -Parent $env:BLOOD_EXE) + [IO.Path]::PathSeparator + $env:PATH
+Set-Location -LiteralPath $root
+foreach ($task in 'doctor','fetch','check','lint','test') {
+    & ./dracula.ps1 $task
+}
+& ./tools/scaffold_tests.ps1
+Push-Location -LiteralPath ./cli
+try {
+    & $env:BLOOD_EXE test --engine native --frozen
+    if ($LASTEXITCODE) { throw 'Native launcher tests failed.' }
+} finally { Pop-Location }
+& ./tools/bundle.ps1
+& ./dracula.ps1 package
+& pwsh -NoProfile -File ./tools/blood.ps1 package gallery -Release
+if ($LASTEXITCODE) { throw 'Gallery packaging failed.' }
+
+# Smoke-test exactly the installer and archive we ship, without changing PATH.
+$prefix = Join-Path $work 'installed kit'
+if ($IsWindows) {
+    & ./install.ps1 -Archive "$root/dist/$archive" -Prefix $prefix -NoPath
+    $launcher = "$prefix/bin/dracula.exe"
+} else {
+    & sh ./install.sh --archive "$root/dist/$archive" --prefix $prefix --no-path
+    if ($LASTEXITCODE) { throw 'Installation failed.' }
+    $launcher = "$prefix/bin/dracula"
+}
+$reported = & $launcher --version
+if ($LASTEXITCODE -or $reported -cne "Dracula $version") { throw "Unexpected installed version: $reported" }
+& $launcher new "$work/Test App" --template minimal --offline
+if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/app/main.blood")) { throw 'Installed CLI smoke test failed.' }
+
+# Export only the named release assets. Never upload a working dist/ tree.
+$archives = @($archive)
+foreach ($app in 'starter','gallery') {
+    $manifest = Get-Content -Raw -LiteralPath "$root/examples/$app/package.blood"
+    $appVersion = [regex]::Match($manifest, 'version:\s*"(\d+\.\d+\.\d+)"').Groups[1].Value
+    if (!$appVersion) { throw "No app version for $app." }
+    $archives += "$app-$appVersion-$platform.zip"
+}
+foreach ($file in $archives) {
+    $path = Join-Path "$root/dist" $file
+    $expected = ((Get-Content -Raw -LiteralPath "$path.sha256") -split '\s+')[0]
+    if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $expected) { throw "Invalid SHA-256 for $file" }
+    Copy-Item -LiteralPath $path,"$path.sha256" -Destination $drop
+}
+Copy-Item -LiteralPath "$root/$installer" -Destination $drop
+$hash = (Get-FileHash -LiteralPath "$drop/$installer" -Algorithm SHA256).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText("$drop/$installer.sha256", "$hash  $installer`n")
+Write-Host "Release artifacts in $drop"

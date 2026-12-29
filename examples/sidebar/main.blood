@@ -1,0 +1,93 @@
+namespace sidebar
+
+const TITLE: str = "Trail notes"
+
+struct Model {
+    lang: dracula.Locale = .En
+    page: u64 = 0
+    walked: Vec<bool> = [false, false, false]
+}
+
+@derive(Copy)
+enum Msg { Open(u64), Toggle, Theme, Language(dracula.Locale) }
+
+fn route_name(lang: dracula.Locale, page: u64) -> str {
+    match page {
+        0 => dracula.tr(lang, "Lakeside", "湖畔", "湖畔")
+        1 => dracula.tr(lang, "Cedar grove", "杉林", "杉林")
+        _ => dracula.tr(lang, "High ridge", "山脊", "山脊")
+    }
+}
+
+fn notes(lang: dracula.Locale, page: u64) -> str {
+    match page {
+        0 => dracula.tr(lang, "A flat loop past the boathouse. Look for herons in the reeds along the eastern shore.",
+            "沿湖繞一圈，經過小船屋。東岸的蘆葦叢裡常有蒼鷺停留。",
+            "沿湖绕一圈，经过小船屋。东岸的芦苇丛里常有苍鹭停留。")
+        1 => dracula.tr(lang, "A shaded path winds through the cedars and crosses a stream on two wooden bridges.",
+            "林蔭小徑穿過杉木林，沿途有兩座木橋跨越溪流。",
+            "林荫小径穿过杉木林，沿途有两座木桥跨越溪流。")
+        _ => dracula.tr(lang, "A steady climb to a rocky lookout. From the summit you can see the lake and both bridges.",
+            "一路爬升至岩石上的觀景台。從山頂可以望見湖泊和兩座木橋。",
+            "一路爬升至岩石上的观景台。从山顶可以望见湖泊和两座木桥。")
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Open(index) => if index < app.state.walked.len() { app.state.page = index }
+        .Toggle => {
+            let i = app.state.page
+            app.state.walked[i] = !app.state.walked[i]
+        }
+        .Theme => app.dark = !app.dark
+        .Language(lang) => app.state.lang = lang
+    }
+}
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(app.dark)
+    let lang = app.state.lang
+    let page = app.state.page
+    let count = 0u64
+    for done in app.state.walked { if done { count += 1 } }
+
+    dracula.split(mut v, p, "desk", 200.0, { mut v =>
+        v.col("header", ui.Box { pad: ui.Insets.xy(12.0, 10.0) }) { mut v =>
+            dracula.label(mut v, p, "title", dracula.tr(lang, "Trails", "步道", "步道"), .Heading)
+        }
+        for i in 0u64..app.state.walked.len() {
+            dracula.nav_item(mut v, p, "trail-$i", route_name(lang, i), i == page, Msg.Open(i))
+        }
+        v.rect("space", ui.Box { h: .Fill })
+        dracula.theme_switch(mut v, p, "theme", lang, app.dark, Msg.Theme)
+        dracula.language_picker(mut v, p, "language", lang) { next => Msg.Language(next) }
+    }, { mut v =>
+        // Change only the page key. Theme, language and status updates keep the current page mounted.
+        let style = dracula.animated(mut v, .Pane, ui.Style {}, true)
+        v.col("page-$page", ui.Box { h: .Fill, gap: 16.0, style }) { mut v =>
+            dracula.label(mut v, p, "title", route_name(lang, page), .Title)
+            let card = v.style(ui.Style { bg: .Some(p.surface), radius: 14.0 })
+            v.col("guide", ui.Box { style: card, gap: 12.0, pad: ui.Insets.all(20.0) }) { mut v =>
+                let distance = match page { 0 => "2.4 km", 1 => "4.8 km", _ => "7.2 km" }
+                dracula.label(mut v, p, "distance", distance, .Heading)
+                dracula.paragraph(mut v, p, "notes", notes(lang, page), .Body)
+            }
+            let done = app.state.walked[page]
+            let action = if done { dracula.tr(lang, "Mark as unwalked", "標記為未走過", "标记为未走过") }
+                else { dracula.tr(lang, "Mark as walked", "標記為已走過", "标记为已走过") }
+            dracula.action(mut v, p, "toggle", action, if done { .Plain } else { .Primary }, Msg.Toggle)
+        }
+        let status = dracula.tr(lang, "{0} of 3 trails walked", "已走過 {0} 條步道，共 3 條", "已走过 {0} 条步道，共 3 条")
+        dracula.label(mut v, p, "summary", dracula.format_text(status, ["$count"]), .Muted)
+        let width = std.f32.max(0.0, v.width() - 256.0)
+        dracula.progress(mut v, "progress", "fill", ui.Size { w: width, h: 6.0 }, p.line, p.success, count.to_f32(), 3.0)
+    })
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        dracula.run(dracula.Window { title: TITLE, width: 760.0, height: 460.0 },
+            dracula.App.new(Model {}), draw, update)
+    }
+}

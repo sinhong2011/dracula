@@ -1,0 +1,182 @@
+namespace gallery
+
+fn item_name(item: Item, lang: dracula.Locale) -> str {
+    match item {
+        .Buttons => dracula.tr(lang, "Buttons", "按鈕", "按钮")
+        .Segments => dracula.tr(lang, "Segmented control", "分段選項", "分段控件")
+        .Switch => dracula.tr(lang, "Switch", "開關", "开关")
+        .Slider => dracula.tr(lang, "Slider", "滑桿", "滑块")
+        .Field => dracula.tr(lang, "Text field", "輸入框", "输入框")
+        .Line => dracula.tr(lang, "Sparkline", "趨勢圖", "趋势图")
+        .Bars => dracula.tr(lang, "Mirrored bars", "雙向長條圖", "双向柱状图")
+        .Progress => dracula.tr(lang, "Progress bar", "進度條", "进度条")
+        .Ring => dracula.tr(lang, "Progress ring", "進度環", "进度环")
+        .Notice => dracula.tr(lang, "Inline notices", "行內提示", "行内提示")
+        .Toast => dracula.tr(lang, "Toast", "短暫通知", "短时通知")
+        .Dialog => dracula.tr(lang, "Dialog", "對話框", "对话框")
+        .Pane => dracula.tr(lang, "Pane", "面板", "面板")
+        .Navigation => dracula.tr(lang, "Navigation", "導覽", "导航")
+        .Popup => dracula.tr(lang, "Popup", "彈出視窗", "弹出窗口")
+        .Control => dracula.tr(lang, "Control", "控制項", "控件")
+    }
+}
+
+@inline
+fn card(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, key: str, item: Item, height: f32,
+    body: |mut ui.View<Msg>| -> ()) {
+    let selected = item == s.selected
+    let ink = if selected { p.accent } else { p.muted }
+    let name = item_name(item, s.lang)
+    let style = dracula.animated(mut v, .Control, ui.Style {
+        bg: .Some(p.surface), border_w: 1.0, radius: 14.0
+        border: .Some(if selected { p.accent } else { ui.Color.over_srgb(p.surface, p.line, 0.6) })
+    })
+    v.col(key, ui.Box { style, gap: 14.0, pad: ui.Insets.xy(20.0, 16.0) }) { mut v =>
+        let button = v.style(ui.Style {
+            color: .Some(if selected { p.accent } else { p.ink })
+            font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD), text_align: .Some(.Left)
+            bg: .Some(ui.Color.clear()), hover_color: .Some(p.accent)
+            pad: ui.Insets.zero(), radius: 4.0
+        })
+        v.row("heading", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+            v.button_box("title", name, .Fill, .Fixed(24.0), button, .Inspect(item))
+            v.describe_radio(selected)
+            let icon = v.style(ui.Style { color: .Some(ink), font: ui.Font.sized(13.0, ui.FACE_MONO),
+                hover_color: .Some(p.accent), bg: .Some(ui.Color.clear()), pad: ui.Insets.zero() })
+            v.button_box("inspect", "</>", .Hug, .Fixed(24.0), icon, .Inspect(item))
+            v.describe_label(name)
+        }
+        v.row("demo", ui.Box { gap: 10.0, align: .Center, h: .Fixed(height) }) { mut v => body(mut v) }
+    }
+}
+
+fn controls(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let lang = s.lang
+    v.row("first", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "buttons", .Buttons, 44.0) { mut v =>
+            dracula.action(mut v, p, "save", dracula.tr(lang, "Save", "儲存", "保存"), .Primary, .Press(.Primary))
+            dracula.action(mut v, p, "cancel", dracula.tr(lang, "Cancel", "取消", "取消"), .Plain, .Press(.Plain))
+            dracula.action(mut v, p, "delete", dracula.tr(lang, "Delete", "刪除", "删除"), .Danger, .Press(.Danger))
+        }
+        card(mut v, s, p, "segments", .Segments, 44.0) { mut v =>
+            let day = dracula.tr(lang, "Day", "日", "日")
+            let week = dracula.tr(lang, "Week", "週", "周")
+            let month = dracula.tr(lang, "Month", "月", "月")
+            dracula.segmented(mut v, "range", [day, week, month], [0i32, 1i32, 2i32], s.range,
+                dracula.SegmentSpec { cell: 78.0, track: p.canvas, text: p.ink, thumb: p.accent, selected: p.on_accent }) { value => .Range(value) }
+        }
+    }
+    v.row("second", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "switch", .Switch, 44.0) { mut v =>
+            let label = dracula.tr(lang, "Save automatically", "自動儲存", "自动保存")
+            dracula.paragraph(mut v, p, "name", label, .Body)
+            dracula.toggle(mut v, "auto", label, s.auto_save, .Toggle,
+                dracula.ToggleSpec { on: p.accent, off: p.line, thumb: if s.auto_save { p.on_accent } else { p.surface } })
+        }
+        card(mut v, s, p, "slider", .Slider, 44.0) { mut v =>
+            let width = std.f32.max(120.0, (v.width() - 290.0) * 0.5 - 104.0)
+            dracula.percent_slider(mut v, "level", item_name(.Slider, lang), s.level, s.live,
+                dracula.PercentSpec { width, track: p.line, fill: p.accent }) { change => .Slide(change) }
+            dracula.label(mut v, p, "value", "${s.level}%", .Body)
+        }
+    }
+    card(mut v, s, p, "field", .Field, 42.0) { mut v =>
+        let hint = dracula.tr(lang, "Type a message and press Enter", "輸入訊息後按 Enter", "输入消息后按 Enter")
+        dracula.field(mut v, p, "text", hint, s.draft, .Submit) { move change => .Edit(move change) }
+        dracula.action(mut v, p, "send", dracula.tr(lang, "Show message", "顯示訊息", "显示消息"), .Plain, .Submit)
+    }
+}
+
+fn charts(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let width = std.f32.max(140.0, (v.width() - 290.0) * 0.5 - 48.0)
+    let size = ui.Size { w: width, h: 96.0 }
+    v.row("graphs", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "line", .Line, 96.0) { mut v =>
+            dracula.sparkline(mut v, "trend", size,
+                [12u64, 23, 17, 29, 42, 30, 38, 32, 28, 39, 51, 38, 49, 45, 64, 58, 77], p.accent, 17)
+        }
+        card(mut v, s, p, "bars", .Bars, 96.0) { mut v =>
+            let bars = ui.Size { w: std.f32.min(350.0, width), ..size }
+            dracula.mirrored_bars(mut v, "traffic", bars,
+                [24u64, 14, 38, 28, 26, 16, 12, 22, 28, 37, 30, 22, 17, 15, 8, 12, 14, 10,
+                    7, 11, 16, 28, 22, 29, 37, 32, 30, 45, 48, 37, 40, 28, 31, 21, 19, 10],
+                [12u64, 16, 25, 18, 31, 15, 19, 25, 21, 30, 14, 11, 9, 17, 28, 19, 15, 12,
+                    18, 13, 20, 17, 11, 32, 24, 23, 17, 19, 12, 16, 29, 32, 25, 18, 12, 8],
+                dracula.BarColors { upper: p.accent, lower: p.warning, track: p.canvas, axis: p.surface }, 36)
+        }
+    }
+    v.row("meters", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "ring", .Ring, 86.0) { mut v =>
+            dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 }, p.line, p.accent, s.level.to_f32(), 100.0, 6.0)
+            dracula.label(mut v, p, "value", "${s.level}%", .Heading)
+        }
+        card(mut v, s, p, "progress", .Progress, 86.0) { mut v =>
+            v.col("track", ui.Box { gap: 12.0 }) { mut v =>
+                dracula.label(mut v, p, "value", "${s.level}%", .Heading)
+                dracula.progress(mut v, "bar", "filled", ui.Size { w: width, h: 8.0 }, p.line, p.accent, s.level.to_f32(), 100.0)
+            }
+        }
+    }
+    dracula.paragraph(mut v, p, "hint", dracula.tr(s.lang,
+        "Adjust the slider in Controls to change both progress meters.",
+        "調整控制項中的滑桿即可更新兩個進度指示器。", "调整控件中的滑块即可更新两个进度指示器。"), .Muted)
+}
+
+fn feedback(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let lang = s.lang
+    card(mut v, s, p, "notice", .Notice, 150.0) { mut v =>
+        v.col("notices", ui.Box { gap: 10.0 }) { mut v =>
+            dracula.notice(mut v, p, "info", dracula.tr(lang, "Updates are available", "有可用更新", "有可用更新"), .Info)
+            dracula.notice(mut v, p, "ok", dracula.tr(lang, "All files are up to date", "所有檔案皆為最新版本", "所有文件均为最新版本"), .Success)
+            dracula.notice(mut v, p, "error", dracula.tr(lang, "Could not connect to the server", "無法連線到伺服器", "无法连接到服务器"), .Error)
+        }
+    }
+    v.row("pair", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "toast", .Toast, 44.0) { mut v =>
+            dracula.action(mut v, p, "show", dracula.tr(lang, "Show toast", "顯示通知", "显示通知"), .Primary, .Toast)
+        }
+        card(mut v, s, p, "dialog", .Dialog, 44.0) { mut v =>
+            dracula.action(mut v, p, "open", dracula.tr(lang, "Open dialog", "開啟對話框", "打开对话框"), .Plain, .Open)
+        }
+    }
+}
+
+fn dialog(mut v: ui.View<Msg>, lang: dracula.Locale, p: dracula.Palette) {
+    let style = v.style(ui.Style { bg: .Some(p.surface), radius: 16.0 })
+    dracula.floating_panel(mut v, "layer", "panel",
+        ui.Box { style, w: .Fixed(380.0), gap: 16.0, pad: ui.Insets.all(24.0) }, dracula.PanelSpec {}, .Dialog) { mut v =>
+        v.key(.Escape, ui.Mods {}, .Close(false))
+        dracula.label(mut v, p, "title", item_name(.Dialog, lang), .Heading)
+        dracula.paragraph(mut v, p, "hint", dracula.tr(lang,
+            "Press Escape to cancel or confirm to show a toast.", "按 Esc 取消，或按確認顯示通知。", "按 Esc 取消，或按确认显示通知。"), .Body)
+        v.row("actions", ui.Box { gap: 10.0, justify: .End }) { mut v =>
+            dracula.action(mut v, p, "cancel", dracula.tr(lang, "Cancel", "取消", "取消"), .Plain, .Close(false))
+            dracula.action(mut v, p, "accept", dracula.tr(lang, "Confirm", "確認", "确认"), .Primary, .Close(true))
+        }
+    }
+}
+
+fn effects(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    for i in 0u64..2u64 {
+        v.row_ix(i, ui.Box { gap: 14.0 }) { mut v =>
+            for j in 0u64..2u64 {
+                let (item, effect, key) = match 2 * i + j {
+                    0 => (Item.Pane, dracula.Effect.Pane, "pane")
+                    1 => (Item.Navigation, dracula.Effect.Navigation, "navigation")
+                    2 => (Item.Popup, dracula.Effect.Popup, "popup")
+                    _ => (Item.Control, dracula.Effect.Control, "control")
+                }
+                card(mut v, s, p, key, item, 90.0) { mut v =>
+                    let selected = s.selected == item
+                    let alt = if item == .Control { s.rounded } else { selected && s.replay % 2 == 1 }
+                    let name = if item == .Control { "control" } else if selected { "demo-${s.replay}" } else { "rest" }
+                    let color = if !alt { p.accent } else if p.accent == p.success { p.warning } else { p.success }
+                    let style = dracula.animated(mut v, effect, ui.Style { bg: .Some(color), radius: if alt { 26.0 } else { 10.0 } })
+                    v.rect(name, ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+                    v.spacer("space", .Fill, .Hug)
+                    dracula.action(mut v, p, "play", dracula.tr(s.lang, "Replay", "重播", "重播"), .Plain, .Replay(item))
+                }
+            }
+        }
+    }
+}

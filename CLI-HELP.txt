@@ -1,0 +1,28 @@
+Dracula | Native Blood desktop apps
+
+  dracula doctor                         Check Blood 0.0.26 and native build tools
+  dracula new MyApp [--template NAME]    Create a workspace and fetch dependencies
+  dracula new MyApp --run                Open the app after creation
+  dracula gallery                        Browse components and copy Blood examples
+
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window
+
+  From your project
+  dracula dev                            Rebuild and restart after a successful save
+  dracula run                            Build and run once
+  dracula build [--release] [--profile]  Build to dist/ and optionally report timings
+  dracula build --watch                  Rebuild on save without launching
+  dracula package                        Create a release ZIP for the current platform
+  dracula fetch | check | lint | test    Manage dependencies and verify code
+  dracula cache stats | clean --dry-run  Inspect cache usage or preview a cleanup
+  dracula add tray | i18n                Add a tray dependency or translation helpers
+  dracula update                         Sync vendored packages from the installed kit
+
+  dracula adopt DIR [-Tray]              Install into an existing prepared workspace
+  dracula sync DIR                       Refresh installed packages after checking edits
+  dracula --version | --help             Print the version or this guide
+
+  Use --offline with new, dev or gallery to skip fetching.
+  Use --project DIR with build, run, dev, package, add or update to select an app.
+  Project-local ./dracula.ps1 handles builds. Use the global CLI for kit operations.
+  https://sinhong2011.github.io/dracula/

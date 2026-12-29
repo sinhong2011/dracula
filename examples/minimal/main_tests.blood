@@ -1,0 +1,12 @@
+namespace minimal
+
+test "count survives appearance and language changes" {
+    let app = dracula.App.new(Model {})
+    let cmds = ui.Cmds.new<Msg>()
+    update(mut app, .Add, mut cmds)
+    update(mut app, .Theme, mut cmds)
+    update(mut app, .Language(.ZhHans), mut cmds)
+    assert app.state.count == 1 && !app.dark && app.state.lang == .ZhHans
+    update(mut app, .Reset, mut cmds)
+    assert app.state.count == 0
+}

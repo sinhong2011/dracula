@@ -1,0 +1,164 @@
+/// Live component inspector. The selected example determines both page and code.
+namespace gallery
+
+@derive(Copy, Eq)
+enum Section { Controls, Charts, Feedback, Motion }
+
+@derive(Copy, Eq)
+enum Item {
+    Buttons, Switch, Segments, Slider, Field
+    Line, Bars, Ring, Progress
+    Notice, Toast, Dialog
+    Navigation, Pane, Popup, Control
+}
+
+fn section(item: Item) -> Section {
+    match item {
+        .Buttons | .Switch | .Segments | .Slider | .Field => .Controls
+        .Line | .Bars | .Ring | .Progress => .Charts
+        .Notice | .Toast | .Dialog => .Feedback
+        .Navigation | .Pane | .Popup | .Control => .Motion
+    }
+}
+
+struct Model {
+    lang: dracula.Locale = .En
+    selected: Item = .Buttons
+    accent: i32 = 0
+    auto_save: bool = true
+    level: i32 = 64
+    live: bool = false
+    range: i32 = 1
+    draft: ui.TextField = ui.TextField {}
+    dialog: bool = false
+    replay: u64 = 0
+    rounded: bool = false
+}
+
+enum Msg {
+    Inspect(Item), Language(dracula.Locale), Theme, Accent(i32), Copy
+    Press(dracula.ActionTone), Toggle, Range(i32), Slide(dracula.PercentChange)
+    Edit(ui.FieldChange), Submit, Toast, Open, Close(bool), Replay(Item)
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    let lang = app.state.lang
+    match move msg {
+        .Inspect(item) => {
+            app.state.selected = item
+            app.state.live = false
+            app.flash("")
+        }
+        .Theme => app.dark = !app.dark
+        .Language(next) => { app.state.lang = next; app.flash("") }
+        .Accent(value) => app.state.accent = value
+        .Copy => {
+            app.copy_text(snippet(app.state.selected),
+                dracula.tr(lang, "Code copied", "已複製程式碼", "已复制代码"),
+                dracula.tr(lang, "Clipboard unavailable", "無法寫入剪貼簿", "无法写入剪贴板"))
+        }
+        .Press(tone) => {
+            app.state.selected = .Buttons
+            app.flash(match tone {
+                .Primary => dracula.tr(lang, "Saved", "已儲存", "已保存")
+                .Danger => dracula.tr(lang, "Delete pressed", "已按下刪除", "已按下删除")
+                _ => dracula.tr(lang, "Cancelled", "已取消", "已取消")
+            })
+        }
+        .Toggle => { app.state.auto_save = !app.state.auto_save; app.state.selected = .Switch }
+        .Range(value) => { app.state.range = value; app.state.selected = .Segments }
+        .Slide(change) => {
+            app.state.selected = .Slider
+            match change {
+                .Set(x) => { app.state.level = x; app.state.live = false }
+                .Drag { value, live } => { app.state.level = value; app.state.live = live }
+                .Wheel(_) => {}
+            }
+        }
+        .Edit(change) => {
+            app.state.selected = .Field
+            let _ = app.state.draft.apply_change(change)
+        }
+        .Submit => {
+            app.state.selected = .Field
+            if app.state.draft.marked_line != "" { return }
+            let value = app.state.draft.value.trim().clone()
+            if value == "" { app.flash(dracula.tr(lang, "Enter a message", "請輸入訊息", "请输入消息"), true) }
+            else { app.flash(value) }
+        }
+        .Toast => {
+            app.state.selected = .Toast
+            app.flash(dracula.tr(lang, "Your changes are saved", "已儲存變更", "已保存更改"))
+        }
+        .Open => {
+            app.state.dialog = true
+            app.state.selected = .Dialog
+            app.flash("")
+            cmds.focus(ui.key("root").child("layer").child("position").child("panel").child("actions").child("cancel"))
+        }
+        .Close(accept) => {
+            app.state.dialog = false
+            if accept { app.flash(dracula.tr(lang, "Confirmed", "已確認", "已确认")) }
+            cmds.focus(content_id().child("samples").child("feedback").child("pair").child("dialog").child("demo").child("open"))
+        }
+        .Replay(item) => {
+            app.state.selected = item
+            app.state.replay += 1
+            if item == .Control { app.state.rounded = !app.state.rounded }
+        }
+    }
+}
+
+fn content_id() -> ui.Id { ui.key("root").child("gallery").child("content") }
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = colors(app.dark, app.state.accent)
+    let lang = app.state.lang
+    let page = section(app.state.selected)
+    v.stack("root", ui.Box.fill()) { mut v =>
+        dracula.split(mut v, p, "gallery", 220.0, { mut v =>
+            if app.state.dialog { v.describe(ui.DISABLED, "") }
+            sidebar(mut v, app, p)
+        }, { mut v =>
+            if app.state.dialog { v.describe(ui.DISABLED, "") }
+            v.col("heading", ui.Box { gap: 4.0 }) { mut v =>
+                dracula.label(mut v, p, "title", section_name(page, lang), .Title)
+                dracula.paragraph(mut v, p, "hint", dracula.tr(lang,
+                    "Choose a component to see its Blood code.", "選取元件即可查看 Blood 程式碼。", "选择组件即可查看 Blood 代码。"), .Muted)
+            }
+            v.scroll("samples", ui.Box { h: .Fill, gap: 16.0 }) { mut v =>
+                let style = dracula.animated(mut v, .Pane, ui.Style {}, true)
+                v.col(section_key(page), ui.Box { gap: 14.0, style }) { mut v =>
+                    match page {
+                        .Controls => controls(mut v, app.state, p)
+                        .Charts => charts(mut v, app.state, p)
+                        .Feedback => feedback(mut v, app.state, p)
+                        .Motion => effects(mut v, app.state, p)
+                    }
+                }
+                inspector(mut v, app.state, p)
+            }
+        })
+        if app.message != "" && !app.state.dialog {
+            let width = std.f32.min(v.width() - 48.0, 410.0)
+            let x = v.width() - width - 28.0
+            let y = v.height() - 74.0
+            let st = v.style(ui.Style { bg: .Some(p.surface), radius: 8.0 })
+            dracula.floating_panel(mut v, "toast", "body", ui.Box { w: .Fixed(width), style: st },
+                dracula.PanelSpec { x, y }, .Passive) { mut v =>
+                dracula.notice(mut v, p, "notice", dracula.fit(mut v, app.message, .Body, width - 58.0),
+                    if app.error { .Error } else { .Success })
+            }
+        }
+        if app.state.dialog { dialog(mut v, lang, p) }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        dracula.run(dracula.Window {
+            title: "Dracula Gallery", width: 1040.0, height: 730.0
+            min_width: 940.0, min_height: 560.0, capacity: 384
+        }, dracula.App.new(Model {}), draw, update)
+    }
+}

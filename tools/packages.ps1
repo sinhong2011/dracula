@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 # Only framework source files are managed here. App code and Blood dependencies
 # belong to the consumer. Compare all tracked files before writing the first one.
-param([Parameter(Mandatory)][string]$Target, [switch]$Initialize, [switch]$Tray)
+param([Parameter(Mandatory)][string]$Target, [switch]$Initialize, [switch]$Tray, [switch]$EnableTray)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $lock = Join-Path $Target 'dracula.lock'
@@ -27,7 +27,7 @@ if ($Initialize) {
     $snapshot = Get-Content -LiteralPath $lock -Raw | ConvertFrom-Json -AsHashtable
     if ($snapshot.format -ne 1 -or !$snapshot.files.Count) { throw 'Invalid dracula.lock' }
     $previous = $snapshot.files
-    $Tray = $snapshot.tray
+    $Tray = $snapshot.tray -or $EnableTray
 }
 $packages = @('dracula')
 if ($Tray) { $packages += 'dracula_tray' }
@@ -42,6 +42,7 @@ foreach ($pkg in $packages) {
     $dir = "pkg/$pkg"
     if ($Initialize) { $null = New-Item -ItemType Directory -Path "$Target/$dir" }
     foreach ($path in "$Target/pkg","$Target/$dir") {
+        if ($EnableTray -and $pkg -eq 'dracula_tray' -and $path -eq "$Target/$dir" -and !(Test-Path -LiteralPath $path)) { continue }
         if ((Get-Item -LiteralPath $path).LinkType) { throw "Linked folder: $path" }
     }
     $sources = @(Get-ChildItem -LiteralPath "$root/$dir" -File | Where-Object Extension -In '.blood','.c','.h')
@@ -67,6 +68,9 @@ foreach ($key in $previous.Keys) {
     if (!$files.Contains($key)) { throw "Upstream removed $key. Review the upgrade manually." }
 }
 if (!$Initialize -and (Get-Item -LiteralPath $lock).LinkType) { throw "Linked file: $lock" }
+if ($EnableTray -and !(Test-Path -LiteralPath "$Target/pkg/dracula_tray")) {
+    $null = New-Item -ItemType Directory -Path "$Target/pkg/dracula_tray"
+}
 foreach ($key in $changes.Keys) {
     Copy-Item -LiteralPath $changes[$key] -Destination "$Target/$key"
 }

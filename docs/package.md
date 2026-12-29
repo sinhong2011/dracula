@@ -16,7 +16,7 @@ Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_l
 Run this from the directory containing your app’s `package.blood`.
 
 ```sh
-blood pkg add github:sinhong2011/dracula@v0.1.0 --path=pkg/dracula --allow-ffi
+blood pkg add github:sinhong2011/dracula@v0.5.0 --path=pkg/dracula --allow-ffi
 blood check --frozen
 ```
 
@@ -26,7 +26,7 @@ Use `blood new demo`, then add the following `deps` field to the `Package` in `d
 
 ```blood
 deps: [
-    Dep { name: "dracula", source: .Git { url: "https://github.com/sinhong2011/dracula.git", tag: "v0.1.0", path: "pkg/dracula" }, allow_ffi: true }
+    Dep { name: "dracula", source: .Git { url: "https://github.com/sinhong2011/dracula.git", tag: "v0.5.0", path: "pkg/dracula" }, allow_ffi: true }
     Dep { name: "ui.app", source: .Blood, allow_ffi: true }
     Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
 ]
@@ -34,6 +34,6 @@ deps: [
 
 Try the [counter](../README.md#a-window-in-blood) in `main.blood` with `namespace demo`. Use `blood build demo.main --frozen -o demo.exe` on Windows or `blood build demo.main --frozen -o demo` on macOS.
 
-To add the separate Windows tray package, use `blood pkg add github:sinhong2011/dracula@v0.1.0 --path=pkg/dracula_tray --name=dracula.tray --allow-ffi`. See the [tray example](../examples/traydemo/main.blood) for the required host and event polling.
+To add the separate Windows tray package, use `blood pkg add github:sinhong2011/dracula@v0.5.0 --path=pkg/dracula_tray --name=dracula.tray --allow-ffi`. See the [tray example](../examples/traydemo/main.blood) for the required host and event polling.
 
 To upgrade, edit the Git tag in your manifest, run `blood pkg lock` and `blood pkg fetch`, then run your native tests. The CLI’s `sync` and `update` commands apply to vendored projects only.
