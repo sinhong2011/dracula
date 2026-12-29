@@ -37,14 +37,16 @@ if ($Initialize) {
     }
 }
 $files = [ordered]@{}
-$changes = @()
+$changes = [ordered]@{}
 foreach ($pkg in $packages) {
     $dir = "pkg/$pkg"
     if ($Initialize) { $null = New-Item -ItemType Directory -Path "$Target/$dir" }
     foreach ($path in "$Target/pkg","$Target/$dir") {
         if ((Get-Item -LiteralPath $path).LinkType) { throw "Linked folder: $path" }
     }
-    $sources = Get-ChildItem -LiteralPath "$root/$dir" -File | Where-Object Extension -In '.blood','.c','.h'
+    $sources = @(Get-ChildItem -LiteralPath "$root/$dir" -File | Where-Object Extension -In '.blood','.c','.h')
+    # Ship the framework notice inside the package, leaving the app's LICENSE alone.
+    $sources += Get-Item -LiteralPath "$root/LICENSE"
     foreach ($file in $sources) {
         $key = "$dir/$($file.Name)"
         $files[$key] = Get-SourceDigest $file.FullName
@@ -58,22 +60,22 @@ foreach ($pkg in $packages) {
         } elseif ($previous.Contains($key)) {
             throw "Locally removed file: $key"
         }
-        $changes += $key
+        $changes[$key] = $file.FullName
     }
 }
 foreach ($key in $previous.Keys) {
     if (!$files.Contains($key)) { throw "Upstream removed $key. Review the upgrade manually." }
 }
 if (!$Initialize -and (Get-Item -LiteralPath $lock).LinkType) { throw "Linked file: $lock" }
-foreach ($key in $changes) {
-    Copy-Item -LiteralPath "$root/$key" -Destination "$Target/$key"
+foreach ($key in $changes.Keys) {
+    Copy-Item -LiteralPath $changes[$key] -Destination "$Target/$key"
 }
 [ordered]@{ format = 1; tray = [bool]$Tray; files = $files } |
     ConvertTo-Json | Set-Content -LiteralPath $lock
 if (!$Initialize) {
     # Sync never rewrites consumer dependencies. A newly direct package can
     # require a ref pin even if a transitive dependency used the same commit.
-    if ($changes -contains 'pkg/dracula/package.blood') {
+    if ($changes.Contains('pkg/dracula/package.blood')) {
         Write-Warning 'Dracula dependencies changed. Run blood pkg lock in the app and review package.lock before frozen checks.'
     }
     $test = if (Test-Path -LiteralPath "$Target/dracula.ps1") { './dracula.ps1 test' } else { 'blood test --engine native --frozen' }

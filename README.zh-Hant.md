@@ -125,3 +125,7 @@ pub fn main() -> u8 {
 [開發指南](docs/guide.zh-Hant.md) · [既有專案接入指南](docs/adoption.md) · [核心套件](pkg/dracula) · [Windows 系統匣外掛](pkg/dracula_tray)
 
 Dracula 的桌面 API 與 CLI 設計參考了 [MyGo](https://github.com/egoist/mygo) 和 [Native Shell](https://github.com/longbridge/nsh)。
+
+## 授權
+
+Dracula 採用 [MIT 授權條款](LICENSE)。CLI 會在每個 Dracula 套件中附上授權檔，並保留應用程式自己的授權檔。

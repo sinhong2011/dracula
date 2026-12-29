@@ -125,3 +125,7 @@ pub fn main() -> u8 {
 [接入指南（繁体中文）](docs/adoption.md) · [开发指南（繁体中文）](docs/guide.zh-Hant.md) · [核心包](pkg/dracula) · [Windows 托盘插件](pkg/dracula_tray)
 
 Dracula 的桌面 API 和命令行工具设计参考了 [MyGo](https://github.com/egoist/mygo) 和 [Native Shell](https://github.com/longbridge/nsh)。
+
+## 许可证
+
+Dracula 采用 [MIT 许可证](LICENSE)。命令行工具会在每个 Dracula 包中附上许可证文件，并保留应用自身的许可证文件。

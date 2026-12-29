@@ -125,3 +125,7 @@ Run these in the Dracula checkout. The preview renders the starter offscreen to 
 [Integration guide](docs/adoption.en.md) · [繁體中文開發指南](docs/guide.zh-Hant.md) · [Core package](pkg/dracula) · [Windows tray plugin](pkg/dracula_tray)
 
 Dracula’s desktop API and CLI draw inspiration from [MyGo](https://github.com/egoist/mygo) and [Native Shell](https://github.com/longbridge/nsh).
+
+## License
+
+Dracula is licensed under the [MIT License](LICENSE). The CLI includes a copy in each Dracula package and leaves your app’s own license untouched.
