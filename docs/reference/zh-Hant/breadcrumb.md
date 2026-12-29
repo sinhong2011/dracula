@@ -2,7 +2,7 @@
 
 點選上層資料夾，再重設路徑回到「相片」。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#breadcrumb) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L153)
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#breadcrumb) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L167)
 
 此範例需使用[原始碼套件](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下載版尚未收錄。
 

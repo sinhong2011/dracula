@@ -312,7 +312,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L115",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L125",
       "markdown": "https://sinhong2011.github.io/dracula/reference/segmented.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#segmented",
       "markdownByLocale": {
@@ -407,7 +407,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L34",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44",
       "markdown": "https://sinhong2011.github.io/dracula/reference/slider.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#slider",
       "markdownByLocale": {
@@ -1710,9 +1710,9 @@
         "点击选项或使用方向键选择通知频率。"
       ],
       "hint": [
-        "In update, store choice.index and call cmds.focus(choice.id) so focus follows the selected option.",
-        "在 update 儲存 choice.index，並呼叫 cmds.focus(choice.id)，讓焦點移到選取的項目。",
-        "在 update 中保存 choice.index，调用 cmds.focus(choice.id)，让焦点移到选中的项目。"
+        "In update, store choice.index and call choice.focus(mut cmds) so focus follows the selected option.",
+        "在 update 儲存 choice.index，並呼叫 choice.focus(mut cmds)，讓焦點移到選取的項目。",
+        "在 update 中保存 choice.index，调用 choice.focus(mut cmds)，让焦点移到选中的项目。"
       ],
       "code": "dracula.radio_group(mut v, p, \"frequency\", [\"Daily\", \"Weekly\", \"Monthly\"],\n    s.frequency) { choice => Msg.Frequency(choice) }",
       "fn": "dracula.radio_group",
@@ -1774,7 +1774,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L67",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89",
       "markdown": "https://sinhong2011.github.io/dracula/reference/radio-group.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#radio-group",
       "markdownByLocale": {
@@ -1851,7 +1851,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L88",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102",
       "markdown": "https://sinhong2011.github.io/dracula/reference/badge.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#badge",
       "markdownByLocale": {
@@ -1937,7 +1937,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L105",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119",
       "markdown": "https://sinhong2011.github.io/dracula/reference/avatar.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#avatar",
       "markdownByLocale": {
@@ -2023,7 +2023,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L153",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L167",
       "markdown": "https://sinhong2011.github.io/dracula/reference/breadcrumb.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#breadcrumb",
       "markdownByLocale": {
@@ -2118,7 +2118,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L180",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L194",
       "markdown": "https://sinhong2011.github.io/dracula/reference/pagination.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#pagination",
       "markdownByLocale": {
@@ -2244,9 +2244,9 @@
         "点击星星或使用方向键评分。"
       ],
       "hint": [
-        "Use 0 for an unrated item. In update, store choice.index as the score and call cmds.focus(choice.id) to move focus.",
-        "用 0 表示尚未評分。在 update 將 choice.index 存為分數，再呼叫 cmds.focus(choice.id) 移動焦點。",
-        "用 0 表示尚未评分。在 update 中将 choice.index 保存为分数，再调用 cmds.focus(choice.id) 移动焦点。"
+        "Use 0 for an unrated item. In update, store choice.index as the score and call choice.focus(mut cmds) to move focus.",
+        "用 0 表示尚未評分。在 update 將 choice.index 存為分數，再呼叫 choice.focus(mut cmds) 移動焦點。",
+        "用 0 表示尚未评分。在 update 中将 choice.index 保存为分数，再调用 choice.focus(mut cmds) 移动焦点。"
       ],
       "code": "dracula.rating(mut v, p, \"stars\", s.stars, s.lang) { choice =>\n    Msg.Stars(choice)\n}",
       "fn": "dracula.rating",
@@ -2308,7 +2308,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L92",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74",
       "markdown": "https://sinhong2011.github.io/dracula/reference/rating.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#rating",
       "markdownByLocale": {
@@ -2421,7 +2421,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L116",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L98",
       "markdown": "https://sinhong2011.github.io/dracula/reference/search-field.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#search-field",
       "markdownByLocale": {
@@ -2507,7 +2507,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L138",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tag-group.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tag-group",
       "markdownByLocale": {
@@ -2602,7 +2602,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L193",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L175",
       "markdown": "https://sinhong2011.github.io/dracula/reference/accordion.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#accordion",
       "markdownByLocale": {
@@ -2624,9 +2624,9 @@
         "点击选项卡或使用方向键切换邮箱。"
       ],
       "hint": [
-        "Store choice.index and call cmds.focus(choice.id) in update. Draw the corresponding panel below the tabs and keep its state in your model.",
-        "在 update 儲存 choice.index 並呼叫 cmds.focus(choice.id)。在標籤列下方繪製對應面板，將面板狀態保留在模型中。",
-        "在 update 中保存 choice.index 并调用 cmds.focus(choice.id)。在选项卡下方绘制对应面板，将面板状态保留在模型中。"
+        "Store choice.index and call choice.focus(mut cmds) in update. Draw the corresponding panel below the tabs and keep its state in your model.",
+        "在 update 儲存 choice.index 並呼叫 choice.focus(mut cmds)。在標籤列下方繪製對應面板，將面板狀態保留在模型中。",
+        "在 update 中保存 choice.index 并调用 choice.focus(mut cmds)。在选项卡下方绘制对应面板，将面板状态保留在模型中。"
       ],
       "code": "v.col(\"messages\", ui.Box { gap: 12.0 }) { mut v =>\n    dracula.tabs(mut v, p, \"mail\", [\"Inbox\", \"Sent\", \"Drafts\"],\n        s.mailbox) { choice => Msg.Mailbox(choice) }\n    let panels = [\"3 new messages\", \"12 sent\", \"2 drafts\"]\n    dracula.label(mut v, p, \"summary\", panels[s.mailbox], .Body)\n}",
       "fn": "dracula.tabs",
@@ -2688,7 +2688,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L211",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tabs.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tabs",
       "markdownByLocale": {

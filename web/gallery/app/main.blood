@@ -93,7 +93,7 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .Push => s.push = !s.push
         .Frequency(pick) => {
             s.frequency = pick.index
-            cmds.focus(pick.id)
+            pick.focus(mut cmds)
         }
         .NextStatus => s.status = (s.status + 1) % 3
         .NextPerson => s.person = (s.person + 1) % 3
@@ -102,7 +102,7 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .Quantity(n) => s.quantity = n
         .Rate(pick) => {
             s.stars = pick.index
-            cmds.focus(pick.id)
+            pick.focus(mut cmds)
         }
         .Search(change) => { let _ = s.query.apply_change(change) }
         .Clear(id) => {
@@ -119,7 +119,7 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .Expand(section) => s.section = section
         .Tab(pick) => {
             s.tab = pick.index
-            cmds.focus(pick.id)
+            pick.focus(mut cmds)
         }
         .Range(n) => s.range = n
         .Slide(change) => match change {

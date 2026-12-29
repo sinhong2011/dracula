@@ -2,7 +2,7 @@
 
 点击星星或使用方向键评分。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#rating) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L92)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#rating) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
 
 此示例需要使用[源码包](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下载版尚未收录。
 
@@ -27,7 +27,7 @@ pub fn rating<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, value: u64, lang: 
 
 ## 用法
 
-用 0 表示尚未评分。在 update 中将 choice.index 保存为分数，再调用 cmds.focus(choice.id) 移动焦点。
+用 0 表示尚未评分。在 update 中将 choice.index 保存为分数，再调用 choice.focus(mut cmds) 移动焦点。
 
 这段 `draw` 示例用 `v` 表示视图，`p = dracula.palette(app.dark)` 获取调色板，`s` 表示模型。请根据应用调整 `Msg`，并在 `update` 中处理消息。
 

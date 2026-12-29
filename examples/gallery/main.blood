@@ -107,7 +107,7 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Frequency(choice) => {
             app.state.selected = .RadioGroup
             app.state.frequency = choice.index
-            cmds.focus(choice.id)
+            choice.focus(mut cmds)
         }
         .NextStatus => { app.state.status = (app.state.status + 1) % 3; app.state.selected = .Badge }
         .NextPerson => { app.state.person = (app.state.person + 1) % 3; app.state.selected = .Avatar }
@@ -117,7 +117,7 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Stars(choice) => {
             app.state.selected = .Rating
             app.state.stars = choice.index
-            cmds.focus(choice.id)
+            choice.focus(mut cmds)
         }
         .SearchEdit(edit) => {
             app.state.selected = .SearchField
@@ -142,7 +142,7 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Mailbox(choice) => {
             app.state.selected = .Tabs
             app.state.mailbox = choice.index
-            cmds.focus(choice.id)
+            choice.focus(mut cmds)
         }
         .Range(value) => { app.state.range = value; app.state.selected = .Segments }
         .Slide(change) => {

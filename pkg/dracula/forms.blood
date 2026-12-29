@@ -39,24 +39,6 @@ pub fn stepper<Msg>(
     }
 }
 
-priv fn form_pick(group: ui.Id, prefix: str, index: u64) -> RadioPick {
-    RadioPick { index, id: group.child("${prefix}-${index}") }
-}
-
-priv fn choice_keys<Msg>(
-    mut v: ui.View<Msg>, group: ui.Id, prefix: str, index: u64, first: u64, last: u64, pick: |RadioPick| -> Msg,
-) {
-    let prev = form_pick(group, prefix, if index == first { last } else { index - 1 })
-    let next = form_pick(group, prefix, if index == last { first } else { index + 1 })
-    let rtl = v.rtl()
-    v.on_key(.Up, ui.Mods {}, pick(prev))
-    v.on_key(.Down, ui.Mods {}, pick(next))
-    v.on_key(.Left, ui.Mods {}, pick(if rtl { next } else { prev }))
-    v.on_key(.Right, ui.Mods {}, pick(if rtl { prev } else { next }))
-    v.on_key(.Home, ui.Mods {}, pick(form_pick(group, prefix, first)))
-    v.on_key(.End, ui.Mods {}, pick(form_pick(group, prefix, last)))
-}
-
 /// The web canvas and native renderers both support round-capped lines.
 /// Fill the polygon with overlapping spokes to avoid font-dependent star glyphs.
 priv fn star<Msg>(mut v: ui.View<Msg>, ink: ui.Color, filled: bool) {
@@ -88,14 +70,14 @@ priv fn star<Msg>(mut v: ui.View<Msg>, ink: ui.Color, filled: bool) {
 }
 
 /// Five individually focusable stars. Zero is unrated. Store choice.index (1–5)
-/// and call cmds.focus(choice.id) to follow arrow keys and Home / End.
+/// and call choice.focus(mut cmds) to follow arrow keys and Home / End.
 pub fn rating<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, value: u64, lang: Locale, pick: |RadioPick| -> Msg) {
     let current = std.num.min(value, 5u64)
     v.row(key, ui.Box.hug()) { mut v =>
         let group = v.scope_id()
         for i in 1u64..6u64 {
             let name = tr(lang, if i == 1 { "1 star" } else { "${i} stars" }, "${i} 顆星", "${i} 颗星")
-            let choice = form_pick(group, "star", i)
+            let choice = group_pick(group, "star", i)
             let hot = v.is_hovered(choice.id)
             let style = v.style(ui.Style { radius: 8.0, focus_for: choice.id })
             v.row("star-${i}", ui.Box { style, w: .Fixed(36.0), h: .Fixed(36.0), align: .Center, justify: .Center }) { mut v =>
@@ -225,7 +207,7 @@ pub fn accordion<Msg>(
 }
 
 /// Zero-based tab selection. Draw the selected panel separately below the strip.
-/// Call cmds.focus(choice.id) when storing choice.index to follow keyboard navigation.
+/// Call choice.focus(mut cmds) when storing choice.index to follow keyboard navigation.
 pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg) {
     if labels.len == 0 { return }
     let active = std.num.min(selected, labels.len - 1)
@@ -234,7 +216,7 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selec
     v.row(key, ui.Box.hug()) { mut v =>
         let group = v.scope_id()
         for i in 0u64..labels.len {
-            let choice = form_pick(group, "tab", i)
+            let choice = group_pick(group, "tab", i)
             let on = i == active
             let ink = if on { p.accent } else { p.muted }
             let id = "tab-${i}"

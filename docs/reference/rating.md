@@ -2,7 +2,7 @@
 
 Choose a star rating with the pointer or arrow keys.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#rating) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L92)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#rating) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
 
 Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.5.0 downloads do not include it.
 
@@ -27,7 +27,7 @@ pub fn rating<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, value: u64, lang: 
 
 ## Usage
 
-Use 0 for an unrated item. In update, store choice.index as the score and call cmds.focus(choice.id) to move focus.
+Use 0 for an unrated item. In update, store choice.index as the score and call choice.focus(mut cmds) to move focus.
 
 This is a `draw` excerpt. Use `v` for the view, `p = dracula.palette(app.dark)` for colors and `s` for the gallery model. Adapt the `Msg` variants and handle them in `update`.
 

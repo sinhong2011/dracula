@@ -27,7 +27,7 @@ priv fn widget_label(scene: ui.Scene<WidgetMsg>, id: ui.Id, expected: str) -> bo
 priv fn widget_update(mut s: WidgetState, move msg: WidgetMsg, move cmds: ui.Cmds<WidgetMsg>) -> ui.Cmds<WidgetMsg> {
     match move msg {
         .Toggle => s.checked = !s.checked
-        .Pick(choice) => { s.delivery = choice.index; cmds.focus(choice.id) }
+        .Pick(choice) => { s.delivery = choice.index; choice.focus(mut cmds) }
         .Path(i) => s.current = i
         .Page(n) => { s.page = n; s.changes += 1 }
     }
@@ -69,10 +69,13 @@ test "widgets radio selection follows wrapping arrow keys, Home and End" {
     let _ = scene.step_with(s, mut sh, ui.OutlineText {}, widgets)
     assert scene.a11y.speak(group.child("option-1")) == "Weekly, radio button, checked"
     assert testing.click(mut scene, mut s, group.child("option-2"), widgets, widget_update)
-    assert s.delivery == 2
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, widgets)
+    assert s.delivery == 2 && scene.focused() == group.child("option-2")
+    assert !scene.focus_visible() && scene.slab.shown.focus_anchor == ui.NO_NODE
     scene.input_with(mut s, .Key { key: .Down }, widgets, widget_update)
     let _ = scene.step_with(s, mut sh, ui.OutlineText {}, widgets)
     assert s.delivery == 0 && scene.focused() == group.child("option-0")
+    assert scene.focus_visible() && scene.slab.shown.focus_anchor != ui.NO_NODE
     assert scene.a11y.speak(group.child("option-1")) == "Weekly, radio button"
     scene.input_with(mut s, .Key { key: .Right }, widgets, widget_update)
     assert s.delivery == 1

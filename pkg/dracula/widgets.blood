@@ -56,30 +56,44 @@ pub fn checkbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str, chec
 pub struct RadioPick {
     pub index: u64
     pub id: ui.Id
+    /// True only when a navigation key requests a change of focus.
+    pub traversal: bool = false
 }
 
-priv fn radio_pick(group: ui.Id, index: u64) -> RadioPick {
-    RadioPick { index, id: group.child("option-${index}") }
+/// Arrow, Home and End keys move focus to their destination. A click already
+/// focuses its target. Reissuing that focus request would show a keyboard ring.
+pub fn RadioPick.focus<Msg>(choice: RadioPick, mut cmds: ui.Cmds<Msg>) {
+    if choice.traversal { cmds.focus(choice.id) }
 }
 
-/// Vertical, single-choice group. Store choice.index and call cmds.focus(choice.id)
+priv fn group_pick(group: ui.Id, prefix: str, index: u64, traversal: bool = false) -> RadioPick {
+    RadioPick { index, id: group.child("${prefix}-${index}"), traversal }
+}
+
+priv fn choice_keys<Msg>(
+    mut v: ui.View<Msg>, group: ui.Id, prefix: str, index: u64, first: u64, last: u64, pick: |RadioPick| -> Msg,
+) {
+    let prev = group_pick(group, prefix, if index == first { last } else { index - 1 }, true)
+    let next = group_pick(group, prefix, if index == last { first } else { index + 1 }, true)
+    let rtl = v.rtl()
+    v.on_key(.Up, ui.Mods {}, pick(prev))
+    v.on_key(.Down, ui.Mods {}, pick(next))
+    v.on_key(.Left, ui.Mods {}, pick(if rtl { next } else { prev }))
+    v.on_key(.Right, ui.Mods {}, pick(if rtl { prev } else { next }))
+    v.on_key(.Home, ui.Mods {}, pick(group_pick(group, prefix, first, true)))
+    v.on_key(.End, ui.Mods {}, pick(group_pick(group, prefix, last, true)))
+}
+
+/// Vertical, single-choice group. Store choice.index and call choice.focus(mut cmds)
 /// in update to move keyboard focus with the selected option.
 pub fn radio_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg) {
     if labels.len == 0 { return }
     let n = labels.len
     v.col(key, ui.Box.hug()) { mut v =>
         let group = v.scope_id()
-        let rtl = v.rtl()
         for i in 0u64..n {
-            choice_row(mut v, p, "option-${i}", labels[i], i == selected, true, pick(radio_pick(group, i)))
-            let prev = radio_pick(group, if i == 0 { n - 1 } else { i - 1 })
-            let next = radio_pick(group, (i + 1) % n)
-            v.on_key(.Up, ui.Mods {}, pick(prev))
-            v.on_key(.Down, ui.Mods {}, pick(next))
-            v.on_key(.Left, ui.Mods {}, pick(if rtl { next } else { prev }))
-            v.on_key(.Right, ui.Mods {}, pick(if rtl { prev } else { next }))
-            v.on_key(.Home, ui.Mods {}, pick(radio_pick(group, 0)))
-            v.on_key(.End, ui.Mods {}, pick(radio_pick(group, n - 1)))
+            choice_row(mut v, p, "option-${i}", labels[i], i == selected, true, pick(group_pick(group, "option", i)))
+            choice_keys(mut v, group, "option", i, 0, n - 1) { choice => pick(choice) }
         }
     }
 }

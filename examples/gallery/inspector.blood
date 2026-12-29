@@ -127,9 +127,9 @@ fn hint(item: Item, lang: dracula.Locale) -> str {
             "儲存 Msg.Quantity 傳回的新數量。達到上下限時，對應的按鈕會停用。",
             "保存 Msg.Quantity 返回的新数量。达到上下限时，对应的按钮会禁用。")
         .Rating => dracula.tr(lang,
-            "Store choice.index as the score from 1 to 5. Use 0 for no rating and call cmds.focus(choice.id) in update.",
-            "將 choice.index 存為 1 到 5 星的評分，0 表示尚未評分。請在 update 中呼叫 cmds.focus(choice.id)。",
-            "将 choice.index 保存为 1 到 5 星的评分，0 表示尚未评分。请在 update 中调用 cmds.focus(choice.id)。")
+            "Store choice.index as the score from 1 to 5. Use 0 for no rating and call choice.focus(mut cmds) in update.",
+            "將 choice.index 存為 1 到 5 星的評分，0 表示尚未評分。請在 update 中呼叫 choice.focus(mut cmds)。",
+            "将 choice.index 保存为 1 到 5 星的评分，0 表示尚未评分。请在 update 中调用 choice.focus(mut cmds)。")
         .SearchField => dracula.tr(lang,
             "Apply edits to s.query. On clear, call s.query.set(\"\") then cmds.focus(id). Wait for IME composition to finish before searching.",
             "將編輯套用到 s.query。清除時呼叫 s.query.set(\"\") 和 cmds.focus(id)。請等輸入法完成組字後再送出搜尋。",
@@ -143,17 +143,17 @@ fn hint(item: Item, lang: dracula.Locale) -> str {
             "標題與內容需按相同順序排列。將傳回的索引存入 s.expanded，或設為 .None 收合所有項目。",
             "标题与内容需按相同顺序排列。将返回的索引存入 s.expanded，或设为 .None 折叠所有项目。")
         .Tabs => dracula.tr(lang,
-            "Use choice.index to choose the panel below the tabs. Call cmds.focus(choice.id) in update to move keyboard focus.",
-            "依 choice.index 在分頁標籤下方顯示內容。在 update 中呼叫 cmds.focus(choice.id) 移動鍵盤焦點。",
-            "根据 choice.index 在选项卡下方显示内容。在 update 中调用 cmds.focus(choice.id) 移动键盘焦点。")
+            "Use choice.index to choose the panel below the tabs. Call choice.focus(mut cmds) in update to move keyboard focus.",
+            "依 choice.index 在分頁標籤下方顯示內容。在 update 中呼叫 choice.focus(mut cmds) 移動鍵盤焦點。",
+            "根据 choice.index 在选项卡下方显示内容。在 update 中调用 choice.focus(mut cmds) 移动键盘焦点。")
         .Checkbox => dracula.tr(lang,
             "Store one boolean per channel. In update, toggle only the value for the message you receive.",
             "每個通知管道各用一個布林值。在 update 中只切換收到訊息的那個選項。",
             "每种通知方式各用一个布尔值。在 update 中只切换收到消息的那个选项。")
         .RadioGroup => dracula.tr(lang,
-            "Save choice.index in s.frequency and call cmds.focus(choice.id) in update so focus follows the arrow keys.",
-            "在 update 中將 choice.index 存入 s.frequency，並呼叫 cmds.focus(choice.id)，讓焦點隨方向鍵移動。",
-            "在 update 中将 choice.index 存入 s.frequency，并调用 cmds.focus(choice.id)，让焦点随方向键移动。")
+            "Save choice.index in s.frequency and call choice.focus(mut cmds) in update so focus follows the arrow keys.",
+            "在 update 中將 choice.index 存入 s.frequency，並呼叫 choice.focus(mut cmds)，讓焦點隨方向鍵移動。",
+            "在 update 中将 choice.index 存入 s.frequency，并调用 choice.focus(mut cmds)，让焦点随方向键移动。")
         .Badge => dracula.tr(lang,
             "Show the status in the text so readers can distinguish the badges without relying on color.",
             "用文字標明狀態，讓讀者不必依靠顏色也能分辨徽章。",

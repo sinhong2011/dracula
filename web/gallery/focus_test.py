@@ -1,0 +1,77 @@
+"""Optional Chrome regression check for real pointer events and CSS in the gallery."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+
+class Docs(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def check(page, url, touch):
+    page.goto(url + "gallery/?lang=en#tabs")
+    for slug in ("tabs", "rating", "radio-group", "tag-group", "stepper", "accordion", "search-field"):
+        page.evaluate("slug => location.hash = slug", slug)
+        surface = page.locator(f'#surface[data-component="{slug}"]')
+        control = surface.locator("#access input" if slug == "search-field" else "#access button")
+        target = control.nth(0 if slug in ("radio-group", "search-field") else 1)
+        expect(target).to_be_visible()
+        target.scroll_into_view_if_needed()
+        # Blood hit-tests canvas coordinates. DOM click() would bypass the pointer path.
+        box = target.bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        if touch:
+            page.touchscreen.tap(x, y)
+        else:
+            page.mouse.move(x, y)
+            page.mouse.down()
+            expect(target).to_be_focused()
+            expect(target).to_have_css("outline-style", "none")
+            page.mouse.up()
+        expect(target).to_be_focused()
+        expect(target).to_have_css("outline-style", "none")
+        if not touch:
+            page.mouse.move(1, 1)
+            expect(target).to_have_css("outline-style", "none")
+        if slug in ("tabs", "rating", "radio-group"):
+            page.keyboard.press("ArrowRight")
+            following = control.nth(1 if slug == "radio-group" else 2)
+            expect(following).to_be_focused()
+            expect(following).to_have_css("outline-style", "solid")
+            # Switching back to a pointer must clear keyboard styling again.
+            if touch:
+                page.touchscreen.tap(x, y)
+            else:
+                page.mouse.click(x, y)
+            expect(target).to_be_focused()
+            expect(target).to_have_css("outline-style", "none")
+        elif slug == "search-field":
+            page.keyboard.insert_text("Budget")
+            expect(target).to_have_value("Budget")
+
+
+def main():
+    docs = Path(__file__).resolve().parents[2] / "docs"
+    with ThreadingHTTPServer(("127.0.0.1", 0), partial(Docs, directory=docs)) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(channel="chrome")
+                for theme in ("light", "dark"):
+                    for touch in (False, True):
+                        page = browser.new_page(color_scheme=theme, has_touch=touch,
+                                                viewport={"width": 390 if touch else 1360, "height": 900})
+                        check(page, f"http://127.0.0.1:{server.server_port}/", touch)
+                        page.close()
+                        print(theme, "touch" if touch else "mouse", "passed")
+                browser.close()
+        finally:
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    main()

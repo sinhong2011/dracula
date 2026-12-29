@@ -18,13 +18,13 @@ priv enum FormMsg {
 priv fn forms_update(mut s: FormExample, move msg: FormMsg, move cmds: ui.Cmds<FormMsg>) -> ui.Cmds<FormMsg> {
     match move msg {
         .Count(n) => s.count = n
-        .Star(choice) => { s.star = choice.index; cmds.focus(choice.id) }
+        .Star(choice) => { s.star = choice.index; choice.focus(mut cmds) }
         .Search => s.submitted = true
         .Clear(id) => { s.query.set(""); cmds.focus(id) }
         .Edit(change) => { let _ = s.query.apply_change(change) }
         .Tag(i) => s.tags[i] = !s.tags[i]
         .Expand(open) => s.expanded = open
-        .Tab(choice) => { s.tab = choice.index; cmds.focus(choice.id) }
+        .Tab(choice) => { s.tab = choice.index; choice.focus(mut cmds) }
     }
     cmds
 }
@@ -70,10 +70,14 @@ test "forms rating keeps hover separate from the score and moves keyboard focus"
     let _ = scene.step_with(s, mut sh, ui.OutlineText {}, forms_draw)
     assert s.star == 4
     assert testing.click(mut scene, mut s, stars.child("star-1"), forms_draw, forms_update)
-    assert s.star == 1
+    scene.input_with(mut s, .Move { x: 2.0, y: 2.0 }, forms_draw, forms_update)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, forms_draw)
+    assert s.star == 1 && scene.focused() == stars.child("star-1")
+    assert !scene.focus_visible() && scene.slab.shown.focus_anchor == ui.NO_NODE
     scene.input_with(mut s, .Key { key: .Right }, forms_draw, forms_update)
     let _ = scene.step_with(s, mut sh, ui.OutlineText {}, forms_draw)
     assert s.star == 2 && scene.focused() == stars.child("star-2")
+    assert scene.focus_visible() && scene.slab.shown.focus_anchor != ui.NO_NODE
     scene.input_with(mut s, .Key { key: .End }, forms_draw, forms_update)
     assert s.star == 5
 }
@@ -159,8 +163,16 @@ test "forms tabs expose the active selection and wrap keyboard focus" {
     scene.input_with(mut s, .Key { key: .Left }, forms_draw, forms_update)
     let _ = scene.step_with(s, mut sh, ui.OutlineText {}, forms_draw)
     assert s.tab == 2 && scene.focused() == mail.child("tab-2")
+    assert scene.focus_visible() && scene.slab.shown.focus_anchor != ui.NO_NODE
     assert testing.click(mut scene, mut s, mail.child("tab-1"), forms_draw, forms_update)
-    assert s.tab == 1
+    scene.input_with(mut s, .Move { x: 2.0, y: 2.0 }, forms_draw, forms_update)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, forms_draw)
+    assert s.tab == 1 && scene.focused() == mail.child("tab-1")
+    assert !scene.focus_visible() && scene.slab.shown.focus_anchor == ui.NO_NODE
+    assert scene.a11y.speak(mail.child("tab-1")) == "Sent, button, selected"
+    scene.input_with(mut s, .Key { key: .Home }, forms_draw, forms_update)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, forms_draw)
+    assert s.tab == 0 && scene.focused() == mail.child("tab-0") && scene.focus_visible()
 }
 
 test "forms empty and mismatched collections and inverted bounds are no-ops" {

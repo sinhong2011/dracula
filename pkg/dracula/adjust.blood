@@ -1,5 +1,15 @@
 namespace dracula
 
+// A transparent endpoint has no visible RGB. Fade the other color in place
+// instead of mixing it with transparent black and flashing gray mid-hover.
+priv fn hover_fill(rest: ui.Color, over: ui.Color, t: f32) -> ui.Color {
+    if t <= 0.0 { return rest }
+    if t >= 1.0 { return over }
+    if rest.a == 0.0 { return over.scale_alpha(t) }
+    if over.a == 0.0 { return rest.scale_alpha(1.0 - t) }
+    ui.Color.mix_srgb(rest, over, t)
+}
+
 /// Ease the hover fill without moving the hit target. Press and keyboard focus
 /// keep their explicit pressed color. Use the same key as the following button.
 pub fn hover_style<Msg>(mut v: ui.View<Msg>, key: str, base: ui.Style) -> ui.StyleId {
@@ -8,7 +18,7 @@ pub fn hover_style<Msg>(mut v: ui.View<Msg>, key: str, base: ui.Style) -> ui.Sty
     if over == rest { return v.style(base) }
     let hot = v.is_hovered(v.scope_id().child(key))
     let t = v.spring("hover:${key}", if hot { 1.0 } else { 0.0 }, motion.SWIFT)
-    let bg = if t <= 0.0 { rest } else if t >= 1.0 { over } else { ui.Color.mix_srgb(rest, over, t) }
+    let bg = hover_fill(rest, over, t)
     v.style(ui.Style { bg: .Some(bg), hover_bg: .None, pressed_bg: .Some(base.pressed_bg ?? over), ..base })
 }
 

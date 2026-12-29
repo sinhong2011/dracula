@@ -2,7 +2,7 @@
 
 点击选项或使用方向键选择通知频率。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#radio-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L67)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#radio-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
 
 此示例需要使用[源码包](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下载版尚未收录。
 
@@ -27,7 +27,7 @@ pub fn radio_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str]
 
 ## 用法
 
-在 update 中保存 choice.index，调用 cmds.focus(choice.id)，让焦点移到选中的项目。
+在 update 中保存 choice.index，调用 choice.focus(mut cmds)，让焦点移到选中的项目。
 
 这段 `draw` 示例用 `v` 表示视图，`p = dracula.palette(app.dark)` 获取调色板，`s` 表示模型。请根据应用调整 `Msg`，并在 `update` 中处理消息。
 

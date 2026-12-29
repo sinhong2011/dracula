@@ -52,6 +52,13 @@ python web/gallery/catalog.py --check
 
 The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 30 examples at four sizes, including keyboard navigation, text input, selection, focus restoration and animation. It also compares all 90 Markdown pages with the catalog and checks the three indexes. Both run without browser or npm dependencies. The last command checks whether all generated references match their sources without rewriting any files.
 
+The optional [Chrome test](gallery/focus_test.py) checks the CSS applied to real mouse, touch and keyboard events in light and dark themes. It starts a local server for `docs/` and uses an installed copy of Google Chrome.
+
+```sh
+python -m pip install playwright
+python web/gallery/focus_test.py
+```
+
 ## Attribution
 
 The [browser runtime](../docs/live/blood) adapts [Blood ui.web v0.0.26](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/web/js), © 2026 Anomaly, distributed under the [MIT License](../docs/live/blood/LICENSE). Dracula’s examples and gallery use [Dracula’s MIT License](../LICENSE). The [Ashlar UI button documentation](https://ashlarui.com/docs/button) inspired the gallery’s preview, code and API layout.

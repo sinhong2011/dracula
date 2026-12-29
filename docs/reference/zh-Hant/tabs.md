@@ -2,7 +2,7 @@
 
 點選分頁標籤或使用方向鍵切換信箱。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229)
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L211)
 
 此範例需使用[原始碼套件](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下載版尚未收錄。
 
@@ -27,7 +27,7 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selec
 
 ## 用法
 
-在 update 儲存 choice.index 並呼叫 cmds.focus(choice.id)。在標籤列下方繪製對應面板，將面板狀態保留在模型中。
+在 update 儲存 choice.index 並呼叫 choice.focus(mut cmds)。在標籤列下方繪製對應面板，將面板狀態保留在模型中。
 
 這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
 
