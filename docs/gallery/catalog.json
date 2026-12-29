@@ -22,12 +22,16 @@
       "stepper",
       "rating",
       "search-field",
-      "tag-group"
+      "tag-group",
+      "swatch-picker"
     ],
     "display": [
       "badge",
       "avatar",
-      "accordion"
+      "accordion",
+      "kbd",
+      "stat-card",
+      "empty-state"
     ],
     "navigation": [
       "breadcrumb",
@@ -44,7 +48,9 @@
       "notice",
       "toast",
       "dialog",
-      "tooltip"
+      "tooltip",
+      "skeleton",
+      "progress-tracker"
     ],
     "motion": [
       "navigation",
@@ -2695,6 +2701,459 @@
         "en": "https://sinhong2011.github.io/dracula/reference/tabs.md",
         "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/tabs.md",
         "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/tabs.md"
+      }
+    },
+    {
+      "id": "swatch-picker",
+      "name": [
+        "Swatch picker",
+        "色票選擇器",
+        "色板选择器"
+      ],
+      "summary": [
+        "Pick a color with a click or the arrow keys and read its hex value.",
+        "點選色票或用方向鍵選色，查看對應的十六進位色碼。",
+        "点击色板或使用方向键选色，查看对应的十六进制色值。"
+      ],
+      "hint": [
+        "Pair each color with a label. Store choice.index in s.swatch and call choice.focus(mut cmds) in update.",
+        "為每個顏色提供名稱。在 update 中將 choice.index 存入 s.swatch，並呼叫 choice.focus(mut cmds)。",
+        "为每种颜色提供名称。在 update 中将 choice.index 存入 s.swatch，并调用 choice.focus(mut cmds)。"
+      ],
+      "code": "dracula.swatch_picker(mut v, p, \"colors\",\n    [p.accent, p.success, p.warning, p.danger, p.ink],\n    [\"Accent\", \"Success\", \"Warning\", \"Danger\", \"Text\"],\n    s.swatch) { choice => Msg.Swatch(choice) }",
+      "fn": "dracula.swatch_picker",
+      "signature": "pub fn swatch_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, colors: [ui.Color], labels: [str], selected: u64, pick: |RadioPick| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "colors",
+          "type": "[ui.Color]",
+          "description": [
+            "Swatch colors in display order.",
+            "按顯示順序排列的顏色。",
+            "按显示顺序排列的颜色。"
+          ]
+        },
+        {
+          "name": "labels",
+          "type": "[str]",
+          "description": [
+            "An accessible name for each color.",
+            "每個顏色的無障礙名稱。",
+            "每种颜色的无障碍名称。"
+          ]
+        },
+        {
+          "name": "selected",
+          "type": "u64",
+          "description": [
+            "Zero-based index of the chosen color.",
+            "已選顏色的索引，從 0 開始。",
+            "所选颜色的索引，从 0 开始。"
+          ]
+        },
+        {
+          "name": "pick",
+          "type": "|RadioPick| -> Msg",
+          "description": [
+            "Map the selection to a message carrying RadioPick.",
+            "將選取結果轉為帶有 RadioPick 的訊息。",
+            "将选择结果转为带有 RadioPick 的消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/swatch-picker.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#swatch-picker",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/swatch-picker.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/swatch-picker.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/swatch-picker.md"
+      }
+    },
+    {
+      "id": "kbd",
+      "name": [
+        "Keycaps",
+        "鍵帽",
+        "键帽"
+      ],
+      "summary": [
+        "Switch between Windows and macOS shortcut labels.",
+        "切換 Windows 和 macOS 的快捷鍵標示。",
+        "切换 Windows 和 macOS 的快捷键标签。"
+      ],
+      "hint": [
+        "Pass one label per key. Register the shortcut separately in your app.",
+        "每個按鍵傳入一個標籤。請在應用程式中另外註冊快捷鍵。",
+        "每个按键传入一个标签。请在应用中单独注册快捷键。"
+      ],
+      "code": "dracula.kbd(mut v, p, \"shortcut\", [\"Ctrl\", \"Shift\", \"P\"])",
+      "fn": "dracula.kbd",
+      "signature": "pub fn kbd<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, keys: [str])",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "keys",
+          "type": "[str]",
+          "description": [
+            "Key names in reading order, one per keycap.",
+            "依閱讀順序排列的按鍵名稱，每個鍵帽一個。",
+            "按阅读顺序排列的按键名称，每个键帽一个。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/kbd.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#kbd",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/kbd.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/kbd.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/kbd.md"
+      }
+    },
+    {
+      "id": "stat-card",
+      "name": [
+        "Stat card",
+        "統計卡",
+        "统计卡"
+      ],
+      "summary": [
+        "Compare active users and weekly changes across two weeks.",
+        "切換兩週的活躍使用者人數，查看各週增減幅度。",
+        "切换两周的活跃用户人数，查看每周的变化幅度。"
+      ],
+      "hint": [
+        "Format the value and change before passing them in. Choose a tone that reflects what the change means.",
+        "先設定數值和變化量的顯示格式，再依變化的意義選擇顏色。",
+        "先设置数值和变化量的显示格式，再根据变化的含义选择颜色。"
+      ],
+      "code": "dracula.stat_card(mut v, p, \"users\", dracula.StatSpec {\n    title: \"Active users\", value: \"1,284\", change: \"+30.2%\", tone: .Success\n})",
+      "fn": "dracula.stat_card",
+      "signature": "pub fn stat_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, spec: StatSpec)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "spec",
+          "type": "StatSpec",
+          "description": [
+            "StatSpec requires title and value. Set change to show a badge and tone for its color. The default tone is .Info.",
+            "StatSpec 必須提供 title 和 value。設定 change 即可顯示徽章，tone 控制顏色，預設為 .Info。",
+            "StatSpec 必须提供 title 和 value。设置 change 即可显示徽章，tone 控制颜色，默认为 .Info。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L77",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/stat-card.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#stat-card",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/stat-card.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/stat-card.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/stat-card.md"
+      }
+    },
+    {
+      "id": "empty-state",
+      "name": [
+        "Empty state",
+        "空白狀態",
+        "空状态"
+      ],
+      "summary": [
+        "Add a sample file and remove it to return to the empty view.",
+        "新增範例檔案，再將它移除以回到空白狀態。",
+        "添加示例文件，再将它移除以返回空状态。"
+      ],
+      "hint": [
+        "Explain what to do next. Replace the empty state with content when the first file arrives.",
+        "說明下一步操作。加入第一個檔案時，改為顯示檔案內容。",
+        "说明下一步操作。添加第一个文件时，改为显示文件内容。"
+      ],
+      "code": "dracula.empty_state(mut v, p, \"empty\", \"No files yet\", \"Add a file to get started.\")",
+      "fn": "dracula.empty_state",
+      "signature": "pub fn empty_state<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "description": [
+            "Short heading explaining what is missing.",
+            "簡短說明目前缺少什麼。",
+            "简要说明当前缺少什么。"
+          ]
+        },
+        {
+          "name": "detail",
+          "type": "str",
+          "description": [
+            "A suggested next action.",
+            "建議的下一步操作。",
+            "建议的下一步操作。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L92",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/empty-state.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#empty-state",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/empty-state.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/empty-state.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/empty-state.md"
+      }
+    },
+    {
+      "id": "skeleton",
+      "name": [
+        "Skeleton",
+        "骨架畫面",
+        "骨架屏"
+      ],
+      "summary": [
+        "Switch between a loading placeholder and the finished profile.",
+        "在載入中的骨架畫面和完整個人資料之間切換。",
+        "在加载中的骨架屏和完整个人资料之间切换。"
+      ],
+      "hint": [
+        "Match the placeholder height to the loaded profile so nearby controls stay in place.",
+        "讓骨架畫面與載入後的個人資料等高，避免周圍的控制項移位。",
+        "让骨架屏与加载后的个人资料等高，避免周围的控件移位。"
+      ],
+      "code": "dracula.skeleton(mut v, p, \"placeholder\", 3u64)",
+      "fn": "dracula.skeleton",
+      "signature": "pub fn skeleton<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, lines: u64)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "lines",
+          "type": "u64",
+          "description": [
+            "Number of placeholder lines beside the avatar. Zero hides the skeleton.",
+            "頭像旁的佔位行數。設為 0 時隱藏骨架畫面。",
+            "头像旁的占位行数。设为 0 时隐藏骨架屏。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L118",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/skeleton.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#skeleton",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/skeleton.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/skeleton.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/skeleton.md"
+      }
+    },
+    {
+      "id": "progress-tracker",
+      "name": [
+        "Progress tracker",
+        "進度追蹤",
+        "进度跟踪"
+      ],
+      "summary": [
+        "Follow account setup from the first step to completion, then reset it.",
+        "逐步完成帳戶設定，再重設流程。",
+        "逐步完成账户设置，再重置流程。"
+      ],
+      "hint": [
+        "Steps start at 0. Set s.step to the number of labels to mark every step complete.",
+        "步驟從 0 開始。將 s.step 設為標籤總數即可標記所有步驟已完成。",
+        "步骤从 0 开始。将 s.step 设为标签总数即可标记所有步骤已完成。"
+      ],
+      "code": "dracula.progress_tracker(mut v, p, \"setup\",\n    [\"Account\", \"Profile\", \"Review\"], s.step)",
+      "fn": "dracula.progress_tracker",
+      "signature": "pub fn progress_tracker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "labels",
+          "type": "[str]",
+          "description": [
+            "Step names in completion order.",
+            "依完成順序排列的步驟名稱。",
+            "按完成顺序排列的步骤名称。"
+          ]
+        },
+        {
+          "name": "current",
+          "type": "u64",
+          "description": [
+            "Zero-based active step. Earlier steps are complete.",
+            "目前步驟的索引，從 0 開始。之前的步驟會標為完成。",
+            "当前步骤的索引，从 0 开始。之前的步骤会标记为完成。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L139",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/progress-tracker.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#progress-tracker",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/progress-tracker.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/progress-tracker.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/progress-tracker.md"
       }
     }
   ]

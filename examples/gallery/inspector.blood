@@ -100,6 +100,18 @@ dracula.label(mut v, p, "name", "Ada Chen", .Body)"#
     let panels = ["3 new messages", "12 sent", "2 drafts"]
     dracula.label(mut v, p, "summary", panels[s.mailbox], .Body)
 }"#
+        .SwatchPicker => r#"dracula.swatch_picker(mut v, p, "colors",
+    [p.accent, p.success, p.warning, p.danger, p.ink],
+    ["Accent", "Success", "Warning", "Danger", "Text"],
+    s.swatch) { choice => Msg.Swatch(choice) }"#
+        .Kbd => r#"dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])"#
+        .StatCard => r#"dracula.stat_card(mut v, p, "users", dracula.StatSpec {
+    title: "Active users", value: "1,284", change: "+30.2%", tone: .Success
+})"#
+        .EmptyState => r#"dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get started.")"#
+        .Skeleton => r#"dracula.skeleton(mut v, p, "placeholder", 3u64)"#
+        .ProgressTracker => r#"dracula.progress_tracker(mut v, p, "setup",
+    ["Account", "Profile", "Review"], s.step)"#
     }
 }
 
@@ -122,6 +134,30 @@ fn inspector(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 
 fn hint(item: Item, lang: dracula.Locale) -> str {
     match item {
+        .SwatchPicker => dracula.tr(lang,
+            "Pair each color with a label. Store choice.index in s.swatch and call choice.focus(mut cmds) in update.",
+            "為每個顏色提供名稱。在 update 中將 choice.index 存入 s.swatch，並呼叫 choice.focus(mut cmds)。",
+            "为每种颜色提供名称。在 update 中将 choice.index 存入 s.swatch，并调用 choice.focus(mut cmds)。")
+        .Kbd => dracula.tr(lang,
+            "Pass one label per key. Register the shortcut separately in your app.",
+            "每個按鍵傳入一個標籤。請在應用程式中另外註冊快捷鍵。",
+            "每个按键传入一个标签。请在应用中单独注册快捷键。")
+        .StatCard => dracula.tr(lang,
+            "Format the value and change before passing them in. Choose a tone that reflects what the change means.",
+            "先設定數值和變化量的顯示格式，再依變化的意義選擇顏色。",
+            "先设置数值和变化量的显示格式，再根据变化的含义选择颜色。")
+        .EmptyState => dracula.tr(lang,
+            "Explain what to do next. Replace the empty state with content when the first file arrives.",
+            "說明下一步操作。加入第一個檔案時，改為顯示檔案內容。",
+            "说明下一步操作。添加第一个文件时，改为显示文件内容。")
+        .Skeleton => dracula.tr(lang,
+            "Match the placeholder height to the loaded profile so nearby controls stay in place.",
+            "讓骨架畫面與載入後的個人資料等高，避免周圍的控制項移位。",
+            "让骨架屏与加载后的个人资料等高，避免周围的控件移位。")
+        .ProgressTracker => dracula.tr(lang,
+            "Steps start at 0. Set s.step to the number of labels to mark every step complete.",
+            "步驟從 0 開始。將 s.step 設為標籤總數即可標記所有步驟已完成。",
+            "步骤从 0 开始。将 s.step 设为标签总数即可标记所有步骤已完成。")
         .Stepper => dracula.tr(lang,
             "Save the new quantity from Msg.Quantity. The buttons stop at the minimum and maximum.",
             "儲存 Msg.Quantity 傳回的新數量。達到上下限時，對應的按鈕會停用。",

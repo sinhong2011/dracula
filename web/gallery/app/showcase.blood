@@ -1,0 +1,91 @@
+namespace live
+
+fn swatches(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let colors = [
+        ui.Color.from_rgb(0x8659dd, 1.0), ui.Color.from_rgb(0x159a83, 1.0),
+        ui.Color.from_rgb(0xe49a25, 1.0), ui.Color.from_rgb(0xdc506b, 1.0),
+        ui.Color.from_rgb(0x3984e3, 1.0)
+    ]
+    let names = [
+        dracula.tr(s.lang, "Violet", "紫羅蘭", "紫罗兰"), dracula.tr(s.lang, "Mint", "薄荷綠", "薄荷绿"),
+        dracula.tr(s.lang, "Amber", "琥珀黃", "琥珀黄"), dracula.tr(s.lang, "Rose", "玫瑰紅", "玫瑰红"),
+        dracula.tr(s.lang, "Sky", "天空藍", "天空蓝")
+    ]
+    let hex = ["#8659DD", "#159A83", "#E49A25", "#DC506B", "#3984E3"]
+    dracula.swatch_picker(mut v, p, "color", colors, names, s.swatch) { pick => .Swatch(pick) }
+    center(mut v, p, "value", "${names[s.swatch]}  ·  ${hex[s.swatch]}", .Body)
+}
+
+fn shortcut(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let modifier = if s.mac_keys { "Cmd" } else { "Ctrl" }
+    center(mut v, p, "title", dracula.tr(s.lang, "Command palette", "命令選擇區", "命令面板"), .Body)
+    dracula.kbd(mut v, p, "keys", [modifier, "Shift", "P"])
+    let platform = if s.mac_keys { "Windows" } else { "macOS" }
+    action(mut v, p, s.lang, "platform", dracula.tr(s.lang,
+        "Show ${platform} keys", "${platform} 快捷鍵", "${platform} 快捷键"), .Plain, .Platform)
+}
+
+fn statistics(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let title = dracula.tr(s.lang, "Active users", "活躍使用者", "活跃用户")
+    let this_week = dracula.tr(s.lang, "This week", "本週", "本周")
+    let last_week = dracula.tr(s.lang, "Last week", "上週", "上周")
+    let spec = if s.last_week {
+        dracula.StatSpec { title: "${title} · ${last_week}", value: "986", change: "−4.2%", tone: .Warning }
+    } else {
+        dracula.StatSpec { title: "${title} · ${this_week}", value: "1,284", change: "+30.2%", tone: .Success }
+    }
+    dracula.stat_card(mut v, p, "users", spec)
+    action(mut v, p, s.lang, "period", if s.last_week { this_week } else { last_week }, .Plain, .Period)
+}
+
+fn files(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    if s.has_file {
+        let style = dracula.animated(mut v, .Pane)
+        v.col("loaded", ui.Box { style, h: .Fixed(106.0), gap: 8.0, justify: .Center, align: .Center }) { mut v =>
+            dracula.badge(mut v, p, "type", "TXT", .Info)
+            dracula.label(mut v, p, "name", "Notes.txt", .Heading)
+        }
+    } else {
+        let title = dracula.tr(s.lang, "No files yet", "還沒有檔案", "还没有文件")
+        let hint = dracula.tr(s.lang, "Add a file to get started.", "新增第一個檔案。", "添加第一个文件。")
+        dracula.empty_state(mut v, p, "empty", title, hint)
+    }
+    let label = if s.has_file { dracula.tr(s.lang, "Remove file", "移除檔案", "移除文件") }
+        else { dracula.tr(s.lang, "Add file", "新增檔案", "添加文件") }
+    action(mut v, p, s.lang, "file", label, if s.has_file { .Plain } else { .Primary }, .File)
+}
+
+fn profile(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    if s.loaded {
+        let style = dracula.animated(mut v, .Pane)
+        v.row("profile", ui.Box { style, h: .Fixed(78.0), align: .Center, gap: 14.0 }) { mut v =>
+            dracula.avatar(mut v, p, "avatar", "AC", "Ada Chen", 44.0)
+            v.col("details", ui.Box { gap: 4.0 }) { mut v =>
+                dracula.paragraph(mut v, p, "name", "Ada Chen", .Heading)
+                dracula.paragraph(mut v, p, "role", dracula.tr(s.lang, "Product designer", "產品設計師", "产品设计师"), .Body)
+                dracula.paragraph(mut v, p, "city", dracula.tr(s.lang, "Hong Kong", "香港", "香港"), .Caption)
+            }
+        }
+    } else {
+        dracula.skeleton(mut v, p, "placeholder", 3)
+    }
+    let label = if s.loaded { dracula.tr(s.lang, "Show skeleton", "顯示骨架畫面", "显示骨架屏") }
+        else { dracula.tr(s.lang, "Show profile", "顯示個人資料", "显示个人资料") }
+    action(mut v, p, s.lang, "toggle", label, .Plain, .Profile)
+}
+
+fn setup(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let account = dracula.tr(s.lang, "Account", "帳戶", "账户")
+    let info = dracula.tr(s.lang, "Profile", "個人資料", "个人资料")
+    let review = dracula.tr(s.lang, "Review", "確認", "确认")
+    let steps = [account, info, review]
+    let progress = dracula.tr(s.lang, "${s.step} of 3 complete", "已完成 ${s.step} / 3 步", "已完成 ${s.step} / 3 步")
+    center(mut v, dracula.Palette { ink: p.muted, ..p }, "count", progress, .Caption)
+    dracula.progress_tracker(mut v, p, "steps", steps, s.step)
+    let label = match s.step {
+        3 => dracula.tr(s.lang, "Reset", "重設", "重置")
+        2 => dracula.tr(s.lang, "Finish", "完成", "完成")
+        _ => dracula.tr(s.lang, "Next step", "下一步", "下一步")
+    }
+    action(mut v, p, s.lang, "advance", label, .Plain, .Advance)
+}

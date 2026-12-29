@@ -1,6 +1,6 @@
 # Dracula · 元件索引
 
-> Dracula 是使用 Blood 0.0.26 開發 Windows 和 macOS 桌面應用程式的框架。以下 30 份文件涵蓋函式簽名、參數與程式碼。標示 `main` 的元件需從原始碼使用，其餘元件已收錄於 v0.5.0。
+> Dracula 是使用 Blood 0.0.26 開發 Windows 和 macOS 桌面應用程式的框架。以下 36 份文件涵蓋函式簽名、參數與程式碼。標示 `main` 的元件需從原始碼使用，其餘元件已收錄於 v0.5.0。
 
 [安裝與開發](https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
 
@@ -21,12 +21,16 @@
 - [評分](https://sinhong2011.github.io/dracula/reference/zh-Hant/rating.md) — `dracula.rating` · `main`
 - [搜尋框](https://sinhong2011.github.io/dracula/reference/zh-Hant/search-field.md) — `dracula.search_field` · `main`
 - [標籤群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/tag-group.md) — `dracula.tag_group` · `main`
+- [色票選擇器](https://sinhong2011.github.io/dracula/reference/zh-Hant/swatch-picker.md) — `dracula.swatch_picker` · `main`
 
 ## 內容展示
 
 - [徽章](https://sinhong2011.github.io/dracula/reference/zh-Hant/badge.md) — `dracula.badge` · `main`
 - [頭像](https://sinhong2011.github.io/dracula/reference/zh-Hant/avatar.md) — `dracula.avatar` · `main`
 - [手風琴](https://sinhong2011.github.io/dracula/reference/zh-Hant/accordion.md) — `dracula.accordion` · `main`
+- [鍵帽](https://sinhong2011.github.io/dracula/reference/zh-Hant/kbd.md) — `dracula.kbd` · `main`
+- [統計卡](https://sinhong2011.github.io/dracula/reference/zh-Hant/stat-card.md) — `dracula.stat_card` · `main`
+- [空白狀態](https://sinhong2011.github.io/dracula/reference/zh-Hant/empty-state.md) — `dracula.empty_state` · `main`
 
 ## 導覽
 
@@ -47,6 +51,8 @@
 - [短暫通知](https://sinhong2011.github.io/dracula/reference/zh-Hant/toast.md) — `dracula.App.flash`
 - [對話框](https://sinhong2011.github.io/dracula/reference/zh-Hant/dialog.md) — `dracula.floating_panel`
 - [工具提示](https://sinhong2011.github.io/dracula/reference/zh-Hant/tooltip.md) — `dracula.tooltip` · `main`
+- [骨架畫面](https://sinhong2011.github.io/dracula/reference/zh-Hant/skeleton.md) — `dracula.skeleton` · `main`
+- [進度追蹤](https://sinhong2011.github.io/dracula/reference/zh-Hant/progress-tracker.md) — `dracula.progress_tracker` · `main`
 
 ## 動效
 

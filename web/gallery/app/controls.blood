@@ -20,7 +20,17 @@ fn action(mut v: ui.View<Msg>, p: dracula.Palette, lang: dracula.Locale, key: st
         font: ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
         focus_for: v.scope_id().child(key)
     })
-    let width = 30.0 + 15.0 * (label.len() / 3).to_f32()
+    // A platform name can share a label with CJK text. Count glyph advances,
+    // since each Latin letter uses a single byte and each Han character uses three.
+    let font = ui.Font.sized(14.0, ui.FACE_MEDIUM)
+    let width = 30.0f32
+    let at = 0u64
+    while at < label.len() {
+        let next = label.next_grapheme(at)
+        let advance = v.measure_text(label[at..next], font)
+        width += if next - at >= 3 { std.f32.max(15.0, advance) } else { advance }
+        at = next
+    }
     v.button_box(key, label, .Fixed(width), .Fixed(36.0), style, move msg)
 }
 

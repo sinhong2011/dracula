@@ -10,6 +10,7 @@ assert.deepEqual(items.map(i => i.id), [
   'progress', 'notice', 'toast', 'dialog', 'navigation', 'pane', 'popup', 'control', 'menu',
   'tooltip', 'checkbox', 'radio-group', 'badge', 'avatar', 'breadcrumb', 'pagination',
   'stepper', 'rating', 'search-field', 'tag-group', 'accordion', 'tabs',
+  'swatch-picker', 'kbd', 'stat-card', 'empty-state', 'skeleton', 'progress-tracker',
 ], 'Catalog order must match the select_example ABI')
 
 // Check the same plain-text routes an assistant follows with JavaScript off.
@@ -65,6 +66,9 @@ const firstLabel = [
   ['Decrease', '減少', '减少'], ['1 star', '1 顆星', '1 颗星'],
   ['Search files', '搜尋檔案', '搜索文件'], ['Design', '設計', '设计'],
   ['Offline use', '離線使用', '离线使用'], ['Inbox', '收件匣', '收件箱'],
+  ['Violet', '紫羅蘭', '紫罗兰'], ['Show macOS keys', 'macOS 快捷鍵', 'macOS 快捷键'],
+  ['Last week', '上週', '上周'], ['Add file', '新增檔案', '添加文件'],
+  ['Show profile', '顯示個人資料', '显示个人资料'], ['Next step', '下一步', '下一步'],
 ]
 assert.equal(firstLabel.length, items.length)
 
@@ -419,6 +423,69 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
     assert.ok(current('草稿') && has('2 份草稿'))
     press('收件箱')
     assert.ok(has('3 封新邮件'))
+    select(30)
+    assert.ok(checked('Violet') && has('Violet  ·  #8659DD'))
+    press('Rose')
+    assert.ok(checked('Rose') && has('Rose  ·  #DC506B'))
+    assert.equal(frame.ring, false)
+    key(63235)
+    assert.equal(frame.focus, control('Sky').id)
+    assert.ok(frame.ring && checked('Sky') && has('Sky  ·  #3984E3'))
+    key(63235)
+    assert.ok(checked('Violet'))
+    select(30, 1, true)
+    press('薄荷綠')
+    assert.ok(checked('薄荷綠') && has('薄荷綠  ·  #159A83'))
+    assert.ok(frame.runs.find(r => r.text.includes('#159A83')).w >= 130, 'Full CJK name and hex value must fit')
+
+    select(31)
+    assert.ok(has('Ctrl') && has('Shift') && has('P'))
+    press('Show macOS keys')
+    assert.ok(has('Cmd') && !has('Ctrl'))
+    press('Show Windows keys')
+    assert.ok(has('Ctrl'))
+    select(31, 1, true)
+    press('macOS 快捷鍵')
+    assert.ok(control('Windows 快捷鍵').rect[2] >= 130, 'Reserve padding around the mixed-language label')
+
+    select(32)
+    assert.ok(has('Active users · This week') && has('1,284') && has('+30.2%'))
+    press('Last week')
+    assert.ok(has('986') && has('−4.2%') && !has('1,284'))
+    press('This week')
+    assert.ok(has('1,284'))
+
+    select(33)
+    assert.ok(has('No files yet'))
+    const addY = control('Add file').rect[1]
+    press('Add file')
+    assert.ok(has('Notes.txt') && !has('No files yet'))
+    assert.equal(control('Remove file').rect[1], addY)
+    press('Remove file')
+    assert.ok(has('No files yet') && !has('Notes.txt'))
+
+    select(34)
+    const profileY = control('Show profile').rect[1]
+    assert.ok(!has('Ada Chen'))
+    press('Show profile')
+    assert.ok(has('Ada Chen') && has('Product designer'))
+    assert.equal(control('Show skeleton').rect[1], profileY)
+    press('Show skeleton')
+    assert.ok(!has('Ada Chen'))
+    select(34, 2)
+    press('显示个人资料')
+    assert.ok(frame.runs.find(r => r.text === '产品设计师').w >= 75, 'The full CJK role must fit')
+
+    select(35)
+    assert.ok(has('1 of 3 complete') && has('Account') && has('Profile') && has('Review'))
+    press('Next step')
+    assert.ok(has('2 of 3 complete'))
+    press('Finish')
+    assert.ok(has('3 of 3 complete'))
+    press('Reset')
+    assert.ok(has('0 of 3 complete'))
+    press('Next step')
+    assert.ok(has('1 of 3 complete'))
     console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()

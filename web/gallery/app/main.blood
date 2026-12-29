@@ -7,6 +7,7 @@ enum Item {
     Notice, Toast, Dialog, Navigation, Pane, Popup, Control, Menu, Tooltip
     Checkbox, RadioGroup, Badge, Avatar, Breadcrumb, Pagination
     Stepper, Rating, SearchField, TagGroup, Accordion, Tabs
+    SwatchPicker, Kbd, StatCard, EmptyState, Skeleton, ProgressTracker
 }
 
 @derive(Copy, Eq)
@@ -37,6 +38,12 @@ struct Model {
     tags: [bool; 3] = [true, false, true]
     section: Option<u64> = .Some(0)
     tab: u64 = 0
+    swatch: u64 = 0
+    mac_keys: bool = false
+    last_week: bool = false
+    has_file: bool = false
+    loaded: bool = false
+    step: u64 = 1
     replay: u64 = 0
     feedback: Feedback = .None
     serial: u64 = 0
@@ -49,6 +56,7 @@ enum Msg {
     Email, Push, Frequency(dracula.RadioPick), NextStatus, NextPerson, Folder(u64), Page(u64)
     Quantity(i32), Rate(dracula.RadioPick), Search(ui.FieldChange), Clear(ui.Id), Complete
     Tag(u64), Expand(Option<u64>), Tab(dracula.RadioPick)
+    Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
 }
 
 /// Stable order shared by the page index and the WASM smoke test.
@@ -59,7 +67,8 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         Item.Bars, Item.Ring, Item.Progress, Item.Notice, Item.Toast, Item.Dialog,
         Item.Navigation, Item.Pane, Item.Popup, Item.Control, Item.Menu, Item.Tooltip,
         Item.Checkbox, Item.RadioGroup, Item.Badge, Item.Avatar, Item.Breadcrumb, Item.Pagination,
-        Item.Stepper, Item.Rating, Item.SearchField, Item.TagGroup, Item.Accordion, Item.Tabs
+        Item.Stepper, Item.Rating, Item.SearchField, Item.TagGroup, Item.Accordion, Item.Tabs,
+        Item.SwatchPicker, Item.Kbd, Item.StatCard, Item.EmptyState, Item.Skeleton, Item.ProgressTracker
     ]
     if index >= items.len().to_u32() || lang > 2 { return false }
     let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
@@ -121,6 +130,15 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             s.tab = pick.index
             pick.focus(mut cmds)
         }
+        .Swatch(pick) => {
+            s.swatch = pick.index
+            pick.focus(mut cmds)
+        }
+        .Platform => s.mac_keys = !s.mac_keys
+        .Period => s.last_week = !s.last_week
+        .File => s.has_file = !s.has_file
+        .Profile => s.loaded = !s.loaded
+        .Advance => s.step = (s.step + 1) % 4
         .Range(n) => s.range = n
         .Slide(change) => match change {
             .Set(x) => { s.level = x; s.dragging = false }

@@ -665,7 +665,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           const selected = !!(c.flags & A11Y_FLAG.checked)
           b.setAttribute('role', 'radio')
           b.setAttribute('aria-checked', String(selected))
-          if (component === 'radio-group' || component === 'rating') b.tabIndex = selected ? 0 : -1
+          if (surfaceEl?.getAttribute('role') === 'radiogroup') b.tabIndex = selected ? 0 : -1
         } else if (menu && isOverlay) {
           b.setAttribute('role', 'menuitemradio')
           b.setAttribute('aria-checked', String(!!(c.flags & A11Y_FLAG.selected)))
@@ -711,7 +711,10 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       }
       // Canvas text outside a control (a tab panel, answer or live result)
       // is otherwise missing from the browser accessibility tree.
-      if (output && (tabs || accordion || ['stepper', 'search-field', 'tag-group', 'badge', 'avatar', 'pagination'].includes(component))) {
+      if (output && (tabs || accordion || [
+        'stepper', 'search-field', 'tag-group', 'badge', 'avatar', 'pagination',
+        'swatch-picker', 'kbd', 'stat-card', 'empty-state', 'skeleton', 'progress-tracker',
+      ].includes(component))) {
         const captions = new Set(frame.controls.map(c => c.name))
         const value = frame.runs.map(r => r.text).filter(text => text && !captions.has(text)).join(' ')
         if (output.textContent !== value) output.textContent = value

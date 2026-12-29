@@ -179,6 +179,64 @@ test "the accordion switches sections and the mailbox panel follows keyboard foc
     assert scene.a11y.speak(messages.child("mailbox-2").child("summary")).contains("2 drafts")
 }
 
+test "showcase keyboard navigation updates the swatch without changing the app accent" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let sidebar = ui.key("root").child("gallery").child("sidebar")
+    let first = content_id().child("samples").child("showcase").child("first")
+    let picker = first.child("swatch-picker").child("demo").child("picker")
+    let colors = picker.child("colors")
+    let keys = first.child("kbd").child("demo").child("command").child("binding")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("showcase"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .SwatchPicker && snippet(app.state.selected).contains("dracula.swatch_picker(")
+    assert dracula.testing.click(mut scene, mut app, colors.child("swatch-1"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.swatch == 1 && scene.a11y.speak(picker.child("value").child("hex")).contains("#159A83")
+    scene.input_with(mut app, .Key { key: .End }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.swatch == 4 && scene.focused() == colors.child("swatch-4") && app.state.accent == 0
+    assert dracula.testing.click(mut scene, mut app, keys.child("platform"), draw, route)
+    assert app.state.mac_keys && app.state.selected == .Kbd && snippet(app.state.selected).contains("dracula.kbd(")
+}
+
+test "showcase data and loading states change independently and setup can restart" {
+    let app = dracula.App.new(Model { selected: .SwatchPicker })
+    let scene = ui.Scene.open<Msg>(384, 1040.0, 730.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let page = content_id().child("samples").child("showcase")
+    let stats = page.child("second").child("stat-card").child("demo").child("stats")
+    let files = page.child("second").child("empty-state").child("demo").child("files")
+    let person = page.child("third").child("skeleton").child("demo").child("person")
+    let setup = page.child("third").child("progress-tracker").child("demo").child("onboarding")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, stats.child("period"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.last_week && app.state.selected == .StatCard && snippet(.StatCard).contains("dracula.stat_card(")
+    assert dracula.testing.click(mut scene, mut app, files.child("file"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.has_file && app.state.selected == .EmptyState && snippet(.EmptyState).contains("dracula.empty_state(")
+    assert scene.a11y.speak(files.child("loaded").child("name")).contains("Notes.txt")
+    assert dracula.testing.click(mut scene, mut app, files.child("file"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert !app.state.has_file && scene.rect_of(files.child("empty")) is .Some(_)
+    let button = scene.rect_of(person.child("toggle")) ?? ui.Rect.zero()
+    assert dracula.testing.click(mut scene, mut app, person.child("toggle"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.loaded && app.state.selected == .Skeleton && snippet(.Skeleton).contains("dracula.skeleton(")
+    assert scene.rect_of(person.child("toggle")) is .Some(after) && after.y == button.y
+    for step in [2u64, 3, 0] {
+        assert dracula.testing.click(mut scene, mut app, setup.child("advance"), draw, route)
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+        assert app.state.step == step && app.state.selected == .ProgressTracker
+    }
+    assert app.state.last_week && app.state.loaded && snippet(.ProgressTracker).contains("dracula.progress_tracker(")
+}
+
 test "display samples cycle independently and retain the chosen profile across sections" {
     let app = dracula.App.new(Model {})
     let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)

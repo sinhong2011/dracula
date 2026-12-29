@@ -14,11 +14,13 @@ class Docs(SimpleHTTPRequestHandler):
 
 def check(page, url, touch):
     page.goto(url + "gallery/?lang=en#tabs")
-    for slug in ("tabs", "rating", "radio-group", "tag-group", "stepper", "accordion", "search-field"):
+    for slug in ("tabs", "rating", "radio-group", "tag-group", "stepper", "accordion", "search-field",
+                 "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker"):
         page.evaluate("slug => location.hash = slug", slug)
         surface = page.locator(f'#surface[data-component="{slug}"]')
         control = surface.locator("#access input" if slug == "search-field" else "#access button")
-        target = control.nth(0 if slug in ("radio-group", "search-field") else 1)
+        index = 1 if slug in ("tabs", "rating", "swatch-picker", "tag-group", "stepper", "accordion") else 0
+        target = control.nth(index)
         expect(target).to_be_visible()
         target.scroll_into_view_if_needed()
         # Blood hit-tests canvas coordinates. DOM click() would bypass the pointer path.
@@ -37,9 +39,9 @@ def check(page, url, touch):
         if not touch:
             page.mouse.move(1, 1)
             expect(target).to_have_css("outline-style", "none")
-        if slug in ("tabs", "rating", "radio-group"):
+        if slug in ("tabs", "rating", "radio-group", "swatch-picker"):
             page.keyboard.press("ArrowRight")
-            following = control.nth(1 if slug == "radio-group" else 2)
+            following = control.nth(index + 1)
             expect(following).to_be_focused()
             expect(following).to_have_css("outline-style", "solid")
             # Switching back to a pointer must clear keyboard styling again.

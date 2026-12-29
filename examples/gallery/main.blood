@@ -2,7 +2,7 @@
 namespace gallery
 
 @derive(Copy, Eq)
-enum Section { Controls, Charts, Feedback, Motion, Display, Navigation, Forms }
+enum Section { Controls, Charts, Feedback, Motion, Display, Navigation, Forms, Showcase }
 
 @derive(Copy, Eq)
 enum Item {
@@ -12,6 +12,7 @@ enum Item {
     Navigation, Pane, Popup, Control
     Checkbox, RadioGroup, Badge, Avatar, Breadcrumb, Pagination
     Stepper, Rating, SearchField, TagGroup, Accordion, Tabs
+    SwatchPicker, Kbd, StatCard, EmptyState, Skeleton, ProgressTracker
 }
 
 fn section(item: Item) -> Section {
@@ -23,6 +24,7 @@ fn section(item: Item) -> Section {
         .Stepper | .Rating | .SearchField | .TagGroup => .Forms
         .Badge | .Avatar | .Accordion => .Display
         .Breadcrumb | .Pagination | .Tabs => .Navigation
+        .SwatchPicker | .Kbd | .StatCard | .EmptyState | .Skeleton | .ProgressTracker => .Showcase
     }
 }
 
@@ -53,6 +55,12 @@ struct Model {
     tags: [bool; 3] = [true, false, true]
     expanded: Option<u64> = .Some(0)
     mailbox: u64 = 0
+    swatch: u64 = 0
+    mac_keys: bool = false
+    last_week: bool = false
+    has_file: bool = false
+    loaded: bool = false
+    step: u64 = 1
 }
 
 enum Msg {
@@ -63,6 +71,7 @@ enum Msg {
     Email, Push, Frequency(dracula.RadioPick), NextStatus, NextPerson, Folder(u64), Page(u64)
     Quantity(i32), Stars(dracula.RadioPick), SearchEdit(ui.FieldChange), ClearSearch(ui.Id), Find
     Tag(u64), Expand(Option<u64>), Mailbox(dracula.RadioPick)
+    Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
 }
 
 fn matching_files(query: str) -> Vec<str> {
@@ -102,6 +111,19 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             })
         }
         .Toggle => { app.state.auto_save = !app.state.auto_save; app.state.selected = .Switch }
+        .Swatch(choice) => {
+            app.state.selected = .SwatchPicker
+            app.state.swatch = choice.index
+            choice.focus(mut cmds)
+        }
+        .Platform => { app.state.mac_keys = !app.state.mac_keys; app.state.selected = .Kbd }
+        .Period => { app.state.last_week = !app.state.last_week; app.state.selected = .StatCard }
+        .File => { app.state.has_file = !app.state.has_file; app.state.selected = .EmptyState }
+        .Profile => { app.state.loaded = !app.state.loaded; app.state.selected = .Skeleton }
+        .Advance => {
+            app.state.selected = .ProgressTracker
+            app.state.step = if app.state.step >= 3 { 0 } else { app.state.step + 1 }
+        }
         .Email => { app.state.email = !app.state.email; app.state.selected = .Checkbox }
         .Push => { app.state.push = !app.state.push; app.state.selected = .Checkbox }
         .Frequency(choice) => {
@@ -218,6 +240,7 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
                     match page {
                         .Controls => controls(mut v, app.state, p)
                         .Forms => forms(mut v, app.state, p)
+                        .Showcase => showcase(mut v, app.state, p)
                         .Charts => charts(mut v, app.state, p)
                         .Feedback => feedback(mut v, app.state, p)
                         .Motion => effects(mut v, app.state, p)

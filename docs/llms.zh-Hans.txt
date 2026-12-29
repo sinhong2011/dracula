@@ -1,6 +1,6 @@
 # Dracula · 组件索引
 
-> Dracula 是使用 Blood 0.0.26 开发 Windows 和 macOS 桌面应用的框架。以下 30 份文档涵盖函数签名、参数和代码。标注 `main` 的组件需要从源码使用，其余组件已收录于 v0.5.0。
+> Dracula 是使用 Blood 0.0.26 开发 Windows 和 macOS 桌面应用的框架。以下 36 份文档涵盖函数签名、参数和代码。标注 `main` 的组件需要从源码使用，其余组件已收录于 v0.5.0。
 
 [安装与开发](https://github.com/sinhong2011/dracula/blob/main/README.zh-Hans.md) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
 
@@ -21,12 +21,16 @@
 - [评分](https://sinhong2011.github.io/dracula/reference/zh-Hans/rating.md) — `dracula.rating` · `main`
 - [搜索框](https://sinhong2011.github.io/dracula/reference/zh-Hans/search-field.md) — `dracula.search_field` · `main`
 - [标签组](https://sinhong2011.github.io/dracula/reference/zh-Hans/tag-group.md) — `dracula.tag_group` · `main`
+- [色板选择器](https://sinhong2011.github.io/dracula/reference/zh-Hans/swatch-picker.md) — `dracula.swatch_picker` · `main`
 
 ## 内容展示
 
 - [徽章](https://sinhong2011.github.io/dracula/reference/zh-Hans/badge.md) — `dracula.badge` · `main`
 - [头像](https://sinhong2011.github.io/dracula/reference/zh-Hans/avatar.md) — `dracula.avatar` · `main`
 - [折叠面板](https://sinhong2011.github.io/dracula/reference/zh-Hans/accordion.md) — `dracula.accordion` · `main`
+- [键帽](https://sinhong2011.github.io/dracula/reference/zh-Hans/kbd.md) — `dracula.kbd` · `main`
+- [统计卡](https://sinhong2011.github.io/dracula/reference/zh-Hans/stat-card.md) — `dracula.stat_card` · `main`
+- [空状态](https://sinhong2011.github.io/dracula/reference/zh-Hans/empty-state.md) — `dracula.empty_state` · `main`
 
 ## 导航
 
@@ -47,6 +51,8 @@
 - [短时通知](https://sinhong2011.github.io/dracula/reference/zh-Hans/toast.md) — `dracula.App.flash`
 - [对话框](https://sinhong2011.github.io/dracula/reference/zh-Hans/dialog.md) — `dracula.floating_panel`
 - [工具提示](https://sinhong2011.github.io/dracula/reference/zh-Hans/tooltip.md) — `dracula.tooltip` · `main`
+- [骨架屏](https://sinhong2011.github.io/dracula/reference/zh-Hans/skeleton.md) — `dracula.skeleton` · `main`
+- [进度跟踪](https://sinhong2011.github.io/dracula/reference/zh-Hans/progress-tracker.md) — `dracula.progress_tracker` · `main`
 
 ## 动效
 

@@ -32,6 +32,12 @@ fn item_name(item: Item, lang: dracula.Locale) -> str {
         .TagGroup => dracula.tr(lang, "Tag group", "標籤群組", "标签组")
         .Accordion => dracula.tr(lang, "Accordion", "手風琴", "折叠面板")
         .Tabs => dracula.tr(lang, "Tabs", "分頁標籤", "选项卡")
+        .SwatchPicker => dracula.tr(lang, "Swatch picker", "色票選擇器", "色板选择器")
+        .Kbd => dracula.tr(lang, "Keycaps", "鍵帽", "键帽")
+        .StatCard => dracula.tr(lang, "Stat card", "統計卡", "统计卡")
+        .EmptyState => dracula.tr(lang, "Empty state", "空白狀態", "空状态")
+        .Skeleton => dracula.tr(lang, "Skeleton", "骨架畫面", "骨架屏")
+        .ProgressTracker => dracula.tr(lang, "Progress tracker", "進度追蹤", "进度跟踪")
     }
 }
 
@@ -46,7 +52,7 @@ fn card(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, key: str, item: Item,
         border: .Some(if selected { p.accent } else { ui.Color.over_srgb(p.surface, p.line, 0.6) })
     })
     // Leave room for the code toolbar on pages with three or more rows.
-    let compact = section(item) == .Controls || section(item) == .Navigation
+    let compact = section(item) == .Controls || section(item) == .Navigation || section(item) == .Showcase
     v.col(key, ui.Box { style, gap: if compact { 8.0 } else { 14.0 },
         pad: ui.Insets.xy(20.0, if compact { 12.0 } else { 16.0 }) }) { mut v =>
         let button = v.style(ui.Style {

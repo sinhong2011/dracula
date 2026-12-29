@@ -166,6 +166,12 @@ struct Model {
     tags: [bool; 3] = [true, false, true]
     expanded: Option<u64> = .Some(0)
     mailbox: u64 = 0
+    swatch: u64 = 0
+    mac_keys: bool = false
+    last_week: bool = false
+    has_file: bool = false
+    loaded: bool = false
+    step: u64 = 1
 }
 
 enum Msg {
@@ -176,6 +182,7 @@ enum Msg {
     Email, Push, Frequency(dracula.RadioPick), NextStatus, NextPerson, Folder(u64), Page(u64)
     Quantity(i32), Stars(dracula.RadioPick), SearchEdit(ui.FieldChange), ClearSearch(ui.Id), Find
     Tag(u64), Expand(Option<u64>), Mailbox(dracula.RadioPick)
+    Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
 }
 ```
 
@@ -557,6 +564,37 @@ dracula.tag_group(mut v, p, "tags", ["Design", "Code", "Docs"],
     s.tags) { index => Msg.Tag(index) }
 ```
 
+### Swatch picker · 色票選擇器 · 色板选择器 · `main only`
+
+Pick a color with a click or the arrow keys and read its hex value.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#swatch-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7)
+
+#### dracula.swatch_picker
+
+```blood
+pub fn swatch_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, colors: [ui.Color], labels: [str], selected: u64, pick: |RadioPick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `colors` (`[ui.Color]`) Swatch colors in display order.
+- `labels` (`[str]`) An accessible name for each color.
+- `selected` (`u64`) Zero-based index of the chosen color.
+- `pick` (`|RadioPick| -> Msg`) Map the selection to a message carrying RadioPick.
+
+#### Usage
+
+Pair each color with a label. Store choice.index in s.swatch and call choice.focus(mut cmds) in update.
+
+```blood
+dracula.swatch_picker(mut v, p, "colors",
+    [p.accent, p.success, p.warning, p.danger, p.ink],
+    ["Accent", "Success", "Warning", "Danger", "Text"],
+    s.swatch) { choice => Msg.Swatch(choice) }
+```
+
 ### Badge · 徽章 · `main only`
 
 Move a draft through review to publication and watch its status change.
@@ -644,6 +682,84 @@ Store the option returned by pick. A single optional index lets you open one sec
 dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
     ["Open saved files offline.", "Check for updates on launch."],
     s.expanded) { next => Msg.Expand(next) }
+```
+
+### Keycaps · 鍵帽 · 键帽 · `main only`
+
+Switch between Windows and macOS shortcut labels.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#kbd) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42)
+
+#### dracula.kbd
+
+```blood
+pub fn kbd<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, keys: [str])
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `keys` (`[str]`) Key names in reading order, one per keycap.
+
+#### Usage
+
+Pass one label per key. Register the shortcut separately in your app.
+
+```blood
+dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])
+```
+
+### Stat card · 統計卡 · 统计卡 · `main only`
+
+Compare active users and weekly changes across two weeks.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#stat-card) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L77)
+
+#### dracula.stat_card
+
+```blood
+pub fn stat_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, spec: StatSpec)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `spec` (`StatSpec`) StatSpec requires title and value. Set change to show a badge and tone for its color. The default tone is .Info.
+
+#### Usage
+
+Format the value and change before passing them in. Choose a tone that reflects what the change means.
+
+```blood
+dracula.stat_card(mut v, p, "users", dracula.StatSpec {
+    title: "Active users", value: "1,284", change: "+30.2%", tone: .Success
+})
+```
+
+### Empty state · 空白狀態 · 空状态 · `main only`
+
+Add a sample file and remove it to return to the empty view.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#empty-state) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L92)
+
+#### dracula.empty_state
+
+```blood
+pub fn empty_state<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `title` (`str`) Short heading explaining what is missing.
+- `detail` (`str`) A suggested next action.
+
+#### Usage
+
+Explain what to do next. Replace the empty state with content when the first file arrives.
+
+```blood
+dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get started.")
 ```
 
 ### Breadcrumb · 麵包屑 · 面包屑 · `main only`
@@ -988,6 +1104,58 @@ dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
     { state => Msg.Tip(state) }) { mut v =>
     dracula.action(mut v, p, "storage", "Storage", .Plain, Msg.Tip(.Visible))
 }
+```
+
+### Skeleton · 骨架畫面 · 骨架屏 · `main only`
+
+Switch between a loading placeholder and the finished profile.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#skeleton) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L118)
+
+#### dracula.skeleton
+
+```blood
+pub fn skeleton<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, lines: u64)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `lines` (`u64`) Number of placeholder lines beside the avatar. Zero hides the skeleton.
+
+#### Usage
+
+Match the placeholder height to the loaded profile so nearby controls stay in place.
+
+```blood
+dracula.skeleton(mut v, p, "placeholder", 3u64)
+```
+
+### Progress tracker · 進度追蹤 · 进度跟踪 · `main only`
+
+Follow account setup from the first step to completion, then reset it.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#progress-tracker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L139)
+
+#### dracula.progress_tracker
+
+```blood
+pub fn progress_tracker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `labels` (`[str]`) Step names in completion order.
+- `current` (`u64`) Zero-based active step. Earlier steps are complete.
+
+#### Usage
+
+Steps start at 0. Set s.step to the number of labels to mark every step complete.
+
+```blood
+dracula.progress_tracker(mut v, p, "setup",
+    ["Account", "Profile", "Review"], s.step)
 ```
 
 ### Navigation · 導覽 · 导航 · v0.5.0 and `main`

@@ -16,16 +16,17 @@ LOCALES = ["en", "zh-Hant", "zh-Hans"]
 # Display order is independent of the stable WASM selector order in ENTRIES.
 GROUPS = {
     "controls": ["button", "switch", "checkbox", "radio-group", "segmented", "slider", "field", "menu"],
-    "forms": ["stepper", "rating", "search-field", "tag-group"],
-    "display": ["badge", "avatar", "accordion"],
+    "forms": ["stepper", "rating", "search-field", "tag-group", "swatch-picker"],
+    "display": ["badge", "avatar", "accordion", "kbd", "stat-card", "empty-state"],
     "navigation": ["breadcrumb", "pagination", "tabs"],
     "charts": ["sparkline", "bars", "ring", "progress"],
-    "feedback": ["notice", "toast", "dialog", "tooltip"],
+    "feedback": ["notice", "toast", "dialog", "tooltip", "skeleton", "progress-tracker"],
     "motion": ["navigation", "pane", "popup", "control"],
 }
 MAIN_ONLY = {
     "menu", "tooltip", "checkbox", "radio-group", "badge", "avatar", "breadcrumb", "pagination",
     "stepper", "rating", "search-field", "tag-group", "accordion", "tabs",
+    "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker",
 }
 
 # English, Traditional Chinese, Simplified Chinese. Names come from cards.blood.
@@ -486,17 +487,78 @@ ENTRIES = [
             "pick": ("Wrap the new index and focus ID in a message.", "將新索引和焦點識別碼轉成訊息。", "将新索引和焦点标识符转为消息。"),
         },
     ),
+    (
+        "SwatchPicker", "swatch-picker", "showcase", "swatch_picker",
+        ("Pick a color with a click or the arrow keys and read its hex value.",
+         "點選色票或用方向鍵選色，查看對應的十六進位色碼。", "点击色板或使用方向键选色，查看对应的十六进制色值。"),
+        None,
+        {
+            "colors": ("Swatch colors in display order.", "按顯示順序排列的顏色。", "按显示顺序排列的颜色。"),
+            "labels": ("An accessible name for each color.", "每個顏色的無障礙名稱。", "每种颜色的无障碍名称。"),
+            "selected": ("Zero-based index of the chosen color.", "已選顏色的索引，從 0 開始。", "所选颜色的索引，从 0 开始。"),
+            "pick": ("Map the selection to a message carrying RadioPick.", "將選取結果轉為帶有 RadioPick 的訊息。", "将选择结果转为带有 RadioPick 的消息。"),
+        },
+    ),
+    (
+        "Kbd", "kbd", "showcase", "kbd",
+        ("Switch between Windows and macOS shortcut labels.",
+         "切換 Windows 和 macOS 的快捷鍵標示。", "切换 Windows 和 macOS 的快捷键标签。"),
+        None,
+        {
+            "keys": ("Key names in reading order, one per keycap.", "依閱讀順序排列的按鍵名稱，每個鍵帽一個。", "按阅读顺序排列的按键名称，每个键帽一个。"),
+        },
+    ),
+    (
+        "StatCard", "stat-card", "showcase", "stat_card",
+        ("Compare active users and weekly changes across two weeks.",
+         "切換兩週的活躍使用者人數，查看各週增減幅度。", "切换两周的活跃用户人数，查看每周的变化幅度。"),
+        None,
+        {
+            "spec": ("StatSpec requires title and value. Set change to show a badge and tone for its color. The default tone is .Info.",
+                     "StatSpec 必須提供 title 和 value。設定 change 即可顯示徽章，tone 控制顏色，預設為 .Info。",
+                     "StatSpec 必须提供 title 和 value。设置 change 即可显示徽章，tone 控制颜色，默认为 .Info。"),
+        },
+    ),
+    (
+        "EmptyState", "empty-state", "showcase", "empty_state",
+        ("Add a sample file and remove it to return to the empty view.",
+         "新增範例檔案，再將它移除以回到空白狀態。", "添加示例文件，再将它移除以返回空状态。"),
+        None,
+        {
+            "title": ("Short heading explaining what is missing.", "簡短說明目前缺少什麼。", "简要说明当前缺少什么。"),
+            "detail": ("A suggested next action.", "建議的下一步操作。", "建议的下一步操作。"),
+        },
+    ),
+    (
+        "Skeleton", "skeleton", "showcase", "skeleton",
+        ("Switch between a loading placeholder and the finished profile.",
+         "在載入中的骨架畫面和完整個人資料之間切換。", "在加载中的骨架屏和完整个人资料之间切换。"),
+        None,
+        {
+            "lines": ("Number of placeholder lines beside the avatar. Zero hides the skeleton.", "頭像旁的佔位行數。設為 0 時隱藏骨架畫面。", "头像旁的占位行数。设为 0 时隐藏骨架屏。"),
+        },
+    ),
+    (
+        "ProgressTracker", "progress-tracker", "showcase", "progress_tracker",
+        ("Follow account setup from the first step to completion, then reset it.",
+         "逐步完成帳戶設定，再重設流程。", "逐步完成账户设置，再重置流程。"),
+        None,
+        {
+            "labels": ("Step names in completion order.", "依完成順序排列的步驟名稱。", "按完成顺序排列的步骤名称。"),
+            "current": ("Zero-based active step. Earlier steps are complete.", "目前步驟的索引，從 0 開始。之前的步驟會標為完成。", "当前步骤的索引，从 0 开始。之前的步骤会标记为完成。"),
+        },
+    ),
 ]
 
 
-def match_arms(filename, function, expression):
+def match_arms(filename, function, expression, *, partial=False):
     """Read the cases of one gallery match, preserving Blood's multiline raw strings."""
     text = (GALLERY / filename).read_text(encoding="utf-8")
     start = text.index(f"fn {function}(")
     end = text.index("\n}\n", start)
     pairs = re.findall(r"^\s*\.(\w+)\s*=>\s*" + expression, text[start:end], re.M | re.S)
     result = dict(pairs)
-    if len(result) != len(pairs) or result.keys() != {entry[0] for entry in ENTRIES}:
+    if len(result) != len(pairs) or (not partial and result.keys() != {entry[0] for entry in ENTRIES}):
         raise ValueError(f"Update ENTRIES to match the cases in {filename} / {function}")
     return result
 
@@ -518,7 +580,12 @@ def declaration(path, function):
 def catalog():
     snippets = match_arms("inspector.blood", "snippet", r'r#"(.*?)"#')
     labels = match_arms("cards.blood", "item_name", r"dracula\.tr\(lang,\s*(.*?)\)")
+    # A missing web override reuses a single-item arm from the desktop inspector.
+    string = r'"(?:[^"\\]|\\.)*"'
+    hints = match_arms("inspector.blood", "hint", rf"dracula\.tr\(lang,\s*({string},\s*{string},\s*{string})\)", partial=True)
     for item, slug, module, function, summary, hint, descriptions in ENTRIES:
+        if hint is None:
+            hint = json.loads("[" + hints[item] + "]")
         name = json.loads("[" + labels[item] + "]")
         source = f"pkg/dracula/{module}.blood"
         types, line, signature = declaration(source, function)

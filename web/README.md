@@ -2,7 +2,7 @@
 
 [Component gallery](https://sinhong2011.github.io/dracula/gallery/) · [繁體中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant) · [简体中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Desktop gallery](../examples/gallery)
 
-The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 30 interactive Blood examples in WebAssembly. [Filter files](https://sinhong2011.github.io/dracula/gallery/#search-field), [adjust a quantity](https://sinhong2011.github.io/dracula/gallery/#stepper), [choose a rating](https://sinhong2011.github.io/dracula/gallery/#rating), [combine tags](https://sinhong2011.github.io/dracula/gallery/#tag-group), [expand an answer](https://sinhong2011.github.io/dracula/gallery/#accordion) or [switch mailboxes](https://sinhong2011.github.io/dracula/gallery/#tabs). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
+The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 36 interactive Blood examples in WebAssembly. [Choose a color](https://sinhong2011.github.io/dracula/gallery/#swatch-picker), [switch shortcut keys](https://sinhong2011.github.io/dracula/gallery/#kbd), [compare metrics](https://sinhong2011.github.io/dracula/gallery/#stat-card), [add a file](https://sinhong2011.github.io/dracula/gallery/#empty-state), [load a profile](https://sinhong2011.github.io/dracula/gallery/#skeleton) or [step through account setup](https://sinhong2011.github.io/dracula/gallery/#progress-tracker). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
 
 The **[live demo](https://sinhong2011.github.io/dracula/live/)** combines several controls in one [Blood view](app/main.blood). Drag the slider to update the progress ring, then switch languages and themes. The value stays in place. You can also focus the slider and press Home, End or an arrow key.
 
@@ -38,7 +38,7 @@ Run the commands below from the repository root. For WebAssembly builds, install
 
 Rebuild both modules after changing shared Blood code. The build script stages an isolated workspace, fetches the pinned dependencies, runs `blood check --frozen` and compiles a release module for `wasm32-unknown-unknown`. Add `-Offline` to either command when dependencies are cached.
 
-The catalog generator uses Python 3.9+ and its standard library. It reads example names from [cards.blood](../examples/gallery/cards.blood), code snippets from [inspector.blood](../examples/gallery/inspector.blood) and parameter types from the public Blood signatures. It also reads the setup instructions and counter from the root README, CLI-HELP.txt, the native model, VERSION and the workspace toolchain. Regenerate after changing any of these. Update GROUPS and MAIN_ONLY when adding or releasing components. Keep the entry order aligned with [select_example](gallery/app/main.blood), which maps each page to its preview.
+The catalog generator uses Python 3.9+ and its standard library. It reads example names from [cards.blood](../examples/gallery/cards.blood), code snippets and shared usage hints from [inspector.blood](../examples/gallery/inspector.blood) and parameter types from the public Blood signatures. It also reads the setup instructions and counter from the root README, CLI-HELP.txt, the native model, VERSION and the workspace toolchain. Regenerate after changing any of these. Update GROUPS and MAIN_ONLY when adding or releasing components. Keep the entry order aligned with [select_example](gallery/app/main.blood), which maps each page to its preview.
 
 ## Check the published files
 
@@ -50,7 +50,7 @@ node web/gallery/smoke.mjs
 python web/gallery/catalog.py --check
 ```
 
-The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 30 examples at four sizes, including keyboard navigation, text input, selection, focus restoration and animation. It also compares all 90 Markdown pages with the catalog and checks the three indexes. Both run without browser or npm dependencies. The last command checks whether all generated references match their sources without rewriting any files.
+The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 36 examples at four sizes, including keyboard navigation, text input, selection, focus restoration and animation. It also compares all 108 Markdown pages with the catalog and checks the three indexes. Both run without browser or npm dependencies. The last command checks whether all generated references match their sources without rewriting any files.
 
 The optional [Chrome test](gallery/focus_test.py) checks the CSS applied to real mouse, touch and keyboard events in light and dark themes. It starts a local server for `docs/` and uses an installed copy of Google Chrome.
 

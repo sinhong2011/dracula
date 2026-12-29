@@ -6,7 +6,7 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 
 ## Getting started
 
-- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 30 component examples.
+- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 36 component examples.
 - [Component catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Install and create an app](https://sinhong2011.github.io/dracula/#install) — native toolchains and templates.
 - [Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md) — package setup and UI permissions for v0.5.0.
@@ -32,12 +32,16 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Rating](https://sinhong2011.github.io/dracula/reference/rating.md) — `dracula.rating` · `main only`
 - [Search field](https://sinhong2011.github.io/dracula/reference/search-field.md) — `dracula.search_field` · `main only`
 - [Tag group](https://sinhong2011.github.io/dracula/reference/tag-group.md) — `dracula.tag_group` · `main only`
+- [Swatch picker](https://sinhong2011.github.io/dracula/reference/swatch-picker.md) — `dracula.swatch_picker` · `main only`
 
 ## Display
 
 - [Badge](https://sinhong2011.github.io/dracula/reference/badge.md) — `dracula.badge` · `main only`
 - [Avatar](https://sinhong2011.github.io/dracula/reference/avatar.md) — `dracula.avatar` · `main only`
 - [Accordion](https://sinhong2011.github.io/dracula/reference/accordion.md) — `dracula.accordion` · `main only`
+- [Keycaps](https://sinhong2011.github.io/dracula/reference/kbd.md) — `dracula.kbd` · `main only`
+- [Stat card](https://sinhong2011.github.io/dracula/reference/stat-card.md) — `dracula.stat_card` · `main only`
+- [Empty state](https://sinhong2011.github.io/dracula/reference/empty-state.md) — `dracula.empty_state` · `main only`
 
 ## Navigation
 
@@ -58,6 +62,8 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Toast](https://sinhong2011.github.io/dracula/reference/toast.md) — `dracula.App.flash`
 - [Dialog](https://sinhong2011.github.io/dracula/reference/dialog.md) — `dracula.floating_panel`
 - [Tooltip](https://sinhong2011.github.io/dracula/reference/tooltip.md) — `dracula.tooltip` · `main only`
+- [Skeleton](https://sinhong2011.github.io/dracula/reference/skeleton.md) — `dracula.skeleton` · `main only`
+- [Progress tracker](https://sinhong2011.github.io/dracula/reference/progress-tracker.md) — `dracula.progress_tracker` · `main only`
 
 ## Motion
 

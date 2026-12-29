@@ -4,6 +4,7 @@ fn section_name(page: Section, lang: dracula.Locale) -> str {
     match page {
         .Controls => dracula.tr(lang, "Controls", "控制項", "控件")
         .Forms => dracula.tr(lang, "Forms", "表單", "表单")
+        .Showcase => dracula.tr(lang, "Showcase", "元件範例", "组件示例")
         .Display => dracula.tr(lang, "Display", "顯示", "显示")
         .Navigation => dracula.tr(lang, "Navigation", "導覽", "导航")
         .Charts => dracula.tr(lang, "Charts", "圖表", "图表")
@@ -16,6 +17,7 @@ fn section_key(page: Section) -> str {
     match page {
         .Controls => "controls"
         .Forms => "forms"
+        .Showcase => "showcase"
         .Display => "display"
         .Navigation => "navigation"
         .Charts => "charts"
@@ -85,6 +87,14 @@ fn page_icon(mut v: ui.View<Msg>, page: Section, ink: ui.Color) {
                     }
                 }
             }
+            .Showcase => {
+                for side in [-1.0f32, 1.0f32] {
+                    stroke(mut c, ink, 10.0, 2.0, 10.0 + side * 8.0, 6.0)
+                    stroke(mut c, ink, 10.0, 10.0, 10.0 + side * 8.0, 6.0)
+                    stroke(mut c, ink, 10.0, 14.0, 10.0 + side * 8.0, 10.0)
+                    stroke(mut c, ink, 10.0, 18.0, 10.0 + side * 8.0, 14.0)
+                }
+            }
             .Navigation => {
                 stroke(mut c, ink, 2.0, 9.0, 17.5, 2.5)
                 stroke(mut c, ink, 17.5, 2.5, 11.0, 18.0)
@@ -123,9 +133,11 @@ fn sidebar(mut v: ui.View<Msg>, app: dracula.App<Model>, p: dracula.Palette) {
         }
     }
     let compact = v.height() < 600.0
-    let row_height = std.f32.clamp((v.height() - 380.0) / 7.0, 30.0, 42.0)
+    let sections = [Item.Buttons, Item.Stepper, Item.Badge, Item.SwatchPicker,
+        Item.Breadcrumb, Item.Line, Item.Notice, Item.Pane]
+    let row_height = std.f32.clamp((v.height() - 390.0) / sections.len().to_f32(), 26.0, 42.0)
     v.spacer("gap", .Fill, .Fixed(if compact { 4.0 } else { 14.0 }))
-    for first in [Item.Buttons, Item.Stepper, Item.Badge, Item.Breadcrumb, Item.Line, Item.Notice, Item.Pane] {
+    for first in sections {
         let page = section(first)
         let selected = section(app.state.selected) == page
         let ink = if selected { p.accent } else { p.ink }

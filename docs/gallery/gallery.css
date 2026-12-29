@@ -106,7 +106,9 @@ section + section { margin-top: 40px }
 #surface[data-component=tabs] button { border-radius: 6px }
 #surface[data-component=accordion] button { border-radius: 7px }
 #surface:is([data-component=stepper], [data-component=rating]) button { border-radius: 8px }
-#surface:is([data-component=tag-group], [data-component=search-field]) button { border-radius: 999px }
+#surface:is([data-component=tag-group], [data-component=search-field], [data-component=swatch-picker]) button { border-radius: 999px }
+#surface:is([data-component=kbd], [data-component=stat-card], [data-component=empty-state],
+  [data-component=skeleton], [data-component=progress-tracker]) button { border-radius: 8px }
 #example-output { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); pointer-events: none }
 #surface[data-component=search-field] input { padding-inline: 2px }
 /* Blood outlines the entire search field, including its icon and clear button. */
