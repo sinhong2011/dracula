@@ -1,0 +1,127 @@
+<h1 align="center">Dracula</h1>
+
+<p align="center">用 <a href="https://github.com/anomalyco/blood">Blood</a> 开发 Windows 和 macOS 原生桌面应用。</p>
+<p align="center"><a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> · <strong>简体中文</strong></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/starter-zh-Hans-dark.png">
+    <img src="docs/images/starter-zh-Hans-light.png" width="780" alt="Dracula 示例应用的待办清单、主题切换按钮和三种界面语言选项">
+  </picture>
+</p>
+
+Dracula 负责窗口管理、输入处理、转场动画和剪贴板操作反馈。你可以用 `Model` 保存应用状态，用 Blood 的 `ui.View` 绘制界面，在 `update` 中处理消息。[待办清单示例](examples/starter/main.blood) 展示了这些部分如何配合工作。
+
+## 运行示例
+
+安装 [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) 和 PowerShell 7。将 `blood` 所在目录加入 `PATH`，或将 `BLOOD_EXE` 设为可执行文件的完整路径。
+
+| 平台 | 原生构建工具 |
+| --- | --- |
+| Windows x64 | Visual Studio C++ x64 Build Tools、Windows SDK、LLVM Clang 和 `lld-link` |
+| macOS | Xcode Command Line Tools |
+
+在 PowerShell 7 中运行以下命令。
+
+```powershell
+git clone https://github.com/sinhong2011/dracula.git
+Set-Location dracula
+./dracula.ps1 doctor
+./dracula.ps1 fetch
+./dracula.ps1 run
+```
+
+示例默认使用繁体中文。在侧边栏选择**简体**，输入一条待办事项，再切换语言。界面文字会随之更新，输入框里的草稿会保留。关闭应用后，待办事项不会保存。
+
+## 创建应用
+
+在 Dracula 仓库根目录运行以下命令。新项目的目标目录必须尚未创建。
+
+```powershell
+./dracula.ps1 new ../MyNotes
+Set-Location ../MyNotes
+./dracula.ps1 test
+./dracula.ps1 run
+```
+
+从 `app/main.blood` 开始编写应用。生成的工作区已包含框架源码、构建脚本和锁文件，可以独立构建。提交代码时，请一并提交 `dracula.lock` 和 `package.lock`。
+
+**已有 Blood 应用？** 参考[接入指南（繁体中文）](docs/adoption.md)，在保留现有构建脚本和原生代码的基础上引入 Dracula。
+
+## 用 Blood 创建窗口
+
+在这个计数器示例中，点击按钮会发送 `Msg.Add` 消息。消息处理函数将计数加一，下次绘制时，窗口就会显示新的数值。
+
+```blood
+namespace app
+
+@derive(Copy) enum Msg { Add }
+@derive(Copy) struct Model { count: u64 = 0 }
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(app.dark)
+    let bg = v.style(ui.Style { bg: .Some(p.canvas) })
+    v.col("root", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
+        dracula.label(mut v, p, "count", "Count ${app.state.count}", .Title)
+        dracula.action(mut v, p, "add", "Add one", .Primary, Msg.Add)
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg { .Add => app.state.count += 1 }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        dracula.run(dracula.Window { title: "Counter", width: 640.0, height: 420.0 },
+            dracula.App.new(Model {}), draw, update)
+    }
+}
+```
+
+要试运行计数器，请用上面的代码替换新项目中的 `app/main.blood`，并相应修改 `app/main_tests.blood` 中针对待办清单的测试。
+
+## 按需求查找示例
+
+| 需求 | 参考代码 |
+| --- | --- |
+| 支持文本输入、快捷键和主题切换的窗口 | [待办清单](examples/starter/main.blood) · [交互测试](examples/starter/main_tests.blood) |
+| 主窗口与浮动面板 | [多窗口示例](pkg/dracula/windows_tests.blood) |
+| 控制事件顺序或接入原生宿主的事件循环 | [Pump](pkg/dracula/pump.blood) · [事件测试](pkg/dracula/pump_tests.blood) |
+| 转场动画、滑块或图表 | [动效](pkg/dracula/motion.blood) · [控件](pkg/dracula/adjust.blood) · [图表](pkg/dracula/charts.blood) |
+| 英文、繁体中文和简体中文界面 | [语言选择和文本格式化](pkg/dracula/i18n.blood) · [翻译测试](pkg/dracula/i18n_tests.blood) |
+| 支持多语言的 Windows 系统托盘菜单 | [托盘示例](examples/traydemo/main.blood) · 在仓库根目录运行 `./dracula.ps1 run -Tray` |
+
+## 构建应用与查看缓存
+
+以下命令可在 Dracula 仓库或生成的项目根目录中运行。
+
+| 命令 | 作用 |
+| --- | --- |
+| `./dracula.ps1 build --release` | 将优化后的可执行文件写入 `dist/`。 |
+| `./dracula.ps1 build --watch --profile` | 保存文件后自动重新构建，显示编译耗时和缓存命中情况。需手动重启应用才能运行新版本。 |
+| `./dracula.ps1 cache stats` | 分别显示当前工作区缓存和共享缓存的占用情况。 |
+| `./dracula.ps1 cache clean --dry-run` | 估算清理当前工作区缓存可释放的空间。 |
+
+要更新框架包，请在 Dracula 仓库根目录运行 `./dracula.ps1 sync ../MyNotes`。同步前会检查本地修改，应用代码、构建脚本和 Blood 锁文件都会保留。
+
+<details>
+<summary>验证框架或生成预览图</summary>
+
+```powershell
+./dracula.ps1 check
+./dracula.ps1 lint
+./dracula.ps1 test
+./dracula.ps1 preview
+./tools/scaffold_tests.ps1 -Build
+```
+
+在 Dracula 仓库根目录运行以上命令。`preview` 会离屏渲染待办清单示例，将预览图保存到 `dist/starter.png`。脚手架测试会构建两种项目模板，并验证同步操作能否保护本地修改。
+
+</details>
+
+---
+
+[接入指南（繁体中文）](docs/adoption.md) · [开发指南（繁体中文）](docs/guide.zh-Hant.md) · [核心包](pkg/dracula) · [Windows 托盘插件](pkg/dracula_tray)
+
+Dracula 的桌面 API 和命令行工具设计参考了 [MyGo](https://github.com/egoist/mygo) 和 [Native Shell](https://github.com/longbridge/nsh)。

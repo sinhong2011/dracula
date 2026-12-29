@@ -1,0 +1,127 @@
+<h1 align="center">Dracula</h1>
+
+<p align="center">Build native desktop apps for Windows and macOS with <a href="https://github.com/anomalyco/blood">Blood</a>.</p>
+<p align="center"><strong>English</strong> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.zh-Hans.md">简体中文</a></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/starter-en-dark.png">
+    <img src="docs/images/starter-en-light.png" width="780" alt="The Dracula starter showing a task list, theme switch and three language options">
+  </picture>
+</p>
+
+Dracula handles windows, input, transitions and clipboard feedback. You keep your app state in a `Model`, draw it with Blood’s `ui.View`, and handle messages in `update`. The [starter](examples/starter/main.blood) shows how those pieces fit together in a working task list.
+
+## Run the starter
+
+Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) and PowerShell 7. Put `blood` on your `PATH` or set `BLOOD_EXE` to its full path.
+
+| Platform | Native build tools |
+| --- | --- |
+| Windows x64 | Visual Studio C++ x64 Build Tools, Windows SDK, LLVM Clang and `lld-link` |
+| macOS | Xcode Command Line Tools |
+
+Run these commands in PowerShell 7.
+
+```powershell
+git clone https://github.com/sinhong2011/dracula.git
+Set-Location dracula
+./dracula.ps1 doctor
+./dracula.ps1 fetch
+./dracula.ps1 run
+```
+
+The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a task, then switch languages again. The labels change and your draft stays intact. Tasks last for the current session.
+
+## Create an app
+
+From the Dracula checkout, choose a destination that doesn’t exist yet.
+
+```powershell
+./dracula.ps1 new ../MyNotes
+Set-Location ../MyNotes
+./dracula.ps1 test
+./dracula.ps1 run
+```
+
+Start in `app/main.blood`. The generated workspace includes the framework source, build scripts and lockfiles, so you can build it independently. Commit both `dracula.lock` and `package.lock`.
+
+**Already have a Blood app?** Follow the [integration guide](docs/adoption.en.md) to add Dracula while keeping your build scripts and native code.
+
+## A window in Blood
+
+This counter sends `Msg.Add` when you click the button. The handler increments the count and the next draw displays it.
+
+```blood
+namespace app
+
+@derive(Copy) enum Msg { Add }
+@derive(Copy) struct Model { count: u64 = 0 }
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(app.dark)
+    let bg = v.style(ui.Style { bg: .Some(p.canvas) })
+    v.col("root", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
+        dracula.label(mut v, p, "count", "Count ${app.state.count}", .Title)
+        dracula.action(mut v, p, "add", "Add one", .Primary, Msg.Add)
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg { .Add => app.state.count += 1 }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        dracula.run(dracula.Window { title: "Counter", width: 640.0, height: 420.0 },
+            dracula.App.new(Model {}), draw, update)
+    }
+}
+```
+
+To try the counter, replace `app/main.blood` in a new project and update the task-specific tests in `app/main_tests.blood`.
+
+## Choose a starting point
+
+| If you need… | Start with |
+| --- | --- |
+| A window with text input, keyboard shortcuts and themes | [Task list](examples/starter/main.blood) · [Interaction tests](examples/starter/main_tests.blood) |
+| A main window with a floating panel | [Multi-window example](pkg/dracula/windows_tests.blood) |
+| Control over event ordering or a native host loop | [Pump](pkg/dracula/pump.blood) · [Event tests](pkg/dracula/pump_tests.blood) |
+| Transitions, sliders or charts | [Motion](pkg/dracula/motion.blood) · [Controls](pkg/dracula/adjust.blood) · [Charts](pkg/dracula/charts.blood) |
+| English, Traditional Chinese and Simplified Chinese | [Locale and formatting](pkg/dracula/i18n.blood) · [Translation tests](pkg/dracula/i18n_tests.blood) |
+| A localized system tray menu on Windows | [Tray demo](examples/traydemo/main.blood) · Run `./dracula.ps1 run -Tray` in the checkout |
+
+## Build and inspect
+
+Use these commands from the checkout or a generated project.
+
+| Command | Result |
+| --- | --- |
+| `./dracula.ps1 build --release` | Writes an optimized executable to `dist/`. |
+| `./dracula.ps1 build --watch --profile` | Rebuilds on save and reports compiler timings and cache hits. Restart the app yourself to run the new build. |
+| `./dracula.ps1 cache stats` | Shows workspace and shared cache usage separately. |
+| `./dracula.ps1 cache clean --dry-run` | Estimates how much space this workspace could free. |
+
+From the original checkout, run `./dracula.ps1 sync ../MyNotes` to update the framework packages. Sync checks for local edits first and leaves your app, scripts and Blood lockfile in place.
+
+<details>
+<summary>Verify the framework or render a preview</summary>
+
+```powershell
+./dracula.ps1 check
+./dracula.ps1 lint
+./dracula.ps1 test
+./dracula.ps1 preview
+./tools/scaffold_tests.ps1 -Build
+```
+
+Run these in the Dracula checkout. The preview renders the starter offscreen to `dist/starter.png`. The scaffold tests build both templates and check that syncing protects local edits.
+
+</details>
+
+---
+
+[Integration guide](docs/adoption.en.md) · [繁體中文開發指南](docs/guide.zh-Hant.md) · [Core package](pkg/dracula) · [Windows tray plugin](pkg/dracula_tray)
+
+Dracula’s desktop API and CLI draw inspiration from [MyGo](https://github.com/egoist/mygo) and [Native Shell](https://github.com/longbridge/nsh).

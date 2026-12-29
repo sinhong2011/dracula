@@ -1,0 +1,30 @@
+namespace traydemo
+
+test "window and tray labels use the same locale even when the tray is unavailable" {
+    let lang = dracula.locale("zh-HK")
+    assert show_label(lang) == "顯示視窗" && quit_label(lang) == "離開"
+    assert count_label(lang, 12) == "計數  12"
+    assert close_hint(lang, true).contains("還原")
+    assert close_hint(lang, false).contains("離開")
+    assert count_label(.ZhHans, 0) == "计数  0" && quit_label(.ZhHans) == "退出"
+    assert show_label(.En) == "Show window" && close_hint(.En, false).contains("quits")
+}
+
+test "close hides only if the native tray was installed" {
+    provide { dracula.tray.Host } {
+        let app = dracula.App.new(Model { tray: false, lang: dracula.locale(LANGUAGE) })
+        let cmds = ui.Cmds.new<Msg>()
+        update(mut app, .Close, mut cmds)
+        assert app.visible && cmds.pop() is .Some(.Quit)
+        app.state.tray = true
+        update(mut app, .Count, mut cmds)
+        update(mut app, .Close, mut cmds)
+        assert !app.visible && cmds.is_empty()
+        on_tray(mut app, .None, mut cmds)
+        assert !app.visible
+        on_tray(mut app, .Show, mut cmds)
+        assert app.visible && app.state.count == 1
+        on_tray(mut app, .Quit, mut cmds)
+        assert cmds.pop() is .Some(.Quit)
+    }
+}

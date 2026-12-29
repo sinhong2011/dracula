@@ -1,0 +1,77 @@
+namespace starter
+
+fn route(mut app: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut app, move msg, mut cmds)
+    move cmds
+}
+
+test "compose, submit, mark done and change pages through the view" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(128, 640.0, 420.0)
+    let sh = ui.FakeShell {}
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let content = ui.key("desk").child("content")
+    let sidebar = ui.key("desk").child("sidebar")
+    let draft = content.child("editor").child("draft")
+    assert dracula.testing.click(mut scene, mut app, draft, draw, route)
+    assert scene.focused() == draft
+    scene.input_with(mut app, .Commit { text: "  下次發行  ", composed: true }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut app, .Key { key: .Enter }, draw, route)
+    assert app.state.tasks.len() == 4 && app.state.tasks[3].text == "下次發行"
+    assert app.state.draft.value == ""
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, content.child("list").index(0).child("toggle"), draw, route)
+    assert app.state.tasks[0].done
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("done"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.completed && scene.rect_of(draft) is .None
+    assert !dracula.testing.click(mut scene, mut app, draft, draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("theme"), draw, route)
+    assert !app.dark
+}
+
+test "language controls translate examples and leave user tasks and drafts intact" {
+    let app = dracula.App.new(Model {})
+    let cmds = ui.Cmds.new<Msg>()
+    app.state.draft.set("我的 {0} notes")
+    update(mut app, .Add, mut cmds)
+    assert app.message == "已新增待辦事項"
+    app.state.draft.set("未完成的草稿")
+    let scene = ui.Scene.open<Msg>(160, 640.0, 420.0)
+    let sh = ui.FakeShell {}
+    let choices = ui.key("desk").child("sidebar").child("language").child("set")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, choices.child("c2"), draw, route)
+    assert app.state.lang == .En && app.message == ""
+    assert page_title(app.state.lang, false) == "Tasks"
+    assert task_text(app.state.tasks[0], app.state.lang) == "Write this week's release notes"
+    assert task_text(app.state.tasks[3], app.state.lang) == "我的 {0} notes"
+    update(mut app, .Toggle { index: 3 }, mut cmds)
+    assert app.message == "Completed"
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, choices.child("c1"), draw, route)
+    assert page_title(app.state.lang, false) == "待办事项"
+    assert app.state.tasks[3].done && app.state.draft.value == "未完成的草稿"
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, choices.child("c0"), draw, route)
+    assert app.state.lang == .ZhHant
+}
+
+test "the desktop runner uses the same model and handles owned messages" {
+    provide { ui.WindowHost } {
+        let r = ui.app.Runner.open_headless<ui.app.Main, Msg>()
+        defer r.close()
+        let app = dracula.App.new(Model {})
+        let opts = dracula.Window { title: TITLE, idle_ms: 0 }
+        assert dracula.next(mut r, opts, mut app, { _, mut _sh => }, draw, update)
+        assert r.open_count() == 1
+        assert r.send(mut app, ui.app.MAIN, .Add, update)
+        assert app.error && app.state.tasks.len() == 3
+        assert r.send(mut app, ui.app.MAIN, .Theme, update)
+        assert !app.dark
+        r.request_quit()
+        assert !dracula.next(mut r, opts, mut app, { _, mut _sh => }, draw, update)
+    }
+}

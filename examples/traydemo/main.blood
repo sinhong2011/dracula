@@ -1,0 +1,92 @@
+namespace traydemo
+
+const TITLE: str = "Dracula Tray"
+// Set the window and native tray menu language together at startup.
+const LANGUAGE: str = "zh-Hant"
+
+@derive(Copy)
+struct Model {
+    tray: bool
+    lang: dracula.Locale
+    count: u64 = 0
+}
+
+@derive(Copy)
+enum Msg { Count, Close, Poll, Quit }
+
+fn show_label(lang: dracula.Locale) -> str {
+    dracula.tr(lang, "Show window", "顯示視窗", "显示窗口")
+}
+
+fn quit_label(lang: dracula.Locale) -> str {
+    dracula.tr(lang, "Quit", "離開", "退出")
+}
+
+fn count_label(lang: dracula.Locale, count: u64) -> str {
+    let label = dracula.tr(lang, "Count  {0}", "計數  {0}", "计数  {0}")
+    dracula.format_text(label, ["$count"])
+}
+
+fn close_hint(lang: dracula.Locale, tray: bool) -> str {
+    if tray {
+        dracula.tr(lang, "Close to hide. Click the tray icon to reopen.",
+            "關閉視窗會收至系統匣，點選圖示即可還原。", "关闭窗口会最小化到托盘，点击图标即可还原。")
+    } else {
+        dracula.tr(lang, "Tray unavailable. Closing the window quits the app.",
+            "系統匣無法使用。關閉視窗會直接離開。", "系统托盘不可用。关闭窗口将退出应用。")
+    }
+}
+
+fn subscribe(app: dracula.App<Model>, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
+    sh.on_close(Msg.Close)
+    if app.state.tray { sh.every("tray", std.time.millis(150), Msg.Poll) }
+}
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(app.dark)
+    let lang = app.state.lang
+    let bg = v.style(ui.Style { bg: .Some(p.canvas) })
+    v.col("tray", ui.Box { h: .Fill, gap: 16.0, pad: ui.Insets.all(28.0), style: bg }) { mut v =>
+        dracula.label(mut v, p, "title", count_label(lang, app.state.count), .Title)
+        dracula.paragraph(mut v, p, "hint", close_hint(lang, app.state.tray), .Muted)
+        v.row("buttons", ui.Box { gap: 10.0 }) { mut v =>
+            dracula.action(mut v, p, "add", dracula.tr(lang, "Add one", "加一", "加一"), .Primary, Msg.Count)
+            if app.state.tray {
+                dracula.action(mut v, p, "hide", dracula.tr(lang, "Hide to tray", "收至系統匣", "隐藏到托盘"), .Plain, Msg.Close)
+            }
+            dracula.action(mut v, p, "quit", quit_label(lang), .Quiet, Msg.Quit)
+        }
+    }
+}
+
+fn on_tray(mut app: dracula.App<Model>, event: dracula.tray.Event, mut cmds: ui.Cmds<Msg>) {
+    match event {
+        .Show => app.visible = true
+        .Quit => cmds.quit()
+        .None => {}
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) needs { dracula.tray.Host } {
+    match msg {
+        .Count => app.state.count += 1
+        .Close => if app.state.tray { app.visible = false } else { cmds.quit() }
+        .Quit => cmds.quit()
+        .Poll => on_tray(mut app, dracula.tray.poll(), mut cmds)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, dracula.tray.Host } {
+        let lang = dracula.locale(LANGUAGE)
+        let tray = dracula.tray.open(TITLE, show_label(lang), quit_label(lang))
+        defer { if tray { dracula.tray.close() } }
+        let app = dracula.App.new(Model { tray, lang })
+        let opts = dracula.Window { title: TITLE, width: 460.0, height: 220.0 }
+        let r = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer r.close()
+        while dracula.next(mut r, opts, mut app, subscribe, draw,
+            { mut s, move msg, mut cmds => update(mut s, move msg, mut cmds) }) {}
+        if r.open_error_count() != 0 { 2u8 } else { 0u8 }
+    }
+}

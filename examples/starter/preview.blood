@@ -1,0 +1,17 @@
+/// An independent offscreen entry. No native clipboard or tray operations.
+namespace starter.preview
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        let app = dracula.App.new(starter.Model {})
+        let win = ui.Window.open(880.0, 560.0, "Preview", .Dark, .Headless {})
+        if !win.is_open() { return 2u8 }
+        defer win.close()
+        let scene = ui.Scene.open<starter.Msg>(128, 880.0, 560.0)
+        for _ in 0..3 {
+            let kind = scene.step_host_with(app, mut win, starter.draw)
+            let _ = win.present_offscreen(mut scene, kind, false)
+        }
+        if win.screenshot("starter.png") { 0u8 } else { 3u8 }
+    }
+}

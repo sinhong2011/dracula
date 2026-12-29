@@ -1,0 +1,37 @@
+/// One system tray icon per UI thread. Keep all calls on the same thread.
+namespace dracula.tray
+
+@derive(Copy, Eq)
+pub enum Event { None, Show, Quit }
+
+pub extern service Host {
+    fn available() -> bool = "dracula_tray_supported"
+    fn valid_label(label: [u8]) -> bool = "dracula_tray_valid_label"
+    fn install(title: [u8], show_label: [u8], quit_label: [u8]) -> bool = "dracula_tray_open"
+    fn take() -> u32 = "dracula_tray_poll"
+    fn remove() = "dracula_tray_close"
+}
+
+/// True for the Windows build. The shell may still be unavailable at open time.
+pub fn supported() -> bool needs { Host } { Host.available() }
+
+/// Each label must contain 1–127 UTF-16 code units, without embedded NUL.
+/// Returns false if unsupported, already open, invalid, or registration failed.
+pub fn open(title: str, show_label: str, quit_label: str) -> bool needs { Host } {
+    Host.install(std.bytes.of_str(title), std.bytes.of_str(show_label), std.bytes.of_str(quit_label))
+}
+
+fn decode_event(code: u32) -> Event {
+    match code {
+        1u32 => .Show,
+        2u32 => .Quit,
+        _ => .None,
+    }
+}
+
+/// Call periodically, including while the main window is hidden. Repeated
+/// requests coalesce. Quit takes precedence over Show until consumed.
+pub fn poll() -> Event needs { Host } { decode_event(Host.take()) }
+
+/// Safe to repeat. Defer after a successful open.
+pub fn close() needs { Host } { Host.remove() }

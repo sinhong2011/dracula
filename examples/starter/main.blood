@@ -1,0 +1,139 @@
+namespace starter
+
+const TITLE: str = "Dracula"
+
+@derive(Copy)
+enum Example { Notes, Contrast, Keyboard }
+
+struct Task {
+    text: str = ""
+    example: Option<Example> = .None
+    done: bool = false
+}
+
+// Only translate built-in examples. User input is literal in every locale.
+fn task_text(task: Task, lang: dracula.Locale) -> str {
+    match task.example {
+        .Some(.Notes) => dracula.tr(lang, "Write this week's release notes", "整理本週的更新說明", "整理本周的更新说明")
+        .Some(.Contrast) => dracula.tr(lang, "Check text contrast in dark mode", "確認深色模式的文字對比", "检查深色模式的文字对比度")
+        .Some(.Keyboard) => dracula.tr(lang, "Test Chinese input and keyboard controls", "測試中文輸入與鍵盤操作", "测试中文输入与键盘操作")
+        .None => task.text.clone()
+    }
+}
+
+struct Model {
+    lang: dracula.Locale = .ZhHant
+    completed: bool = false
+    draft: ui.TextField = ui.TextField {}
+    tasks: Vec<Task> = [
+        Task { example: .Some(.Notes) },
+        Task { example: .Some(.Contrast) },
+        Task { example: .Some(.Keyboard), done: true },
+    ]
+}
+
+enum Msg {
+    Page { done: bool }, Theme, Language(dracula.Locale), Edit { change: ui.FieldChange }, Add
+    Toggle { index: u64 }, CopyText { index: u64 }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    let lang = app.state.lang
+    match move msg {
+        .Theme => app.dark = !app.dark
+        .Language(next) => {
+            app.state.lang = next
+            app.flash("")
+        }
+        .Page { done } => app.state.completed = done
+        .Edit { change } => { let _ = app.state.draft.apply_change(change) }
+        .Add => {
+            if app.state.draft.marked_line != "" { return }
+            let text = app.state.draft.value.trim().clone()
+            if text == "" { app.flash(dracula.tr(lang, "Enter a task first", "請先輸入待辦事項", "请先输入待办事项"), true); return }
+            app.state.tasks.push(Task { text: move text })
+            app.state.completed = false
+            app.state.draft.set("")
+            app.flash(dracula.tr(lang, "Task added", "已新增待辦事項", "已添加待办事项"))
+            cmds.focus(ui.key("desk").child("content").child("editor").child("draft"))
+        }
+        .Toggle { index } => {
+            if index >= app.state.tasks.len() { return }
+            let done = !app.state.tasks[index].done
+            app.state.tasks[index].done = done
+            app.flash(if done { dracula.tr(lang, "Completed", "已完成", "已完成") }
+                else { dracula.tr(lang, "Moved back to tasks", "已移回待辦清單", "已移回待办列表") })
+        }
+        .CopyText { index } => {
+            if index >= app.state.tasks.len() { return }
+            let text = task_text(app.state.tasks[index], lang)
+            app.copy_text(text, dracula.tr(lang, "Copied", "已複製", "已复制"),
+                dracula.tr(lang, "Couldn't copy to clipboard", "無法寫入剪貼簿", "无法写入剪贴板"))
+        }
+    }
+}
+
+fn page_title(lang: dracula.Locale, done: bool) -> str {
+    if done { dracula.tr(lang, "Completed", "已完成", "已完成") }
+    else { dracula.tr(lang, "Tasks", "待辦事項", "待办事项") }
+}
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(app.dark)
+    let lang = app.state.lang
+    let done = app.state.completed
+    dracula.split(mut v, p, "desk", 188.0, { mut v =>
+        v.col("brand", ui.Box { pad: ui.Insets.xy(12.0, 10.0) }) { mut v =>
+            dracula.paragraph(mut v, p, "name", TITLE, .Heading)
+        }
+        dracula.nav_item(mut v, p, "inbox", page_title(lang, false), !done, Msg.Page { done: false })
+        dracula.nav_item(mut v, p, "done", page_title(lang, true), done, Msg.Page { done: true })
+        v.col("space", ui.Box { h: .Fill }) { mut _v => }
+        let selected = match lang { .ZhHant => 0i32, .ZhHans => 1i32, .En => 2i32 }
+        dracula.segmented(mut v, "language", ["繁體", "简体", "EN"], [0i32, 1i32, 2i32], selected,
+            dracula.SegmentSpec { cell: 48.0, track: p.line, text: p.ink }) { i =>
+                Msg.Language(match i { 0 => .ZhHant, 1 => .ZhHans, _ => .En })
+            }
+        dracula.action(mut v, p, "theme", if app.dark { dracula.tr(lang, "Light mode", "淺色模式", "浅色模式") }
+            else { dracula.tr(lang, "Dark mode", "深色模式", "深色模式") }, .Plain, Msg.Theme)
+    }, { mut v =>
+        dracula.label(mut v, p, "title", page_title(lang, done), .Title)
+        if !done {
+            v.row("editor", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                dracula.field(mut v, p, "draft", dracula.tr(lang, "New task", "新增待辦事項", "添加待办事项"), app.state.draft, Msg.Add) { move change =>
+                    Msg.Edit { change: move change }
+                }
+                dracula.action(mut v, p, "add", dracula.tr(lang, "Add", "新增", "添加"), .Primary, Msg.Add)
+            }
+        }
+        let card = v.style(ui.Style { bg: .Some(p.surface), radius: 10.0 })
+        v.scroll("list", ui.Box { h: .Fill, gap: 8.0 }) { mut v =>
+            let empty = true
+            for i in 0u64..app.state.tasks.len() {
+                if app.state.tasks[i].done != done { continue }
+                empty = false
+                v.row_ix(i, ui.Box { style: card, pad: ui.Insets.xy(14.0, 10.0), align: .Center, gap: 8.0 }) { mut v =>
+                    dracula.paragraph(mut v, p, "text", task_text(app.state.tasks[i], lang), .Body)
+                    dracula.action(mut v, p, "copy", dracula.tr(lang, "Copy", "複製", "复制"), .Quiet, Msg.CopyText { index: i })
+                    dracula.action(mut v, p, "toggle", if done { dracula.tr(lang, "Restore", "移回", "移回") }
+                        else { dracula.tr(lang, "Done", "完成", "完成") }, .Plain, Msg.Toggle { index: i })
+                }
+            }
+            if empty {
+                dracula.label(mut v, p, "empty", if done { dracula.tr(lang, "No completed tasks yet", "還沒有完成的事項", "还没有完成的事项") }
+                    else { dracula.tr(lang, "No tasks left", "待辦清單已清空", "待办列表已清空") }, .Muted)
+            }
+        }
+        if app.message != "" {
+            dracula.notice(mut v, p, "status", app.message, if app.error { .Error } else { .Success })
+        }
+        dracula.label(mut v, p, "scope", dracula.tr(lang, "Tasks are kept for this session only", "僅保留本次工作階段的資料", "仅保留本次会话的数据"), .Caption)
+    })
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        dracula.run(dracula.Window { title: TITLE, width: 880.0, height: 560.0 },
+            dracula.App.new(Model {}), draw, update)
+    }
+}

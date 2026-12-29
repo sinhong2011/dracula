@@ -1,0 +1,33 @@
+namespace dracula.tray
+
+test "tray commands decode without treating unknown values as actions" {
+    assert decode_event(0u32) == Event.None
+    assert decode_event(1u32) == Event.Show
+    assert decode_event(2u32) == Event.Quit
+    assert decode_event(3u32) == Event.None
+}
+
+test "closed tray can be polled and closed repeatedly" {
+    provide { Host } {
+        close()
+        assert poll() == Event.None
+        assert !open("", "Show", "Quit")
+        close()
+        assert poll() == Event.None
+    }
+}
+
+@target(os: "windows")
+test "UTF-8 labels reject empty, NUL, broken encoding and UTF-16 overflow before creating an icon" {
+    provide { Host } {
+        assert supported()
+        assert Host.valid_label(std.bytes.of_str("打開視窗 🦇"))
+        assert !Host.valid_label(std.bytes.of_str(""))
+        assert !Host.valid_label([65u8, 0u8, 66u8])
+        assert !Host.valid_label([240u8, 159u8])
+        let part = "0123456789012345678901234"
+        let limit = "${part}${part}${part}${part}${part}🦇"
+        assert Host.valid_label(std.bytes.of_str(limit))
+        assert !Host.valid_label(std.bytes.of_str("${limit}x"))
+    }
+}
