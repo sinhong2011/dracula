@@ -10,6 +10,7 @@
   "groups": {
     "controls": [
       "button",
+      "button-group",
       "switch",
       "checkbox",
       "radio-group",
@@ -23,12 +24,16 @@
       "rating",
       "search-field",
       "tag-group",
-      "swatch-picker"
+      "swatch-picker",
+      "listbox",
+      "time-picker"
     ],
     "display": [
       "badge",
       "avatar",
+      "avatar-group",
       "accordion",
+      "collapsible",
       "kbd",
       "stat-card",
       "empty-state"
@@ -42,10 +47,17 @@
       "sparkline",
       "bars",
       "ring",
-      "progress"
+      "progress",
+      "bar-chart",
+      "area-chart",
+      "donut-chart",
+      "heatmap",
+      "gauge",
+      "breakdown-chart"
     ],
     "feedback": [
       "notice",
+      "banner",
       "toast",
       "dialog",
       "tooltip",
@@ -3154,6 +3166,1002 @@
         "en": "https://sinhong2011.github.io/dracula/reference/progress-tracker.md",
         "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/progress-tracker.md",
         "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/progress-tracker.md"
+      }
+    },
+    {
+      "id": "button-group",
+      "name": [
+        "Button group",
+        "按鈕群組",
+        "按钮组"
+      ],
+      "summary": [
+        "Zoom out, reset the scale or zoom in with three connected buttons.",
+        "用一組相連的按鈕縮小、重設或放大文字。",
+        "用一组相连的按钮缩小、重置或放大文字。"
+      ],
+      "hint": [
+        "Map each index to a command. Here the outer buttons change zoom by 10 points and Reset returns to 100%.",
+        "將每個索引對應到一個指令。兩側按鈕每次調整 10 個百分點，重設會回到 100%。",
+        "将每个索引对应到一条命令。两侧按钮每次调整 10 个百分点，重置会回到 100%。"
+      ],
+      "code": "dracula.button_group(mut v, p, \"zoom\", [\"Zoom out\", \"Reset\", \"Zoom in\"]) {\n    index => Msg.Zoom(index)\n}",
+      "fn": "dracula.button_group",
+      "signature": "pub fn button_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], press: |u64| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "labels",
+          "type": "[str]",
+          "description": [
+            "Command names in display order.",
+            "依顯示順序排列的指令名稱。",
+            "按显示顺序排列的命令名称。"
+          ]
+        },
+        {
+          "name": "press",
+          "type": "|u64| -> Msg",
+          "description": [
+            "Map the zero-based command index to a message.",
+            "將從 0 開始的指令索引轉為訊息。",
+            "将从 0 开始的命令索引转为消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/button-group.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#button-group",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/button-group.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/button-group.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/button-group.md"
+      }
+    },
+    {
+      "id": "listbox",
+      "name": [
+        "Listbox",
+        "清單方塊",
+        "列表框"
+      ],
+      "summary": [
+        "Choose a text size with a click, the arrow keys, Home or End.",
+        "點選項目或使用方向鍵、Home、End 選取文字大小。",
+        "点击选项或使用方向键、Home、End 选择文字大小。"
+      ],
+      "hint": [
+        "Save choice.index in s.size_index and call choice.focus(mut cmds) in update to follow keyboard navigation.",
+        "在 update 中將 choice.index 存入 s.size_index，並呼叫 choice.focus(mut cmds) 讓焦點隨鍵盤移動。",
+        "在 update 中将 choice.index 存入 s.size_index，并调用 choice.focus(mut cmds) 让焦点随键盘移动。"
+      ],
+      "code": "dracula.listbox(mut v, p, \"sizes\", [\"Small\", \"Medium\", \"Large\"],\n    s.size_index) { choice => Msg.Size(choice) }",
+      "fn": "dracula.listbox",
+      "signature": "pub fn listbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "labels",
+          "type": "[str]",
+          "description": [
+            "One name per option.",
+            "每個選項的名稱。",
+            "每个选项的名称。"
+          ]
+        },
+        {
+          "name": "selected",
+          "type": "u64",
+          "description": [
+            "Zero-based index of the active option.",
+            "選項索引，從 0 開始。",
+            "选项索引，从 0 开始。"
+          ]
+        },
+        {
+          "name": "pick",
+          "type": "|RadioPick| -> Msg",
+          "description": [
+            "Map a RadioPick to a selection message.",
+            "將 RadioPick 轉為選取訊息。",
+            "将 RadioPick 转为选择消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L30",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/listbox.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#listbox",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/listbox.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/listbox.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/listbox.md"
+      }
+    },
+    {
+      "id": "time-picker",
+      "name": [
+        "Time picker",
+        "時間選擇器",
+        "时间选择器"
+      ],
+      "summary": [
+        "Adjust the hour and minute of a daily reminder independently.",
+        "分別調整每日提醒的小時和分鐘。",
+        "分别调整每日提醒的小时和分钟。"
+      ],
+      "hint": [
+        "Store minutes since midnight in s.minutes. For 9:30 AM, start at 570 and save each value from Msg.Time.",
+        "用 s.minutes 記錄自午夜起算的分鐘數。上午 9:30 對應 570，收到 Msg.Time 時儲存新值。",
+        "用 s.minutes 记录自午夜起算的分钟数。上午 9:30 对应 570，收到 Msg.Time 时保存新值。"
+      ],
+      "code": "dracula.time_picker(mut v, p, \"time\", s.minutes, s.lang) { minutes =>\n    Msg.Time(minutes)\n}",
+      "fn": "dracula.time_picker",
+      "signature": "pub fn time_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: u64, lang: Locale, pick: |u64| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "minutes",
+          "type": "u64",
+          "description": [
+            "Minutes since midnight, wrapped to a 24-hour day.",
+            "從午夜起算的分鐘數，以 24 小時循環。",
+            "从午夜起算的分钟数，以 24 小时循环。"
+          ]
+        },
+        {
+          "name": "lang",
+          "type": "Locale",
+          "description": [
+            "Locale for the four button names.",
+            "四個按鈕名稱的語言。",
+            "四个按钮名称的语言。"
+          ]
+        },
+        {
+          "name": "pick",
+          "type": "|u64| -> Msg",
+          "description": [
+            "Map the new time in minutes to a message.",
+            "將新時間的分鐘數轉為訊息。",
+            "将新时间的分钟数转为消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L76",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/time-picker.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#time-picker",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/time-picker.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/time-picker.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/time-picker.md"
+      }
+    },
+    {
+      "id": "avatar-group",
+      "name": [
+        "Avatar group",
+        "頭像群組",
+        "头像组"
+      ],
+      "summary": [
+        "Expand a group of initials to reveal the remaining members.",
+        "展開頭像群組，查看其餘成員的姓名縮寫。",
+        "展开头像组，查看其余成员的姓名缩写。"
+      ],
+      "hint": [
+        "Pass full names in display order. Set the limit to 3 to show three avatars and a count of everyone else.",
+        "依顯示順序傳入全名。將上限設為 3 即可顯示三個頭像和其餘人數。",
+        "按显示顺序传入全名。将上限设为 3 即可显示三个头像和其余人数。"
+      ],
+      "code": "dracula.avatar_group(mut v, p, \"team\",\n    [\"Ada Chen\", \"Ben Lee\", \"Chloe Wu\", \"Dan Park\", \"Eva Lam\"], 3u64)",
+      "fn": "dracula.avatar_group",
+      "signature": "pub fn avatar_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, names: [str], limit: u64)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "names",
+          "type": "[str]",
+          "description": [
+            "Member names in priority order.",
+            "依優先順序排列的成員姓名。",
+            "按优先顺序排列的成员姓名。"
+          ]
+        },
+        {
+          "name": "limit",
+          "type": "u64",
+          "description": [
+            "Maximum avatars before the overflow count.",
+            "顯示剩餘人數前，最多顯示幾個頭像。",
+            "显示剩余人数前，最多显示几个头像。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L116",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/avatar-group.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#avatar-group",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/avatar-group.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/avatar-group.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/avatar-group.md"
+      }
+    },
+    {
+      "id": "banner",
+      "name": [
+        "Banner",
+        "橫幅",
+        "横幅"
+      ],
+      "summary": [
+        "Dismiss an update announcement and show it again.",
+        "關閉更新公告，再次顯示橫幅。",
+        "关闭更新公告，再次显示横幅。"
+      ],
+      "hint": [
+        "Keep visibility in s.banner. Set it to false on dismissal and restore it when a new update arrives.",
+        "用 s.banner 控制顯示狀態。關閉時設為 false，有新版本時再顯示。",
+        "用 s.banner 控制显示状态。关闭时设为 false，有新版本时再显示。"
+      ],
+      "code": "if s.banner {\n    dracula.banner(mut v, p, \"updates\", \"Updates available\", .Info, s.lang, Msg.Banner)\n}",
+      "fn": "dracula.banner",
+      "signature": "pub fn banner<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone, lang: Locale, move close: Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "text",
+          "type": "str",
+          "description": [
+            "Announcement text.",
+            "公告內容。",
+            "公告内容。"
+          ]
+        },
+        {
+          "name": "tone",
+          "type": "NoticeTone",
+          "description": [
+            "NoticeTone for the icon and colors.",
+            "以 NoticeTone 指定圖示和顏色。",
+            "用 NoticeTone 指定图标和颜色。"
+          ]
+        },
+        {
+          "name": "lang",
+          "type": "Locale",
+          "description": [
+            "Locale for the dismiss button.",
+            "關閉按鈕的語言。",
+            "关闭按钮的语言。"
+          ]
+        },
+        {
+          "name": "close",
+          "type": "Msg",
+          "description": [
+            "Message sent when the banner is dismissed.",
+            "關閉橫幅時送出的訊息。",
+            "关闭横幅时发送的消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L139",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/banner.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#banner",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/banner.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/banner.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/banner.md"
+      }
+    },
+    {
+      "id": "collapsible",
+      "name": [
+        "Collapsible",
+        "可收合區塊",
+        "可折叠区块"
+      ],
+      "summary": [
+        "Expand or hide file details under one heading.",
+        "按一下標題來展開或隱藏檔案詳情。",
+        "点击标题展开或隐藏文件详情。"
+      ],
+      "hint": [
+        "Toggle s.details in update when you receive Msg.Details. Keep the heading visible when the details are hidden.",
+        "在 update 收到 Msg.Details 時切換 s.details。收合內容後，標題仍會顯示。",
+        "在 update 收到 Msg.Details 时切换 s.details。折叠内容后，标题仍会显示。"
+      ],
+      "code": "dracula.collapsible(mut v, p, \"file\", \"File details\", \"Notes.txt · 24 KB\",\n    s.details, Msg.Details)",
+      "fn": "dracula.collapsible",
+      "signature": "pub fn collapsible<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str, open: bool, move toggle: Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "description": [
+            "Heading that stays visible.",
+            "持續顯示的標題。",
+            "始终可见的标题。"
+          ]
+        },
+        {
+          "name": "detail",
+          "type": "str",
+          "description": [
+            "Content shown while expanded.",
+            "展開時顯示的內容。",
+            "展开时显示的内容。"
+          ]
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "description": [
+            "Whether the content is visible.",
+            "是否顯示內容。",
+            "是否显示内容。"
+          ]
+        },
+        {
+          "name": "toggle",
+          "type": "Msg",
+          "description": [
+            "Message sent on header activation.",
+            "觸發標題時送出的訊息。",
+            "触发标题时发送的消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L179",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/collapsible.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#collapsible",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/collapsible.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/collapsible.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/collapsible.md"
+      }
+    },
+    {
+      "id": "bar-chart",
+      "name": [
+        "Bar chart",
+        "長條圖",
+        "柱状图"
+      ],
+      "summary": [
+        "Compare seven daily task counts across two weeks.",
+        "切換兩週的資料，比較每天的任務數。",
+        "切换两周的数据，比较每天的任务数。"
+      ],
+      "hint": [
+        "Pass one value per day in the same order for both weeks. Keep zeroes so days without tasks still have a position.",
+        "兩週都依相同順序傳入每日數值。沒有任務的日期請保留 0，避免其他日期錯位。",
+        "两周都按相同顺序传入每日数值。没有任务的日期请保留 0，避免其他日期错位。"
+      ],
+      "code": "dracula.bar_chart(mut v, p, \"tasks\", ui.Size { w: 240.0, h: 92.0 },\n    [12u64, 19, 14, 24, 22, 10, 7])",
+      "fn": "dracula.bar_chart",
+      "signature": "pub fn bar_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "size",
+          "type": "ui.Size",
+          "description": [
+            "Plot size in points, at least 12 on each axis.",
+            "繪圖尺寸，寬高至少各 12 點。",
+            "绘图尺寸，宽高至少各 12 点。"
+          ]
+        },
+        {
+          "name": "values",
+          "type": "[u64]",
+          "description": [
+            "Up to 64 samples in display order. The largest sets the scale.",
+            "按顯示順序傳入最多 64 筆資料，以最大值決定比例。",
+            "按显示顺序传入最多 64 条数据，以最大值确定比例。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/bar-chart.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#bar-chart",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/bar-chart.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/bar-chart.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/bar-chart.md"
+      }
+    },
+    {
+      "id": "area-chart",
+      "name": [
+        "Area chart",
+        "面積圖",
+        "面积图"
+      ],
+      "summary": [
+        "Compare monthly user counts this year and last year.",
+        "比較今年和去年每月的使用者人數。",
+        "比较今年和去年每月的用户人数。"
+      ],
+      "hint": [
+        "Order samples by time at equal intervals. Each point here represents one month of active users.",
+        "依時間先後傳入等間隔的樣本。範例中每個點都代表一個月的活躍使用者人數。",
+        "按时间顺序传入等间隔的样本。示例中每个点都代表一个月的活跃用户数。"
+      ],
+      "code": "dracula.area_chart(mut v, p, \"users\", ui.Size { w: 240.0, h: 92.0 },\n    [32u64, 45, 42, 68, 63, 79, 75, 94, 88, 106, 113, 124])",
+      "fn": "dracula.area_chart",
+      "signature": "pub fn area_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "size",
+          "type": "ui.Size",
+          "description": [
+            "Plot size in points, at least 12 on each axis.",
+            "繪圖尺寸，寬高至少各 12 點。",
+            "绘图尺寸，宽高至少各 12 点。"
+          ]
+        },
+        {
+          "name": "values",
+          "type": "[u64]",
+          "description": [
+            "Up to 64 samples in display order. The largest sets the scale.",
+            "按顯示順序傳入最多 64 筆資料，以最大值決定比例。",
+            "按显示顺序传入最多 64 条数据，以最大值确定比例。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/area-chart.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#area-chart",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/area-chart.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/area-chart.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/area-chart.md"
+      }
+    },
+    {
+      "id": "donut-chart",
+      "name": [
+        "Donut chart",
+        "環圈圖",
+        "环形图"
+      ],
+      "summary": [
+        "Compare file types in personal and team storage.",
+        "比較個人與團隊空間中各類檔案的占比。",
+        "比较个人和团队空间中各类文件的占比。"
+      ],
+      "hint": [
+        "Keep the legend in slice order. The first slice starts at the top and the rest follow clockwise.",
+        "圖例與扇區的順序要一致。第一個扇區從頂端開始，其餘依順時針排列。",
+        "图例与扇区的顺序要一致。第一个扇区从顶端开始，其余按顺时针排列。"
+      ],
+      "code": "dracula.donut_chart(mut v, p, \"files\", ui.Size { w: 92.0, h: 92.0 },\n    [55u64, 30, 15])",
+      "fn": "dracula.donut_chart",
+      "signature": "pub fn donut_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "size",
+          "type": "ui.Size",
+          "description": [
+            "Plot size in points, at least 12 on each axis.",
+            "繪圖尺寸，寬高至少各 12 點。",
+            "绘图尺寸，宽高至少各 12 点。"
+          ]
+        },
+        {
+          "name": "values",
+          "type": "[u64]",
+          "description": [
+            "Up to 64 weights. Colors cycle through accent, success, warning and danger in order.",
+            "最多 64 個權重，依序循環使用強調、成功、警告和危險色。",
+            "最多 64 个权重，依次循环使用强调、成功、警告和危险色。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/donut-chart.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#donut-chart",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/donut-chart.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/donut-chart.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/donut-chart.md"
+      }
+    },
+    {
+      "id": "heatmap",
+      "name": [
+        "Heatmap",
+        "熱圖",
+        "热力图"
+      ],
+      "summary": [
+        "Explore commit activity across two projects over 48 days.",
+        "查看兩個專案在 48 天內的提交活動。",
+        "查看两个项目在 48 天内的提交活动。"
+      ],
+      "hint": [
+        "Supply values one row at a time. With 12 columns, 48 samples fill four rows.",
+        "逐列傳入數值。每列 12 個欄位，48 筆資料剛好填滿四列。",
+        "逐行传入数值。每行 12 列，48 条数据正好填满四行。"
+      ],
+      "code": "dracula.heatmap(mut v, p, \"activity\", ui.Size { w: 240.0, h: 92.0 },\n    [0u64, 1, 3, 0, 2, 4, 1, 0, 4, 5, 3, 2,\n     1, 2, 0, 1, 5, 3, 2, 4, 2, 5, 4, 3,\n     3, 1, 0, 2, 3, 4, 0, 1, 3, 4, 1, 2,\n     1, 0, 3, 4, 1, 2, 3, 0, 1, 3, 5, 4], 12u64)",
+      "fn": "dracula.heatmap",
+      "signature": "pub fn heatmap<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64], columns: u64)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "size",
+          "type": "ui.Size",
+          "description": [
+            "Plot size in points, at least 12 on each axis.",
+            "繪圖尺寸，寬高至少各 12 點。",
+            "绘图尺寸，宽高至少各 12 点。"
+          ]
+        },
+        {
+          "name": "values",
+          "type": "[u64]",
+          "description": [
+            "Up to 64 samples in display order. The largest sets the scale.",
+            "按顯示順序傳入最多 64 筆資料，以最大值決定比例。",
+            "按显示顺序传入最多 64 条数据，以最大值确定比例。"
+          ]
+        },
+        {
+          "name": "columns",
+          "type": "u64",
+          "description": [
+            "Cells per row. Zero leaves the plot blank.",
+            "每列的格數，設為 0 時不繪製。",
+            "每行的格数，设为 0 时不绘制。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/heatmap.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#heatmap",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/heatmap.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/heatmap.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/heatmap.md"
+      }
+    },
+    {
+      "id": "gauge",
+      "name": [
+        "Gauge",
+        "儀表",
+        "仪表"
+      ],
+      "summary": [
+        "Change storage usage to move the semicircular meter.",
+        "調整儲存空間用量，觀察半圓儀表的變化。",
+        "调整存储空间用量，观察半圆仪表的变化。"
+      ],
+      "hint": [
+        "Use the same unit for the reading and total. For percentages, pass 100 as the total and show the number beside the gauge.",
+        "讀數與總量需使用相同單位。若使用百分比，請將總量設為 100，並在儀表旁顯示讀數。",
+        "读数与总量需使用相同单位。若使用百分比，请将总量设为 100，并在仪表旁显示读数。"
+      ],
+      "code": "dracula.gauge(mut v, p, \"storage\", ui.Size { w: 152.0, h: 92.0 },\n    s.storage.to_f32(), 100.0)",
+      "fn": "dracula.gauge",
+      "signature": "pub fn gauge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, value: f32, total: f32)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "size",
+          "type": "ui.Size",
+          "description": [
+            "Plot size in points, at least 12 on each axis.",
+            "繪圖尺寸，寬高至少各 12 點。",
+            "绘图尺寸，宽高至少各 12 点。"
+          ]
+        },
+        {
+          "name": "value",
+          "type": "f32",
+          "description": [
+            "Current reading in the same units as total.",
+            "目前數值，單位與 total 相同。",
+            "当前数值，单位与 total 相同。"
+          ]
+        },
+        {
+          "name": "total",
+          "type": "f32",
+          "description": [
+            "Reading at the end of the scale.",
+            "刻度上限。",
+            "刻度上限。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/gauge.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#gauge",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/gauge.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/gauge.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/gauge.md"
+      }
+    },
+    {
+      "id": "breakdown-chart",
+      "name": [
+        "Breakdown chart",
+        "占比圖",
+        "占比图"
+      ],
+      "summary": [
+        "Compare time spent on focus work, meetings and admin.",
+        "比較專注工作、會議與行政事務各占多少時間。",
+        "比较专注工作、会议和行政事务各占多少时间。"
+      ],
+      "hint": [
+        "Keep category order stable when changing dates so each segment retains its color. Show the exact shares in a legend.",
+        "切換日期時保留分類順序，讓每段顏色保持一致。請在圖例中標明各類占比。",
+        "切换日期时保留分类顺序，让每段颜色保持一致。请在图例中标明各类占比。"
+      ],
+      "code": "dracula.breakdown_chart(mut v, p, \"time\", ui.Size { w: 220.0, h: 24.0 },\n    [60u64, 25, 15])",
+      "fn": "dracula.breakdown_chart",
+      "signature": "pub fn breakdown_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "size",
+          "type": "ui.Size",
+          "description": [
+            "Plot size in points, at least 12 on each axis.",
+            "繪圖尺寸，寬高至少各 12 點。",
+            "绘图尺寸，宽高至少各 12 点。"
+          ]
+        },
+        {
+          "name": "values",
+          "type": "[u64]",
+          "description": [
+            "Up to 64 weights. Colors cycle through accent, success, warning and danger in order.",
+            "最多 64 個權重，依序循環使用強調、成功、警告和危險色。",
+            "最多 64 个权重，依次循环使用强调、成功、警告和危险色。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/breakdown-chart.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#breakdown-chart",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/breakdown-chart.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/breakdown-chart.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/breakdown-chart.md"
       }
     }
   ]

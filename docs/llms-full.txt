@@ -172,6 +172,18 @@ struct Model {
     has_file: bool = false
     loaded: bool = false
     step: u64 = 1
+    zoom: i32 = 100
+    size_index: u64 = 1
+    minutes: u64 = 570
+    full_team: bool = false
+    banner: bool = true
+    details: bool = true
+    prior_week: bool = false
+    prior_year: bool = false
+    team_files: bool = false
+    project_b: bool = false
+    storage: i32 = 65
+    yesterday: bool = false
 }
 
 enum Msg {
@@ -183,6 +195,8 @@ enum Msg {
     Quantity(i32), Stars(dracula.RadioPick), SearchEdit(ui.FieldChange), ClearSearch(ui.Id), Find
     Tag(u64), Expand(Option<u64>), Mailbox(dracula.RadioPick)
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
+    Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
+    Week, Year, Files, Project, Storage(i32), Day
 }
 ```
 
@@ -215,6 +229,34 @@ Use .Primary for the main action and .Danger for destructive actions. Handle eac
 dracula.action(mut v, p, "save", "Save", .Primary, Msg.Press(.Primary))
 dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Press(.Plain))
 dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))
+```
+
+### Button group · 按鈕群組 · 按钮组 · `main only`
+
+Zoom out, reset the scale or zoom in with three connected buttons.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#button-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5)
+
+#### dracula.button_group
+
+```blood
+pub fn button_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], press: |u64| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `labels` (`[str]`) Command names in display order.
+- `press` (`|u64| -> Msg`) Map the zero-based command index to a message.
+
+#### Usage
+
+Map each index to a command. Here the outer buttons change zoom by 10 points and Reset returns to 100%.
+
+```blood
+dracula.button_group(mut v, p, "zoom", ["Zoom out", "Reset", "Zoom in"]) {
+    index => Msg.Zoom(index)
+}
 ```
 
 ### Switch · 開關 · 开关 · v0.5.0 and `main`
@@ -595,6 +637,63 @@ dracula.swatch_picker(mut v, p, "colors",
     s.swatch) { choice => Msg.Swatch(choice) }
 ```
 
+### Listbox · 清單方塊 · 列表框 · `main only`
+
+Choose a text size with a click, the arrow keys, Home or End.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#listbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L30)
+
+#### dracula.listbox
+
+```blood
+pub fn listbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `labels` (`[str]`) One name per option.
+- `selected` (`u64`) Zero-based index of the active option.
+- `pick` (`|RadioPick| -> Msg`) Map a RadioPick to a selection message.
+
+#### Usage
+
+Save choice.index in s.size_index and call choice.focus(mut cmds) in update to follow keyboard navigation.
+
+```blood
+dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
+    s.size_index) { choice => Msg.Size(choice) }
+```
+
+### Time picker · 時間選擇器 · 时间选择器 · `main only`
+
+Adjust the hour and minute of a daily reminder independently.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#time-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L76)
+
+#### dracula.time_picker
+
+```blood
+pub fn time_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: u64, lang: Locale, pick: |u64| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `minutes` (`u64`) Minutes since midnight, wrapped to a 24-hour day.
+- `lang` (`Locale`) Locale for the four button names.
+- `pick` (`|u64| -> Msg`) Map the new time in minutes to a message.
+
+#### Usage
+
+Store minutes since midnight in s.minutes. For 9:30 AM, start at 570 and save each value from Msg.Time.
+
+```blood
+dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes =>
+    Msg.Time(minutes)
+}
+```
+
 ### Badge · 徽章 · `main only`
 
 Move a draft through review to publication and watch its status change.
@@ -651,6 +750,33 @@ dracula.avatar(mut v, p, "user", "AC", "Ada Chen", 44.0)
 dracula.label(mut v, p, "name", "Ada Chen", .Body)
 ```
 
+### Avatar group · 頭像群組 · 头像组 · `main only`
+
+Expand a group of initials to reveal the remaining members.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#avatar-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L116)
+
+#### dracula.avatar_group
+
+```blood
+pub fn avatar_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, names: [str], limit: u64)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `names` (`[str]`) Member names in priority order.
+- `limit` (`u64`) Maximum avatars before the overflow count.
+
+#### Usage
+
+Pass full names in display order. Set the limit to 3 to show three avatars and a count of everyone else.
+
+```blood
+dracula.avatar_group(mut v, p, "team",
+    ["Ada Chen", "Ben Lee", "Chloe Wu", "Dan Park", "Eva Lam"], 3u64)
+```
+
 ### Accordion · 手風琴 · 折叠面板 · `main only`
 
 Open a question to read its answer. Select it again to collapse it.
@@ -682,6 +808,35 @@ Store the option returned by pick. A single optional index lets you open one sec
 dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
     ["Open saved files offline.", "Check for updates on launch."],
     s.expanded) { next => Msg.Expand(next) }
+```
+
+### Collapsible · 可收合區塊 · 可折叠区块 · `main only`
+
+Expand or hide file details under one heading.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L179)
+
+#### dracula.collapsible
+
+```blood
+pub fn collapsible<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str, open: bool, move toggle: Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `title` (`str`) Heading that stays visible.
+- `detail` (`str`) Content shown while expanded.
+- `open` (`bool`) Whether the content is visible.
+- `toggle` (`Msg`) Message sent on header activation.
+
+#### Usage
+
+Toggle s.details in update when you receive Msg.Details. Keep the heading visible when the details are hidden.
+
+```blood
+dracula.collapsible(mut v, p, "file", "File details", "Notes.txt · 24 KB",
+    s.details, Msg.Details)
 ```
 
 ### Keycaps · 鍵帽 · 键帽 · `main only`
@@ -981,6 +1136,173 @@ dracula.progress(mut v, "bar", "filled", ui.Size { w: 280.0, h: 8.0 },
     p.line, p.accent, s.level.to_f32(), 100.0)
 ```
 
+### Bar chart · 長條圖 · 柱状图 · `main only`
+
+Compare seven daily task counts across two weeks.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#bar-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55)
+
+#### dracula.bar_chart
+
+```blood
+pub fn bar_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
+- `values` (`[u64]`) Up to 64 samples in display order. The largest sets the scale.
+
+#### Usage
+
+Pass one value per day in the same order for both weeks. Keep zeroes so days without tasks still have a position.
+
+```blood
+dracula.bar_chart(mut v, p, "tasks", ui.Size { w: 240.0, h: 92.0 },
+    [12u64, 19, 14, 24, 22, 10, 7])
+```
+
+### Area chart · 面積圖 · 面积图 · `main only`
+
+Compare monthly user counts this year and last year.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#area-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106)
+
+#### dracula.area_chart
+
+```blood
+pub fn area_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
+- `values` (`[u64]`) Up to 64 samples in display order. The largest sets the scale.
+
+#### Usage
+
+Order samples by time at equal intervals. Each point here represents one month of active users.
+
+```blood
+dracula.area_chart(mut v, p, "users", ui.Size { w: 240.0, h: 92.0 },
+    [32u64, 45, 42, 68, 63, 79, 75, 94, 88, 106, 113, 124])
+```
+
+### Donut chart · 環圈圖 · 环形图 · `main only`
+
+Compare file types in personal and team storage.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#donut-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170)
+
+#### dracula.donut_chart
+
+```blood
+pub fn donut_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
+- `values` (`[u64]`) Up to 64 weights. Colors cycle through accent, success, warning and danger in order.
+
+#### Usage
+
+Keep the legend in slice order. The first slice starts at the top and the rest follow clockwise.
+
+```blood
+dracula.donut_chart(mut v, p, "files", ui.Size { w: 92.0, h: 92.0 },
+    [55u64, 30, 15])
+```
+
+### Heatmap · 熱圖 · 热力图 · `main only`
+
+Explore commit activity across two projects over 48 days.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#heatmap) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
+
+#### dracula.heatmap
+
+```blood
+pub fn heatmap<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64], columns: u64)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
+- `values` (`[u64]`) Up to 64 samples in display order. The largest sets the scale.
+- `columns` (`u64`) Cells per row. Zero leaves the plot blank.
+
+#### Usage
+
+Supply values one row at a time. With 12 columns, 48 samples fill four rows.
+
+```blood
+dracula.heatmap(mut v, p, "activity", ui.Size { w: 240.0, h: 92.0 },
+    [0u64, 1, 3, 0, 2, 4, 1, 0, 4, 5, 3, 2,
+     1, 2, 0, 1, 5, 3, 2, 4, 2, 5, 4, 3,
+     3, 1, 0, 2, 3, 4, 0, 1, 3, 4, 1, 2,
+     1, 0, 3, 4, 1, 2, 3, 0, 1, 3, 5, 4], 12u64)
+```
+
+### Gauge · 儀表 · 仪表 · `main only`
+
+Change storage usage to move the semicircular meter.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#gauge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210)
+
+#### dracula.gauge
+
+```blood
+pub fn gauge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, value: f32, total: f32)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
+- `value` (`f32`) Current reading in the same units as total.
+- `total` (`f32`) Reading at the end of the scale.
+
+#### Usage
+
+Use the same unit for the reading and total. For percentages, pass 100 as the total and show the number beside the gauge.
+
+```blood
+dracula.gauge(mut v, p, "storage", ui.Size { w: 152.0, h: 92.0 },
+    s.storage.to_f32(), 100.0)
+```
+
+### Breakdown chart · 占比圖 · 占比图 · `main only`
+
+Compare time spent on focus work, meetings and admin.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#breakdown-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179)
+
+#### dracula.breakdown_chart
+
+```blood
+pub fn breakdown_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
+- `values` (`[u64]`) Up to 64 weights. Colors cycle through accent, success, warning and danger in order.
+
+#### Usage
+
+Keep category order stable when changing dates so each segment retains its color. Show the exact shares in a legend.
+
+```blood
+dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
+    [60u64, 25, 15])
+```
+
 ### Inline notices · 行內提示 · 行内提示 · v0.5.0 and `main`
 
 Compare information, success and error messages in place.
@@ -1007,6 +1329,36 @@ Give each notice its own key. The symbol and color follow the tone, and screen r
 dracula.notice(mut v, p, "info", "Updates are available", .Info)
 dracula.notice(mut v, p, "ok", "All files are up to date", .Success)
 dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
+```
+
+### Banner · 橫幅 · 横幅 · `main only`
+
+Dismiss an update announcement and show it again.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#banner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L139)
+
+#### dracula.banner
+
+```blood
+pub fn banner<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone, lang: Locale, move close: Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `text` (`str`) Announcement text.
+- `tone` (`NoticeTone`) NoticeTone for the icon and colors.
+- `lang` (`Locale`) Locale for the dismiss button.
+- `close` (`Msg`) Message sent when the banner is dismissed.
+
+#### Usage
+
+Keep visibility in s.banner. Set it to false on dismissal and restore it when a new update arrives.
+
+```blood
+if s.banner {
+    dracula.banner(mut v, p, "updates", "Updates available", .Info, s.lang, Msg.Banner)
+}
 ```
 
 ### Toast · 短暫通知 · 短时通知 · v0.5.0 and `main`

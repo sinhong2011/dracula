@@ -6,7 +6,7 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 
 ## Getting started
 
-- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 36 component examples.
+- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 48 component examples.
 - [Component catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Install and create an app](https://sinhong2011.github.io/dracula/#install) — native toolchains and templates.
 - [Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md) — package setup and UI permissions for v0.5.0.
@@ -18,6 +18,7 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 ## Controls
 
 - [Buttons](https://sinhong2011.github.io/dracula/reference/button.md) — `dracula.action`
+- [Button group](https://sinhong2011.github.io/dracula/reference/button-group.md) — `dracula.button_group` · `main only`
 - [Switch](https://sinhong2011.github.io/dracula/reference/switch.md) — `dracula.toggle`
 - [Checkbox](https://sinhong2011.github.io/dracula/reference/checkbox.md) — `dracula.checkbox` · `main only`
 - [Radio group](https://sinhong2011.github.io/dracula/reference/radio-group.md) — `dracula.radio_group` · `main only`
@@ -33,12 +34,16 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Search field](https://sinhong2011.github.io/dracula/reference/search-field.md) — `dracula.search_field` · `main only`
 - [Tag group](https://sinhong2011.github.io/dracula/reference/tag-group.md) — `dracula.tag_group` · `main only`
 - [Swatch picker](https://sinhong2011.github.io/dracula/reference/swatch-picker.md) — `dracula.swatch_picker` · `main only`
+- [Listbox](https://sinhong2011.github.io/dracula/reference/listbox.md) — `dracula.listbox` · `main only`
+- [Time picker](https://sinhong2011.github.io/dracula/reference/time-picker.md) — `dracula.time_picker` · `main only`
 
 ## Display
 
 - [Badge](https://sinhong2011.github.io/dracula/reference/badge.md) — `dracula.badge` · `main only`
 - [Avatar](https://sinhong2011.github.io/dracula/reference/avatar.md) — `dracula.avatar` · `main only`
+- [Avatar group](https://sinhong2011.github.io/dracula/reference/avatar-group.md) — `dracula.avatar_group` · `main only`
 - [Accordion](https://sinhong2011.github.io/dracula/reference/accordion.md) — `dracula.accordion` · `main only`
+- [Collapsible](https://sinhong2011.github.io/dracula/reference/collapsible.md) — `dracula.collapsible` · `main only`
 - [Keycaps](https://sinhong2011.github.io/dracula/reference/kbd.md) — `dracula.kbd` · `main only`
 - [Stat card](https://sinhong2011.github.io/dracula/reference/stat-card.md) — `dracula.stat_card` · `main only`
 - [Empty state](https://sinhong2011.github.io/dracula/reference/empty-state.md) — `dracula.empty_state` · `main only`
@@ -55,10 +60,17 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Mirrored bars](https://sinhong2011.github.io/dracula/reference/bars.md) — `dracula.mirrored_bars`
 - [Progress ring](https://sinhong2011.github.io/dracula/reference/ring.md) — `dracula.progress_ring`
 - [Progress bar](https://sinhong2011.github.io/dracula/reference/progress.md) — `dracula.progress`
+- [Bar chart](https://sinhong2011.github.io/dracula/reference/bar-chart.md) — `dracula.bar_chart` · `main only`
+- [Area chart](https://sinhong2011.github.io/dracula/reference/area-chart.md) — `dracula.area_chart` · `main only`
+- [Donut chart](https://sinhong2011.github.io/dracula/reference/donut-chart.md) — `dracula.donut_chart` · `main only`
+- [Heatmap](https://sinhong2011.github.io/dracula/reference/heatmap.md) — `dracula.heatmap` · `main only`
+- [Gauge](https://sinhong2011.github.io/dracula/reference/gauge.md) — `dracula.gauge` · `main only`
+- [Breakdown chart](https://sinhong2011.github.io/dracula/reference/breakdown-chart.md) — `dracula.breakdown_chart` · `main only`
 
 ## Feedback
 
 - [Inline notices](https://sinhong2011.github.io/dracula/reference/notice.md) — `dracula.notice`
+- [Banner](https://sinhong2011.github.io/dracula/reference/banner.md) — `dracula.banner` · `main only`
 - [Toast](https://sinhong2011.github.io/dracula/reference/toast.md) — `dracula.App.flash`
 - [Dialog](https://sinhong2011.github.io/dracula/reference/dialog.md) — `dracula.floating_panel`
 - [Tooltip](https://sinhong2011.github.io/dracula/reference/tooltip.md) — `dracula.tooltip` · `main only`

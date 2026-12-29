@@ -1,0 +1,48 @@
+namespace live
+
+fn zoom_buttons(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let less = dracula.tr(s.lang, "Zoom out", "縮小", "缩小")
+    let reset = dracula.tr(s.lang, "Reset", "重設", "重置")
+    let more = dracula.tr(s.lang, "Zoom in", "放大", "放大")
+    let font = ui.Font.aligned(20.0 * s.zoom.to_f32() / 100.0, ui.FACE_SEMIBOLD, .Center)
+    let style = dracula.animated(mut v, .Control, ui.Style { font, color: .Some(p.ink) })
+    v.row("readout", ui.Box { h: .Fixed(54.0), align: .Center }) { mut v =>
+        v.text_box("percent", "${s.zoom}%", .Fill, .Hug, style)
+    }
+    dracula.button_group(mut v, p, "zoom", [less, reset, more]) { i => .Zoom(i) }
+}
+
+fn sizes(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let small = dracula.tr(s.lang, "Small", "小", "小")
+    let medium = dracula.tr(s.lang, "Medium", "中", "中")
+    let large = dracula.tr(s.lang, "Large", "大", "大")
+    center(mut v, p, "title", dracula.tr(s.lang, "Text size", "文字大小", "文字大小"), .Body)
+    dracula.listbox(mut v, p, "size", [small, medium, large], s.size_index) { choice => .Size(choice) }
+}
+
+fn alarm(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    center(mut v, p, "title", dracula.tr(s.lang, "Daily reminder", "每日提醒", "每日提醒"), .Body)
+    dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes => .Time(minutes) }
+}
+
+fn team(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let names = ["Ada Chen", "Ben Lee", "Chloe Wu", "Dan Park", "Eva Lam"]
+    dracula.avatar_group(mut v, p, "team", names, if s.full_team { 5 } else { 3 })
+    let label = if s.full_team { dracula.tr(s.lang, "Show fewer", "顯示較少", "收起") }
+        else { dracula.tr(s.lang, "Show all five", "顯示全部 5 人", "显示全部 5 人") }
+    action(mut v, p, s.lang, "more", label, .Plain, .Team)
+}
+
+fn announcement(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    if s.banner {
+        let text = dracula.tr(s.lang, "Updates available", "有可用更新", "有可用更新")
+        dracula.banner(mut v, p, "news", text, .Info, s.lang, .Banner)
+    } else {
+        action(mut v, p, s.lang, "restore", dracula.tr(s.lang, "Show banner", "顯示橫幅", "显示横幅"), .Plain, .Banner)
+    }
+}
+
+fn details(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let title = dracula.tr(s.lang, "File details", "檔案詳情", "文件详情")
+    dracula.collapsible(mut v, p, "details", title, "Notes.txt · 24 KB", s.details, .Details)
+}

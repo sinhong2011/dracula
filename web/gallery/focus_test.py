@@ -15,7 +15,9 @@ class Docs(SimpleHTTPRequestHandler):
 def check(page, url, touch):
     page.goto(url + "gallery/?lang=en#tabs")
     for slug in ("tabs", "rating", "radio-group", "tag-group", "stepper", "accordion", "search-field",
-                 "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker"):
+                 "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker",
+                 "button-group", "listbox", "time-picker", "avatar-group", "banner", "collapsible",
+                 "bar-chart", "area-chart", "donut-chart", "heatmap", "gauge", "breakdown-chart"):
         page.evaluate("slug => location.hash = slug", slug)
         surface = page.locator(f'#surface[data-component="{slug}"]')
         control = surface.locator("#access input" if slug == "search-field" else "#access button")
@@ -34,13 +36,18 @@ def check(page, url, touch):
             expect(target).to_be_focused()
             expect(target).to_have_css("outline-style", "none")
             page.mouse.up()
+        if slug == "banner":
+            # Dismissing the announcement replaces the close control.
+            expect(target).to_have_attribute("aria-label", "Show banner")
+            expect(target).to_have_css("outline-style", "none")
+            continue
         expect(target).to_be_focused()
         expect(target).to_have_css("outline-style", "none")
         if not touch:
             page.mouse.move(1, 1)
             expect(target).to_have_css("outline-style", "none")
-        if slug in ("tabs", "rating", "radio-group", "swatch-picker"):
-            page.keyboard.press("ArrowRight")
+        if slug in ("tabs", "rating", "radio-group", "swatch-picker", "listbox"):
+            page.keyboard.press("ArrowDown" if slug == "listbox" else "ArrowRight")
             following = control.nth(index + 1)
             expect(following).to_be_focused()
             expect(following).to_have_css("outline-style", "solid")
@@ -51,6 +58,11 @@ def check(page, url, touch):
                 page.mouse.click(x, y)
             expect(target).to_be_focused()
             expect(target).to_have_css("outline-style", "none")
+        elif slug == "time-picker":
+            expect(page.locator("#example-output")).to_contain_text("10")
+            page.keyboard.press("ArrowDown")
+            expect(page.locator("#example-output")).to_contain_text("09")
+            expect(target).to_have_css("outline-style", "solid")
         elif slug == "search-field":
             page.keyboard.insert_text("Budget")
             expect(target).to_have_value("Budget")

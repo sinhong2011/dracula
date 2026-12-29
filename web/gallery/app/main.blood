@@ -8,6 +8,8 @@ enum Item {
     Checkbox, RadioGroup, Badge, Avatar, Breadcrumb, Pagination
     Stepper, Rating, SearchField, TagGroup, Accordion, Tabs
     SwatchPicker, Kbd, StatCard, EmptyState, Skeleton, ProgressTracker
+    ButtonGroup, Listbox, TimePicker, AvatarGroup, Banner, Collapsible
+    BarChart, AreaChart, DonutChart, Heatmap, Gauge, BreakdownChart
 }
 
 @derive(Copy, Eq)
@@ -44,6 +46,18 @@ struct Model {
     has_file: bool = false
     loaded: bool = false
     step: u64 = 1
+    zoom: i32 = 100
+    size_index: u64 = 1
+    minutes: u64 = 570
+    full_team: bool = false
+    banner: bool = true
+    details: bool = true
+    previous_week: bool = false
+    previous_year: bool = false
+    team_files: bool = false
+    second_project: bool = false
+    storage: i32 = 65
+    yesterday: bool = false
     replay: u64 = 0
     feedback: Feedback = .None
     serial: u64 = 0
@@ -57,6 +71,8 @@ enum Msg {
     Quantity(i32), Rate(dracula.RadioPick), Search(ui.FieldChange), Clear(ui.Id), Complete
     Tag(u64), Expand(Option<u64>), Tab(dracula.RadioPick)
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
+    Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
+    Week, Year, Collection, Project, Storage(i32), Day
 }
 
 /// Stable order shared by the page index and the WASM smoke test.
@@ -68,7 +84,9 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         Item.Navigation, Item.Pane, Item.Popup, Item.Control, Item.Menu, Item.Tooltip,
         Item.Checkbox, Item.RadioGroup, Item.Badge, Item.Avatar, Item.Breadcrumb, Item.Pagination,
         Item.Stepper, Item.Rating, Item.SearchField, Item.TagGroup, Item.Accordion, Item.Tabs,
-        Item.SwatchPicker, Item.Kbd, Item.StatCard, Item.EmptyState, Item.Skeleton, Item.ProgressTracker
+        Item.SwatchPicker, Item.Kbd, Item.StatCard, Item.EmptyState, Item.Skeleton, Item.ProgressTracker,
+        Item.ButtonGroup, Item.Listbox, Item.TimePicker, Item.AvatarGroup, Item.Banner, Item.Collapsible,
+        Item.BarChart, Item.AreaChart, Item.DonutChart, Item.Heatmap, Item.Gauge, Item.BreakdownChart
     ]
     if index >= items.len().to_u32() || lang > 2 { return false }
     let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
@@ -139,6 +157,25 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .File => s.has_file = !s.has_file
         .Profile => s.loaded = !s.loaded
         .Advance => s.step = (s.step + 1) % 4
+        .Zoom(i) => s.zoom = match i {
+            0 => std.num.max(50, s.zoom - 10)
+            1 => 100
+            _ => std.num.min(200, s.zoom + 10)
+        }
+        .Size(pick) => {
+            s.size_index = pick.index
+            pick.focus(mut cmds)
+        }
+        .Time(minutes) => s.minutes = minutes
+        .Team => s.full_team = !s.full_team
+        .Banner => s.banner = !s.banner
+        .Details => s.details = !s.details
+        .Week => s.previous_week = !s.previous_week
+        .Year => s.previous_year = !s.previous_year
+        .Collection => s.team_files = !s.team_files
+        .Project => s.second_project = !s.second_project
+        .Storage(delta) => s.storage = std.num.min(100, std.num.max(0, s.storage + delta))
+        .Day => s.yesterday = !s.yesterday
         .Range(n) => s.range = n
         .Slide(change) => match change {
             .Set(x) => { s.level = x; s.dragging = false }

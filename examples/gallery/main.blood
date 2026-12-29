@@ -2,7 +2,7 @@
 namespace gallery
 
 @derive(Copy, Eq)
-enum Section { Controls, Charts, Feedback, Motion, Display, Navigation, Forms, Showcase }
+enum Section { Controls, Charts, Feedback, Motion, Display, Navigation, Forms, Showcase, Patterns, Insights }
 
 @derive(Copy, Eq)
 enum Item {
@@ -13,6 +13,8 @@ enum Item {
     Checkbox, RadioGroup, Badge, Avatar, Breadcrumb, Pagination
     Stepper, Rating, SearchField, TagGroup, Accordion, Tabs
     SwatchPicker, Kbd, StatCard, EmptyState, Skeleton, ProgressTracker
+    ButtonGroup, Listbox, TimePicker, AvatarGroup, Banner, Collapsible
+    BarChart, AreaChart, DonutChart, Heatmap, Gauge, BreakdownChart
 }
 
 fn section(item: Item) -> Section {
@@ -25,6 +27,8 @@ fn section(item: Item) -> Section {
         .Badge | .Avatar | .Accordion => .Display
         .Breadcrumb | .Pagination | .Tabs => .Navigation
         .SwatchPicker | .Kbd | .StatCard | .EmptyState | .Skeleton | .ProgressTracker => .Showcase
+        .ButtonGroup | .Listbox | .TimePicker | .AvatarGroup | .Banner | .Collapsible => .Patterns
+        .BarChart | .AreaChart | .DonutChart | .Heatmap | .Gauge | .BreakdownChart => .Insights
     }
 }
 
@@ -61,6 +65,18 @@ struct Model {
     has_file: bool = false
     loaded: bool = false
     step: u64 = 1
+    zoom: i32 = 100
+    size_index: u64 = 1
+    minutes: u64 = 570
+    full_team: bool = false
+    banner: bool = true
+    details: bool = true
+    prior_week: bool = false
+    prior_year: bool = false
+    team_files: bool = false
+    project_b: bool = false
+    storage: i32 = 65
+    yesterday: bool = false
 }
 
 enum Msg {
@@ -72,6 +88,8 @@ enum Msg {
     Quantity(i32), Stars(dracula.RadioPick), SearchEdit(ui.FieldChange), ClearSearch(ui.Id), Find
     Tag(u64), Expand(Option<u64>), Mailbox(dracula.RadioPick)
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
+    Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
+    Week, Year, Files, Project, Storage(i32), Day
 }
 
 fn matching_files(query: str) -> Vec<str> {
@@ -111,6 +129,32 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             })
         }
         .Toggle => { app.state.auto_save = !app.state.auto_save; app.state.selected = .Switch }
+        .Zoom(index) => {
+            app.state.selected = .ButtonGroup
+            app.state.zoom = match index {
+                0 => std.num.max(50, app.state.zoom - 10)
+                2 => std.num.min(200, app.state.zoom + 10)
+                _ => 100
+            }
+        }
+        .Size(choice) => {
+            app.state.selected = .Listbox
+            app.state.size_index = choice.index
+            choice.focus(mut cmds)
+        }
+        .Time(minutes) => { app.state.minutes = minutes; app.state.selected = .TimePicker }
+        .Team => { app.state.full_team = !app.state.full_team; app.state.selected = .AvatarGroup }
+        .Banner => { app.state.banner = !app.state.banner; app.state.selected = .Banner }
+        .Details => { app.state.details = !app.state.details; app.state.selected = .Collapsible }
+        .Week => { app.state.prior_week = !app.state.prior_week; app.state.selected = .BarChart }
+        .Year => { app.state.prior_year = !app.state.prior_year; app.state.selected = .AreaChart }
+        .Files => { app.state.team_files = !app.state.team_files; app.state.selected = .DonutChart }
+        .Project => { app.state.project_b = !app.state.project_b; app.state.selected = .Heatmap }
+        .Storage(delta) => {
+            app.state.selected = .Gauge
+            app.state.storage = std.num.clamp(app.state.storage + delta, 0, 100)
+        }
+        .Day => { app.state.yesterday = !app.state.yesterday; app.state.selected = .BreakdownChart }
         .Swatch(choice) => {
             app.state.selected = .SwatchPicker
             app.state.swatch = choice.index
@@ -241,6 +285,8 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
                         .Controls => controls(mut v, app.state, p)
                         .Forms => forms(mut v, app.state, p)
                         .Showcase => showcase(mut v, app.state, p)
+                        .Patterns => patterns(mut v, app.state, p)
+                        .Insights => insights(mut v, app.state, p)
                         .Charts => charts(mut v, app.state, p)
                         .Feedback => feedback(mut v, app.state, p)
                         .Motion => effects(mut v, app.state, p)

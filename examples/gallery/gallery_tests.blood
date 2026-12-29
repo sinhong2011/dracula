@@ -41,14 +41,14 @@ test "inspect samples and keep local changes when switching language and theme" 
     assert dracula.testing.click(mut scene, mut app, settings.child("colors").index(1), draw, route)
     assert app.state.accent == 1
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("charts"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("charts"), draw, route)
     assert app.state.selected == .Line && app.state.level == 100
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     let bars = samples.child("charts").child("graphs").child("bars")
     assert dracula.testing.click(mut scene, mut app, bars.child("heading").child("inspect"), draw, route)
     assert snippet(app.state.selected).contains("dracula.mirrored_bars")
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("motion"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("motion"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     let motion = samples.child("motion").index(0).child("navigation")
     assert dracula.testing.click(mut scene, mut app, motion.child("demo").child("play"), draw, route)
@@ -99,10 +99,10 @@ test "the smallest window fits the sidebar and keeps quantity, rating and tags i
     let stars = forms.child("first").child("rating").child("demo").child("stars")
     let tags = forms.child("second").child("tag-group").child("demo").child("topics").child("tags")
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
-    let last = scene.rect_of(sidebar.child("motion")) ?? ui.Rect.zero()
+    let last = scene.rect_of(sidebar.child("sections").child("motion")) ?? ui.Rect.zero()
     let settings = scene.rect_of(sidebar.child("settings")) ?? ui.Rect.zero()
     assert last.h > 0.0 && last.y + last.h < settings.y && settings.y + settings.h <= 560.0
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("forms"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("forms"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.selected == .Stepper && snippet(app.state.selected).contains("dracula.stepper(")
     assert dracula.testing.click(mut scene, mut app, stepper.child("increase"), draw, route)
@@ -167,7 +167,7 @@ test "the accordion switches sections and the mailbox panel follows keyboard foc
     assert dracula.testing.click(mut scene, mut app, help.child("header-1"), draw, route)
     assert app.state.expanded is .None
     let sidebar = ui.key("root").child("gallery").child("sidebar")
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("navigation"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("navigation"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert dracula.testing.click(mut scene, mut app, mail.child("tab-1"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
@@ -177,6 +177,82 @@ test "the accordion switches sections and the mailbox panel follows keyboard foc
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.mailbox == 2 && scene.focused() == mail.child("tab-2")
     assert scene.a11y.speak(messages.child("mailbox-2").child("summary")).contains("2 drafts")
+}
+
+test "patterns expose each action and maintain independent choices" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(384, 1040.0, 730.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let sections = ui.key("root").child("gallery").child("sidebar").child("sections")
+    let page = content_id().child("samples").child("patterns")
+    let zoom = page.child("first").child("button-group").child("demo").child("preview").child("zoom")
+    let sizes = page.child("first").child("listbox").child("demo").child("sizes")
+    let time = page.child("second").child("time-picker").child("demo").child("time")
+    let people = page.child("second").child("avatar-group").child("demo").child("people")
+    let banner = page.child("third").child("banner").child("demo")
+    let file = page.child("third").child("collapsible").child("demo").child("file")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sections.child("patterns"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, zoom.child("button-2"), draw, route)
+    assert app.state.selected == .ButtonGroup && app.state.zoom == 110
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, zoom.child("button-1"), draw, route)
+    assert app.state.zoom == 100
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sizes.child("option-0"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    scene.input_with(mut app, .Key { key: .End }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Listbox && app.state.size_index == 2 && scene.focused() == sizes.child("option-2")
+    assert dracula.testing.click(mut scene, mut app, time.child("minute").child("up"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .TimePicker && app.state.minutes == 571
+    assert dracula.testing.click(mut scene, mut app, people.child("more"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .AvatarGroup && app.state.full_team
+    assert dracula.testing.click(mut scene, mut app, banner.child("updates").child("close"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Banner && !app.state.banner
+    assert dracula.testing.click(mut scene, mut app, banner.child("restore"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.banner
+    assert dracula.testing.click(mut scene, mut app, file.child("toggle"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Collapsible && !app.state.details && scene.rect_of(file.child("body")) is .None
+    assert app.state.full_team && app.state.minutes == 571 && app.state.size_index == 2
+}
+
+test "insight comparisons update their own data and expose the matching code" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(384, 1040.0, 730.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let sections = ui.key("root").child("gallery").child("sidebar").child("sections")
+    let page = content_id().child("samples").child("insights")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, sections.child("insights"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let rows = ["first", "first", "second", "second", "third"]
+    let keys = ["bar-chart", "area-chart", "donut-chart", "heatmap", "breakdown-chart"]
+    let items = [Item.BarChart, Item.AreaChart, Item.DonutChart, Item.Heatmap, Item.BreakdownChart]
+    for i in 0u64..items.len() {
+        let summary = page.child(rows[i]).child(keys[i]).child("demo").child("chart").child("summary")
+        let before = scene.a11y.speak(summary.child("value"))
+        assert dracula.testing.click(mut scene, mut app, summary.child("switch"), draw, route)
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+        assert app.state.selected == items[i]
+        assert scene.a11y.speak(summary.child("value")) != before
+        assert snippet(items[i]).contains(keys[i].replace("-", "_"))
+    }
+    assert app.state.prior_week && app.state.prior_year && app.state.team_files && app.state.project_b && app.state.yesterday
+    let gauge = page.child("third").child("gauge").child("demo").child("chart").child("adjust")
+    assert dracula.testing.click(mut scene, mut app, gauge.child("more"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Gauge && app.state.storage == 75 && snippet(.Gauge).contains("dracula.gauge(")
+    assert dracula.testing.click(mut scene, mut app, gauge.child("less"), draw, route)
+    assert app.state.storage == 65
 }
 
 test "showcase keyboard navigation updates the swatch without changing the app accent" {
@@ -190,7 +266,7 @@ test "showcase keyboard navigation updates the swatch without changing the app a
     let colors = picker.child("colors")
     let keys = first.child("kbd").child("demo").child("command").child("binding")
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("showcase"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("showcase"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.selected == .SwatchPicker && snippet(app.state.selected).contains("dracula.swatch_picker(")
     assert dracula.testing.click(mut scene, mut app, colors.child("swatch-1"), draw, route)
@@ -247,7 +323,7 @@ test "display samples cycle independently and retain the chosen profile across s
     let badge = pair.child("badge").child("demo")
     let avatar = pair.child("avatar").child("demo")
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("display"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("display"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.selected == .Badge && snippet(app.state.selected).contains("dracula.badge(")
     for status in [1u64, 2, 0] {
@@ -259,9 +335,9 @@ test "display samples cycle independently and retain the chosen profile across s
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.selected == .Avatar && snippet(app.state.selected).contains("dracula.avatar(")
     assert scene.a11y.speak(avatar.child("user")).contains("Kai Lee")
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("motion"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("motion"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("display"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("display"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.person == 1 && scene.a11y.speak(avatar.child("user")).contains("Kai Lee")
 }
@@ -277,7 +353,7 @@ test "navigation resets the breadcrumb without changing the selected results pag
     let path = breadcrumb.child("path")
     let pages = nav.child("pagination").child("demo").child("pages")
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("navigation"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("navigation"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert dracula.testing.click(mut scene, mut app, path.child("part-1"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
@@ -318,7 +394,7 @@ test "menu selects an option, restores focus and keeps the gallery locale indepe
     assert dracula.testing.click(mut scene, mut app, trigger, draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     let sidebar = ui.key("root").child("gallery").child("sidebar")
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("charts"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("charts"), draw, route)
     assert !app.state.menu.open && app.state.selected == .Line
 }
 
@@ -353,7 +429,7 @@ test "storage tooltip keeps its button in place and dismisses on Escape or navig
     assert app.state.selected == .Tooltip && snippet(app.state.selected).contains("dracula.tooltip(")
     assert scene.rect_of(bubble) is .Some(_)
     let sidebar = ui.key("root").child("gallery").child("sidebar")
-    assert dracula.testing.click(mut scene, mut app, sidebar.child("charts"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("charts"), draw, route)
     assert app.state.selected == .Line && app.state.tip is .Hidden
 }
 
@@ -372,7 +448,7 @@ test "modal preview traps input, handles Escape and restores focus" {
     assert !app.state.dialog && scene.focused() == opener && app.message == ""
     assert dracula.testing.click(mut scene, mut app, opener, draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
-    assert dracula.testing.click(mut scene, mut app, ui.key("root").child("gallery").child("sidebar").child("charts"), draw, route)
+    assert dracula.testing.click(mut scene, mut app, ui.key("root").child("gallery").child("sidebar").child("sections").child("charts"), draw, route)
     assert app.state.dialog && app.state.selected == .Dialog
     assert dracula.testing.click(mut scene, mut app, actions.child("accept"), draw, route)
     assert !app.state.dialog && app.message == "Confirmed"

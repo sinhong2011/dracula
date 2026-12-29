@@ -15,18 +15,21 @@ BLOOD = re.search(r'toolchain: "([^"]+)"', (ROOT / "workspace.blood").read_text(
 LOCALES = ["en", "zh-Hant", "zh-Hans"]
 # Display order is independent of the stable WASM selector order in ENTRIES.
 GROUPS = {
-    "controls": ["button", "switch", "checkbox", "radio-group", "segmented", "slider", "field", "menu"],
-    "forms": ["stepper", "rating", "search-field", "tag-group", "swatch-picker"],
-    "display": ["badge", "avatar", "accordion", "kbd", "stat-card", "empty-state"],
+    "controls": ["button", "button-group", "switch", "checkbox", "radio-group", "segmented", "slider", "field", "menu"],
+    "forms": ["stepper", "rating", "search-field", "tag-group", "swatch-picker", "listbox", "time-picker"],
+    "display": ["badge", "avatar", "avatar-group", "accordion", "collapsible", "kbd", "stat-card", "empty-state"],
     "navigation": ["breadcrumb", "pagination", "tabs"],
-    "charts": ["sparkline", "bars", "ring", "progress"],
-    "feedback": ["notice", "toast", "dialog", "tooltip", "skeleton", "progress-tracker"],
+    "charts": ["sparkline", "bars", "ring", "progress", "bar-chart", "area-chart", "donut-chart",
+               "heatmap", "gauge", "breakdown-chart"],
+    "feedback": ["notice", "banner", "toast", "dialog", "tooltip", "skeleton", "progress-tracker"],
     "motion": ["navigation", "pane", "popup", "control"],
 }
 MAIN_ONLY = {
     "menu", "tooltip", "checkbox", "radio-group", "badge", "avatar", "breadcrumb", "pagination",
     "stepper", "rating", "search-field", "tag-group", "accordion", "tabs",
     "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker",
+    "button-group", "listbox", "time-picker", "avatar-group", "banner", "collapsible",
+    "bar-chart", "area-chart", "donut-chart", "heatmap", "gauge", "breakdown-chart",
 }
 
 # English, Traditional Chinese, Simplified Chinese. Names come from cards.blood.
@@ -38,6 +41,12 @@ VALUE = ("Completed amount in the same units as total.", "完成量，單位與 
 TOTAL = ("Full amount. Defaults to 1.0. Use 100.0 for percentages.", "總量預設為 1.0。使用百分比時傳入 100.0。", "总量默认为 1.0。使用百分比时传入 100.0。")
 BASE = ("Style to animate. Defaults to an empty ui.Style.", "要套用動效的樣式，預設為空的 ui.Style。", "要应用动效的样式，默认为空的 ui.Style。")
 IMMEDIATE = ("Set true to skip the fade and allow input on the first frame.", "設為 true 可略過淡入，第一格就能接受輸入。", "设为 true 可跳过淡入，第一帧就能接受输入。")
+
+SERIES = ("Up to 64 samples in display order. The largest sets the scale.",
+          "按顯示順序傳入最多 64 筆資料，以最大值決定比例。", "按显示顺序传入最多 64 条数据，以最大值确定比例。")
+SHARES = ("Up to 64 weights. Colors cycle through accent, success, warning and danger in order.",
+          "最多 64 個權重，依序循環使用強調、成功、警告和危險色。", "最多 64 个权重，依次循环使用强调、成功、警告和危险色。")
+PLOT = ("Plot size in points, at least 12 on each axis.", "繪圖尺寸，寬高至少各 12 點。", "绘图尺寸，宽高至少各 12 点。")
 
 COMMON = {
     "v": ("Current view passed to draw.", "傳入 draw 的目前檢視。", "传入 draw 的当前视图。"),
@@ -547,6 +556,117 @@ ENTRIES = [
             "labels": ("Step names in completion order.", "依完成順序排列的步驟名稱。", "按完成顺序排列的步骤名称。"),
             "current": ("Zero-based active step. Earlier steps are complete.", "目前步驟的索引，從 0 開始。之前的步驟會標為完成。", "当前步骤的索引，从 0 开始。之前的步骤会标记为完成。"),
         },
+    ),
+    (
+        "ButtonGroup", "button-group", "patterns", "button_group",
+        ("Zoom out, reset the scale or zoom in with three connected buttons.",
+         "用一組相連的按鈕縮小、重設或放大文字。", "用一组相连的按钮缩小、重置或放大文字。"),
+        None,
+        {
+            "labels": ("Command names in display order.", "依顯示順序排列的指令名稱。", "按显示顺序排列的命令名称。"),
+            "press": ("Map the zero-based command index to a message.", "將從 0 開始的指令索引轉為訊息。", "将从 0 开始的命令索引转为消息。"),
+        },
+    ),
+    (
+        "Listbox", "listbox", "patterns", "listbox",
+        ("Choose a text size with a click, the arrow keys, Home or End.",
+         "點選項目或使用方向鍵、Home、End 選取文字大小。", "点击选项或使用方向键、Home、End 选择文字大小。"),
+        None,
+        {
+            "labels": ("One name per option.", "每個選項的名稱。", "每个选项的名称。"),
+            "selected": ("Zero-based index of the active option.", "選項索引，從 0 開始。", "选项索引，从 0 开始。"),
+            "pick": ("Map a RadioPick to a selection message.", "將 RadioPick 轉為選取訊息。", "将 RadioPick 转为选择消息。"),
+        },
+    ),
+    (
+        "TimePicker", "time-picker", "patterns", "time_picker",
+        ("Adjust the hour and minute of a daily reminder independently.",
+         "分別調整每日提醒的小時和分鐘。", "分别调整每日提醒的小时和分钟。"),
+        None,
+        {
+            "minutes": ("Minutes since midnight, wrapped to a 24-hour day.", "從午夜起算的分鐘數，以 24 小時循環。", "从午夜起算的分钟数，以 24 小时循环。"),
+            "lang": ("Locale for the four button names.", "四個按鈕名稱的語言。", "四个按钮名称的语言。"),
+            "pick": ("Map the new time in minutes to a message.", "將新時間的分鐘數轉為訊息。", "将新时间的分钟数转为消息。"),
+        },
+    ),
+    (
+        "AvatarGroup", "avatar-group", "patterns", "avatar_group",
+        ("Expand a group of initials to reveal the remaining members.",
+         "展開頭像群組，查看其餘成員的姓名縮寫。", "展开头像组，查看其余成员的姓名缩写。"),
+        None,
+        {
+            "names": ("Member names in priority order.", "依優先順序排列的成員姓名。", "按优先顺序排列的成员姓名。"),
+            "limit": ("Maximum avatars before the overflow count.", "顯示剩餘人數前，最多顯示幾個頭像。", "显示剩余人数前，最多显示几个头像。"),
+        },
+    ),
+    (
+        "Banner", "banner", "patterns", "banner",
+        ("Dismiss an update announcement and show it again.",
+         "關閉更新公告，再次顯示橫幅。", "关闭更新公告，再次显示横幅。"),
+        None,
+        {
+            "text": ("Announcement text.", "公告內容。", "公告内容。"),
+            "tone": ("NoticeTone for the icon and colors.", "以 NoticeTone 指定圖示和顏色。", "用 NoticeTone 指定图标和颜色。"),
+            "lang": ("Locale for the dismiss button.", "關閉按鈕的語言。", "关闭按钮的语言。"),
+            "close": ("Message sent when the banner is dismissed.", "關閉橫幅時送出的訊息。", "关闭横幅时发送的消息。"),
+        },
+    ),
+    (
+        "Collapsible", "collapsible", "patterns", "collapsible",
+        ("Expand or hide file details under one heading.",
+         "按一下標題來展開或隱藏檔案詳情。", "点击标题展开或隐藏文件详情。"),
+        None,
+        {
+            "title": ("Heading that stays visible.", "持續顯示的標題。", "始终可见的标题。"),
+            "detail": ("Content shown while expanded.", "展開時顯示的內容。", "展开时显示的内容。"),
+            "open": ("Whether the content is visible.", "是否顯示內容。", "是否显示内容。"),
+            "toggle": ("Message sent on header activation.", "觸發標題時送出的訊息。", "触发标题时发送的消息。"),
+        },
+    ),
+    (
+        "BarChart", "bar-chart", "insights", "bar_chart",
+        ("Compare seven daily task counts across two weeks.",
+         "切換兩週的資料，比較每天的任務數。", "切换两周的数据，比较每天的任务数。"),
+        None, {"size": PLOT, "values": SERIES},
+    ),
+    (
+        "AreaChart", "area-chart", "insights", "area_chart",
+        ("Compare monthly user counts this year and last year.",
+         "比較今年和去年每月的使用者人數。", "比较今年和去年每月的用户人数。"),
+        None, {"size": PLOT, "values": SERIES},
+    ),
+    (
+        "DonutChart", "donut-chart", "insights", "donut_chart",
+        ("Compare file types in personal and team storage.",
+         "比較個人與團隊空間中各類檔案的占比。", "比较个人和团队空间中各类文件的占比。"),
+        None, {"size": PLOT, "values": SHARES},
+    ),
+    (
+        "Heatmap", "heatmap", "insights", "heatmap",
+        ("Explore commit activity across two projects over 48 days.",
+         "查看兩個專案在 48 天內的提交活動。", "查看两个项目在 48 天内的提交活动。"),
+        None,
+        {
+            "size": PLOT, "values": SERIES,
+            "columns": ("Cells per row. Zero leaves the plot blank.", "每列的格數，設為 0 時不繪製。", "每行的格数，设为 0 时不绘制。"),
+        },
+    ),
+    (
+        "Gauge", "gauge", "insights", "gauge",
+        ("Change storage usage to move the semicircular meter.",
+         "調整儲存空間用量，觀察半圓儀表的變化。", "调整存储空间用量，观察半圆仪表的变化。"),
+        None,
+        {
+            "size": PLOT,
+            "value": ("Current reading in the same units as total.", "目前數值，單位與 total 相同。", "当前数值，单位与 total 相同。"),
+            "total": ("Reading at the end of the scale.", "刻度上限。", "刻度上限。"),
+        },
+    ),
+    (
+        "BreakdownChart", "breakdown-chart", "insights", "breakdown_chart",
+        ("Compare time spent on focus work, meetings and admin.",
+         "比較專注工作、會議與行政事務各占多少時間。", "比较专注工作、会议和行政事务各占多少时间。"),
+        None, {"size": PLOT, "values": SHARES},
     ),
 ]
 

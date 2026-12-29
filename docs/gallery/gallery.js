@@ -289,7 +289,10 @@ function highlight(code) {
 function detail() {
   const item = items[current]
   $('#surface').dataset.component = item.id
-  const role = { 'radio-group': 'radiogroup', rating: 'radiogroup', 'swatch-picker': 'radiogroup', tabs: 'tablist' }[item.id]
+  const role = {
+    'radio-group': 'radiogroup', rating: 'radiogroup', 'swatch-picker': 'radiogroup',
+    tabs: 'tablist', listbox: 'listbox',
+  }[item.id]
   $('#surface').setAttribute('role', role || 'group')
   const output = $('#example-output')
   output.textContent = ''

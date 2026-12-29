@@ -1,12 +1,13 @@
 # Dracula · 组件索引
 
-> Dracula 是使用 Blood 0.0.26 开发 Windows 和 macOS 桌面应用的框架。以下 36 份文档涵盖函数签名、参数和代码。标注 `main` 的组件需要从源码使用，其余组件已收录于 v0.5.0。
+> Dracula 是使用 Blood 0.0.26 开发 Windows 和 macOS 桌面应用的框架。以下 48 份文档涵盖函数签名、参数和代码。标注 `main` 的组件需要从源码使用，其余组件已收录于 v0.5.0。
 
 [安装与开发](https://github.com/sinhong2011/dracula/blob/main/README.zh-Hans.md) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
 
 ## 控件
 
 - [按钮](https://sinhong2011.github.io/dracula/reference/zh-Hans/button.md) — `dracula.action`
+- [按钮组](https://sinhong2011.github.io/dracula/reference/zh-Hans/button-group.md) — `dracula.button_group` · `main`
 - [开关](https://sinhong2011.github.io/dracula/reference/zh-Hans/switch.md) — `dracula.toggle`
 - [复选框](https://sinhong2011.github.io/dracula/reference/zh-Hans/checkbox.md) — `dracula.checkbox` · `main`
 - [单选组](https://sinhong2011.github.io/dracula/reference/zh-Hans/radio-group.md) — `dracula.radio_group` · `main`
@@ -22,12 +23,16 @@
 - [搜索框](https://sinhong2011.github.io/dracula/reference/zh-Hans/search-field.md) — `dracula.search_field` · `main`
 - [标签组](https://sinhong2011.github.io/dracula/reference/zh-Hans/tag-group.md) — `dracula.tag_group` · `main`
 - [色板选择器](https://sinhong2011.github.io/dracula/reference/zh-Hans/swatch-picker.md) — `dracula.swatch_picker` · `main`
+- [列表框](https://sinhong2011.github.io/dracula/reference/zh-Hans/listbox.md) — `dracula.listbox` · `main`
+- [时间选择器](https://sinhong2011.github.io/dracula/reference/zh-Hans/time-picker.md) — `dracula.time_picker` · `main`
 
 ## 内容展示
 
 - [徽章](https://sinhong2011.github.io/dracula/reference/zh-Hans/badge.md) — `dracula.badge` · `main`
 - [头像](https://sinhong2011.github.io/dracula/reference/zh-Hans/avatar.md) — `dracula.avatar` · `main`
+- [头像组](https://sinhong2011.github.io/dracula/reference/zh-Hans/avatar-group.md) — `dracula.avatar_group` · `main`
 - [折叠面板](https://sinhong2011.github.io/dracula/reference/zh-Hans/accordion.md) — `dracula.accordion` · `main`
+- [可折叠区块](https://sinhong2011.github.io/dracula/reference/zh-Hans/collapsible.md) — `dracula.collapsible` · `main`
 - [键帽](https://sinhong2011.github.io/dracula/reference/zh-Hans/kbd.md) — `dracula.kbd` · `main`
 - [统计卡](https://sinhong2011.github.io/dracula/reference/zh-Hans/stat-card.md) — `dracula.stat_card` · `main`
 - [空状态](https://sinhong2011.github.io/dracula/reference/zh-Hans/empty-state.md) — `dracula.empty_state` · `main`
@@ -44,10 +49,17 @@
 - [双向柱状图](https://sinhong2011.github.io/dracula/reference/zh-Hans/bars.md) — `dracula.mirrored_bars`
 - [进度环](https://sinhong2011.github.io/dracula/reference/zh-Hans/ring.md) — `dracula.progress_ring`
 - [进度条](https://sinhong2011.github.io/dracula/reference/zh-Hans/progress.md) — `dracula.progress`
+- [柱状图](https://sinhong2011.github.io/dracula/reference/zh-Hans/bar-chart.md) — `dracula.bar_chart` · `main`
+- [面积图](https://sinhong2011.github.io/dracula/reference/zh-Hans/area-chart.md) — `dracula.area_chart` · `main`
+- [环形图](https://sinhong2011.github.io/dracula/reference/zh-Hans/donut-chart.md) — `dracula.donut_chart` · `main`
+- [热力图](https://sinhong2011.github.io/dracula/reference/zh-Hans/heatmap.md) — `dracula.heatmap` · `main`
+- [仪表](https://sinhong2011.github.io/dracula/reference/zh-Hans/gauge.md) — `dracula.gauge` · `main`
+- [占比图](https://sinhong2011.github.io/dracula/reference/zh-Hans/breakdown-chart.md) — `dracula.breakdown_chart` · `main`
 
 ## 提示与反馈
 
 - [行内提示](https://sinhong2011.github.io/dracula/reference/zh-Hans/notice.md) — `dracula.notice`
+- [横幅](https://sinhong2011.github.io/dracula/reference/zh-Hans/banner.md) — `dracula.banner` · `main`
 - [短时通知](https://sinhong2011.github.io/dracula/reference/zh-Hans/toast.md) — `dracula.App.flash`
 - [对话框](https://sinhong2011.github.io/dracula/reference/zh-Hans/dialog.md) — `dracula.floating_panel`
 - [工具提示](https://sinhong2011.github.io/dracula/reference/zh-Hans/tooltip.md) — `dracula.tooltip` · `main`

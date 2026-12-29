@@ -1,0 +1,59 @@
+namespace gallery
+
+fn patterns(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let lang = s.lang
+    v.row("first", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "button-group", .ButtonGroup, 120.0) { mut v =>
+            let less = dracula.tr(lang, "Zoom out", "縮小", "缩小")
+            let reset = dracula.tr(lang, "Reset", "重設", "重置")
+            let more = dracula.tr(lang, "Zoom in", "放大", "放大")
+            let font = ui.Font.aligned(20.0 * s.zoom.to_f32() / 100.0, ui.FACE_SEMIBOLD, .Center)
+            let style = dracula.animated(mut v, .Control, ui.Style { font, color: .Some(p.ink) })
+            v.col("preview", ui.Box { gap: 12.0 }) { mut v =>
+                v.row("readout", ui.Box { h: .Fixed(54.0), align: .Center }) { mut v =>
+                    v.text_box("percent", "${s.zoom}%", .Fill, .Hug, style)
+                    v.describe_live_polite()
+                }
+                dracula.button_group(mut v, p, "zoom", [less, reset, more]) { index => .Zoom(index) }
+            }
+        }
+        card(mut v, s, p, "listbox", .Listbox, 120.0) { mut v =>
+            let small = dracula.tr(lang, "Small", "小", "小")
+            let medium = dracula.tr(lang, "Medium", "中", "中")
+            let large = dracula.tr(lang, "Large", "大", "大")
+            let font = ui.Font.sized(12.0 + 3.0 * s.size_index.to_f32(), ui.FACE_MEDIUM)
+            let preview = dracula.animated(mut v, .Control, ui.Style { font, color: .Some(p.ink) })
+            v.text_box("size", dracula.tr(lang, "Text size", "文字大小", "文字大小"), .Fixed(90.0), .Hug, preview)
+            dracula.listbox(mut v, p, "sizes", [small, medium, large], s.size_index) { choice => .Size(choice) }
+        }
+    }
+    v.row("second", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "time-picker", .TimePicker, 114.0) { mut v =>
+            dracula.paragraph(mut v, p, "label", dracula.tr(lang, "Daily reminder", "每日提醒", "每日提醒"), .Body)
+            dracula.time_picker(mut v, p, "time", s.minutes, lang) { minutes => .Time(minutes) }
+        }
+        card(mut v, s, p, "avatar-group", .AvatarGroup, 114.0) { mut v =>
+            let names = ["Ada Chen", "Ben Lee", "Chloe Wu", "Dan Park", "Eva Lam"]
+            let text = if s.full_team { dracula.tr(lang, "Show fewer", "顯示較少", "收起") }
+                else { dracula.tr(lang, "Show all five", "顯示全部 5 人", "显示全部 5 人") }
+            v.col("people", ui.Box { gap: 14.0, align: .Center }) { mut v =>
+                dracula.avatar_group(mut v, p, "team", names, if s.full_team { 5 } else { 3 })
+                dracula.action(mut v, p, "more", text, .Plain, .Team)
+            }
+        }
+    }
+    v.row("third", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "banner", .Banner, 78.0) { mut v =>
+            if s.banner {
+                let text = dracula.tr(lang, "Updates available", "有可用更新", "有可用更新")
+                dracula.banner(mut v, p, "updates", text, .Info, lang, .Banner)
+            } else {
+                dracula.action(mut v, p, "restore", dracula.tr(lang, "Show banner", "顯示橫幅", "显示横幅"), .Plain, .Banner)
+            }
+        }
+        card(mut v, s, p, "collapsible", .Collapsible, 78.0) { mut v =>
+            let title = dracula.tr(lang, "File details", "檔案詳情", "文件详情")
+            dracula.collapsible(mut v, p, "file", title, "Notes.txt · 24 KB", s.details, .Details)
+        }
+    }
+}

@@ -546,10 +546,11 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       return
     }
     const role = e.target.getAttribute?.('role')
-    const choice = (role === 'radio' || role === 'tab') && e.key !== 'PageUp' && e.key !== 'PageDown'
-    const menu = access.parentNode?.dataset?.component === 'menu' &&
-      ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
-    if ((role === 'slider' || menu || choice) && navigationKeys.has(e.key) && !e.shiftKey) {
+    const choice = ['radio', 'tab', 'option'].includes(role) && !['PageUp', 'PageDown'].includes(e.key)
+    const component = access.parentNode?.dataset?.component
+    const menu = component === 'menu' && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
+    const clock = component === 'time-picker' && ['ArrowUp', 'ArrowDown'].includes(e.key)
+    if ((role === 'slider' || menu || choice || clock) && navigationKeys.has(e.key) && !e.shiftKey) {
       e.preventDefault()
       setClass('pointer-focus', false)
       send(ev.key, 0, navigationKeys.get(e.key))
@@ -584,7 +585,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
     const component = surfaceEl?.dataset?.component
     const menu = component === 'menu'
     const tabs = component === 'tabs'
-    const accordion = component === 'accordion'
+    const disclosure = component === 'accordion' || component === 'collapsible'
     const output = component && document.getElementById('example-output')
     const isSurfaceOwned = node => !!node && (inAccess(node) || (surfaceEl != null && node === surfaceEl))
     const activeWasOwned = isSurfaceOwned(active)
@@ -642,9 +643,9 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         else b.removeAttribute('aria-current')
         if (!menu && !current && isPlainButton && (c.flags & A11Y_FLAG.selectable)) b.ariaPressed = String(!!(c.flags & A11Y_FLAG.selected))
         else b.removeAttribute('aria-pressed')
-        // The ABI only marks expanded controls. Accordion headers also need an explicit collapsed state.
+        // The ABI marks expansion. Disclosures also need an explicit collapsed state.
         const expanded = !!(c.flags & A11Y_FLAG.expanded)
-        if (isPlainButton && (accordion || expanded)) b.setAttribute('aria-expanded', String(expanded))
+        if (isPlainButton && (disclosure || expanded)) b.setAttribute('aria-expanded', String(expanded))
         else b.removeAttribute('aria-expanded')
         b.removeAttribute('aria-posinset')
         b.removeAttribute('aria-setsize')
@@ -663,9 +664,10 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           b.setAttribute('role', 'searchbox')
         } else if (c.role === ROLE.radio) {
           const selected = !!(c.flags & A11Y_FLAG.checked)
-          b.setAttribute('role', 'radio')
-          b.setAttribute('aria-checked', String(selected))
-          if (surfaceEl?.getAttribute('role') === 'radiogroup') b.tabIndex = selected ? 0 : -1
+          const option = component === 'listbox'
+          b.setAttribute('role', option ? 'option' : 'radio')
+          b.setAttribute(option ? 'aria-selected' : 'aria-checked', String(selected))
+          if (option || surfaceEl?.getAttribute('role') === 'radiogroup') b.tabIndex = selected ? 0 : -1
         } else if (menu && isOverlay) {
           b.setAttribute('role', 'menuitemradio')
           b.setAttribute('aria-checked', String(!!(c.flags & A11Y_FLAG.selected)))
@@ -711,9 +713,11 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       }
       // Canvas text outside a control (a tab panel, answer or live result)
       // is otherwise missing from the browser accessibility tree.
-      if (output && (tabs || accordion || [
+      if (output && (tabs || disclosure || [
         'stepper', 'search-field', 'tag-group', 'badge', 'avatar', 'pagination',
         'swatch-picker', 'kbd', 'stat-card', 'empty-state', 'skeleton', 'progress-tracker',
+        'button-group', 'time-picker', 'avatar-group', 'banner', 'bar-chart', 'area-chart',
+        'donut-chart', 'heatmap', 'gauge', 'breakdown-chart',
       ].includes(component))) {
         const captions = new Set(frame.controls.map(c => c.name))
         const value = frame.runs.map(r => r.text).filter(text => text && !captions.has(text)).join(' ')

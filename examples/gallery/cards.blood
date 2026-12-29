@@ -38,6 +38,18 @@ fn item_name(item: Item, lang: dracula.Locale) -> str {
         .EmptyState => dracula.tr(lang, "Empty state", "空白狀態", "空状态")
         .Skeleton => dracula.tr(lang, "Skeleton", "骨架畫面", "骨架屏")
         .ProgressTracker => dracula.tr(lang, "Progress tracker", "進度追蹤", "进度跟踪")
+        .ButtonGroup => dracula.tr(lang, "Button group", "按鈕群組", "按钮组")
+        .Listbox => dracula.tr(lang, "Listbox", "清單方塊", "列表框")
+        .TimePicker => dracula.tr(lang, "Time picker", "時間選擇器", "时间选择器")
+        .AvatarGroup => dracula.tr(lang, "Avatar group", "頭像群組", "头像组")
+        .Banner => dracula.tr(lang, "Banner", "橫幅", "横幅")
+        .Collapsible => dracula.tr(lang, "Collapsible", "可收合區塊", "可折叠区块")
+        .BarChart => dracula.tr(lang, "Bar chart", "長條圖", "柱状图")
+        .AreaChart => dracula.tr(lang, "Area chart", "面積圖", "面积图")
+        .DonutChart => dracula.tr(lang, "Donut chart", "環圈圖", "环形图")
+        .Heatmap => dracula.tr(lang, "Heatmap", "熱圖", "热力图")
+        .Gauge => dracula.tr(lang, "Gauge", "儀表", "仪表")
+        .BreakdownChart => dracula.tr(lang, "Breakdown chart", "占比圖", "占比图")
     }
 }
 
@@ -52,8 +64,12 @@ fn card(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, key: str, item: Item,
         border: .Some(if selected { p.accent } else { ui.Color.over_srgb(p.surface, p.line, 0.6) })
     })
     // Leave room for the code toolbar on pages with three or more rows.
-    let compact = section(item) == .Controls || section(item) == .Navigation || section(item) == .Showcase
-    v.col(key, ui.Box { style, gap: if compact { 8.0 } else { 14.0 },
+    let compact = match section(item) {
+        .Controls | .Navigation | .Showcase | .Patterns | .Insights => true
+        _ => false
+    }
+    let gap = if section(item) == .Insights { 5.0f32 } else if compact { 8.0f32 } else { 14.0f32 }
+    v.col(key, ui.Box { style, gap,
         pad: ui.Insets.xy(20.0, if compact { 12.0 } else { 16.0 }) }) { mut v =>
         let button = v.style(ui.Style {
             color: .Some(if selected { p.accent } else { p.ink })

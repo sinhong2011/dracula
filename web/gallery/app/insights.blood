@@ -1,0 +1,104 @@
+namespace live
+
+fn weekly_tasks(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32) {
+    let data: Vec<u64> = if s.previous_week { [8, 14, 19, 11, 16, 12, 6] } else { [12, 19, 14, 24, 22, 10, 7] }
+    let total = 0u64
+    for value in data { total += value }
+    let now = dracula.tr(s.lang, "This week", "本週", "本周")
+    let past = dracula.tr(s.lang, "Last week", "上週", "上周")
+    let period = if s.previous_week { past } else { now }
+    let tasks = dracula.tr(s.lang, "${total} tasks", "${total} 項任務", "${total} 项任务")
+    center(mut v, p, "summary", "${period} · ${tasks}", .Heading)
+    dracula.bar_chart(mut v, p, "days", ui.Size { w: width, h: 92.0 }, data.view_of())
+    action(mut v, p, s.lang, "period", if s.previous_week { now } else { past }, .Plain, .Week)
+}
+
+fn yearly_users(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32) {
+    let data: Vec<u64> = if s.previous_year { [28, 35, 19, 30, 56, 38, 49, 61, 59, 72, 81, 97] }
+        else { [32, 45, 42, 68, 63, 79, 75, 94, 88, 106, 113, 124] }
+    let now = dracula.tr(s.lang, "This year", "今年", "今年")
+    let past = dracula.tr(s.lang, "Last year", "去年", "去年")
+    let users = dracula.tr(s.lang, "Users", "使用者", "用户")
+    let period = if s.previous_year { past } else { now }
+    center(mut v, p, "summary", "${period} · ${users} ${data[0]} → ${data[11]}", .Body)
+    dracula.area_chart(mut v, p, "months", ui.Size { w: width, h: 92.0 }, data.view_of())
+    action(mut v, p, s.lang, "period", if s.previous_year { now } else { past }, .Plain, .Year)
+}
+
+fn legend(mut v: ui.View<Msg>, p: dracula.Palette, labels: [str], values: [u64], width: f32) {
+    let colors = [p.accent, p.success, p.warning]
+    let style = v.style(ui.Style { font: dracula.TextRole.Body.font(), color: .Some(p.ink) })
+    let amount = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Right), color: .Some(p.ink) })
+    v.col("legend", ui.Box { w: .Fixed(width), gap: 7.0 }) { mut v =>
+        for i in 0u64..3u64 {
+            let dot = v.style(ui.Style { corners: .Circle, bg: .Some(colors[i]) })
+            v.row("part-${i}", ui.Box { h: .Fixed(20.0), align: .Center, gap: 7.0 }) { mut v =>
+                v.rect("dot", ui.Box { style: dot, w: .Fixed(9.0), h: .Fixed(9.0) })
+                v.decorative()
+                v.text_box("label", labels[i], .Fill, .Hug, style)
+                v.text_box("amount", "${values[i]}%", .Fixed(36.0), .Hug, amount)
+            }
+        }
+    }
+}
+
+fn storage_mix(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let data: Vec<u64> = if s.team_files { [25, 45, 30] } else { [55, 30, 15] }
+    let docs = dracula.tr(s.lang, "Docs", "文件", "文档")
+    let images = dracula.tr(s.lang, "Images", "圖片", "图片")
+    let other = dracula.tr(s.lang, "Other", "其他", "其他")
+    let personal = dracula.tr(s.lang, "Personal files", "個人檔案", "个人文件")
+    let team = dracula.tr(s.lang, "Team files", "團隊檔案", "团队文件")
+    center(mut v, p, "title", if s.team_files { team } else { personal }, .Heading)
+    v.row("distribution", ui.Box { w: .Hug, gap: 14.0, align: .Center }) { mut v =>
+        dracula.donut_chart(mut v, p, "shares", ui.Size { w: 92.0, h: 92.0 }, data.view_of())
+        legend(mut v, p, [docs, images, other], data.view_of(), 122.0)
+    }
+    action(mut v, p, s.lang, "source", if s.team_files { personal } else { team }, .Plain, .Collection)
+}
+
+fn contributions(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32) {
+    let data: Vec<u64> = if s.second_project {
+        [0, 4, 5, 3, 1, 0, 0, 2, 4, 0, 0, 1, 1, 2, 4, 5, 3, 1, 0, 0, 1, 0, 0, 0,
+         0, 1, 2, 4, 5, 5, 4, 0, 0, 0, 2, 0, 0, 0, 2, 2, 3, 5, 4, 3, 0, 1, 2, 3]
+    } else {
+        [0, 1, 3, 0, 2, 4, 1, 0, 4, 5, 3, 2, 1, 2, 0, 1, 5, 3, 2, 4, 2, 5, 4, 3,
+         3, 1, 0, 2, 3, 4, 0, 1, 3, 4, 1, 2, 1, 0, 3, 4, 1, 2, 3, 0, 1, 3, 5, 4]
+    }
+    let total = 0u64
+    for value in data { total += value }
+    let name = if s.second_project { "Beta" } else { "Alpha" }
+    let count = dracula.tr(s.lang, "${total} commits", "${total} 次提交", "${total} 次提交")
+    center(mut v, p, "summary", "${name} · ${count}", .Heading)
+    let w = std.f32.min(width, 276.0)
+    dracula.heatmap(mut v, p, "activity", ui.Size { w, h: w / 3.0 }, data.view_of(), 12)
+    action(mut v, p, s.lang, "project", dracula.tr(s.lang, "Switch project", "切換專案", "切换项目"), .Plain, .Project)
+}
+
+fn disk_usage(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    center(mut v, p, "title", dracula.tr(s.lang, "Storage used", "已用空間", "已用空间"), .Body)
+    v.stack("usage", ui.Box.fixed(152.0, 92.0)) { mut v =>
+        dracula.gauge(mut v, p, "dial", ui.Size { w: 152.0, h: 92.0 }, s.storage.to_f32(), 100.0)
+        v.col("caption", ui.Box { h: .Fill, pad: ui.Insets { top: 46.0 }, justify: .Center }) { mut v =>
+            center(mut v, p, "value", "${s.storage}%", .Title)
+        }
+    }
+    v.row("adjust", ui.Box { gap: 10.0, justify: .Center }) { mut v =>
+        dracula.action(mut v, p, "less", "−10", .Plain, .Storage(-10))
+        dracula.action(mut v, p, "more", "+10", .Plain, .Storage(10))
+    }
+}
+
+fn workday(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32) {
+    let data: Vec<u64> = if s.yesterday { [35, 40, 25] } else { [60, 25, 15] }
+    let focus = dracula.tr(s.lang, "Focus", "專注工作", "专注工作")
+    let meetings = dracula.tr(s.lang, "Meetings", "會議", "会议")
+    let admin = dracula.tr(s.lang, "Admin", "行政", "行政")
+    let today = dracula.tr(s.lang, "Today", "今天", "今天")
+    let past = dracula.tr(s.lang, "Yesterday", "昨天", "昨天")
+    let w = std.f32.min(width, 272.0)
+    center(mut v, p, "summary", if s.yesterday { past } else { today }, .Heading)
+    dracula.breakdown_chart(mut v, p, "time", ui.Size { w, h: 24.0 }, data.view_of())
+    legend(mut v, p, [focus, meetings, admin], data.view_of(), w)
+    action(mut v, p, s.lang, "period", if s.yesterday { today } else { past }, .Plain, .Day)
+}

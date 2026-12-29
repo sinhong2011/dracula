@@ -1,0 +1,38 @@
+# Dracula · Donut chart · 環圈圖 · 环形图 · `main only`
+
+Compare file types in personal and team storage.
+
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#donut-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170)
+
+Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.5.0 downloads do not include it.
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.donut_chart
+
+```blood
+pub fn donut_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
+- `values` (`[u64]`) Up to 64 weights. Colors cycle through accent, success, warning and danger in order.
+
+## Usage
+
+Keep the legend in slice order. The first slice starts at the top and the rest follow clockwise.
+
+This is a `draw` excerpt. Use `v` for the view, `p = dracula.palette(app.dark)` for colors and `s` for the gallery model. Adapt the `Msg` variants and handle them in `update`.
+
+```blood
+dracula.donut_chart(mut v, p, "files", ui.Size { w: 92.0, h: 92.0 },
+    [55u64, 30, 15])
+```
+
+[Desktop example](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM example](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [All components](https://sinhong2011.github.io/dracula/llms.txt)

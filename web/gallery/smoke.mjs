@@ -11,6 +11,8 @@ assert.deepEqual(items.map(i => i.id), [
   'tooltip', 'checkbox', 'radio-group', 'badge', 'avatar', 'breadcrumb', 'pagination',
   'stepper', 'rating', 'search-field', 'tag-group', 'accordion', 'tabs',
   'swatch-picker', 'kbd', 'stat-card', 'empty-state', 'skeleton', 'progress-tracker',
+  'button-group', 'listbox', 'time-picker', 'avatar-group', 'banner', 'collapsible',
+  'bar-chart', 'area-chart', 'donut-chart', 'heatmap', 'gauge', 'breakdown-chart',
 ], 'Catalog order must match the select_example ABI')
 
 // Check the same plain-text routes an assistant follows with JavaScript off.
@@ -69,6 +71,10 @@ const firstLabel = [
   ['Violet', '紫羅蘭', '紫罗兰'], ['Show macOS keys', 'macOS 快捷鍵', 'macOS 快捷键'],
   ['Last week', '上週', '上周'], ['Add file', '新增檔案', '添加文件'],
   ['Show profile', '顯示個人資料', '显示个人资料'], ['Next step', '下一步', '下一步'],
+  ['Zoom out', '縮小', '缩小'], ['Small', '小', '小'], ['Increase hour', '增加小時', '增加小时'],
+  ['Show all five', '顯示全部 5 人', '显示全部 5 人'], ['Dismiss', '關閉', '关闭'], ['File details', '檔案詳情', '文件详情'],
+  ['Last week', '上週', '上周'], ['Last year', '去年', '去年'], ['Team files', '團隊檔案', '团队文件'],
+  ['Switch project', '切換專案', '切换项目'], ['−10'], ['Yesterday', '昨天', '昨天'],
 ]
 assert.equal(firstLabel.length, items.length)
 
@@ -486,6 +492,74 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
     assert.ok(has('0 of 3 complete'))
     press('Next step')
     assert.ok(has('1 of 3 complete'))
+    select(36)
+    assert.ok(has('100%'))
+    press('Zoom out')
+    assert.ok(has('90%') && !frame.ring)
+    press('Reset')
+    assert.ok(has('100%'))
+    press('Zoom in')
+    assert.ok(has('110%'))
+
+    select(37)
+    assert.ok(checked('Medium'))
+    press('Small')
+    assert.ok(checked('Small') && !frame.ring)
+    key(63232) // Up from the first item wraps to the last
+    assert.ok(checked('Large') && frame.ring && frame.focus === control('Large').id)
+    key(63233)
+    assert.ok(checked('Small') && !checked('Medium') && !checked('Large'))
+
+    select(38)
+    assert.ok(has('09') && has('30'))
+    press('Increase hour')
+    assert.ok(has('10') && has('30') && !frame.ring)
+    press('Decrease minute')
+    assert.ok(has('10') && has('29'))
+    key(63232)
+    assert.ok(has('10') && has('30'))
+    select(38, 2, true)
+    press('减少小时')
+    assert.ok(has('09') && has('30'))
+
+    select(39)
+    assert.ok(has('+2') && !has('EL'))
+    press('Show all five')
+    assert.ok(has('EL') && !has('+2'))
+    press('Show fewer')
+    assert.ok(has('+2'))
+
+    select(40)
+    assert.ok(has('Updates available'))
+    press('Dismiss')
+    assert.ok(!has('Updates available'))
+    press('Show banner')
+    assert.ok(has('Updates available') && control('Dismiss'))
+
+    select(41)
+    assert.ok(expanded('File details') && has('Notes.txt · 24 KB'))
+    press('File details')
+    assert.ok(!expanded('File details') && !has('Notes.txt · 24 KB') && !frame.ring)
+    key(13)
+    assert.ok(expanded('File details') && has('Notes.txt · 24 KB'))
+
+    // Text and the actual painted data must both respond to the same input.
+    for (const [id, button, before, after] of [
+      [42, 'Last week', 'This week · 108 tasks', 'Last week · 86 tasks'],
+      [43, 'Last year', 'This year · Users 32 → 124', 'Last year · Users 28 → 97'],
+      [44, 'Team files', '55%', '25%'],
+      [45, 'Switch project', 'Alpha · 108 commits', 'Beta · 85 commits'],
+      [46, '+10', '65%', '75%'],
+      [47, 'Yesterday', '60%', '35%'],
+    ]) {
+      select(id)
+      assert.ok(has(before) && frame.strokeCount > 0, items[id].id)
+      const first = frame.strokes.slice()
+      press(button)
+      tick(600)
+      assert.ok(has(after) && !has(before), items[id].id)
+      assert.notDeepEqual(frame.strokes, first, items[id].id)
+    }
     console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()
