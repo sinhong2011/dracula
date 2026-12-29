@@ -8,6 +8,7 @@
   <link rel="icon" href="../mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="gallery.css">
   <link rel="stylesheet" href="../menu.css">
+  <link rel="stylesheet" href="../tooltip.css">
   <link rel="preload" as="fetch" crossorigin href="components.wasm">
   <script type="module" src="gallery.js"></script>
 </head>
@@ -21,8 +22,8 @@
         <a href="../#templates" data-t="templates"></a><a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a>
       </div>
       <div class="tools">
-        <button class="icon" id="search" data-label="search" data-icon="search"></button>
-        <a class="icon github" href="https://github.com/sinhong2011/dracula" aria-label="GitHub" title="GitHub" data-icon="github"></a>
+        <button class="icon" id="search" data-label="search" data-icon="search" data-shortcut="/" aria-keyshortcuts="/ Control+k Meta+k"></button>
+        <a class="icon github" href="https://github.com/sinhong2011/dracula" aria-label="GitHub" data-icon="github"></a>
         <details class="doc-menu" id="language">
           <summary id="lang" role="button" aria-haspopup="menu" aria-expanded="false" aria-controls="locales" data-icon="globe"><span>EN</span></summary>
           <div role="menu" id="locales" data-label="language">

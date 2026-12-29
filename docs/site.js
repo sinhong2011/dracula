@@ -1,5 +1,7 @@
 import { bindMenu } from './menu.js';
+import { bindTooltips } from './tooltip.js';
 
+bindTooltips('.more [aria-label]:not([role="menu"]), .quick button');
 const byId = id => document.getElementById(id);
 const repo = 'https://github.com/sinhong2011/dracula';
 const download = repo + '/releases/download/v0.5.0/';
@@ -70,7 +72,6 @@ function applyTheme() {
   const theme = preferred || (scheme.matches ? 'dark' : 'light');
   document.documentElement.dataset.theme = theme;
   toggle.ariaLabel = 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' mode';
-  toggle.title = toggle.ariaLabel;
   if (byId('templateImage').src.includes('starter-en-')) {
     byId('templateImage').src = 'images/starter-en-' + theme + '.png';
   }

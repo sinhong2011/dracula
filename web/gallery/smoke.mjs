@@ -8,6 +8,7 @@ import { items } from '../../docs/gallery/catalog.js'
 assert.deepEqual(items.map(i => i.id), [
   'button', 'switch', 'segmented', 'slider', 'field', 'sparkline', 'bars', 'ring',
   'progress', 'notice', 'toast', 'dialog', 'navigation', 'pane', 'popup', 'control', 'menu',
+  'tooltip',
 ], 'Catalog order must match the select_example ABI')
 
 const bytes = await readFile(new URL('../../docs/gallery/components.wasm', import.meta.url))
@@ -17,7 +18,7 @@ const firstLabel = [
   ['Day', '日', '日'], ['Day', '日', '日'], ['−10'], ['−10'],
   ['Updates are available', '有可用更新', '有可用更新'], ['Show toast', '顯示通知', '显示通知'],
   ['Open dialog', '開啟對話框', '打开对话框'], ...Array(4).fill(['Replay', '重播', '重播']),
-  ['English'],
+  ['English'], ['Storage', '儲存空間', '存储空间'],
 ]
 
 for (const [width, height] of [[278, 245], [370, 235], [780, 360]]) {
@@ -179,6 +180,37 @@ for (const [width, height] of [[278, 245], [370, 235], [780, 360]]) {
     click(5, 5)
     assert.equal(frame.focus, trigger)
     assert.ok(!control('简体中文').overlay)
+    select(17)
+    const storage = control('Storage')
+    const hint = '5 GB of 10 GB used'
+    assert.equal(storage.value, hint)
+    assert.ok(!has(hint))
+    const [x, y, w, h] = storage.rect
+    function move(px, py) {
+      frame = ui.step(now += 16, EV.move, 0, Math.round(16 * px), Math.round(16 * py))
+      tick()
+    }
+    move(x + w / 2, y + h / 2)
+    assert.ok(has(hint) && frame.runs.find(r => r.text === hint).overlay)
+    assert.deepEqual(control('Storage').rect, storage.rect)
+    key(27)
+    move(x + w / 2 + 1, y + h / 2)
+    assert.ok(!has(hint), 'Escape must suppress hover until the pointer leaves')
+    move(5, 5)
+    move(x + w / 2, y + h / 2)
+    assert.ok(has(hint))
+    move(5, 5)
+    assert.ok(!has(hint))
+    key(9) // Tab
+    assert.equal(frame.focus, storage.id)
+    assert.ok(has(hint))
+    key(27)
+    assert.ok(!has(hint))
+    press('Storage')
+    select(17, 1, true)
+    assert.ok(has('已使用 5 GB，共 10 GB'))
+    click(5, 5)
+    assert.ok(!has('已使用 5 GB，共 10 GB'))
     console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()

@@ -2,8 +2,8 @@
 export const locales = ['en', 'zh-Hant', 'zh-Hans']
 export const text = {
   components: ['Components', '元件', '组件'],
-  intro: ['Try 17 examples in WebAssembly. Open one to explore its Blood code and API.', '在瀏覽器中試用 17 個 WebAssembly 範例，點開元件查看 Blood 程式碼與 API。', '在浏览器中试用 17 个 WebAssembly 示例，点开组件查看 Blood 代码与 API。'],
-  sourceOnly: ['Menu is available on the main branch. Run the gallery from source to try it before the next release.', '選單已加入 main 分支。下一版發佈前，可從原始碼執行元件庫來試用。', '菜单已加入 main 分支。下一版发布前，可从源码运行组件库来试用。'],
+  intro: ['Try {count} examples in WebAssembly. Open one to explore its Blood code and API.', '在瀏覽器中試用 {count} 個 WebAssembly 範例，點開元件查看 Blood 程式碼與 API。', '在浏览器中试用 {count} 个 WebAssembly 示例，点开组件查看 Blood 代码与 API。'],
+  sourceOnly: ['This component is available on the main branch. Run the gallery from source to try it before the next release.', '此元件已加入 main 分支。下一版發佈前，可從原始碼執行元件庫來試用。', '此组件已加入 main 分支。下一版发布前，可从源码运行组件库来试用。'],
   adopt: ['Use the source package in an existing app', '將原始碼套件加入現有專案', '将源码包加入现有项目'],
   install: ['Install', '安裝', '安装'],
   templates: ['Templates', '範本', '模板'],

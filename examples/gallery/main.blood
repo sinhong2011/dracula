@@ -8,7 +8,7 @@ enum Section { Controls, Charts, Feedback, Motion }
 enum Item {
     Buttons, Switch, Segments, Slider, Field, Menu
     Line, Bars, Ring, Progress
-    Notice, Toast, Dialog
+    Notice, Toast, Dialog, Tooltip
     Navigation, Pane, Popup, Control
 }
 
@@ -16,7 +16,7 @@ fn section(item: Item) -> Section {
     match item {
         .Buttons | .Switch | .Segments | .Slider | .Field | .Menu => .Controls
         .Line | .Bars | .Ring | .Progress => .Charts
-        .Notice | .Toast | .Dialog => .Feedback
+        .Notice | .Toast | .Dialog | .Tooltip => .Feedback
         .Navigation | .Pane | .Popup | .Control => .Motion
     }
 }
@@ -31,6 +31,7 @@ struct Model {
     range: i32 = 1
     draft: ui.TextField = ui.TextField {}
     menu: dracula.MenuState = dracula.MenuState {}
+    tip: dracula.TooltipState = .Hidden
     dialog: bool = false
     replay: u64 = 0
     rounded: bool = false
@@ -39,13 +40,15 @@ struct Model {
 enum Msg {
     Inspect(Item), Language(dracula.Locale), Theme, Accent(i32), Copy
     Press(dracula.ActionTone), Toggle, Range(i32), Slide(dracula.PercentChange)
-    Edit(ui.FieldChange), Submit, Menu(dracula.MenuChange), Toast, Open, Close(bool), Replay(Item)
+    Edit(ui.FieldChange), Submit, Menu(dracula.MenuChange), Toast, Open, Close(bool)
+    Tip(dracula.TooltipState), Replay(Item)
 }
 
 fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     let lang = app.state.lang
     // The popup lives inside its card. An action in another card closes it.
     if !(msg is .Menu(_)) { app.state.menu.open = false }
+    if !(msg is .Tip(_)) { app.state.tip = .Hidden }
     match move msg {
         .Inspect(item) => {
             app.state.selected = item
@@ -96,6 +99,10 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Toast => {
             app.state.selected = .Toast
             app.flash(dracula.tr(lang, "Your changes are saved", "已儲存變更", "已保存更改"))
+        }
+        .Tip(state) => {
+            app.state.tip = state
+            if state is .Visible { app.state.selected = .Tooltip }
         }
         .Open => {
             app.state.dialog = true

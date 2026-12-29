@@ -1,0 +1,45 @@
+#doc-tip {
+  position: fixed;
+  z-index: 30;
+  width: max-content;
+  max-width: min(280px, 100vw - 26px);
+  padding: 6px 10px;
+  background: var(--ink);
+  color: var(--page, var(--paper));
+  border-radius: 8px;
+  box-shadow: 0 3px 10px #0e0a1d20, 0 1px 2px #0e0a1d14;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#doc-tip::after {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  left: var(--arrow);
+  bottom: 0;
+  background: inherit;
+  border-radius: 1.5px;
+  transform: translate(-50%, 45%) rotate(45deg);
+}
+#doc-tip[data-side=bottom]::after { top: 0; transform: translate(-50%, -45%) rotate(45deg) }
+#doc-tip kbd {
+  padding: 0 4px;
+  margin-left: 9px;
+  color: inherit;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 4px;
+  font: 11px/15px system-ui, sans-serif;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #doc-tip { animation: show-tip .13s ease-out }
+  #doc-tip[data-side=bottom] { --offset: -3px }
+  @keyframes show-tip { from { opacity: 0; transform: translateY(var(--offset, 3px)) } }
+}
+@media (forced-colors: active) {
+  #doc-tip { border: 1px solid CanvasText }
+  #doc-tip::after { display: none }
+}

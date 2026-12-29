@@ -15,6 +15,7 @@ fn item_name(item: Item, lang: dracula.Locale) -> str {
         .Notice => dracula.tr(lang, "Inline notices", "行內提示", "行内提示")
         .Toast => dracula.tr(lang, "Toast", "短暫通知", "短时通知")
         .Dialog => dracula.tr(lang, "Dialog", "對話框", "对话框")
+        .Tooltip => dracula.tr(lang, "Tooltip", "工具提示", "工具提示")
         .Pane => dracula.tr(lang, "Pane", "面板", "面板")
         .Navigation => dracula.tr(lang, "Navigation", "導覽", "导航")
         .Popup => dracula.tr(lang, "Popup", "彈出視窗", "弹出窗口")
@@ -133,11 +134,26 @@ fn charts(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 
 fn feedback(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
     let lang = s.lang
-    card(mut v, s, p, "notice", .Notice, 150.0) { mut v =>
-        v.col("notices", ui.Box { gap: 10.0 }) { mut v =>
-            dracula.notice(mut v, p, "info", dracula.tr(lang, "Updates are available", "有可用更新", "有可用更新"), .Info)
-            dracula.notice(mut v, p, "ok", dracula.tr(lang, "All files are up to date", "所有檔案皆為最新版本", "所有文件均为最新版本"), .Success)
-            dracula.notice(mut v, p, "error", dracula.tr(lang, "Could not connect to the server", "無法連線到伺服器", "无法连接到服务器"), .Error)
+    v.row("first", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "notice", .Notice, 150.0) { mut v =>
+            v.col("notices", ui.Box { gap: 10.0 }) { mut v =>
+                dracula.notice(mut v, p, "info", dracula.tr(lang, "Updates are available", "有可用更新", "有可用更新"), .Info)
+                dracula.notice(mut v, p, "ok", dracula.tr(lang, "All files are up to date", "所有檔案皆為最新版本", "所有文件均为最新版本"), .Success)
+                dracula.notice(mut v, p, "error", dracula.tr(lang, "Could not connect to the server", "無法連線到伺服器", "无法连接到服务器"), .Error)
+            }
+        }
+        card(mut v, s, p, "tooltip", .Tooltip, 150.0) { mut v =>
+            let label = dracula.tr(lang, "Storage", "儲存空間", "存储空间")
+            let usage = dracula.tr(lang, "5 GB of 10 GB used", "已使用 5 GB，共 10 GB", "已使用 5 GB，共 10 GB")
+            v.col("storage", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
+                dracula.tooltip(mut v, p, "tip", usage, s.tip, { state => Msg.Tip(state) }) { mut v =>
+                    dracula.action(mut v, p, "storage", label, .Plain, Msg.Tip(.Visible))
+                }
+                dracula.label(mut v, p, "hint", dracula.tr(lang,
+                    "Hover or press Tab to focus the button.",
+                    "將游標移到按鈕上，或按 Tab 聚焦。",
+                    "将鼠标移到按钮上，或按 Tab 聚焦。"), .Caption)
+            }
         }
     }
     v.row("pair", ui.Box { gap: 14.0 }) { mut v =>

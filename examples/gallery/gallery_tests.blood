@@ -91,6 +91,41 @@ test "menu selects an option, restores focus and keeps the gallery locale indepe
     assert !app.state.menu.open && app.state.selected == .Line
 }
 
+test "storage tooltip keeps its button in place and dismisses on Escape or navigation" {
+    let app = dracula.App.new(Model { selected: .Notice })
+    let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let samples = content_id().child("samples")
+    let card = samples.child("feedback").child("first").child("tooltip")
+    let tip = card.child("demo").child("storage").child("tip")
+    let button = tip.child("storage")
+    let bubble = tip.child("slot").child("bubble")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let r = scene.rect_of(button) ?? ui.Rect.zero()
+    assert r.w > 0.0 && scene.rect_of(bubble) is .None
+    scene.input_with(mut app, .Move { x: r.x + r.w * 0.5, y: r.y + r.h * 0.5 }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert scene.rect_of(bubble) is .Some(b) && b.y + b.h <= r.y
+    assert scene.rect_of(button) is .Some(t) && t.y == r.y
+    scene.input_with(mut app, .Move { x: 8.0, y: 8.0 }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert scene.rect_of(bubble) is .None
+    scene.input_with(mut app, .Focus { id: button }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert scene.rect_of(bubble) is .Some(_)
+    scene.input_with(mut app, .Key { key: .Escape }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert scene.rect_of(bubble) is .None && scene.focused() == button
+    assert dracula.testing.click(mut scene, mut app, button, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .Tooltip && snippet(app.state.selected).contains("dracula.tooltip(")
+    assert scene.rect_of(bubble) is .Some(_)
+    let sidebar = ui.key("root").child("gallery").child("sidebar")
+    assert dracula.testing.click(mut scene, mut app, sidebar.child("charts"), draw, route)
+    assert app.state.selected == .Line && app.state.tip is .Hidden
+}
+
 test "modal preview traps input, handles Escape and restores focus" {
     let app = dracula.App.new(Model { selected: .Notice })
     let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)

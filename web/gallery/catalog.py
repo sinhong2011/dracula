@@ -282,6 +282,27 @@ ENTRIES = [
                      "將每次 MenuChange 轉成應用程式訊息。", "将每次 MenuChange 转为应用消息。"),
         },
     ),
+    (
+        "Tooltip", "tooltip", "tooltip", "tooltip",
+        ("Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.",
+         "將游標移到「儲存空間」、按 Tab 聚焦或輕觸按鈕，即可查看用量。按 Esc 關閉提示。",
+         "将鼠标移到“存储空间”、按 Tab 聚焦或轻触按钮，即可查看用量。按 Esc 关闭提示。"),
+        ("Start with dracula.TooltipState.Hidden. In update, assign the state from Msg.Tip(state) to app.state.tip. Reserve 40 points above the button for the hint.",
+         "初始狀態設為 dracula.TooltipState.Hidden。在 update 收到 Msg.Tip(state) 時，將 state 寫入 app.state.tip。按鈕上方需預留 40 點顯示提示。",
+         "初始状态设为 dracula.TooltipState.Hidden。在 update 收到 Msg.Tip(state) 时，将 state 写入 app.state.tip。按钮上方需预留 40 点显示提示。"),
+        {
+            "text": ("Short explanation of the control. An empty string disables the hint.",
+                     "簡短說明控制項的用途。傳入空字串可停用提示。", "简短说明控件的用途。传入空字符串可停用提示。"),
+            "state": ("Hidden, Visible or Dismissed. After Escape, moving within the button keeps the hint closed.",
+                      "可為 Hidden、Visible 或 Dismissed。按 Esc 後，在按鈕內移動游標不會再次開啟提示。",
+                      "可为 Hidden、Visible 或 Dismissed。按 Esc 后，在按钮内移动鼠标不会再次打开提示。"),
+            "send": ("Convert a tooltip state change into an app message.",
+                     "將提示狀態的變更轉成應用程式訊息。", "将提示状态的变化转为应用消息。"),
+            "trigger": ("Draw one focusable button. Keep its action or send .Visible for a help button.",
+                        "繪製一個可聚焦的按鈕。保留原本操作，或讓說明按鈕送出 .Visible。",
+                        "绘制一个可聚焦的按钮。保留原本操作，或让帮助按钮发送 .Visible。"),
+        },
+    ),
 ]
 
 

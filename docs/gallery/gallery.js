@@ -1,7 +1,8 @@
 import { items } from './catalog.js'
 import { bindMenu } from '../menu.js'
+import { bindTooltips } from '../tooltip.js'
 import { icon, locales, text } from './ui.js'
-import { ROLE } from '../live/blood/abi.js'
+import { EV, ROLE } from '../live/blood/abi.js'
 import { openWindow } from '../live/blood/window.js'
 import { renderer } from '../live/blood/render.js'
 import { start } from '../live/blood/host.js'
@@ -11,7 +12,7 @@ const all = selector => [...document.querySelectorAll(selector)]
 const groups = {
   controls: ['button', 'switch', 'segmented', 'slider', 'field', 'menu'],
   charts: ['sparkline', 'bars', 'ring', 'progress'],
-  feedback: ['notice', 'toast', 'dialog'],
+  feedback: ['notice', 'toast', 'dialog', 'tooltip'],
   motion: ['navigation', 'pane', 'popup', 'control']
 }
 const groupOf = item => Object.keys(groups).find(key => groups[key].includes(item.id))
@@ -34,15 +35,14 @@ const preferred = new URL(location.href).searchParams.get('lang') || read('lang'
 let lang = Math.max(0, locales.indexOf(preferred))
 let dark = read('theme') ? read('theme') === 'dark' : scheme.matches
 let category = 'all', current = -1, method = 'new'
-const t = key => text[key][lang]
+const t = key => text[key][lang].replace('{count}', items.length)
 const name = i => items[i].name[lang]
 function node(tag, value) {
   const el = document.createElement(tag)
   if (value !== undefined) el.textContent = value
   return el
 }
-function tooltip(el, value) {
-  el.title = value
+function labelControl(el, value) {
   el.setAttribute('aria-label', value)
 }
 function pressed(container, active) {
@@ -183,7 +183,12 @@ async function thumbnails() {
     for (const [i, card] of cards.entries()) {
       win.selectExample(i, lang, dark)
       // Blood can fade in newly mounted controls even with reduced motion.
-      win.step(i * 500)
+      const initial = win.step(i * 500)
+      if (items[i].id === 'tooltip') {
+        // Capture the actual hover state of the Blood button for the index.
+        const [x, y, width, height] = initial.controls[0].rect
+        win.step(i * 500 + 16, EV.move, 0, Math.round((x + width / 2) * 16), Math.round((y + height / 2) * 16))
+      }
       const frame = win.step(i * 500 + 400)
       draw(frame, w, h, scale, { baseInk: ink.getContext('2d') })
       const canvas = card.querySelector('canvas')
@@ -251,8 +256,7 @@ for (const b of all('[data-size]')) b.onclick = () => {
 }
 
 function install() {
-  // Menu was added after the published 0.5.0 toolkit.
-  const fromSource = items[current].id === 'menu'
+  const fromSource = ['menu', 'tooltip'].includes(items[current].id)
   $('#methods').hidden = fromSource
   $('#install-note').hidden = !fromSource
   const setup = $('#setup')
@@ -313,7 +317,7 @@ function detail() {
     const label = items[n] ? name(n) : t('components')
     $(link).href = $(nav).href = '#' + (items[n]?.id ?? '')
     $(nav).replaceChildren(icon($(nav).dataset.icon), label)
-    tooltip($(link), t(key) + ' · ' + label)
+    labelControl($(link), t(key) + ' · ' + label)
   }
   for (const a of all('#outline a')) {
     a.dataset.section ??= a.hash.slice(1)
@@ -409,7 +413,7 @@ function route(translate = false) {
 function theme() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light'
   $('#theme').replaceChildren(icon(dark ? 'sun' : 'moon'))
-  tooltip($('#theme'), t(dark ? 'light' : 'dark'))
+  labelControl($('#theme'), t(dark ? 'light' : 'dark'))
 }
 function translate() {
   document.documentElement.lang = locales[lang]
@@ -418,11 +422,11 @@ function translate() {
     option.setAttribute('aria-checked', selected)
     if (selected) {
       $('#lang span').textContent = option.dataset.short
-      tooltip($('#lang'), t('language') + ' · ' + option.textContent)
+      labelControl($('#lang'), t('language') + ' · ' + option.textContent)
     }
   }
   for (const el of all('[data-t]')) el.textContent = t(el.dataset.t)
-  for (const el of all('[data-label]')) tooltip(el, t(el.dataset.label))
+  for (const el of all('[data-label]')) labelControl(el, t(el.dataset.label))
   $('#query').placeholder = t('filter')
   theme()
   navigation()
@@ -460,4 +464,5 @@ $('#outline').onclick = e => {
 }
 window.addEventListener('scroll', outline, { passive: true })
 translate()
+bindTooltips('.icon, #lang, #sizes button, #modes button')
 if (location.hash.includes('/')) route()

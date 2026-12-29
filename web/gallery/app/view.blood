@@ -131,6 +131,13 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
                     .Line | .Bars => charts(mut v, s, p, width)
                     .Ring | .Progress => meter(mut v, s, p, width)
                     .Notice => notices(mut v, lang, p)
+                    .Tooltip => {
+                        let hint = dracula.tr(lang, "5 GB of 10 GB used", "已使用 5 GB，共 10 GB", "已使用 5 GB，共 10 GB")
+                        let label = dracula.tr(lang, "Storage", "儲存空間", "存储空间")
+                        dracula.tooltip(mut v, p, "tip", hint, s.tip, { state => .Tip(state) }) { mut v =>
+                            action(mut v, p, lang, "storage", label, .Plain, .Tip(.Visible))
+                        }
+                    }
                     .Toast => action(mut v, p, lang, "show", dracula.tr(lang, "Show toast", "顯示通知", "显示通知"), .Primary, .Press(.Saved))
                     .Dialog => action(mut v, p, lang, "open", dracula.tr(lang, "Open dialog", "開啟對話框", "打开对话框"), .Plain, .Open)
                     _ => effects(mut v, s, p)

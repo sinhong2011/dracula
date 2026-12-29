@@ -48,6 +48,10 @@ dracula.floating_panel(mut v, "layer", "panel",
     dracula.PanelSpec {}, .Dialog) { mut v =>
     dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Close(false))
 }"#
+        .Tooltip => r#"dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
+    { state => Msg.Tip(state) }) { mut v =>
+    dracula.action(mut v, p, "storage", "Storage", .Plain, Msg.Tip(.Visible))
+}"#
         .Pane => r#"let style = dracula.animated(mut v, .Pane, ui.Style { bg: .Some(p.accent) })
 v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })"#
         .Popup => r#"let style = dracula.animated(mut v, .Popup, ui.Style { bg: .Some(p.accent) })
@@ -89,6 +93,10 @@ fn hint(item: Item, lang: dracula.Locale) -> str {
             "Place the panel in a stack. Disable the controls behind it and restore focus on close.",
             "請在堆疊中建立對話框，停用背景控制項，關閉時還原焦點。",
             "请在堆叠中创建对话框，禁用背景控件，关闭时还原焦点。")
+        .Tooltip => dracula.tr(lang,
+            "Wrap one control. Start s.tip at dracula.TooltipState.Hidden and assign the state from Msg.Tip(state) in update.",
+            "在工具提示內放入一個控制項。將 s.tip 初始值設為 dracula.TooltipState.Hidden，在 update 中用 Msg.Tip(state) 更新狀態。",
+            "在工具提示内放入一个控件。将 s.tip 初始值设为 dracula.TooltipState.Hidden，在 update 中用 Msg.Tip(state) 更新状态。")
         .Pane | .Popup | .Navigation => dracula.tr(lang,
             "Change the view key to replay the entrance under a stable parent.",
             "保留父層，變更子視圖的識別碼即可重播進場動畫。",

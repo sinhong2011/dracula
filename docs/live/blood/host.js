@@ -1239,6 +1239,13 @@ export async function start(opts = {}) {
       }
       if (e.defaultPrevented || !noMod || e.isComposing) return
       if (isTextTarget(e.target)) { syncKeyMode(); return }
+      // A pointer-only hint may be open while focus is still on the page.
+      // Let Escape dismiss it without moving focus or taking other keys.
+      if (e.key === 'Escape' && !e.repeat && surface.dataset.component === 'tooltip' &&
+          surface.matches(':hover') && !inSurface(e.target)) {
+        send(ev.key, 0, 27)
+        return
+      }
       if (e.key === 'PageDown' || e.key === 'PageUp') {
         syncKeyMode()
         if (e.shiftKey) return

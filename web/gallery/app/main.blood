@@ -4,7 +4,7 @@ namespace live
 @derive(Copy, Eq)
 enum Item {
     Buttons, Switch, Segments, Slider, Field, Line, Bars, Ring, Progress
-    Notice, Toast, Dialog, Navigation, Pane, Popup, Control, Menu
+    Notice, Toast, Dialog, Navigation, Pane, Popup, Control, Menu, Tooltip
 }
 
 @derive(Copy, Eq)
@@ -21,6 +21,7 @@ struct Model {
     draft: ui.TextField = ui.TextField {}
     dialog: bool = false
     menu: dracula.MenuState = dracula.MenuState { open: true }
+    tip: dracula.TooltipState = .Hidden
     replay: u64 = 0
     feedback: Feedback = .None
     serial: u64 = 0
@@ -29,7 +30,7 @@ struct Model {
 
 enum Msg {
     Press(Feedback), Toggle, Range(i32), Slide(dracula.PercentChange), Edit(ui.FieldChange)
-    Submit, Open, Close(bool), Replay, Dismiss(u64), Menu(dracula.MenuChange)
+    Submit, Open, Close(bool), Replay, Dismiss(u64), Menu(dracula.MenuChange), Tip(dracula.TooltipState)
 }
 
 /// Stable order shared by the page index and the WASM smoke test.
@@ -38,7 +39,7 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
     let items = [
         Item.Buttons, Item.Switch, Item.Segments, Item.Slider, Item.Field, Item.Line,
         Item.Bars, Item.Ring, Item.Progress, Item.Notice, Item.Toast, Item.Dialog,
-        Item.Navigation, Item.Pane, Item.Popup, Item.Control, Item.Menu
+        Item.Navigation, Item.Pane, Item.Popup, Item.Control, Item.Menu, Item.Tooltip
     ]
     if index >= items.len().to_u32() || lang > 2 { return false }
     let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
@@ -49,6 +50,7 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         win.app.dialog = false
         win.app.feedback = .None
         win.app.replay = 0
+        win.app.tip = .Hidden
     }
     win.app.lang = match lang { 1 => .ZhHant, 2 => .ZhHans, _ => .En }
     win.app.dark = dark
@@ -66,6 +68,7 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
     match move msg {
         .Toggle => s.auto_save = !s.auto_save
         .Menu(change) => dracula.update_menu(mut s.menu, mut cmds, change)
+        .Tip(state) => s.tip = state
         .Range(n) => s.range = n
         .Slide(change) => match change {
             .Set(x) => { s.level = x; s.dragging = false }

@@ -58,6 +58,8 @@ kbd, .count { font: 11px/16px system-ui; border: 1px solid var(--line); padding:
 #outline nav { margin-top: 13px }
 #outline a { line-height: 16px; margin-left: 0; padding-left: 13px }
 main { min-width: 0; padding: 19px 0 64px }
+main :is(button, input, a) { scroll-margin-block: calc(var(--top) + 12px) 12px }
+#surface :is(button, input) { scroll-margin-block-start: calc(var(--top) + 48px) }
 #overview { padding-top: 4px }
 h1 { font-size: clamp(32px, 3vw, 38px); font-weight: 650; line-height: 1.2; letter-spacing: -.045em }
 .lead { font-size: clamp(16px, 1.4vw, 18px); color: var(--text); margin: 10px 0 32px; text-wrap: pretty; line-height: 1.5 }
