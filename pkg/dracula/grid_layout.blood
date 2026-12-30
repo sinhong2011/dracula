@@ -6,6 +6,7 @@ priv struct GridLayout {
     widths: Vec<f32> = []
     starts: Vec<f32> = []
     room: f32
+    plain: bool = false
     frozen: u64 = 0
     pinned: f32 = 0.0
     viewport: f32
@@ -19,24 +20,37 @@ priv struct GridLayout {
 
 priv fn grid_layout(m: GridModel, spec: GridSpec) -> GridLayout {
     let count = m.columns.len()
+    if count == 0 { return GridLayout { room: 0.0, viewport: 0.0, end: 0 } }
     let content = if std.f32.is_finite(spec.content_width) { std.f32.max(spec.width, spec.content_width) } else { spec.width }
     let viewport = std.f32.max(0.0, spec.width - 50.0)
     let room = std.f32.max(0.0, content - 50.0 - 12.0 * (count - 1).to_f32())
-    let min = grid_min_width(room, count)
-    let shares = grid_shares(m)
-    let g = GridLayout { room, viewport, end: count, limit: content - spec.width }
+    let widths = grid_widths(m, room)
+    let total = 0.0f32
+    for width in widths.view_of() { total += width }
+    // Keep the exact endpoint of a fully allocated strip. Summing f32
+    // fractions can leave a narrow seam or an extra pixel of scroll.
+    let overflow = if std.f32.abs(total - room) < 0.01 { content - spec.width }
+        else { total + 12.0 * (count - 1).to_f32() - viewport }
+    let limit = if overflow > 0.01 { overflow } else { 0.0f32 }
+    // A live divider keeps its original parent until release. Crossing the
+    // overflow or pin threshold must not revoke Blood's drag authority.
+    if m.resize_col is .Some(_) {
+        limit = if m.resize_strip { std.f32.max(0.001, limit) } else { 0.0 }
+    }
+    let g = GridLayout { room, viewport, end: count, limit, widths: move widths, plain: grid_plain(m) }
     if spec.ranges { g.range = m.cell_range() }
-    for weight in shares.view_of() { g.widths.push(min + weight * (room - min * count.to_f32())) }
     let left = 0.0f32
     for slot in 0u64..count {
         g.starts.push(left)
         left += g.widths[m.column_at(slot)] + 12.0
-        if g.limit > 0.0 && slot < spec.frozen && slot + 1 < count && left + 68.0 <= viewport {
+        let pin = if m.resize_col is .Some(_) { slot < m.resize_frozen }
+            else { slot < spec.frozen && left + 68.0 <= viewport }
+        if g.limit > 0.0 && slot + 1 < count && pin {
             g.pinned = left
             g.frozen = slot + 1
         }
     }
-    g.viewport = viewport - g.pinned
+    g.viewport = std.f32.max(0.0, viewport - g.pinned)
     g.x = grid_clamp(m.horizontal, g.limit)
     if g.limit > 0.0 {
         g.first = g.frozen
@@ -51,9 +65,8 @@ priv fn grid_reveal(g: GridLayout, slot: u64, col: u64) -> f32 {
     if slot < g.frozen || g.limit == 0.0 { return g.x }
     let start = g.starts[slot] - g.pinned
     let end = start + g.widths[col]
-    // When the trailing column exceeds the viewport, End must still expose
-    // its right edge. Other oversized cells reveal their leading text first.
-    if slot + 1 == g.widths.len() && g.widths[col] >= g.viewport { return g.limit }
+    // Reuse the exact strip endpoint even when summed widths round down.
+    if slot + 1 == g.widths.len() { return g.limit }
     grid_clamp(std.f32.min(start, std.f32.max(g.x, end - g.viewport)), g.limit)
 }
 

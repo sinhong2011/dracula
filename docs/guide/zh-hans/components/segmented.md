@@ -2,7 +2,7 @@
 
 > 切换日、周、月三种范围。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#segmented) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L125)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#segmented) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L126)
 
 ## 安装方式
 

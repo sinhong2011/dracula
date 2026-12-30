@@ -4279,7 +4279,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L250",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259",
       "markdown": "https://sinhong2011.github.io/dracula/reference/data-grid.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#data-grid",
       "markdownByLocale": {
@@ -4492,11 +4492,11 @@
         "搜索 1,000 个文件，编辑文件名或大小，并跨列选中单元格。左右滚动可查看文件所有者和版本。"
       ],
       "hint": [
-        "Double-click a file name or size to edit it, or press Enter or F2. Drag a header to move a column or its divider to resize it. Hold Shift while clicking or using the arrow keys to extend a selection.",
-        "連按兩下檔名或大小，或按 Enter 或 F2 開始編輯。拖曳欄標題可移動欄位，拖曳分隔線可調整欄寬。按住 Shift 再點選儲存格或按方向鍵可擴大選取範圍。",
-        "双击文件名或大小，或按 Enter 或 F2 开始编辑。拖动列标题可移动列，拖动分隔线可调整列宽。按住 Shift 再点击单元格或按方向键可扩大选区。"
+        "Click Type, then Shift-click KB to sort within each type. Double-click a divider to fit its column or a name to edit it. Drag near an edge to keep selecting as the grid scrolls.",
+        "點選「類型」，再按住 Shift 點選 KB，依大小排序各類檔案。連按兩下分隔線可調整至合適欄寬，連按兩下檔名可編輯。拖曳至邊緣可捲動並繼續選取。",
+        "点击“类型”，再按住 Shift 点击 KB，按大小排列每类文件。双击分隔线可自动调整列宽，双击文件名可编辑。拖动到边缘可滚动并继续选择。"
       ],
-      "code": "// In setup, enable editing on the File and KB columns.\n// columns[0].editable = true\n// columns[2].editable = true\n// s.files.replace(move columns, move cells)\n// s.files.paginate(25)\ndracula.advanced_grid(mut v, p, \"files\", s.files, dracula.GridSpec {\n    width, visible: 4, lang: s.lang\n    content_width: std.f32.clamp(width + 156.0, 470.0, 724.0)\n    frozen: 1, reorderable: true, ranges: true\n    filter_col: .Some(1), filters: [\"PDF\", \"CSV\", \"PNG\"]\n    filter_label: dracula.tr(s.lang, \"All types\", \"所有類型\", \"全部类型\")\n}) { move event => Msg.FilesGrid(move event) }\n// In update, handle Msg.FilesGrid(event).\n// dracula.update_grid(mut s.files, mut cmds, move event)",
+      "code": "// In setup, enable editing on the File and KB columns.\n// columns[0].id = \"file\"\n// columns[0].max_width = 320.0\n// columns[0].editable = true\n// columns[2].editable = true\n// s.files.replace(move columns, move cells)\n// s.files.paginate(25)\ndracula.advanced_grid(mut v, p, \"files\", s.files, dracula.GridSpec {\n    width, visible: 4, lang: s.lang\n    content_width: std.f32.clamp(width + 156.0, 470.0, 724.0)\n    frozen: 1, reorderable: true, ranges: true\n    filter_col: .Some(1), filters: [\"PDF\", \"CSV\", \"PNG\"]\n    filter_label: dracula.tr(s.lang, \"All types\", \"所有類型\", \"全部类型\")\n}) { move event => Msg.FilesGrid(move event) }\n// In update, handle Msg.FilesGrid(event).\n// dracula.update_grid_with(mut s.files, mut cmds, move event) { move e => Msg.FilesGrid(move e) }",
       "aliases": [
         "dracula.update_grid",
         "GridModel",
@@ -4545,9 +4545,9 @@
           "name": "model",
           "type": "GridModel",
           "description": [
-            "Keep dracula.GridModel.new() in your app state. Call replace with columns and row-major cells. Set editable on each GridColumn that accepts edits. Use paginate(25) for 25 rows per page or paginate(0) for a single scrolling list.",
-            "將 dracula.GridModel.new() 存入應用程式狀態。呼叫 replace 傳入欄位和逐列排列的儲存格。為允許編輯的 GridColumn 設定 editable。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。",
-            "将 dracula.GridModel.new() 存入应用状态。调用 replace 传入列和逐行排列的单元格。为允许编辑的 GridColumn 设置 editable。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。"
+            "Keep dracula.GridModel.new() in your app state. Call replace with columns and row-major cells. Use stable GridColumn IDs to save column_settings() and restore_columns(settings). Set editable on cells that accept changes, fixed to lock a column, or row_header for whole rows. Use paginate(25) for 25 rows per page or paginate(0) for a single scrolling list.",
+            "將 dracula.GridModel.new() 存入應用程式狀態。呼叫 replace 傳入欄位和逐列排列的儲存格。為 GridColumn 指定固定 ID，使用 column_settings() 儲存版面，並以 restore_columns(settings) 還原。editable 開放編輯，fixed 鎖定位置與寬度，row_header 選取整列。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。",
+            "将 dracula.GridModel.new() 存入应用状态。调用 replace 传入列和逐行排列的单元格。为 GridColumn 指定固定 ID，使用 column_settings() 保存布局，再以 restore_columns(settings) 恢复。editable 允许编辑，fixed 锁定位置和宽度，row_header 选中整行。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。"
           ]
         },
         {
@@ -4563,14 +4563,14 @@
           "name": "change",
           "type": "|move GridChange| -> Msg",
           "description": [
-            "Pass GridChange to dracula.update_grid. With ranges enabled, Ctrl+A or ⌘A selects the page. Ctrl+C or ⌘C sends .Copy(text) with tab-separated values for your app to write to the clipboard.",
-            "將 GridChange 傳給 dracula.update_grid。開啟 ranges 後，按 Ctrl+A 或 ⌘A 可選取整頁，按 Ctrl+C 或 ⌘C 會送出 .Copy(text)，由應用程式將以 Tab 分隔的資料寫入剪貼簿。",
-            "将 GridChange 传给 dracula.update_grid。开启 ranges 后，按 Ctrl+A 或 ⌘A 可选中整页，按 Ctrl+C 或 ⌘C 会发送 .Copy(text)，由应用将以制表符分隔的数据写入剪贴板。"
+            "For continuous edge scrolling, pass GridChange to dracula.update_grid_with and map timer messages back to this grid. With ranges enabled, Ctrl+A or ⌘A selects the page. Ctrl+C or ⌘C sends .Copy(text) with tab-separated values for your app to write to the clipboard.",
+            "將 GridChange 傳給 dracula.update_grid_with，並將計時器事件傳回同一表格，即可在拖曳至邊緣時連續捲動。開啟 ranges 後，按 Ctrl+A 或 ⌘A 可選取整頁，按 Ctrl+C 或 ⌘C 會送出 .Copy(text)，由應用程式將以 Tab 分隔的資料寫入剪貼簿。",
+            "将 GridChange 传给 dracula.update_grid_with，并将计时器事件传回同一表格，拖动到边缘即可连续滚动。开启 ranges 后，按 Ctrl+A 或 ⌘A 可选中整页，按 Ctrl+C 或 ⌘C 会发送 .Copy(text)，由应用将以制表符分隔的数据写入剪贴板。"
           ]
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L286",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L308",
       "markdown": "https://sinhong2011.github.io/dracula/reference/advanced-grid.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#advanced-grid",
       "markdownByLocale": {

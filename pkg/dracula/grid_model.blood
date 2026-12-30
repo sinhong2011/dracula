@@ -17,6 +17,15 @@ pub struct GridModel {
     pub checked_count: u64 = 0
     pub offset: f32 = 0.0
     pub widths: Vec<f32> = []
+    /// Explicit user widths by source column. Zero uses the column's default.
+    pub column_widths: Vec<f32> = []
+    priv resize_before: Vec<f32> = []
+    priv resize_shares: Vec<f32> = []
+    priv resize_col: Option<u64> = .None
+    priv resize_frozen: u64 = 0
+    priv resize_strip: bool = false
+    priv dragging_range: Option<GridDrag> = .None
+    priv drag_token: u64 = 0
     pub order: Vec<u64> = []
     pub anchor: Option<GridCell> = .None
     pub horizontal: f32 = 0.0
@@ -29,6 +38,7 @@ pub struct GridModel {
     pub editor: ui.TextField = ui.TextField {}
     pub edit_invalid: bool = false
     priv edit_cell: Option<GridCell> = .None
+    priv sorts: Vec<GridSort> = []
     priv ordered: Vec<u64> = []
     // Source index -> position in rows, or the total row count if hidden.
     priv positions: Vec<u64> = []
@@ -52,6 +62,7 @@ pub fn GridModel.start(m: GridModel) -> u64 { m.page_range().start }
 pub fn GridModel.end(m: GridModel) -> u64 { m.page_range().end }
 
 pub fn GridModel.go(mut m: GridModel, page: u64) {
+    m.dragging_range = .None
     m.cancel_edit()
     m.anchor = .None
     m.page = std.num.clamp(page, 1u64, m.pages())
@@ -106,8 +117,9 @@ pub fn GridModel.replace(mut m: GridModel, move columns: Vec<GridColumn>, move c
     let order = grid_order(columns.view_of(), cells.view_of(), GridState {})
     let count = order.len()
     let size = m.page_size
+    let token = m.drag_token
     m = GridModel {
-        columns: move columns, cells: move cells, page_size: size, ordered: move order
+        columns: move columns, cells: move cells, page_size: size, ordered: move order, drag_token: token
         positions: std.Vec.filled(count, 0u64), checked: std.Vec.filled(count, false)
     }
     m.refine()
@@ -131,13 +143,10 @@ pub fn GridModel.filter(mut m: GridModel, column: Option<u64>, value: str) {
     m.refine()
 }
 
-/// A new column starts ascending. Repeat the same column to reverse it.
+/// A plain click keeps one sort key. Repeat the primary column to reverse it.
 pub fn GridModel.sort_by(mut m: GridModel, col: u64) {
-    if col >= m.columns.len() || !m.columns[col].sortable { return }
-    m.state.descending = m.state.sort == .Some(col) && !m.state.descending
-    m.state.sort = .Some(col)
-    m.ordered = grid_order(m.columns.view_of(), m.cells.view_of(), m.state)
-    m.refine()
+    let descending = m.state.sort == .Some(col) && !m.state.descending
+    let _ = m.set_sort([GridSort { col, descending }])
 }
 
 /// Toggle one source row, whether currently visible or not.

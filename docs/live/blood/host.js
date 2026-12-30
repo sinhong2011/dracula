@@ -312,6 +312,18 @@ const navigationKeys = new Map([
   ['Home', 63273], ['End', 63275], ['PageUp', 63276], ['PageDown', 63277],
 ])
 
+const gridModifiers = e => (e.metaKey ? 1 : 0) | (e.shiftKey ? 2 : 0) | (e.altKey ? 4 : 0) | (e.ctrlKey ? 8 : 0)
+
+// data_grid emits arrows. advanced_grid emits the localized sort direction
+// and, for compound sorts, its priority. Only the first key owns aria-sort.
+function gridSort(value) {
+  const match = /^(↑|↓|Ascending|Descending|遞增|遞減|升序|降序)(?:, priority (\d+)|，第 (\d+) [順顺]位)?$/u.exec(value)
+  if (!match) return { description: value }
+  const rank = match[2] ?? match[3]
+  const direction = ['↓', 'Descending', '遞減', '降序'].includes(match[1]) ? 'descending' : 'ascending'
+  return { primary: !rank || rank === '1' ? direction : null, description: rank ? value : '' }
+}
+
 // The DOM is a keyboard and accessibility surface split between base (`#access`) and overlay
 // (`#access-overlay`) containers. Pointer hits are resolved inside Window.input, even when
 // controls cross in the middle of a spring.
@@ -543,6 +555,13 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       send(ev.key, 4, navigationKeys.get(e.key))
       return
     }
+    if (advanced && role === 'columnheader' && !e.altKey && (e.metaKey || e.ctrlKey || e.shiftKey) &&
+        (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault()
+      setClass('pointer-focus', false)
+      if (!e.repeat) send(ev.key, gridModifiers(e), keyCode(e.key))
+      return
+    }
     if (e.metaKey || e.altKey || e.ctrlKey) return
     const wasPointer = !!(getPointerMode && getPointerMode())
     if (isTextTarget(e.target)) {
@@ -728,11 +747,12 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         b.removeAttribute('aria-posinset')
         b.removeAttribute('aria-setsize')
         const isMixedSwitch = c.role === ROLE.switch && c.value === 'mixed'
+        const sort = grid && rowCount === 1 && (c.flags & A11Y_FLAG.selected) ? gridSort(c.value) : null
         if (grid) {
           b.tabIndex = c.id === gridFocus ? 0 : -1
           if (rowCount === 1) {
             b.setAttribute('role', 'columnheader')
-            if (c.flags & A11Y_FLAG.selected) b.setAttribute('aria-sort', c.value === '↓' ? 'descending' : 'ascending')
+            if (sort?.primary) b.setAttribute('aria-sort', sort.primary)
             else b.removeAttribute('aria-sort')
           } else {
             b.setAttribute('role', 'gridcell')
@@ -774,7 +794,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           b.setAttribute('aria-haspopup', 'menu')
           b.setAttribute('aria-expanded', 'false')
         } else b.removeAttribute('aria-haspopup')
-        const desc = !grid && !input && c.value && c.value !== c.name && !isMixedSwitch ? c.value : ''
+        const desc = sort?.description || (!grid && !input && c.value && c.value !== c.name && !isMixedSwitch ? c.value : '')
         // ui.web v2 represents percentage ranges as buttons with numeric values.
         if (isPlainButton && /^\d{1,3}$/.test(desc)) {
           const scroll = advanced && y !== header?.[1]
@@ -1385,8 +1405,7 @@ export async function start(opts = {}) {
           window.removeEventListener('pointercancel', onPointerCancel, capture)
         }
       }
-      const mods = surface.dataset.component === 'advanced-grid'
-        ? (e.metaKey ? 1 : 0) | (e.shiftKey ? 2 : 0) | (e.ctrlKey ? 8 : 0) : 0
+      const mods = surface.dataset.component === 'advanced-grid' ? gridModifiers(e) : 0
       const frame = send(ev.down, mods, pt[0], pt[1])
       if (frame && !tornDown && !access.contains(e.target) && !accessOverlay.contains(e.target)
           && (!frame.focus || (!access.contains(document.activeElement) && !accessOverlay.contains(document.activeElement)))

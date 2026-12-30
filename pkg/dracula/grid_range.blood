@@ -25,11 +25,12 @@ pub fn GridModel.column_slot(m: GridModel, col: u64) -> u64 {
     count
 }
 
-/// Insert a source column at its final displayed slot, preserving all other columns' order.
+/// Insert among movable columns. Fixed positions do not shift, even when crossed.
 pub fn GridModel.move_column(mut m: GridModel, col: u64, to_slot: u64) -> bool {
     let count = m.columns.len()
     let from_slot = m.column_slot(col)
     if from_slot >= count || to_slot >= count || from_slot == to_slot { return false }
+    if m.columns[col].fixed || m.columns[m.column_at(to_slot)].fixed { return false }
     if m.order.len() != count {
         m.order.clear()
         for i in 0u64..count { m.order.push(i) }
@@ -37,6 +38,9 @@ pub fn GridModel.move_column(mut m: GridModel, col: u64, to_slot: u64) -> bool {
     let i = from_slot
     while i != to_slot {
         let next = if i < to_slot { i + 1 } else { i - 1 }
+        while m.columns[m.order[next]].fixed {
+            next = if i < to_slot { next + 1 } else { next - 1 }
+        }
         m.order[i] = m.order[next]
         i = next
     }
@@ -69,6 +73,20 @@ pub fn GridModel.choose(mut m: GridModel, row: u64, col: u64, extend: bool) {
     m.anchor = .Some(origin)
     m.state.selected = .Some(row)
     m.state.column = col
+}
+
+/// Select whole rows in display order independently of the checkbox column.
+pub fn GridModel.select_rows(mut m: GridModel, row: u64, extend: bool = false) {
+    if m.columns.is_empty() || !m.on_page(GridCell { row, col: 0 }) { return }
+    let first = row
+    if extend {
+        if m.anchor is .Some(cell) && m.on_page(cell) { first = cell.row }
+        else if m.active_cell() is .Some(active) { first = active.row }
+    }
+    m.cancel_edit()
+    m.anchor = .Some(GridCell { row: first, col: m.column_at(0) })
+    m.state.selected = .Some(row)
+    m.state.column = m.column_at(m.columns.len() - 1)
 }
 
 /// Inclusive display bounds. Positions index rows, slots index displayed columns.

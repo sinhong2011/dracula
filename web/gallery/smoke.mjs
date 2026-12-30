@@ -737,12 +737,12 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
     key(63235) // Even the narrowest preview scrolls KB into view.
     assert.equal(frame.focus, control('KB').id)
     key(13)
-    assert.ok(current('KB') && control('KB').value === '↑' && control('KB 12'))
+    assert.ok(current('KB') && control('KB').value === 'Ascending' && control('KB 12'))
     key(13)
-    assert.ok(control('KB').value === '↓' && control('KB 1011'))
+    assert.ok(control('KB').value === 'Descending' && control('KB 1011'))
     const fileWidth = control('File').rect[2]
     press('Resize File')
-    key(63235) // Right expands the first column at the expense of the second.
+    key(63235) // Right expands the first column by eight logical points.
     assert.ok(Math.abs(control('File').rect[2] - fileWidth - 8) < 0.01)
     key(13)
     assert.equal(control('File').rect[2], fileWidth)

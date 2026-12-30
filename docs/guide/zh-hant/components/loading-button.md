@@ -2,7 +2,7 @@
 
 > 試試模擬下載。只有選取的檔案會顯示進度，其他按鈕留在原位，等下載完成後即可使用。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#loading-button) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L42)
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#loading-button) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L43)
 
 ## 安裝方式
 

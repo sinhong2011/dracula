@@ -168,6 +168,8 @@ for id in 0u64..files.len() {
 dracula.action(mut v, p, "toggle", if s.paused { "Resume" } else { "Pause" },
     .Plain, Msg.ToggleSync)"#
         .AdvancedGrid => r#"// In setup, enable editing on the File and KB columns.
+// columns[0].id = "file"
+// columns[0].max_width = 320.0
 // columns[0].editable = true
 // columns[2].editable = true
 // s.files.replace(move columns, move cells)
@@ -180,7 +182,7 @@ dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
     filter_label: dracula.tr(s.lang, "All types", "所有類型", "全部类型")
 }) { move event => Msg.FilesGrid(move event) }
 // In update, handle Msg.FilesGrid(event).
-// dracula.update_grid(mut s.files, mut cmds, move event)"#
+// dracula.update_grid_with(mut s.files, mut cmds, move event) { move e => Msg.FilesGrid(move e) }"#
     }
 }
 
@@ -204,9 +206,9 @@ fn inspector(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 fn hint(item: Item, lang: dracula.Locale) -> str {
     match item {
         .AdvancedGrid => dracula.tr(lang,
-            "Double-click a file name or size to edit it, or press Enter or F2. Drag a header to move a column or its divider to resize it. Hold Shift while clicking or using the arrow keys to extend a selection.",
-            "連按兩下檔名或大小，或按 Enter 或 F2 開始編輯。拖曳欄標題可移動欄位，拖曳分隔線可調整欄寬。按住 Shift 再點選儲存格或按方向鍵可擴大選取範圍。",
-            "双击文件名或大小，或按 Enter 或 F2 开始编辑。拖动列标题可移动列，拖动分隔线可调整列宽。按住 Shift 再点击单元格或按方向键可扩大选区。")
+            "Click Type, then Shift-click KB to sort within each type. Double-click a divider to fit its column or a name to edit it. Drag near an edge to keep selecting as the grid scrolls.",
+            "點選「類型」，再按住 Shift 點選 KB，依大小排序各類檔案。連按兩下分隔線可調整至合適欄寬，連按兩下檔名可編輯。拖曳至邊緣可捲動並繼續選取。",
+            "点击“类型”，再按住 Shift 点击 KB，按大小排列每类文件。双击分隔线可自动调整列宽，双击文件名可编辑。拖动到边缘可滚动并继续选择。")
         .LoadingButton => dracula.tr(lang,
             "Pass the active file ID to dracula.loading_state. In update, set s.downloading to .Some(id) when idle and clear it on success, error or cancellation. Use stable IDs if files can move.",
             "將下載中的檔案 ID 傳給 dracula.loading_state。在 update 中，閒置時才將 s.downloading 設為 .Some(id)，成功、失敗或取消時清空。若清單會重新排序，請使用固定 ID。",

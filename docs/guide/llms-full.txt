@@ -344,7 +344,7 @@ AshlarDisplay lets you arrange monitors and adjust brightness and volume. Starti
 
 > Try Save, Cancel and Delete to compare button styles.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L113)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L114)
 
 ## Installation
 
@@ -574,7 +574,7 @@ dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
 
 > Switch between day, week and month.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#segmented) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L125)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#segmented) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L126)
 
 ## Installation
 
@@ -663,7 +663,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 > Type a message and press Enter to submit it.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L158)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159)
 
 ## Installation
 
@@ -863,7 +863,7 @@ dracula.rating(mut v, p, "stars", s.stars, s.lang) { choice =>
 
 > Filter files as you type. Enter chooses the first match and Escape clears the query.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#search-field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L98)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#search-field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106)
 
 ## Installation
 
@@ -918,7 +918,7 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 
 > Combine several tags or turn each one off independently.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L148)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156)
 
 ## Installation
 
@@ -1015,7 +1015,7 @@ dracula.swatch_picker(mut v, p, "colors",
 
 > Choose a text size with a click, the arrow keys, Home or End.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#listbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L30)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#listbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L31)
 
 ## Installation
 
@@ -1062,7 +1062,7 @@ dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
 
 > Adjust the hour and minute of a daily reminder independently.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#time-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L90)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#time-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L91)
 
 ## Installation
 
@@ -1204,7 +1204,7 @@ dracula.label(mut v, p, "name", "Ada Chen", .Body)
 
 > Expand a group of initials to reveal the remaining members.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#avatar-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L136)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#avatar-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L137)
 
 ## Installation
 
@@ -1250,7 +1250,7 @@ dracula.avatar_group(mut v, p, "team",
 
 > Open a question to read its answer. Select it again to collapse it.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L186)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L195)
 
 ## Installation
 
@@ -1302,7 +1302,7 @@ dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
 
 > Expand or hide file details under one heading.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L203)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L204)
 
 ## Installation
 
@@ -1394,7 +1394,7 @@ dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])
 
 > Compare active users and weekly changes across two weeks.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#stat-card) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L77)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#stat-card) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L78)
 
 ## Installation
 
@@ -1440,7 +1440,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 > Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L249)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
 
 ## Installation
 
@@ -1496,7 +1496,7 @@ dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(
 
 > Search 1,000 files, edit a name or size and select cells across columns. Scroll sideways to see who owns each file and which version you have.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L285)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L308)
 
 ## Installation
 
@@ -1519,18 +1519,20 @@ pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: Grid
 | `v` | `ui.View<Msg>` | Current view passed to draw. |
 | `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
 | `key` | `str` | Stable ID within the parent. |
-| `model` | `GridModel` | Keep dracula.GridModel.new() in your app state. Call replace with columns and row-major cells. Set editable on each GridColumn that accepts edits. Use paginate(25) for 25 rows per page or paginate(0) for a single scrolling list. |
+| `model` | `GridModel` | Keep dracula.GridModel.new() in your app state. Call replace with columns and row-major cells. Use stable GridColumn IDs to save column_settings() and restore_columns(settings). Set editable on cells that accept changes, fixed to lock a column, or row_header for whole rows. Use paginate(25) for 25 rows per page or paginate(0) for a single scrolling list. |
 | `spec` | `GridSpec` | Set content_width above width to scroll horizontally. frozen pins the first few displayed columns when space allows. Enable reorderable for header dragging and ranges for cell selection. filter_col uses the original zero-based column index. |
-| `change` | `\|move GridChange\| -> Msg` | Pass GridChange to dracula.update_grid. With ranges enabled, Ctrl+A or ⌘A selects the page. Ctrl+C or ⌘C sends .Copy(text) with tab-separated values for your app to write to the clipboard. |
+| `change` | `\|move GridChange\| -> Msg` | For continuous edge scrolling, pass GridChange to dracula.update_grid_with and map timer messages back to this grid. With ranges enabled, Ctrl+A or ⌘A selects the page. Ctrl+C or ⌘C sends .Copy(text) with tab-separated values for your app to write to the clipboard. |
 
 ## Usage
 
-Double-click a file name or size to edit it, or press Enter or F2. Drag a header to move a column or its divider to resize it. Hold Shift while clicking or using the arrow keys to extend a selection.
+Click Type, then Shift-click KB to sort within each type. Double-click a divider to fit its column or a name to edit it. Drag near an edge to keep selecting as the grid scrolls.
 
 This is a `draw` excerpt. Use `v` for the view, `p = dracula.palette(app.dark)` for colors and `s` for the gallery model. Adapt the `Msg` variants and handle them in `update`.
 
 ```blood
 // In setup, enable editing on the File and KB columns.
+// columns[0].id = "file"
+// columns[0].max_width = 320.0
 // columns[0].editable = true
 // columns[2].editable = true
 // s.files.replace(move columns, move cells)
@@ -1543,7 +1545,7 @@ dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
     filter_label: dracula.tr(s.lang, "All types", "所有類型", "全部类型")
 }) { move event => Msg.FilesGrid(move event) }
 // In update, handle Msg.FilesGrid(event).
-// dracula.update_grid(mut s.files, mut cmds, move event)
+// dracula.update_grid_with(mut s.files, mut cmds, move event) { move e => Msg.FilesGrid(move e) }
 ```
 
 [Desktop example](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM example](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [All components](https://sinhong2011.github.io/dracula/llms.txt)
@@ -1555,7 +1557,7 @@ dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
 
 > Add a sample file and remove it to return to the empty view.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#empty-state) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L92)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#empty-state) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L93)
 
 ## Installation
 
@@ -1600,7 +1602,7 @@ dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get starte
 
 > Go back to a parent folder, then reset the path to Photos.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#breadcrumb) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L167)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#breadcrumb) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L168)
 
 ## Installation
 
@@ -1647,7 +1649,7 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
 
 > Jump to a page or move one page at a time with the arrows.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L196)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197)
 
 ## Installation
 
@@ -1696,7 +1698,7 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 
 > Switch mailboxes with a click or the arrow keys.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L219)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229)
 
 ## Installation
 
@@ -2211,7 +2213,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 > Compare information, success and error messages in place.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L192)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L193)
 
 ## Installation
 
@@ -2252,7 +2254,7 @@ dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
 
 > Dismiss an update announcement and show it again.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#banner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L163)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#banner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L164)
 
 ## Installation
 
@@ -2301,7 +2303,7 @@ if s.banner {
 
 > Show a save confirmation that clears after 2.4 seconds.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#toast) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L39)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#toast) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L41)
 
 ## Installation
 
@@ -2441,7 +2443,7 @@ dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
 
 > Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#loading-button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L42)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#loading-button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L43)
 
 ## Installation
 
@@ -2551,7 +2553,7 @@ dracula.action(mut v, p, "toggle", if s.paused { "Resume" } else { "Pause" },
 
 > Switch between a loading placeholder and the finished profile.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#skeleton) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L118)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#skeleton) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L119)
 
 ## Installation
 
@@ -2595,7 +2597,7 @@ dracula.skeleton(mut v, p, "placeholder", 3u64)
 
 > Follow account setup from the first step to completion, then reset it.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#progress-tracker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L139)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#progress-tracker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L140)
 
 ## Installation
 

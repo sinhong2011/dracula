@@ -60,9 +60,11 @@ priv fn grid_line<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: Grid
     // the clipping parent at viewport width so paint and hit testing agree.
     let clip = v.style(ui.Style { clip_children: true, snap_children: true })
     let shift = g.pinned + g.x - g.starts[g.first]
-    v.col("viewport", ui.Box { w: .Fixed(g.viewport), h: .Fill, align: .End, style: clip }) { mut v =>
-        v.row("strip", ui.Box { w: .Fixed(g.viewport + shift), h: .Fill }) { mut v =>
+    let viewport = g.viewport + (if head && g.end == count { 12.0f32 } else { 0.0f32 })
+    v.col("viewport", ui.Box { w: .Fixed(viewport), h: .Fill, align: .End, style: clip }) { mut v =>
+        v.row("strip", ui.Box { w: .Fixed(viewport + shift), h: .Fill }) { mut v =>
             grid_cells(mut v, p, m, spec, root, g, pos, row, offset, g.first, g.end, change)
+            grid_drag_tail(mut v, m, spec, row, pos, g, change)
         }
     }
 }
@@ -77,11 +79,13 @@ priv fn grid_cells<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: Gri
         let active = !head && m.state.selected == .Some(row) && m.state.column == col
         let selected = if pos is .Some(i) && g.range is .Some(range) { range.contains(m.start() + i, slot) } else { active }
         let editor = !head && m.editing(row, col)
-        let sorted = head && m.state.sort == .Some(col)
+        let rank = if head { m.sort_rank(col) } else { 0u64 }
+        let sorted = rank > 0
         let caption = m.columns[col].label
         let text = if head { caption.clone() } else { grid_value(m.cells.view_of(), count, row, col) }
         let numeric = m.columns[col].numeric
-        let enabled = !head || m.columns[col].sortable || spec.reorderable
+        let enabled = !head || grid_header_enabled(m, col, spec)
+        let row_header = spec.ranges && m.columns[col].row_header
         let drop = head && m.drop_slot == .Some(slot) && m.dragging_col != .Some(col)
         let style = if drop || (!editor && selected && spec.ranges) {
             v.style(ui.Style { clip_children: true, focus_for: v.scope_id().child(id),
@@ -97,33 +101,37 @@ priv fn grid_cells<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: Gri
             }
             if enabled {
                 if head {
-                    activate(mut v, caption, change(.Sort(col)))
-                    if sorted { v.describe(ui.SELECTED, if m.state.descending { "↓" } else { "↑" }) }
+                    activate(mut v, caption, change(if row_header { .AllRows } else { .Sort(col) }))
+                    if sorted { v.describe(ui.SELECTED, m.sort_description(rank, spec.lang)) }
                 } else {
-                    activate(mut v, "${caption} ${text}", change(.Pick(row, col)))
+                    activate(mut v, "${caption} ${text}", change(if row_header { .Rows(row, false) } else { .Pick(row, col) }))
                     v.describe(if selected { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
                 }
             }
-            let ink = if head && !sorted { p.muted } else { p.ink }
+            let ink = if (head && !sorted) || row_header { p.muted } else { p.ink }
             let base = ui.Font.aligned(if head || width < 90.0 { 12.0 } else { 13.0 }, if head { ui.FACE_MEDIUM } else { ui.FACE_REGULAR },
                 if numeric { .Right } else { .Left })
             let font = p.text_font(base, text)
             let label = v.style(ui.Style { font, color: .Some(ink) })
-            let space = std.f32.max(0.0, width - 2.0 * pad - (if sorted { 14.0 } else { 0.0 }))
+            let space = std.f32.max(0.0, width - 2.0 * pad - m.sort_span(rank))
             let short = grid_caption(mut v, text, font, space)
-            if sorted && numeric { grid_sort_mark(mut v, ink, m.state.descending) }
+            if sorted && numeric { grid_sort_badge(mut v, ink, m, rank) }
             let span: ui.Sizing = if sorted { .Fixed(std.f32.min(space, widget_width(mut v, short, font, 13.0) + 2.0)) } else { .Fill }
             v.text_box("text", short, span, .Hug, label)
             if enabled { v.decorative() } else { v.describe_label(text); v.describe_heading() }
-            if sorted && !numeric { grid_sort_mark(mut v, ink, m.state.descending) }
+            if sorted && !numeric { grid_sort_badge(mut v, ink, m, rank) }
         }
-        if enabled && !editor {
-            grid_drag(mut v, m, root, spec, g, pos, slot, offset, change)
+        if !editor && (enabled || spec.context_menu) {
+            if head { grid_header_drag(mut v, m, spec, g, slot, change) }
+            else { grid_range_drag(mut v, m, root, spec, g, pos, slot, offset, change) }
             window_keys(mut v, m, root, spec, g, pos, slot, offset, change)
         }
-        if slot + 1 < count {
+        if head && !m.columns[col].fixed {
+            grid_handle(mut v, p, spec.lang, caption, m, g, slot, col, change)
+        } else if slot + 1 < count {
             if head {
-                grid_handle(mut v, p, spec.lang, caption, col, g.room, width, g.widths[m.column_at(slot + 1)], grid_min_width(g.room, count), change)
+                v.rect("fixed-${col}", ui.Box { w: .Fixed(12.0), h: .Fill })
+                v.decorative()
             } else {
                 let join = selected && g.range is .Some(range) && slot < range.right
                 let fill = if join { v.style(ui.Style { bg: .Some(p.accent.scale_alpha(0.08)) }) } else { ui.StyleId.none() }
@@ -178,6 +186,7 @@ priv fn grid_window<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: Gr
                             if (i + 1).to_f32() * 32.0 < offset + height { grid_divider(mut v, p, "rule") }
                         }
                     }
+                    grid_drag_owner(mut v, m, root, spec, g, offset, change)
                 }
                 // The reserved 14pt gutter sits over the row backgrounds so
                 // dividers and selections reach the edge of the table.

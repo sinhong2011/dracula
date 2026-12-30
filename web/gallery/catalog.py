@@ -739,15 +739,15 @@ ENTRIES = [
          "搜索 1,000 个文件，编辑文件名或大小，并跨列选中单元格。左右滚动可查看文件所有者和版本。"),
         None,
         {
-            "model": ("Keep dracula.GridModel.new() in your app state. Call replace with columns and row-major cells. Set editable on each GridColumn that accepts edits. Use paginate(25) for 25 rows per page or paginate(0) for a single scrolling list.",
-                      "將 dracula.GridModel.new() 存入應用程式狀態。呼叫 replace 傳入欄位和逐列排列的儲存格。為允許編輯的 GridColumn 設定 editable。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。",
-                      "将 dracula.GridModel.new() 存入应用状态。调用 replace 传入列和逐行排列的单元格。为允许编辑的 GridColumn 设置 editable。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。"),
+            "model": ("Keep dracula.GridModel.new() in your app state. Call replace with columns and row-major cells. Use stable GridColumn IDs to save column_settings() and restore_columns(settings). Set editable on cells that accept changes, fixed to lock a column, or row_header for whole rows. Use paginate(25) for 25 rows per page or paginate(0) for a single scrolling list.",
+                      "將 dracula.GridModel.new() 存入應用程式狀態。呼叫 replace 傳入欄位和逐列排列的儲存格。為 GridColumn 指定固定 ID，使用 column_settings() 儲存版面，並以 restore_columns(settings) 還原。editable 開放編輯，fixed 鎖定位置與寬度，row_header 選取整列。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。",
+                      "将 dracula.GridModel.new() 存入应用状态。调用 replace 传入列和逐行排列的单元格。为 GridColumn 指定固定 ID，使用 column_settings() 保存布局，再以 restore_columns(settings) 恢复。editable 允许编辑，fixed 锁定位置和宽度，row_header 选中整行。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。"),
             "spec": ("Set content_width above width to scroll horizontally. frozen pins the first few displayed columns when space allows. Enable reorderable for header dragging and ranges for cell selection. filter_col uses the original zero-based column index.",
                      "將 content_width 設為大於 width 即可水平捲動。空間足夠時，frozen 會固定畫面左側指定數量的欄位。開啟 reorderable 可拖曳欄標題，開啟 ranges 可選取儲存格範圍。filter_col 使用從 0 開始的原始欄位索引。",
                      "将 content_width 设为大于 width 即可横向滚动。空间足够时，frozen 会固定画面左侧指定数量的列。开启 reorderable 可拖动列标题，开启 ranges 可选中单元格区域。filter_col 使用从 0 开始的原始列索引。"),
-            "change": ("Pass GridChange to dracula.update_grid. With ranges enabled, Ctrl+A or ⌘A selects the page. Ctrl+C or ⌘C sends .Copy(text) with tab-separated values for your app to write to the clipboard.",
-                       "將 GridChange 傳給 dracula.update_grid。開啟 ranges 後，按 Ctrl+A 或 ⌘A 可選取整頁，按 Ctrl+C 或 ⌘C 會送出 .Copy(text)，由應用程式將以 Tab 分隔的資料寫入剪貼簿。",
-                       "将 GridChange 传给 dracula.update_grid。开启 ranges 后，按 Ctrl+A 或 ⌘A 可选中整页，按 Ctrl+C 或 ⌘C 会发送 .Copy(text)，由应用将以制表符分隔的数据写入剪贴板。"),
+            "change": ("For continuous edge scrolling, pass GridChange to dracula.update_grid_with and map timer messages back to this grid. With ranges enabled, Ctrl+A or ⌘A selects the page. Ctrl+C or ⌘C sends .Copy(text) with tab-separated values for your app to write to the clipboard.",
+                       "將 GridChange 傳給 dracula.update_grid_with，並將計時器事件傳回同一表格，即可在拖曳至邊緣時連續捲動。開啟 ranges 後，按 Ctrl+A 或 ⌘A 可選取整頁，按 Ctrl+C 或 ⌘C 會送出 .Copy(text)，由應用程式將以 Tab 分隔的資料寫入剪貼簿。",
+                       "将 GridChange 传给 dracula.update_grid_with，并将计时器事件传回同一表格，拖动到边缘即可连续滚动。开启 ranges 后，按 Ctrl+A 或 ⌘A 可选中整页，按 Ctrl+C 或 ⌘C 会发送 .Copy(text)，由应用将以制表符分隔的数据写入剪贴板。"),
         },
     ),
 ]
@@ -960,6 +960,7 @@ def outputs():
 - [App showcase]({SITE}guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Trusted WebView on main]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
+- [Advanced grid on main]({SITE}advanced-grid.md) — sort by several columns, fit widths, save layouts by ID and drag past the viewport.
 - [Service plugins on main]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
 - [Linux x64 on main]({SITE}linux.md) — build from source, package an app and create a Debian installer.
 - [System fonts on main]({SITE}system-fonts.md) — select locale-aware system UI families for desktop controls and WebUI.
@@ -1017,6 +1018,10 @@ Choose either a vendored package or a Git dependency for the same package name.
 ```text
 {cli}
 ```
+
+## Advanced grid on main
+
+See the [grid guide]({SITE}advanced-grid.md) for sorting, fitting and context menu callbacks. Use `dracula.update_grid_with` for continuous edge scrolling. Assign stable column IDs so `column_settings()` and `restore_columns()` can preserve the layout across language changes.
 
 ## Desktop distribution on main
 

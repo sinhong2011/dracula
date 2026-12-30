@@ -344,7 +344,7 @@ AshlarDisplay 可以排列显示器、调整亮度和音量。从 v0.7.5 起，D
 
 > 试按保存、取消和删除，比较三种按钮样式。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#button) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L113)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#button) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L114)
 
 ## 安装方式
 
@@ -574,7 +574,7 @@ dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
 
 > 切换日、周、月三种范围。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#segmented) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L125)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#segmented) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L126)
 
 ## 安装方式
 
@@ -663,7 +663,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 > 输入消息后按 Enter 提交。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#field) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L158)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#field) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159)
 
 ## 安装方式
 
@@ -863,7 +863,7 @@ dracula.rating(mut v, p, "stars", s.stars, s.lang) { choice =>
 
 > 输入文字筛选文件。按 Enter 选择第一条结果，按 Esc 清空搜索框。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#search-field) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L98)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#search-field) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106)
 
 ## 安装方式
 
@@ -918,7 +918,7 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 
 > 同时选择多个标签，也能逐一取消。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tag-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L148)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tag-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156)
 
 ## 安装方式
 
@@ -1015,7 +1015,7 @@ dracula.swatch_picker(mut v, p, "colors",
 
 > 点击选项或使用方向键、Home、End 选择文字大小。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#listbox) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L30)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#listbox) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L31)
 
 ## 安装方式
 
@@ -1062,7 +1062,7 @@ dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
 
 > 分别调整每日提醒的小时和分钟。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#time-picker) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L90)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#time-picker) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L91)
 
 ## 安装方式
 
@@ -1204,7 +1204,7 @@ dracula.label(mut v, p, "name", "Ada Chen", .Body)
 
 > 展开头像组，查看其余成员的姓名缩写。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#avatar-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L136)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#avatar-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L137)
 
 ## 安装方式
 
@@ -1250,7 +1250,7 @@ dracula.avatar_group(mut v, p, "team",
 
 > 点击问题展开答案，再点一次即可收起。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#accordion) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L186)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#accordion) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L195)
 
 ## 安装方式
 
@@ -1302,7 +1302,7 @@ dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
 
 > 点击标题展开或隐藏文件详情。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#collapsible) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L203)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#collapsible) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L204)
 
 ## 安装方式
 
@@ -1394,7 +1394,7 @@ dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])
 
 > 切换两周的活跃用户人数，查看每周的变化幅度。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#stat-card) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L77)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#stat-card) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L78)
 
 ## 安装方式
 
@@ -1440,7 +1440,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 > 点击列标题或在标题上按 Enter 排序，使用方向键在单元格间移动。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L249)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
 
 ## 安装方式
 
@@ -1496,7 +1496,7 @@ dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(
 
 > 搜索 1,000 个文件，编辑文件名或大小，并跨列选中单元格。左右滚动可查看文件所有者和版本。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#advanced-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L285)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#advanced-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L308)
 
 ## 安装方式
 
@@ -1519,18 +1519,20 @@ pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: Grid
 | `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
 | `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
 | `key` | `str` | 在父级中保持不变的标识符。 |
-| `model` | `GridModel` | 将 dracula.GridModel.new() 存入应用状态。调用 replace 传入列和逐行排列的单元格。为允许编辑的 GridColumn 设置 editable。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。 |
+| `model` | `GridModel` | 将 dracula.GridModel.new() 存入应用状态。调用 replace 传入列和逐行排列的单元格。为 GridColumn 指定固定 ID，使用 column_settings() 保存布局，再以 restore_columns(settings) 恢复。editable 允许编辑，fixed 锁定位置和宽度，row_header 选中整行。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。 |
 | `spec` | `GridSpec` | 将 content_width 设为大于 width 即可横向滚动。空间足够时，frozen 会固定画面左侧指定数量的列。开启 reorderable 可拖动列标题，开启 ranges 可选中单元格区域。filter_col 使用从 0 开始的原始列索引。 |
-| `change` | `\|move GridChange\| -> Msg` | 将 GridChange 传给 dracula.update_grid。开启 ranges 后，按 Ctrl+A 或 ⌘A 可选中整页，按 Ctrl+C 或 ⌘C 会发送 .Copy(text)，由应用将以制表符分隔的数据写入剪贴板。 |
+| `change` | `\|move GridChange\| -> Msg` | 将 GridChange 传给 dracula.update_grid_with，并将计时器事件传回同一表格，拖动到边缘即可连续滚动。开启 ranges 后，按 Ctrl+A 或 ⌘A 可选中整页，按 Ctrl+C 或 ⌘C 会发送 .Copy(text)，由应用将以制表符分隔的数据写入剪贴板。 |
 
 ## 用法
 
-双击文件名或大小，或按 Enter 或 F2 开始编辑。拖动列标题可移动列，拖动分隔线可调整列宽。按住 Shift 再点击单元格或按方向键可扩大选区。
+点击“类型”，再按住 Shift 点击 KB，按大小排列每类文件。双击分隔线可自动调整列宽，双击文件名可编辑。拖动到边缘可滚动并继续选择。
 
 这段 `draw` 示例用 `v` 表示视图，`p = dracula.palette(app.dark)` 获取调色板，`s` 表示模型。请根据应用调整 `Msg`，并在 `update` 中处理消息。
 
 ```blood
 // In setup, enable editing on the File and KB columns.
+// columns[0].id = "file"
+// columns[0].max_width = 320.0
 // columns[0].editable = true
 // columns[2].editable = true
 // s.files.replace(move columns, move cells)
@@ -1543,7 +1545,7 @@ dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
     filter_label: dracula.tr(s.lang, "All types", "所有類型", "全部类型")
 }) { move event => Msg.FilesGrid(move event) }
 // In update, handle Msg.FilesGrid(event).
-// dracula.update_grid(mut s.files, mut cmds, move event)
+// dracula.update_grid_with(mut s.files, mut cmds, move event) { move e => Msg.FilesGrid(move e) }
 ```
 
 [桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
@@ -1555,7 +1557,7 @@ dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
 
 > 添加示例文件，再将它移除以返回空状态。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#empty-state) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L92)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#empty-state) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L93)
 
 ## 安装方式
 
@@ -1600,7 +1602,7 @@ dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get starte
 
 > 点击上级文件夹，再重置路径回到“照片”。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#breadcrumb) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L167)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#breadcrumb) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L168)
 
 ## 安装方式
 
@@ -1647,7 +1649,7 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
 
 > 点击页码直接跳页，或用箭头逐页浏览。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#pagination) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L196)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#pagination) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197)
 
 ## 安装方式
 
@@ -1696,7 +1698,7 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 
 > 点击选项卡或使用方向键切换邮箱。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L219)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229)
 
 ## 安装方式
 
@@ -2211,7 +2213,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 > 比较一般、成功和错误提示在页面中的样式。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#notice) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L192)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#notice) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L193)
 
 ## 安装方式
 
@@ -2252,7 +2254,7 @@ dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
 
 > 关闭更新公告，再次显示横幅。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#banner) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L163)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#banner) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L164)
 
 ## 安装方式
 
@@ -2301,7 +2303,7 @@ if s.banner {
 
 > 显示保存确认通知，2.4 秒后自动清除。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#toast) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L39)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#toast) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L41)
 
 ## 安装方式
 
@@ -2441,7 +2443,7 @@ dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
 
 > 试试模拟下载。只有选中的文件会显示进度，其他按钮留在原位，等下载完成后即可使用。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#loading-button) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L42)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#loading-button) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L43)
 
 ## 安装方式
 
@@ -2551,7 +2553,7 @@ dracula.action(mut v, p, "toggle", if s.paused { "Resume" } else { "Pause" },
 
 > 在加载中的骨架屏和完整个人资料之间切换。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#skeleton) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L118)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#skeleton) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L119)
 
 ## 安装方式
 
@@ -2595,7 +2597,7 @@ dracula.skeleton(mut v, p, "placeholder", 3u64)
 
 > 逐步完成账户设置，再重置流程。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#progress-tracker) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L139)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#progress-tracker) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L140)
 
 ## 安装方式
 

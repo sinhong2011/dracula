@@ -2,7 +2,7 @@
 
 > 點選欄位標題或在標題上按 Enter 排序，使用方向鍵在儲存格間移動。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#data-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L249)
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#data-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
 
 ## 安裝方式
 

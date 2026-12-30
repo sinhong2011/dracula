@@ -14,11 +14,11 @@ fn prepare_files(mut files: dracula.GridModel, lang: dracula.Locale) {
         return
     }
     let columns: Vec<dracula.GridColumn> = [
-        dracula.GridColumn { label: move name, editable: true },
-        dracula.GridColumn { label: move kind },
-        dracula.GridColumn { label: "KB", numeric: true, editable: true },
-        dracula.GridColumn { label: move owner },
-        dracula.GridColumn { label: move version, numeric: true }
+        dracula.GridColumn { id: "file", label: move name, editable: true, max_width: 320.0 },
+        dracula.GridColumn { id: "type", label: move kind },
+        dracula.GridColumn { id: "size", label: "KB", numeric: true, editable: true },
+        dracula.GridColumn { id: "owner", label: move owner },
+        dracula.GridColumn { id: "version", label: move version, numeric: true }
     ]
     // Current files first, followed by monthly snapshots of the same project.
     let names = ["Brief", "Costs", "Logo", "Plan", "Rates", "Cover",

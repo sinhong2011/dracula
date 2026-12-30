@@ -204,7 +204,7 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             s.grid = pick.state
             pick.focus(mut cmds)
         }
-        .FilesGrid(event) => dracula.update_grid(mut s.files, mut cmds, move event)
+        .FilesGrid(event) => dracula.update_grid_with(mut s.files, mut cmds, move event) { move e => .FilesGrid(move e) }
         .Download(id) => {
             if s.item == .LoadingButton && s.downloading is .None {
                 s.downloading = .Some(id)

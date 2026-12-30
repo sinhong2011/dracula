@@ -11,6 +11,9 @@ pub struct GridSpec {
     pub frozen: u64 = 0
     pub reorderable: bool = false
     pub ranges: bool = false
+    /// Send secondary clicks to the host after resolving the selection.
+    pub context_menu: bool = false
+    pub keep_selection: bool = false
     pub visible: u64 = 6
     pub lang: Locale = .En
     pub filter_col: Option<u64> = .None
@@ -21,14 +24,17 @@ pub struct GridSpec {
 pub enum GridChange {
     Search(ui.FieldChange), Clear(ui.Id), Submit, Filter(Option<u64>, str)
     Page(u64), Check(u64), CheckPage, ClearChecked
-    Sort(u64), Pick(u64, u64), Move(u64, u64, ui.Id, f32), Header(ui.Id)
+    Sort(u64), SortMore(u64), Pick(u64, u64), Move(u64, u64, ui.Id, f32), Header(ui.Id)
     Navigate(GridCell, ui.Id, f32, f32, bool), GoHeader(ui.Id, f32)
     SelectPage(ui.Id, f32, f32), Copy(str)
     Edit(GridCell, ui.Id, f32, str), EditChange(u64, u64, ui.FieldChange)
     EditCommit(u64, u64, ui.Id, ui.Id), EditCancel(u64, u64, ui.Id)
+    Rows(u64, bool), AllRows, Context(GridContext)
+    RangeDrag(GridDrag, ui.DragKind), RangeTick(u64)
     Reorder(u64, u64, ui.DragKind), ShiftColumn(u64, u64, ui.Id, f32, f32, u64)
     Pan(f32, f32), PanDrag(ui.DragEvent, f32, f32, f32, bool)
     Scroll(f32), ScrollDrag(ui.DragEvent, f32, f32, f32)
+    FitWidth(u64, f32, f32), BeginResize(u64, f32, u64, bool)
     Resize(u64, f32, f32, ui.DragKind), Nudge(u64, f32, f32), ResetWidths
 }
 
@@ -106,6 +112,16 @@ pub fn update_grid<Msg>(mut model: GridModel, mut cmds: ui.Cmds<Msg>, move event
             model.drop_slot = .None
             model.sort_by(col)
         }
+        .SortMore(col) => {
+            model.dragging_col = .None
+            model.drop_slot = .None
+            model.sort_more(col)
+        }
+        .Context(target) => model.prepare_context(target)
+        .Rows(row, extend) => model.select_rows(row, extend)
+        .AllRows => { model.cancel_edit(); model.select_page_cells() }
+        .RangeDrag(drag, kind) => grid_drag_update(mut model, mut cmds, drag, kind)
+        .RangeTick(token) => grid_drag_tick(mut model, mut cmds, token)
         .Header(id) => { model.cancel_edit(); cmds.focus(id) }
         .Pick(row, col) => {
             model.cancel_edit()
@@ -194,9 +210,15 @@ pub fn update_grid<Msg>(mut model: GridModel, mut cmds: ui.Cmds<Msg>, move event
                 model.offset = grid_clamp((y - model.scroll_grab) * limit / (ev.rect.h - thumb), limit)
             }
         }
-        .Resize(col, room, dx, kind) => grid_resize(mut model, col, room, dx, kind, false)
-        .Nudge(col, room, dx) => grid_resize(mut model, col, room, dx, .Move, true)
-        .ResetWidths => model.widths.clear()
+        .FitWidth(col, room, width) => grid_set_width(mut model, col, room, width)
+        .BeginResize(col, room, frozen, overflow) => {
+            grid_adjust_width(mut model, col, room, 0.0, .Start, false)
+            model.resize_frozen = frozen
+            model.resize_strip = overflow
+        }
+        .Resize(col, room, dx, kind) => grid_adjust_width(mut model, col, room, dx, kind, false)
+        .Nudge(col, room, dx) => grid_adjust_width(mut model, col, room, dx, .Move, true)
+        .ResetWidths => model.reset_widths()
     }
 }
 

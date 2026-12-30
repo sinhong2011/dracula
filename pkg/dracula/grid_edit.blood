@@ -9,7 +9,7 @@ pub fn GridModel.editing(m: GridModel, row: u64, col: u64) -> bool {
 /// Re-entering the same cell keeps the draft, caret and undo history.
 pub fn GridModel.begin_edit(mut m: GridModel, row: u64, col: u64) -> bool {
     let cell = GridCell { row, col }
-    if !m.on_page(cell) || !m.columns[col].editable { return false }
+    if !m.on_page(cell) || !m.columns[col].editable || m.columns[col].row_header { return false }
     if m.editing(row, col) { return true }
     m.state.selected = .Some(row)
     m.state.column = col
@@ -63,8 +63,8 @@ pub fn GridModel.commit_edit(mut m: GridModel) -> bool {
     m.cancel_edit()
 
     // Plain edits cost one cell write. Rebuild only indexes that can change.
-    if m.state.sort == .Some(col) {
-        m.ordered = grid_order(m.columns.view_of(), m.cells.view_of(), m.state)
+    if m.sort_rank(col) > 0 {
+        m.order_rows()
     } else if m.query == "" && m.filter_col != .Some(col) { return true }
     let old_pos = m.positions[row]
     let page = m.page

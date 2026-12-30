@@ -8,6 +8,15 @@ pub struct GridColumn {
     pub sortable: bool = true
     /// Opt in to inline editing in advanced_grid.
     pub editable: bool = false
+    /// Advanced grid layout. Stable IDs keep preferences across translations.
+    pub id: str = ""
+    pub width: f32 = 0.0
+    pub min_width: f32 = 0.0
+    pub max_width: f32 = 0.0
+    /// Keep the source slot and width. Frozen slots are independent.
+    pub fixed: bool = false
+    /// With range selection, cells select entire rows. Never sorts or edits.
+    pub row_header: bool = false
 }
 
 /// All indexes are zero-based. Selection and cell keys refer to source rows,
@@ -52,6 +61,15 @@ priv fn grid_number_order(x: Option<f64>, y: Option<f64>, descending: bool) -> s
     .Equal
 }
 
+priv fn grid_text_order(cells: [str], x: u64, y: u64, descending: bool) -> std.Ordering {
+    let first = if descending { y } else { x }
+    let last = if descending { x } else { y }
+    if first == last { std.Ordering.Equal }
+    else if first >= cells.len { "".cmp(cells[last]) }
+    else if last >= cells.len { cells[first].cmp("") }
+    else { cells[first].cmp(cells[last]) }
+}
+
 priv fn grid_order(columns: [GridColumn], cells: [str], state: GridState) -> Vec<u64> {
     let order: Vec<u64> = []
     let width = columns.len
@@ -68,16 +86,7 @@ priv fn grid_order(columns: [GridColumn], cells: [str], state: GridState) -> Vec
     }
     order.sort_by { a, b =>
         let comparison = if numeric { grid_number_order(numbers[a], numbers[b], state.descending) }
-            else {
-                let x = a * width + col
-                let y = b * width + col
-                let first = if state.descending { y } else { x }
-                let last = if state.descending { x } else { y }
-                if first == last { std.Ordering.Equal }
-                else if first >= cells.len { "".cmp(cells[last]) }
-                else if last >= cells.len { cells[first].cmp("") }
-                else { cells[first].cmp(cells[last]) }
-            }
+            else { grid_text_order(cells, a * width + col, b * width + col, state.descending) }
         if comparison == .Equal { a.cmp(b) } else { comparison }
     }
     order

@@ -264,6 +264,98 @@ def check_advanced_grid(page, touch):
         expect(column).to_be_focused()
 
 
+def check_grid_sort(page, url):
+    for lang, title, ascending, descending in (
+        ("en", "Type", "Ascending, priority 2", "Descending, priority 2"),
+        ("zh-Hant", "類型", "遞增，第 2 順位", "遞減，第 2 順位"),
+        ("zh-Hans", "类型", "升序，第 2 顺位", "降序，第 2 顺位"),
+    ):
+        page.goto(url + "gallery/?lang=" + lang + "#advanced-grid")
+        grid = page.locator('#surface[data-component="advanced-grid"]').get_by_role("grid")
+        kind = grid.get_by_role("columnheader", name=title, exact=True)
+        size = grid.get_by_role("columnheader", name="KB", exact=True)
+
+        def click(target):
+            expect(target).to_be_visible()
+            target.scroll_into_view_if_needed()
+            box = target.bounding_box()
+            page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+
+        click(kind)
+        expect(kind).to_have_attribute("aria-sort", "ascending")
+        page.keyboard.down("Shift")
+        try:
+            click(size)
+        finally:
+            page.keyboard.up("Shift")
+        expect(size).to_have_accessible_description(ascending)
+        expect(kind).to_have_attribute("aria-sort", "ascending")
+        expect(grid.locator("[aria-sort]")).to_have_count(1)
+        size.focus()
+        page.keyboard.press("Control+Space")
+        expect(size).to_have_accessible_description(descending)
+        expect(grid.locator("[aria-sort]")).to_have_count(1)
+        kind.focus()
+        page.keyboard.press("Shift+Enter")
+        expect(kind).to_have_attribute("aria-sort", "descending")
+        expect(size).to_have_accessible_description(descending)
+        # Dropping the first key promotes the other without changing direction.
+        page.keyboard.press("Meta+Enter")
+        expect(size).to_have_attribute("aria-sort", "descending")
+        expect(grid.locator("[aria-sort]")).to_have_count(1)
+        expect(grid.locator("[aria-description]")).to_have_count(0)
+        click(size)
+        expect(size).to_have_attribute("aria-sort", "ascending")
+        if lang == "en":
+            # Shrink File first so both fitting gestures must expand it. The
+            # longest filenames are outside the viewport on subsequent pages.
+            column = grid.get_by_role("columnheader", name="File", exact=True)
+            handle = page.get_by_role("slider", name="Resize File", exact=True)
+            original = column.evaluate("el => getComputedStyle(el).width")
+            handle.focus()
+            page.keyboard.press("Home")
+            expect(column).not_to_have_css("width", original)
+            small = column.bounding_box()["width"]
+            box = handle.bounding_box()
+            page.mouse.dblclick(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+            fitted = column.evaluate("el => getComputedStyle(el).width")
+            assert column.bounding_box()["width"] > small
+            handle.focus()
+            page.keyboard.press("Enter")
+            expect(column).to_have_css("width", original)
+            page.keyboard.press("Shift+Enter")
+            expect(column).to_have_css("width", fitted)
+            expect(size).to_have_attribute("aria-sort", "ascending")
+
+
+def check_grid_edges(page, url):
+    page.goto(url + "gallery/?lang=en#advanced-grid")
+    surface = page.locator('#surface[data-component="advanced-grid"]')
+    start = surface.get_by_role("gridcell", name="Type PDF", exact=True).first
+    across = surface.get_by_role("scrollbar", name="Scroll columns")
+    down = surface.get_by_role("scrollbar", name="Scroll rows")
+    start.scroll_into_view_if_needed()
+    a, b = start.bounding_box(), down.bounding_box()
+    page.mouse.move(a["x"] + 12, a["y"] + 10)
+    page.mouse.down()
+    try:
+        # Exactly one move. Timers must keep both axes moving after the
+        # origin scrolls out, even though that row is no longer rendered.
+        page.mouse.move(b["x"] - 2, b["y"] + b["height"] - 2)
+        expect(across).to_have_attribute("aria-valuenow", "100")
+        expect(down).to_have_attribute("aria-valuenow", "100")
+    finally:
+        page.mouse.up()
+    text = page.evaluate("""() => {
+        const data = new DataTransfer()
+        const event = new ClipboardEvent('copy', {clipboardData:data, bubbles:true, cancelable:true})
+        document.activeElement.dispatchEvent(event)
+        return data.getData('text/plain')
+    }""")
+    rows = text.splitlines()
+    assert len(rows) == 25 and rows[0] == "PDF\t12\tMei\t84" and rows[-1] == "PDF\t900\tMei\t82", rows
+
+
 def check_navigation(page, url):
     page.goto(url + "gallery/?lang=zh-Hans#swatch-picker")
     expect(page.locator("#setup")).to_have_attribute("href", "../guide/zh-hans/adoption/")
@@ -377,6 +469,11 @@ def main():
                 check_navigation(page, url)
                 page.close()
                 print("gallery navigation passed")
+                page = browser.new_page(viewport={"width": 1360, "height": 900})
+                check_grid_sort(page, url)
+                check_grid_edges(page, url)
+                page.close()
+                print("localized grid sorting passed")
                 for scale in (1, 1.25, 1.5, 1.8, 2, 3):
                     page = browser.new_page(device_scale_factor=scale, color_scheme="dark",
                                             viewport={"width": 1350, "height": 900})
