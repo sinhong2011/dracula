@@ -2,7 +2,7 @@
 # Run in a disposable checkout. Give -CompilerArchive to use an already
 # downloaded Blood release. Local and downloaded archives get the same checks.
 [CmdletBinding()]
-param([string]$CompilerArchive, [string]$OutputDirectory)
+param([string]$CompilerArchive, [string]$OutputDirectory, [switch]$TestOnly)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $version = (Get-Content -Raw -LiteralPath "$root/VERSION").Trim()
@@ -26,8 +26,6 @@ if ($IsWindows -and $arch -eq 'X64') {
 }
 $work = Join-Path ([IO.Path]::GetTempPath()) "dracula-ci-$([guid]::NewGuid().ToString('N'))"
 $null = New-Item -ItemType Directory -Path "$work/toolchain"
-if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "dist/release-$platform" }
-$drop = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
 if (!$CompilerArchive) {
     $CompilerArchive = Join-Path $work $asset
     Invoke-WebRequest "https://github.com/anomalyco/blood/releases/download/v0.0.26/$asset" `
@@ -53,9 +51,13 @@ if ($IsWindows) {
 if (!(Test-Path -LiteralPath $env:BLOOD_EXE -PathType Leaf)) { throw "Missing compiler at $env:BLOOD_EXE" }
 $env:PATH = (Split-Path -Parent $env:BLOOD_EXE) + [IO.Path]::PathSeparator + $env:PATH
 Set-Location -LiteralPath $root
-foreach ($task in 'doctor','fetch','check','lint','test') {
+$tasks = if ($TestOnly) { 'fetch','check','test' } else { 'doctor','fetch','check','lint','test' }
+foreach ($task in $tasks) {
     & ./dracula.ps1 $task
 }
+if ($TestOnly) { return }
+if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "dist/release-$platform" }
+$drop = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
 & ./tools/scaffold_tests.ps1
 Push-Location -LiteralPath ./cli
 try {

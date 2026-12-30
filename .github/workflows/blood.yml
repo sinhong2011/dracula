@@ -1,0 +1,49 @@
+name: Blood 0.0.26
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pkg/**'
+      - 'examples/**'
+      - 'workspace.blood'
+      - 'package.lock'
+      - 'tools/blood.ps1'
+      - 'tools/ci.ps1'
+      - 'dracula.ps1'
+      - '.github/workflows/blood.yml'
+  pull_request:
+    paths:
+      - 'pkg/**'
+      - 'examples/**'
+      - 'workspace.blood'
+      - 'package.lock'
+      - 'tools/blood.ps1'
+      - 'tools/ci.ps1'
+      - 'dracula.ps1'
+      - '.github/workflows/blood.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Check and test on ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            platform: Windows x64
+          - runner: macos-15
+            platform: macOS arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the pinned compiler and run frozen checks and native tests
+        shell: pwsh
+        run: ./tools/ci.ps1 -TestOnly
