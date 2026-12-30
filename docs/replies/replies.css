@@ -28,7 +28,8 @@ section { border: 1px solid var(--border); border-radius: var(--radius-shell); o
 .bar { justify-content: space-between; padding: 10px var(--spacing-group); font-size: .8125rem }
 label { font-weight: 600 }
 #input-label { margin-right: auto }
-#copy-prompt:hover { background: var(--fill-hover) }
+#open-stream { display: inline-flex; align-items: center; gap: .4rem }
+#copy-prompt:hover, #open-stream:hover { background: var(--fill-hover) }
 #instructions { min-height: 120px; border: 0; font: 13px/1.5 var(--font-mono); background: var(--card); color: var(--muted-foreground); padding: var(--spacing-group) }
 #source { resize: vertical; font: .8125rem/1.72 var(--font-mono); display: block; tab-size: 2; border: 0; border-block: 1px solid var(--border); padding: var(--spacing-group); width: 100%; flex: auto; min-height: 320px; color: var(--foreground); background: var(--surface-sunken); outline-offset: -2px }
 #shortcut { color: var(--muted-foreground); font-size: .75rem }
@@ -160,15 +161,17 @@ label { font-weight: 600 }
   .mixed #shortcut { display: none }
   .mixed .controls { justify-content: space-between }
 }
+@media(max-width: 565px) {
+  #modes { width: 100%; display: grid; grid-template-columns: repeat(6, 1fr) }
+  #modes button { padding: 8px 2px; grid-column: span 2; font-size: .8125rem }
+  #modes button:nth-last-child(-n+2) { grid-column: span 3 }
+}
 @media(max-width: 470px) {
-  #modes { width: 100%; justify-content: space-between; font-size: 12px; gap: 0 }
-  #modes button { padding: 8px 5px }
   .message .html { --preview-height: 254px }
   #conversation { max-height: none }
 }
 @media(max-width: 370px) {
   .editor .bar:first-child { flex-wrap: wrap; gap: 2px 6px; padding-inline: 10px }
   .editor .bar:first-child button { padding-inline: 4px }
-  #modes { display: grid; grid-template-columns: repeat(2,1fr) }
-  #modes button { font-size: 13px }
+  #modes button { font-size: .75rem }
 }

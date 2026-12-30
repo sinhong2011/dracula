@@ -1,38 +1,82 @@
 /// Each stream owns one native parser, independent of any rendering window.
 namespace live
 
+enum Decoder { Raw(dracula.ReplyStream), OpenAI(dracula.OpenAiStream) }
+
+@derive(Copy)
+enum StreamOp { Push, Finish, Cancel }
+
 @export("reply_stream_open")
 pub fn reply_stream_open() -> u64 {
-    match std.hot.try_box_new(dracula.ReplyStream.new()) { .Ok(handle) => handle, .Err(_) => 0u64 }
+    match std.hot.try_box_new(Decoder.Raw(dracula.ReplyStream.new())) { .Ok(handle) => handle, .Err(_) => 0u64 }
+}
+
+@export("reply_stream_openai")
+pub fn reply_stream_openai() -> u64 {
+    match std.hot.try_box_new(Decoder.OpenAI(dracula.OpenAiStream.new())) { .Ok(handle) => handle, .Err(_) => 0u64 }
 }
 
 @export("reply_stream_close")
 pub fn reply_stream_close(handle: u64) {
-    let _ = std.hot.try_box_drop<dracula.ReplyStream>(handle)
+    let _ = std.hot.try_box_drop<Decoder>(handle)
+}
+
+// Move the active decoder out and back, keeping its buffers between pushes.
+priv fn apply_stream(handle: u64, op: StreamOp, chunk: [u8]) -> bool {
+    let .Some(decoder) = std.hot.try_box_take<Decoder>(handle) else { return false }
+    let (next, ok) = match move decoder {
+        .Raw(raw) => {
+            let result = match op {
+                .Push => raw.push(chunk)
+                .Finish => raw.finish()
+                .Cancel => { raw.cancel(); true }
+            }
+            (Decoder.Raw(move raw), result)
+        }
+        .OpenAI(sse) => {
+            let result = match op {
+                .Push => sse.push(chunk)
+                .Finish => sse.finish()
+                .Cancel => { sse.cancel(); true }
+            }
+            (Decoder.OpenAI(move sse), result)
+        }
+    }
+    std.hot.try_box_put(handle, move next) is .None && ok
 }
 
 @export("reply_stream_push")
 pub fn reply_stream_push(handle: u64, chunk: [u8]) -> bool {
-    std.hot.try_with_box_mut<dracula.ReplyStream, bool>(handle, { mut stream => stream.push(chunk) }) ?? false
+    apply_stream(handle, .Push, chunk)
 }
 
 @export("reply_stream_finish")
 pub fn reply_stream_finish(handle: u64) -> bool {
-    std.hot.try_with_box_mut<dracula.ReplyStream, bool>(handle, { mut stream => stream.finish() }) ?? false
+    apply_stream(handle, .Finish, [])
+}
+
+@export("reply_stream_completed")
+pub fn reply_stream_completed(handle: u64) -> bool {
+    std.hot.try_with_box_mut<Decoder, bool>(handle, { mut stream =>
+        match stream {
+            .Raw(raw) => raw.status() == .Done
+            .OpenAI(sse) => sse.completed()
+        }
+    }) ?? false
 }
 
 @export("reply_stream_cancel")
 pub fn reply_stream_cancel(handle: u64) {
-    let _ = std.hot.try_with_box_mut<dracula.ReplyStream, bool>(handle, { mut stream =>
-        stream.cancel()
-        true
-    })
+    let _ = apply_stream(handle, .Cancel, [])
 }
 
 @export("reply_stream_count")
 pub fn reply_stream_count(handle: u64) -> u32 {
-    std.hot.try_with_box_mut<dracula.ReplyStream, u32>(handle, { mut stream =>
-        stream.blocks().len.to_u32()
+    std.hot.try_with_box_mut<Decoder, u32>(handle, { mut stream =>
+        match stream {
+            .Raw(raw) => raw.blocks().len.to_u32()
+            .OpenAI(sse) => sse.blocks().len.to_u32()
+        }
     }) ?? 0u32
 }
 
@@ -47,8 +91,12 @@ priv fn reply_tag(kind: dracula.ReplyKind) -> u32 {
 
 @export("reply_stream_pending")
 pub fn reply_stream_pending(handle: u64) -> u32 {
-    std.hot.try_with_box_mut<dracula.ReplyStream, u32>(handle, { mut stream =>
-        match stream.pending_kind() {
+    std.hot.try_with_box_mut<Decoder, u32>(handle, { mut stream =>
+        let pending = match stream {
+            .Raw(raw) => raw.pending_kind()
+            .OpenAI(sse) => sse.pending_kind()
+        }
+        match pending {
             .Some(kind) => reply_tag(kind)
             .None => 0u32
         }
@@ -72,8 +120,11 @@ priv fn read_block(blocks: [dracula.ReplyBlock], index: u64, offset: u64, mut ou
 
 @export("reply_stream_read")
 pub fn reply_stream_read(handle: u64, index: u32, offset: u32, mut out: [u8]) -> u32 {
-    let .Some(stream) = std.hot.try_box_take<dracula.ReplyStream>(handle) else { return 0 }
-    let info = read_block(stream.blocks(), index.to_u64(), offset.to_u64(), mut out)
+    let .Some(stream) = std.hot.try_box_take<Decoder>(handle) else { return 0 }
+    let info = match stream {
+        .Raw(raw) => read_block(raw.blocks(), index.to_u64(), offset.to_u64(), mut out)
+        .OpenAI(sse) => read_block(sse.blocks(), index.to_u64(), offset.to_u64(), mut out)
+    }
     let _ = std.hot.try_box_put(handle, move stream)
     info
 }

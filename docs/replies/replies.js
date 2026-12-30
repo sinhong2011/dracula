@@ -12,7 +12,7 @@ document.documentElement.lang = lang
 document.title = title + ' · Dracula'
 $('h1').textContent = title
 $('#intro').textContent = t('Edit a reply or paste your own. Everything renders locally in this tab.', '修改範例或貼上模型回覆。所有內容都在這個分頁內渲染。', '修改示例或粘贴模型回复。所有内容都在这个标签页内渲染。')
-$('#input-label').textContent = t('Model output', '模型輸出', '模型输出')
+$('#open-stream span').textContent = t('Open file', '開啟檔案', '打开文件')
 $('#reset').textContent = t('Reset sample', '重設範例', '重置示例')
 $('#apply').textContent = t('Render reply', '顯示回覆', '显示回复')
 $('#shortcut').textContent = (/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl') + ' + Enter'
@@ -69,11 +69,25 @@ const comparison = fence('chatkit', JSON.stringify({type:'Card',children:[
   {type:'Title',value:note}, {type:'Text',value:followup},
   {type:'Button',label:daily,onClickAction:{type:'tasks.daily'}}
 ]}))
-examples.mixed = [
-  t('Thursday was the busiest day, with 13 tasks.', '週四完成了 13 項，是這週最多的一天。', '周四完成了 13 项，是本周最多的一天。'),
+const highlights = t(
+  ['Thursday ', 'was the busiest day, ', 'with 13 tasks.'],
+  ['週四完成了 ', '13 項，', '是這週最多的一天。'],
+  ['周四完成了 ', '13 项，', '是本周最多的一天。']
+)
+const visuals = [
   fence('html', examples.html.split('<details>')[0].trimEnd()),
   fence('openui', `root = Button("${compare}", @ToAssistant("Compare weeks"))`)
 ].join('\n\n')
+examples.mixed = highlights.join('') + '\n\n' + visuals
+// A small recording in the same format as a server response. Keep it in
+// sync with the localized mixed example without storing a second chart.
+const deltas = [...highlights, '\n\n', ...visuals.split(/(?<=\n)/)]
+const events = deltas.map((delta, i) => ({
+  type: 'response.output_text.delta', delta, sequence_number: i, output_index: 0,
+  content_index: 0, item_id: 'msg_demo'
+}))
+events.push({ type: 'response.completed', sequence_number: events.length, response: { status: 'completed' } })
+examples.sse = events.map(event => 'data: ' + JSON.stringify(event) + '\n\n').join('')
 const draft = { ...examples }
 const source = $('#source')
 const frame = $('#visual')
@@ -88,6 +102,29 @@ const progress = $('#progress')
 const percentage = $('#percentage')
 const stageLabel = $('#stage')
 const copyPrompt = $('#copy-prompt')
+const recording = $('#recording')
+$('#open-stream').onclick = () => recording.click()
+recording.onchange = async () => {
+  const [file] = recording.files
+  recording.value = ''
+  if (!file) return
+  const owner = current
+  const previous = source.value
+  let text
+  try {
+    if (!file.size || file.size > 8 * 1048576) throw RangeError()
+    text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
+  } catch {
+    if (current !== owner) return
+    error.textContent = t('Choose a UTF-8 SSE file up to 8 MiB.', '請選擇 8 MiB 以內的 UTF-8 SSE 檔案。', '请选择 8 MiB 以内的 UTF-8 SSE 文件。')
+    error.hidden = false
+    return
+  }
+  if (current !== owner || previous !== source.value) return
+  source.value = text
+  source.scrollTop = 0
+  render({ replay: true })
+}
 const copyLabel = t('Copy AI prompt', '複製提示詞', '复制提示词')
 copyPrompt.textContent = copyLabel
 let promptReset
@@ -126,8 +163,10 @@ function setProgress(pct) {
 
 function playback(active) {
   reading.hidden = !active
-  stream.hidden = mode !== 'mixed'
-  stream.textContent = active ? t('Stop', '停止', '停止') : t('Play stream', '模擬串流', '模拟流式输出')
+  stream.hidden = mode !== 'mixed' && mode !== 'sse'
+  stream.textContent = active ? t('Stop', '停止', '停止')
+    : mode === 'sse' ? t('Replay events', '重播事件', '重播事件')
+    : t('Play stream', '模擬串流', '模拟流式输出')
   stream.setAttribute('aria-pressed', String(active))
   if (active) {
     setProgress(0)
@@ -167,7 +206,7 @@ function trackEnd(message) {
   }
 }
 
-async function showMixed(text, replay, signal) {
+async function showMixed(text, replay, signal, openai) {
   const bytes = await readBytes()
   signal.throwIfAborted()
   const response = document.createElement('div')
@@ -217,8 +256,8 @@ async function showMixed(text, replay, signal) {
   }
   const stopTracking = replay && trackEnd(response)
   try {
-    await renderBlocks(response, chunks(text, replay, signal, setProgress), {
-      ...options, sequence: !replay, onStage: replay ? showStage : null
+    await renderBlocks(response, chunks(text, replay, signal, setProgress, openai), {
+      ...options, openai, sequence: !replay, onStage: replay ? showStage : null
     })
   } finally {
     if (stopTracking) stopTracking()
@@ -229,7 +268,8 @@ async function render({ replay = false, stop = false } = {}) {
   current?.abort()
   current = new AbortController()
   const {signal} = current
-  const mixed = mode === 'mixed'
+  const openai = mode === 'sse'
+  const mixed = mode === 'mixed' || openai
   const html = mode === 'html'
   const text = source.value
   draft[mode] = text
@@ -256,14 +296,16 @@ async function render({ replay = false, stop = false } = {}) {
     $('#note').textContent = t('Playback stopped. Your draft is unchanged.', '已停止串流，編輯內容已保留。', '已停止流式播放，编辑内容已保留。')
     return
   }
-  $('#note').textContent = mixed
+  $('#note').textContent = openai
+    ? t('Paste or open a Responses or Chat Completions SSE recording. Up to 8 MiB, processed locally.', '貼上或開啟 Responses 或 Chat Completions 的 SSE 紀錄。上限 8 MiB，僅在本機處理。', '粘贴或打开 Responses 或 Chat Completions 的 SSE 记录。上限 8 MiB，仅在本地处理。')
+    : mixed
     ? t('Try “Compare weeks” for a local follow-up. No request is sent to an AI service.', '點「比較兩週」可接著查看結果。這是本機示範，不會傳送資料給 AI 服務。', '点击“比较两周”可继续查看结果。此示例在本地运行，不会向 AI 服务发送数据。')
     : html
     ? t('Isolated HTML with inline CSS. Scripts and remote resources are disabled.', '隔離預覽支援 HTML 與內嵌 CSS，已停用腳本和外部資源。', '隔离预览支持 HTML 和内嵌 CSS，已停用脚本和外部资源。')
     : t('Native Dracula controls in WebAssembly. Click a button to inspect its action.', '由 Dracula 的 WebAssembly 版本繪製原生元件。點擊按鈕可查看回傳的動作。', '由 Dracula 的 WebAssembly 版本绘制原生组件。点击按钮可查看返回的操作。')
   try {
     if (mixed) {
-      await showMixed(text, replay, signal)
+      await showMixed(text, replay, signal, openai)
     } else if (html) {
       const preview = await htmlReply(text, title, dark)
       if (!signal.aborted) frame.replaceChildren(preview)
@@ -281,7 +323,9 @@ async function render({ replay = false, stop = false } = {}) {
     surface.hidden = true
     $('#example-output').textContent = ''
     if (!mixed && !(e instanceof RangeError)) native = null
-    error.textContent = e instanceof RangeError
+    error.textContent = openai && e instanceof RangeError
+      ? t('Check the SSE events and reply blocks. End with response.completed or a stop event followed by [DONE].', '請檢查 SSE 事件與回覆區塊。結尾需要 response.completed，或 stop 後接 [DONE]。', '请检查 SSE 事件与回复区块。结尾需要 response.completed，或 stop 后接 [DONE]。')
+      : e instanceof RangeError
       ? t('Check the syntax, supported components and size limit in the guide.', '無法顯示。請依指南檢查語法、支援元件和大小限制。', '无法显示。请按照指南检查语法、支持的组件和大小限制。')
       : t('Could not load the renderer. Try again.', '無法載入預覽，請重試。', '无法载入预览，请重试。')
     error.hidden = false
@@ -295,6 +339,9 @@ async function render({ replay = false, stop = false } = {}) {
 
 function select(next) {
   mode = next
+  $('#open-stream').hidden = mode !== 'sse'
+  $('#input-label').textContent = mode === 'sse'
+    ? t('SSE events', 'SSE 事件', 'SSE 事件') : t('Model output', '模型輸出', '模型输出')
   copyPrompt.hidden = mode !== 'mixed'
   $('#instructions').hidden = true
   for (const link of document.querySelectorAll('#locale a')) link.hash = mode

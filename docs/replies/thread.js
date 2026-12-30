@@ -1,5 +1,5 @@
 import { htmlReply } from '../live/blood/html.js'
-import { openReplyStream } from '../live/blood/stream.js'
+import { readReply, readOpenAIResponse } from '../live/blood/stream.js'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const words = typeof Intl.Segmenter === 'function' && new Intl.Segmenter(undefined, { granularity: 'word' })
@@ -31,9 +31,12 @@ export function resetExit(node) {
 
 // Start with small UTF-8 bursts for prose. Bound playback time even for
 // large embedded documents. Real callers pass their own async byte source.
-export async function* chunks(source, replay, signal, progress) {
+export async function* chunks(source, replay, signal, progress, openai = false) {
+  // Copying an SSE transcript out of a console can trim its final blank
+  // line. Only restore that delimiter in the editor, never on the wire.
+  if (openai && source && !source.endsWith('\n\n')) source += source.endsWith('\n') ? '\n' : '\n\n'
   const data = new TextEncoder().encode(source)
-  if (!data.length || data.length > 1048576) throw RangeError('Invalid reply size')
+  if (!data.length || data.length > (openai ? 8 : 1) * 1048576) throw RangeError('Invalid reply size')
   if (!replay) { yield data; return }
   const lead = Math.min(6, Math.ceil(data.length / 36))
   const body = Math.ceil(data.length / 15)
@@ -42,7 +45,8 @@ export async function* chunks(source, replay, signal, progress) {
   while (offset < data.length) {
     await pause(62)
     signal.throwIfAborted()
-    const size = offset < 12 * lead ? lead : data.length - offset <= 2 * body ? tail : body
+    const size = openai ? Math.ceil(data.length / 36)
+      : offset < 12 * lead ? lead : data.length - offset <= 2 * body ? tail : body
     const end = Math.min(data.length, offset + size)
     progress(Math.floor(end * 100 / data.length))
     yield data.subarray(offset, end)
@@ -95,7 +99,7 @@ function mount(node, block, options) {
   const card = document.createElement('iframe')
   card.className = 'native-card'
   card.title = block.kind === 'openui' ? 'OpenUI Lang' : 'ChatKit'
-  card.src = 'card.html'
+  card.src = new URL('card.html', import.meta.url)
   let abort
   return new Promise((resolve, reject) => {
     abort = () => reject(signal.reason)
@@ -125,8 +129,10 @@ function mount(node, block, options) {
 // One slot per block, from the opening fence through the final preview.
 // Never pass an unfinished payload to either renderer.
 export async function renderBlocks(container, input, options) {
-  const { bytes, signal, title, dark, sequence, onStage } = options
-  const reader = await openReplyStream(bytes)
+  const { bytes, signal, title, dark, sequence, onStage, openai } = options
+  const snapshots = input instanceof Response
+    ? readOpenAIResponse(bytes, input, { signal })
+    : readReply(bytes, input, { signal, openai })
   const elements = []
   let embeds = 0, cursor = 0, shown = 0
 
@@ -176,29 +182,21 @@ export async function renderBlocks(container, input, options) {
     onStage?.(pending)
   }
   try {
-    signal.throwIfAborted()
     container.inert = true
     container.setAttribute('aria-busy', 'true')
-    for await (const chunk of input) {
+    for await (const { blocks, pendingKind, complete } of snapshots) {
       signal.throwIfAborted()
-      if (!reader.push(chunk)) throw RangeError('Invalid block')
-      await update(reader.blocks(), reader.pendingKind())
+      if (complete && !blocks.some(block => block.text.trim())) throw RangeError('Empty message')
+      await update(blocks, pendingKind)
     }
-    signal.throwIfAborted()
-    if (!reader.finish()) throw RangeError('Incomplete block')
-    const blocks = reader.blocks()
-    if (!blocks.some(block => block.text.trim())) throw RangeError('Empty message')
-    await update(blocks, null)
     signal.throwIfAborted()
     container.inert = false
   } catch (err) {
-    reader.cancel()
     // Stop reading immediately, but let an inert outgoing preview finish.
     if (signal.aborted) await departing(container.closest('[data-exit]'))
     container.replaceChildren()
     throw err
   } finally {
     container.removeAttribute('aria-busy')
-    reader.close()
   }
 }

@@ -8,6 +8,8 @@ The **[live demo](https://sinhong2011.github.io/dracula/live/)** combines severa
 
 The **[visual replies playground](https://sinhong2011.github.io/dracula/replies/)** lets you paste a self-contained HTML fragment, an OpenUI Lang response or a ChatKit widget. Use the theme button to check the [shared WebUI design tokens](../docs/live/blood/tokens.css) in light and dark mode.
 
+The [OpenAI SSE tab](https://sinhong2011.github.io/dracula/replies/#sse) accepts pasted events and local UTF-8 recordings. To connect a real response, pass the fetch `Response` to [renderBlocks](../docs/replies/thread.js) or iterate `readOpenAIResponse` from the [stream adapter](../docs/live/blood/stream.js). The [integration guide](../docs/genui.md#stream-openai-events) shows both native and browser usage. The local browser test delays its HTTP completion event until it verifies that the preview is visible and its controls are inert.
+
 ## Documentation for coding assistants
 
 Share the index in [English](https://sinhong2011.github.io/dracula/llms.txt), [繁體中文](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt) or [简体中文](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt) for selective retrieval or the [full English guide](https://sinhong2011.github.io/dracula/llms-full.txt) for offline use. Each component has its own static URL, for example [Pagination](https://sinhong2011.github.io/dracula/reference/pagination.md). **Copy for AI** includes the active language, usage notes, release availability, signature, parameter descriptions, code and source links. Copying uses the local clipboard.

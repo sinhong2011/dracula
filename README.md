@@ -22,6 +22,8 @@ Download the native gallery for [Windows x64](https://github.com/sinhong2011/dra
 
 [Try visual replies](https://sinhong2011.github.io/dracula/replies/) · On `main`, mix a local HTML chart with native controls from OpenUI Lang or ChatKit widget JSON in one conversation. See the [integration guide](docs/genui.md) and [desktop example](examples/hybrid).
 
+[Replay OpenAI events](https://sinhong2011.github.io/dracula/replies/#sse) from a local SSE file or [connect a live stream](docs/genui.md#stream-openai-events). Desktop and WebAssembly share the same decoder for Responses and Chat Completions.
+
 ## Install the CLI
 
 Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Git and PowerShell 7. Put `blood` on PATH or set `BLOOD_EXE` to its full path.

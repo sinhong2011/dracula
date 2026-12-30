@@ -27,10 +27,20 @@
       <button data-mode="html" aria-pressed="false">HTML</button>
       <button data-mode="openui" aria-pressed="false">OpenUI Lang</button>
       <button data-mode="chatkit" aria-pressed="false">ChatKit JSON</button>
+      <button data-mode="sse" aria-pressed="false">OpenAI SSE</button>
     </div>
     <div class="panels">
       <section class="editor">
-        <div class="bar"><label for="source" id="input-label"></label><button id="copy-prompt" aria-live="polite" hidden></button><button id="reset"></button></div>
+        <div class="bar">
+          <label for="source" id="input-label"></label>
+          <button id="copy-prompt" aria-live="polite" hidden></button>
+          <button id="open-stream" hidden>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2M12 15V3m-5 5 5-5 5 5"/></svg>
+            <span></span>
+          </button>
+          <input id="recording" type="file" accept=".sse,.txt,.log,text/event-stream,text/plain" hidden>
+          <button id="reset"></button>
+        </div>
         <textarea id="instructions" readonly hidden aria-label="AI prompt"></textarea>
         <textarea id="source" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"></textarea>
         <div class="bar controls">

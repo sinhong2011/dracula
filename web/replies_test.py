@@ -1,12 +1,64 @@
 """Run locally with python web/replies_test.py or pass a deployed site root."""
 from functools import partial
 from http.server import ThreadingHTTPServer
+import json
 from pathlib import Path
 import sys
-from threading import Thread
+from threading import Event, Thread
 
 from playwright.sync_api import expect, sync_playwright
 from gallery.focus_test import Docs
+
+
+class StreamDocs(Docs):
+    """Delay the terminal SSE event until Chrome has rendered the first chunk."""
+
+    send_terminal = Event()
+
+    def do_GET(self):
+        if self.path != "/events":
+            return super().do_GET()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.end_headers()
+        text = 'Streaming 👋\n```openui\nroot = Button("Next", @ToAssistant("go"))\n```\n'
+        event = {"type": "response.output_text.delta", "delta": text}
+        self.wfile.write(("data: " + json.dumps(event, ensure_ascii=False) + "\r\n\r\n").encode())
+        self.wfile.flush()
+        if self.send_terminal.wait(15):
+            self.wfile.write(b'data: {"type":"response.completed","response":{"status":"completed"}}\n\n')
+
+
+def check_fetch(page):
+    StreamDocs.send_terminal.clear()
+    page.evaluate("""async () => {
+        const {renderBlocks} = await import('./thread.js')
+        const bytes = await (await fetch('replies.wasm')).arrayBuffer()
+        const host = document.createElement('div')
+        host.id = 'network'
+        host.className = 'message'
+        document.querySelector('.thread').append(host)
+        const signal = new AbortController().signal
+        const response = await fetch('/events', {signal})
+        window.streamDone = renderBlocks(host, response, {
+            bytes, signal, lang:'en', dark:false, title:'Test',
+            onAction: event => host.dataset.action = event.payload
+        })
+    }""")
+    host = page.locator("#network")
+    try:
+        expect(host.locator(".text").first).to_have_text("Streaming 👋")
+        expect(page.frame_locator("#network iframe").locator("#access button")).to_be_visible()
+        expect(host).to_have_js_property("inert", True)
+        press_card(page, "#network iframe")
+        assert host.get_attribute("data-action") is None
+    finally:
+        StreamDocs.send_terminal.set()
+    page.evaluate("window.streamDone")
+    expect(host).to_have_js_property("inert", False)
+    press_card(page, "#network iframe")
+    expect(host).to_have_attribute("data-action", "go")
+    host.evaluate("el => el.remove()")
 
 
 def press_card(page, selector):
@@ -148,7 +200,40 @@ def check_mixed(page, lang):
     expect(page.locator(".follow pre")).to_contain_text('"payload": "測試"')
 
 
-def check(page, url, lang):
+def check_events(page, lang):
+    page.locator("[data-mode=sse]").click()
+    editor = page.locator("#source")
+    expect(page.locator("#conversation .html iframe")).to_have_attribute("sandbox", "")
+    expect(page.frame_locator("#conversation .native-card").locator("#access button")).to_be_visible()
+    sample = editor.input_value()
+    assert "response.output_text.delta" in sample
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if lang != "en":
+        return
+    # Pasted text can omit the trailing blank delimiter. A terminal event
+    # itself must still exist, otherwise all previews are discarded.
+    incomplete = sample.rsplit("data:", 1)[0]
+    editor.fill(incomplete)
+    page.locator("#apply").click()
+    expect(page.locator("#error")).to_be_visible()
+    expect(page.locator("#conversation iframe")).to_have_count(0)
+    chat = (
+        'data: {"choices":[{"index":0,"delta":{"content":"完成 🦇"}}]}\r\n\r\n'
+        'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}\r\n\r\n'
+        'data: [DONE]'
+    )
+    page.locator("#recording").set_input_files({
+        "name": "events.sse", "mimeType": "text/event-stream", "buffer": chat.encode()
+    })
+    expect(page.locator("#reading")).to_be_visible()
+    expect(page.locator("#reading")).to_be_hidden(timeout=9000)
+    expect(page.locator("#conversation .text")).to_have_text("完成 🦇")
+    expect(page.locator("#error")).to_be_hidden()
+    page.locator("#reset").click()
+    expect(editor).to_have_value(sample)
+
+
+def check(page, url, lang, local_fixture):
     errors, requests = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
     # Chromium can emit a request event for a CSS URL rejected by CSP.
@@ -225,17 +310,20 @@ def check(page, url, lang):
         expect(button).not_to_be_visible()
         page.locator("#reset").click()
         expect(button).to_be_visible()
+    check_events(page, lang)
+    if local_fixture and lang == "en":
+        check_fetch(page)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not requests, requests
     assert not errors, errors
 
 
-def run(url):
+def run(url, local_fixture=False):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome")
         for lang, width in (("en", 1360), ("zh-Hant", 390), ("zh-Hans", 320)):
             page = browser.new_page(viewport={"width": width, "height": 1080}, color_scheme="light")
-            check(page, url, lang)
+            check(page, url, lang, local_fixture)
             page.close()
             print(lang, width, "passed")
         browser.close()
@@ -246,9 +334,9 @@ if __name__ == "__main__":
         run(sys.argv[1].rstrip("/") + "/")
     else:
         docs = Path(__file__).resolve().parents[1] / "docs"
-        with ThreadingHTTPServer(("127.0.0.1", 0), partial(Docs, directory=docs)) as server:
+        with ThreadingHTTPServer(("127.0.0.1", 0), partial(StreamDocs, directory=docs)) as server:
             Thread(target=server.serve_forever, daemon=True).start()
             try:
-                run(f"http://127.0.0.1:{server.server_port}/")
+                run(f"http://127.0.0.1:{server.server_port}/", local_fixture=True)
             finally:
                 server.shutdown()

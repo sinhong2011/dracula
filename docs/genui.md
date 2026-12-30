@@ -32,6 +32,30 @@ let blocks = dracula.ReplyStream.into_blocks(move stream)
 
 Here `chunks` supplies byte slices. Keep a stream per message and call `stream.cancel()` if the turn is interrupted. Each block exposes `kind`, `text` and an optional parsed `ui`. Use `dracula.paragraph` for text, `dracula.web.Html.parse` for HTML and `dracula.generated` for the parsed native tree. The decoder accepts up to 1 MiB per turn and 64 blocks. The playground displays at most eight embedded previews per message.
 
+### Stream OpenAI events
+
+[Replay an SSE recording](https://sinhong2011.github.io/dracula/replies/#sse) with **OpenAI SSE**. Choose **Replay events** for the sample, paste the HTTP response body into the editor or select **Open file**. The page reads UTF-8 locally and simulates timing. It restores the final blank separator if copying trimmed it. Omit HTTP headers and credentials.
+
+For a live connection, let your server make the request and forward the unbuffered `text/event-stream` response body. Keep API credentials on the server. Give each assistant turn a new decoder. Use `dracula.OpenAiStream` for the event bytes and `dracula.ReplyStream` if a client library already extracted the text.
+
+```blood
+let stream = dracula.OpenAiStream.new()
+for chunk in chunks {
+    if !stream.push(chunk) { return 1 }
+    // Update inert previews from stream.blocks() and stream.pending_kind().
+    if stream.completed() { break }
+}
+if !stream.finish() { return 1 }
+let blocks = dracula.OpenAiStream.into_blocks(move stream)
+```
+
+| Stream | Text displayed | Successful end |
+| --- | --- | --- |
+| [Responses](https://developers.openai.com/api/reference/resources/responses/streaming-events) | `response.output_text.delta` | `response.completed` |
+| [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/streaming-events/) | Choice zero's `delta.content` | `finish_reason` of `stop`, then `data: [DONE]` |
+
+`completed()` means the transport can stop reading. Call `finish()` to validate the final reply before enabling buttons. Truncated streams, refusal events, errors and incomplete blocks discard the previews. The decoder accepts 8 MiB of event bytes and 1 MiB of decoded text. It ignores reasoning and tool arguments. Supply the original SSE delimiters, including the blank line after the final event.
+
 ### Progressive rendering
 
 While bytes arrive, append just the new text at the end of the current paragraph. After a complete opening fence, `stream.pending_kind()` reports `.Some(.Html)`, `.Some(.OpenUI)` or `.Some(.ChatKit)`. Reserve space at the next block index. The body stays private until the block closes. Replace that placeholder once and leave earlier previews mounted. Outside a recognized fence the result is `.None`.
@@ -43,6 +67,33 @@ Give each `dracula.generated` card a stable key for the life of the reply. Text,
 The [JavaScript adapter](https://github.com/sinhong2011/dracula/blob/main/docs/live/blood/stream.js) calls the same Blood decoder through WebAssembly. Use one `openReplyStream(bytes)` per response, passing the `ArrayBuffer` of `replies.wasm`, then push `Uint8Array` chunks. Read `blocks()` for ordered `{kind, text}` snapshots and call `close()` in a `finally` block. The [thread renderer](https://github.com/sinhong2011/dracula/blob/main/docs/replies/thread.js) accepts an async iterable of bytes and an abort signal.
 
 In JavaScript, `reader.pendingKind()` returns `'html'`, `'openui'`, `'chatkit'` or `null`. The playground fades in new words and reserves space for the pending block. **Play stream** simulates chunk timing locally. For a real model, pass decoded message bytes to `renderBlocks` in arrival order. Leave `sequence` unset so the transport controls the pace.
+
+To use the playground renderer, serve `docs/replies/` and `docs/live/blood/` from your app's origin and load the reply styles from `replies/replies.css`. Pass a fresh `<div class="message">` and the actual fetch response. In this example your app implements `POST /api/reply` and supplies the abort signal. Use the same signal for the request and the renderer.
+
+```js
+import { renderBlocks } from './replies/thread.js'
+
+const bytes = await fetch('./replies/replies.wasm').then(r => r.arrayBuffer())
+
+export async function showTurn(message, prompt, signal) {
+  const response = await fetch('/api/reply', {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+    body: JSON.stringify({ prompt })
+  })
+  await renderBlocks(message, response, {
+    bytes, signal, title: 'Visual reply', lang: 'en',
+    dark: matchMedia('(prefers-color-scheme: dark)').matches,
+    onAction(event) {
+      if (event.format === 'chatkit' && event.action === 'tasks.daily') {
+        message.dispatchEvent(new Event('show-daily'))
+      }
+    }
+  })
+}
+```
+
+For your own renderer, iterate `readOpenAIResponse(bytes, response, { signal })` from `live/blood/stream.js`. Each snapshot carries `blocks`, `pendingKind` and `complete`. Only the final validated snapshot sets `complete` to true. On failure or cancellation, clear the partial UI. The adapter releases the response reader on completion, cancellation and early return.
 
 For a native card, [start](https://github.com/sinhong2011/dracula/blob/main/docs/live/blood/host.js) accepts `onReplyHeight(height)` in CSS pixels and `onReplyAction({format, action, payload, index})`. Pass `true` as the fourth argument of `setReply(format, text, dark, compact)` to handle events outside the card. Treat all action data as untrusted. The playground implements only local comparisons and displays unrecognized events as text.
 

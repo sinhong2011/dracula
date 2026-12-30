@@ -920,6 +920,10 @@ Use the [integration guide]({SITE}genui.md), [mixed reply prompt]({SITE}replies/
 and [playground]({SITE}replies/#mixed) for model-generated replies.
 Feed decoded UTF-8 message chunks to `dracula.ReplyStream` and wait for `finish()`
 before enabling actions. Plain text can surround fenced html, openui and chatkit blocks.
+For [OpenAI SSE]({SITE}replies/#sse), pass raw response body bytes to `dracula.OpenAiStream`
+or a fetch Response to `readOpenAIResponse(bytes, response, {{signal}})` from `live/blood/stream.js`.
+Both Responses and Chat Completions are supported. A successful terminal event ends
+transport reading. Require `finish()` or the final `complete: true` snapshot before activation.
 Reserve space with `stream.pending_kind()` or JavaScript `reader.pendingKind()`. Render a
 fenced body only when it appears in `blocks()`. Keep each card key stable across chunks.
 HTML lists and table rows enter automatically. Use `data-dracula-motion="row"` on a
