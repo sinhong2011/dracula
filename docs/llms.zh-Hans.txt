@@ -6,6 +6,8 @@
 
 [对话中的生成式界面 (main)](https://sinhong2011.github.io/dracula/genui.md) · [HTML / OpenUI / ChatKit](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hans)
 
+[画面对比与动效检查 (main, EN)](https://sinhong2011.github.io/dracula/ui-review.md)
+
 ## 控件
 
 - [按钮](https://sinhong2011.github.io/dracula/reference/zh-Hans/button.md) — `dracula.action`

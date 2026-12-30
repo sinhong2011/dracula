@@ -2,7 +2,8 @@
 param(
     [string]$Command, [string]$Entry, [switch]$Release,
     [string]$Workspace = (Split-Path $PSScriptRoot -Parent),
-    [switch]$BuildProfile, [switch]$Json, [switch]$DryRun, [switch]$All, [switch]$Watch, [switch]$ViaClang
+    [switch]$BuildProfile, [switch]$Json, [switch]$DryRun, [switch]$All, [switch]$Watch, [switch]$ViaClang,
+    [string]$PreviewBinary
 )
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $Workspace
@@ -49,6 +50,11 @@ switch ($Command) {
     'check' { & $compiler check --frozen; exit $LASTEXITCODE }
     'lint'  { & $compiler lint --frozen; exit $LASTEXITCODE }
     'test'  { & $compiler test --engine native --frozen $mode; exit $LASTEXITCODE }
+    'ui-review' {
+        # The adapter supplies a full headless entry and a private output path.
+        & $compiler build $Entry --frozen --dev -o $PreviewBinary
+        exit $LASTEXITCODE
+    }
     'preview' { $Entry = 'starter.preview' }
 }
 $name = if ($Entry -eq 'app') { Split-Path (Get-Location).Path -Leaf } else { $Entry }

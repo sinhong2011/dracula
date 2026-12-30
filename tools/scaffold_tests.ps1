@@ -10,6 +10,13 @@ foreach ($tray in $false,$true) {
     $name = if ($tray) { 'TrayTest' } else { 'My Notes' }
     $dest = Join-Path $work $name
     & $cli new $dest -Tray:$tray -Offline
+    if (!(Test-Path -LiteralPath "$dest/tools/ui_review/main.py")) { throw 'Missing UI review engine.' }
+    if (!$tray) {
+        $preview = Get-Content -Raw -LiteralPath "$dest/app/preview.blood"
+        if (!$preview.Contains('namespace app.preview') -or !$preview.Contains('screenshot("app.png")')) {
+            throw 'Generated preview does not match the default UI review configuration.'
+        }
+    }
     if ((Test-Path -LiteralPath "$dest/pkg/dracula_tray") -ne $tray) { throw 'Incorrect plugin set.' }
     if (Test-Path -LiteralPath "$dest/LICENSE") { throw 'Unexpected app license.' }
     foreach ($pkg in Get-ChildItem -LiteralPath "$dest/pkg" -Directory) {

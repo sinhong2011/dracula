@@ -152,6 +152,7 @@ Use these commands from the checkout or a generated project.
 | `./dracula.ps1 build --watch --profile` | Rebuilds on save and reports compiler timings and cache hits. Restart the app yourself to run the new build. |
 | `./dracula.ps1 cache stats` | Shows workspace and shared cache usage separately. |
 | `./dracula.ps1 cache clean --dry-run` | Estimates how much space this workspace could free. |
+| `./dracula.ps1 ui-review capture` | [Capture native or WebUI screens, compare pixels and check motion offline](docs/ui-review.md) (main). |
 
 From the original checkout, run `./dracula.ps1 sync ../MyNotes` to update the framework packages. Sync checks for local edits first and leaves your app, scripts and Blood lockfile in place.
 

@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "target": {"kind": "web", "root": "docs"},
+  "viewport": [1440, 900],
+  "theme": "dark",
+  "motion": "full",
+  "threshold": 0.00005,
+  "blast_radius": ["docs/live/blood/**", "pkg/dracula/**", "pkg/dracula_web/**", "tools/ui_review/**"],
+  "screens": {
+    "gallery-button": {
+      "route": "gallery/?lang=zh-Hant#button",
+      "files": ["docs/gallery/**", "web/gallery/**"],
+      "steps": [
+        {"action": "wait", "selector": "#surface[data-component=\"button\"] #access button"},
+        {"action": "wait", "ms": 350}
+      ]
+    },
+    "mixed": {
+      "route": "replies/?lang=zh-Hant#mixed",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "wait", "ms": 500}
+      ]
+    },
+    "mixed-follow": {
+      "route": "replies/?lang=zh-Hant#mixed",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "press", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "wait", "frame": "#conversation .follow iframe.native-card", "selector": "#access button"},
+        {"action": "wait", "ms": 350}
+      ]
+    },
+    "mixed-return": {
+      "route": "replies/?lang=zh-Hant#mixed",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "press", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "wait", "frame": "#conversation .follow iframe.native-card", "selector": "#access button"},
+        {"action": "wait", "ms": 300},
+        {"action": "press", "frame": "#conversation .follow iframe.native-card", "selector": "#access button", "trace": {"name": "return", "selector": "#conversation .follow", "expect": "exit"}},
+        {"action": "wait", "selector": "#conversation .follow", "state": "detached"}
+      ]
+    },
+    "sse": {
+      "route": "replies/?lang=zh-Hant#sse",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "wait", "ms": 300}
+      ]
+    },
+    "sse-narrow": {
+      "route": "replies/?lang=zh-Hant#sse",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "theme": "light",
+      "viewport": [390, 844],
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "wait", "ms": 300},
+        {"action": "scroll", "selector": ".thread"}
+      ]
+    },
+    "sse-pending": {
+      "route": "replies/?lang=zh-Hant#sse",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "freeze"},
+        {"action": "click", "selector": "#stream"},
+        {"action": "wait", "selector": "#conversation iframe.native-card", "state": "detached"},
+        {"action": "advance", "ms": 700},
+        {"action": "wait", "selector": "#conversation .html.pending"},
+        {"action": "wait", "selector": "#conversation iframe", "state": "detached"}
+      ]
+    },
+    "sse-complete": {
+      "route": "replies/?lang=zh-Hant#sse",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "click", "selector": "#stream"},
+        {"action": "wait", "selector": "#reading"},
+        {"action": "wait", "selector": "#reading", "state": "hidden"},
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "wait", "ms": 300}
+      ]
+    },
+    "sse-stop": {
+      "route": "replies/?lang=zh-Hant#sse",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "click", "selector": "#stream"},
+        {"action": "wait", "selector": "#reading"},
+        {"action": "wait", "selector": "#conversation .html.pending"},
+        {"action": "click", "selector": "#stream", "trace": {"name": "stop", "selector": "#conversation", "expect": "exit"}},
+        {"action": "wait", "selector": "#conversation .message", "state": "detached"},
+        {"action": "wait", "selector": "#reading", "state": "hidden"}
+      ]
+    },
+    "sse-stop-reduced": {
+      "route": "replies/?lang=zh-Hant#sse",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "motion": "reduced",
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "click", "selector": "#stream"},
+        {"action": "wait", "selector": "#reading"},
+        {"action": "wait", "selector": "#conversation .html.pending"},
+        {"action": "click", "selector": "#stream", "trace": {"name": "stop", "selector": "#conversation", "expect": "instant"}},
+        {"action": "wait", "selector": "#conversation .message", "state": "detached"},
+        {"action": "wait", "selector": "#reading", "state": "hidden"}
+      ]
+    },
+    "sse-invalid": {
+      "route": "replies/?lang=zh-Hant#sse",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"},
+        {"action": "fill", "selector": "#source", "value": "data: {\"type\":\"response.output_text.delta\",\"delta\":\"Partial\"}"},
+        {"action": "click", "selector": "#apply"},
+        {"action": "wait", "selector": "#error"},
+        {"action": "wait", "selector": "#conversation iframe", "state": "detached"},
+        {"action": "wait", "ms": 300}
+      ]
+    }
+  }
+}

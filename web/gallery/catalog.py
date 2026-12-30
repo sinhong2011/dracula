@@ -826,10 +826,12 @@ def chinese_index(by_id, lang):
     }
     guide = "安裝與開發" if hant else "安装与开发"
     replies = "對話中的生成式介面" if hant else "对话中的生成式界面"
+    review = "畫面比對與動效檢查" if hant else "画面对比与动效检查"
     lines = [f"# Dracula · {title}", "", f"> {intro}", "",
              f"[{guide}]({REPO}/blob/main/README.{LOCALES[lang]}.md) · [JSON]({SITE}gallery/catalog.json) · "
              f"[English]({SITE}llms.txt) · [Full guide (EN)]({SITE}llms-full.txt)", "",
-             f"[{replies} (main)]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", ""]
+             f"[{replies} (main)]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", "",
+             f"[{review} (main, EN)]({SITE}ui-review.md)", ""]
     for group, slugs in GROUPS.items():
         lines.extend([f"## {groups[group][lang-1]}", ""])
         for slug in slugs:
@@ -865,6 +867,7 @@ def outputs():
 
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Visual replies on main]({SITE}genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
+- [UI review on main]({SITE}ui-review.md) — native and WebUI screenshots, pixel comparison, motion checks and JSON results.
 - [Component catalog]({SITE}gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Install and create an app]({SITE}#install) — native toolchains and templates.
 - [Git dependency]({REPO}/blob/main/docs/package.md) — package setup and UI permissions for {RELEASE}.
@@ -913,6 +916,14 @@ Choose either a vendored package or a Git dependency for the same package name.
 ```text
 {cli}
 ```
+
+## UI review on main
+
+Follow the [UI review guide]({SITE}ui-review.md) for setup and scenario configuration.
+Run `dracula ui-review capture --json` in a configured project. Read `screens`, `unmapped`
+and the saved run ID. Use `compare --run-id ID --baseline PREVIOUS_ID` for a temporary
+comparison or `motion --run-id ID` to inspect recorded traces. Approve baselines only
+after visual review. Open the standalone HTML at the path in `report`.
 
 ## Visual replies on main
 

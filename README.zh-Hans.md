@@ -150,6 +150,7 @@ pub fn main() -> u8 {
 | `./dracula.ps1 build --watch --profile` | 保存文件后自动重新构建，显示编译耗时和缓存命中情况。需手动重启应用才能运行新版本。 |
 | `./dracula.ps1 cache stats` | 分别显示当前工作区缓存和共享缓存的占用情况。 |
 | `./dracula.ps1 cache clean --dry-run` | 估算清理当前工作区缓存可释放的空间。 |
+| `./dracula.ps1 ui-review capture` | [截取原生和 WebUI 画面、比较像素并检查动效](docs/ui-review.md)（main，英文指南）。 |
 
 要更新框架包，请在 Dracula 仓库根目录运行 `./dracula.ps1 sync ../MyNotes`。同步前会检查本地修改，应用代码、构建脚本和 Blood 锁文件都会保留。
 

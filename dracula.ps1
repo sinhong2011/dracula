@@ -19,6 +19,32 @@ if ($Version -or $Command -in 'version','--version') {
     Write-Output "Dracula $((Get-Content -Raw -LiteralPath "$PSScriptRoot/VERSION").Trim())"
     return
 }
+if ($Command -eq 'ui-review') {
+    # Use the installed review engine, even when a project contains its own tools.
+    $review = @()
+    if ($Path) { $review += $Path }
+    $review += $Options
+    if ($Project) { $review += @('--project', $Project) }
+    if ($Json) { $review += '--json' }
+    if ($Help -or !$review.Count) { $review += '--help' }
+    if ($Tray -or $Release -or $Watch -or $Template -or $Run -or $Offline -or $Linker -or $BuildProfile -or $DryRun -or $All) {
+        throw 'Unknown ui-review option. Run dracula ui-review --help.'
+    }
+    $venv = if ($IsWindows) { "$HOME/.dracula-review/Scripts/python.exe" } else { "$HOME/.dracula-review/bin/python" }
+    $names = if ($env:DRACULA_PYTHON) { $env:DRACULA_PYTHON }
+             elseif (Test-Path -LiteralPath $venv -PathType Leaf) { $venv }
+             elseif ($IsWindows) { 'python','python3' } else { 'python3','python' }
+    $python = Get-Command -Name $names -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (!$python) { throw 'UI review requires Python 3.10+. Set DRACULA_PYTHON to the interpreter path.' }
+    $previous = $env:DRACULA_PWSH
+    try {
+        $env:DRACULA_PWSH = (Get-Process -Id $PID).Path
+        $PSNativeCommandUseErrorActionPreference = $false
+        & $python.Source -B -X utf8 "$PSScriptRoot/tools/ui_review/main.py" @review
+        $status = $LASTEXITCODE
+    } finally { $env:DRACULA_PWSH = $previous }
+    exit $status
+}
 if ($Help -or $Command -in 'help','--help' -or $Path -eq '--help' -or '--help' -in $Options) {
     Get-Content -LiteralPath "$PSScriptRoot/CLI-HELP.txt"
     return
@@ -133,12 +159,13 @@ if ($Command -in 'new','adopt','sync','update','add') {
     foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/doctor.ps1') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
+    & "$kit/tools/ui_review/copy.ps1" -Destination "$target/tools"
     $workspace = (Get-Content -Raw -LiteralPath "$kit/workspace.blood").Replace('"examples/*"', '"app"')
     Set-Content -LiteralPath "$target/workspace.blood" -Value $workspace -NoNewline
     foreach ($file in Get-ChildItem -LiteralPath $templateDir -Filter '*.blood' -File) {
-        if ($file.Name -eq 'preview.blood') { continue }
         $source = Get-Content -LiteralPath $file.FullName -Raw
         $source = $source.Replace("namespace $example", 'namespace app')
+        if ($file.Name -eq 'preview.blood') { $source = $source.Replace("$example.", 'app.') }
         if ($file.Name -eq 'package.blood') {
             $source = $source.Replace("name: ""$example""", 'name: "app"').Replace("""$example.main""", '"app.main"')
             $source = $source.Replace('    caps: []', "    windows: Windows { product: ""$name"", description: ""$name"" }`n    caps: []")

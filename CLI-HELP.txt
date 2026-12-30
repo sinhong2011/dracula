@@ -15,6 +15,10 @@ Dracula | Native Blood desktop apps
   dracula package                        Create a release ZIP for the current platform
   dracula fetch | check | lint | test    Manage dependencies and verify code
   dracula cache stats | clean --dry-run  Inspect cache usage or preview a cleanup
+  dracula ui-review init                 Configure native or WebUI screenshots
+  dracula ui-review capture              Save screenshots and an offline report
+  dracula ui-review compare [--accept]   Compare to approved images or approve a run
+  dracula ui-review motion | report      Check transitions or rebuild the HTML report
   dracula add tray | i18n                Add a tray dependency or translation helpers
   dracula update                         Sync vendored packages from the installed kit
 
@@ -25,4 +29,5 @@ Dracula | Native Blood desktop apps
   Use --offline with new, dev or gallery to skip fetching.
   Use --project DIR with build, run, dev, package, add or update to select an app.
   Project-local ./dracula.ps1 handles builds. Use the global CLI for kit operations.
+  Use dracula ui-review --help for Python dependencies and screen selection.
   https://sinhong2011.github.io/dracula/

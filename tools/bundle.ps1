@@ -33,6 +33,7 @@ try {
     foreach ($tool in 'watch','cache','packages','add','doctor','blood','package') {
         Copy-Item -LiteralPath "$root/tools/$tool.ps1" -Destination "$kit/tools/$tool.ps1"
     }
+    & "$root/tools/ui_review/copy.ps1" -Destination "$kit/tools"
     foreach ($folder in 'pkg','examples') {
         foreach ($member in Get-ChildItem -LiteralPath "$root/$folder" -Directory) {
             if ($member.LinkType) { throw "Expected a regular directory: $member" }

@@ -81,6 +81,9 @@ $reported = & $launcher --version
 if ($LASTEXITCODE -or $reported -cne "Dracula $version") { throw "Unexpected installed version: $reported" }
 & $launcher new "$work/Test App" --template minimal --offline
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/app/main.blood")) { throw 'Installed CLI smoke test failed.' }
+foreach ($file in 'main.py','browser.py','native.py','compare.py','report.py') {
+    if (!(Test-Path -LiteralPath "$work/Test App/tools/ui_review/$file")) { throw "Missing UI review file $file." }
+}
 
 # Export only the named release assets. Never upload a working dist/ tree.
 $archives = @($archive)

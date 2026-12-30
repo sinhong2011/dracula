@@ -1,0 +1,60 @@
+/// Drive the real scene clock at fixed intervals for a reproducible exit review.
+namespace motion_preview
+
+priv fn panel(open: bool, mut v: ui.View<bool>) {
+    let p = dracula.palette(true)
+    let t = dracula.animated_value(mut v, "dismiss", if open { 1.0 } else { 0.0 }, .Popup)
+    if t <= 0.0 { return }
+    let style = v.style(ui.Style { bg: .Some(p.accent.with_alpha(t)), radius: 12.0 })
+    let text = v.style(ui.Style { color: .Some(p.on_accent.with_alpha(t)), font: ui.Font.sized(16.0, ui.FACE_MEDIUM) })
+    v.col("host", ui.Box { w: .Fill, h: .Fill }) { mut v =>
+        v.row("panel", ui.Box { w: .Fill, h: .Fixed(64.0 * t), align: .Center, justify: .Center, style }) { mut v =>
+            if t > 0.25 { v.text("caption", "Dismiss notification", text) }
+        }
+        if open { dracula.activate(mut v, "Dismiss notification", false) }
+    }
+}
+
+priv fn update(mut open: bool, move next: bool, move cmds: ui.Cmds<bool>) -> ui.Cmds<bool> {
+    open = next
+    move cmds
+}
+
+pub fn main() -> u8 needs { std.sys.Fs } {
+    provide { ui.WindowHost } {
+        let win = ui.Window.open(256.0, 64.0, "Motion", .Dark, .Headless {})
+        if !win.is_open() { return 2u8 }
+        defer win.close()
+        let json = "["
+        let id = ui.key("host").child("panel")
+        for pref in [ui.MotionPref.Full, ui.MotionPref.Reduced] {
+            let scene = ui.Scene.open<bool>(16, 256.0, 64.0)
+            scene.prefer(pref)
+            let open = true
+            if pref is .Full { json.push("{\"name\":\"dismiss\",\"expect\":\"exit\",\"frames\":[") }
+            else { json.push(",{\"name\":\"reduced\",\"expect\":\"instant\",\"frames\":[") }
+            for i in 0u64..26 {
+                let ms = i * 16
+                scene.input_with(mut open, .Tick { now_ns: (ms + 1) * 1000000 }, panel, update)
+                let kind = scene.step_host_with(open, mut win, panel)
+                let _ = win.present_offscreen(mut scene, kind, false)
+                let h = (scene.rect_of(id) ?? ui.Rect.zero()).h
+                let alpha = 0.0f32
+                if scene.slab.v.decl.find(id) is .Some(ix) {
+                    if scene.slab.v.decl.style_of(ix.to_u64()).bg is .Some(bg) { alpha = bg.a }
+                }
+                let inert = scene.control(id) is .None
+                if i > 0 { json.push(",") }
+                json.push("[$ms,$h,$alpha,$inert]")
+                if i == 0 {
+                    if pref is .Full && !win.screenshot("motion.png") { return 3u8 }
+                    scene.input_with(mut open, .Focus { id }, panel, update)
+                    scene.input_with(mut open, .Key { key: .Enter }, panel, update)
+                }
+            }
+            json.push("]}")
+        }
+        json.push("]")
+        if (try std.sys.Fs.write("motion.json", std.bytes.of_str(json))).is_ok() { 0u8 } else { 4u8 }
+    }
+}

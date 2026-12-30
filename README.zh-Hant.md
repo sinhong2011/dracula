@@ -150,6 +150,7 @@ pub fn main() -> u8 {
 | `./dracula.ps1 build --watch --profile` | 存檔後自動建置，顯示編譯耗時與快取命中次數。要使用新版執行檔，請自行重啟程式。 |
 | `./dracula.ps1 cache stats` | 分別顯示工作區與共用快取的空間用量。 |
 | `./dracula.ps1 cache clean --dry-run` | 預估目前工作區可釋放的空間。 |
+| `./dracula.ps1 ui-review capture` | [擷取原生與 WebUI 畫面、比對像素並檢查動效](docs/ui-review.md)（main，英文指南）。 |
 
 回到 Dracula 根目錄執行 `./dracula.ps1 sync ../MyNotes`，即可更新框架套件。同步前會檢查本機修改，保留應用程式、建置腳本與 Blood 鎖檔。
 

@@ -1,0 +1,527 @@
+"""Write one self-contained, offline UI review from a capture manifest."""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import math
+from pathlib import Path, PureWindowsPath
+from tempfile import NamedTemporaryFile
+
+
+def _png(run: Path, name: object) -> bytes | None:
+    """Only read PNG files from this run, including on Windows and through links."""
+    if not isinstance(name, (str, Path)) or not name:
+        return None
+    try:
+        path = PureWindowsPath(name)
+        if path.anchor or path.suffix.lower() != ".png" or any(
+            ":" in part or not part.rstrip(" .") for part in path.parts
+        ):
+            return None
+        source = run.joinpath(*path.parts).resolve(strict=True)
+        if not source.is_relative_to(run) or not source.is_file():
+            return None
+        with source.open("rb") as handle:
+            header = handle.read(16)
+            if header == b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR":
+                return header + handle.read()
+    except (OSError, ValueError, RuntimeError):
+        pass
+    return None
+
+
+def _fields(record: dict, names: str) -> dict:
+    # Include only report fields. Do not copy arbitrary fixture data or file paths.
+    result = {}
+    for key in names.split():
+        value = record.get(key)
+        if isinstance(value, (str, bool, int)) or (isinstance(value, float) and math.isfinite(value)):
+            result[key] = value
+    return result
+
+
+def _evidence(run: Path, manifest: dict) -> str:
+    images = []
+    lookup = {}
+
+    def embed(name):
+        data = _png(run, name)
+        if not data:
+            return None
+        digest = hashlib.sha256(data).digest()
+        if digest not in lookup:
+            lookup[digest] = len(images)
+            images.append(base64.b64encode(data).decode("ascii"))
+        return lookup[digest]
+
+    screens = []
+    for source in manifest.get("screens") or []:
+        item = _fields(source, "name target theme reduced_motion status error reason")
+        viewport = source.get("viewport") or [source.get("width"), source.get("height")]
+        if isinstance(viewport, (list, tuple)) and len(viewport) == 2 and all(type(n) is int for n in viewport):
+            item["viewport"] = viewport
+        item["image"] = embed(source.get("image"))
+        comparison = source.get("comparison") or {}
+        item["comparison"] = {
+            **_fields(comparison, "status changed pixels ratio threshold tolerance reason reference_run"),
+            "baseline": embed(comparison.get("baseline")),
+            "diff": embed(comparison.get("diff")),
+        }
+        item["motion"] = []
+        for m in source.get("motion") or []:
+            trace = _fields(m, "name expect status reason intermediate")
+            trace["frames"] = [
+                [*f[:3], bool(f[3]) if len(f) > 3 else False]
+                for f in m.get("frames") or []
+                if isinstance(f, (list, tuple)) and len(f) >= 3
+                and all(type(n) in (int, float) and math.isfinite(n) for n in f[:3])
+            ]
+            item["motion"].append(trace)
+        screens.append(item)
+    data = {**_fields(manifest, "version created commit dirty platform"), "screens": screens, "images": images}
+    # A literal closing script tag would terminate a JSON script element too.
+    return json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
+
+
+def write_report(run: Path, manifest: dict) -> Path:
+    """Bundle safe local images and measurements into run/index.html."""
+    run = Path(run)
+    run.mkdir(parents=True, exist_ok=True)
+    data = _evidence(run.resolve(), manifest)
+    digest = base64.b64encode(hashlib.sha256(_SCRIPT.encode()).digest()).decode("ascii")
+    html = _PAGE.replace("@HASH@", digest).replace("@SCRIPT@", _SCRIPT).replace("@DATA@", data)
+    target = run / "index.html"
+    # Replace an existing report atomically, even if the old path is a symlink.
+    with NamedTemporaryFile(dir=run, delete=False) as tmp:
+        tmp.write(html.encode("utf-8"))
+    Path(tmp.name).replace(target)
+    return target
+
+
+_PAGE = r"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-@HASH@'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UI review · Dracula</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg:#f7f7fa; --panel:#fff; --line:#e1e1e9; --ink:#202027; --soft:#60616e;
+  --tint:#efebff; --brand:#6544c6; --ok:#087458; --bad:#bd2748; --skip:#727581;
+  --idle:#986015; --mesh:#74798c28; --curve:#087e87;
+}
+@media(prefers-color-scheme:dark) {
+  :root {
+    --bg:#16161a; --panel:#202027; --line:#373741; --ink:#f3f2f8; --soft:#b2b1c2;
+    --tint:#393050; --brand:#c2adff; --ok:#62d8b6; --bad:#ff8aa0; --skip:#aaaaba;
+    --idle:#eac06f; --mesh:#9595b834; --curve:#53ced0;
+  }
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.5 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+[hidden] { display:none!important }
+button,input { font:inherit; color:inherit }
+button { border:0; background:none; padding:7px 11px; border-radius:7px; cursor:pointer; font-weight:550 }
+button:disabled { opacity:.45; cursor:default }
+button:hover:enabled { background:var(--line) }
+button[aria-pressed=true], button[aria-pressed=true]:hover { background:var(--tint); color:var(--brand) }
+:focus-visible { outline:2px solid var(--brand); outline-offset:2px }
+h1,h2,h3,p { margin:0; overflow-wrap:anywhere }
+h1 { font-size:18px; letter-spacing:-.03em }
+h2 { font-size:24px; line-height:1.3; letter-spacing:-.035em }
+h3 { font-size:16px; letter-spacing:-.015em }
+small,.muted { color:var(--soft); font-size:13px }
+.wrap { max-width:1600px; padding:0 clamp(14px,3vw,52px); margin:auto }
+.line { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+.split { justify-content:space-between }
+header { background:var(--panel); border-bottom:1px solid var(--line) }
+header .wrap { min-height:70px; padding-block:14px }
+header svg { width:32px; height:32px }
+#meta { font-size:13px; color:var(--soft); overflow-wrap:anywhere }
+#meta span+span { border-left:1px solid var(--line); padding-left:12px }
+#filters { padding:20px 0; gap:5px }
+#filters button,.tag { display:inline-flex; gap:8px; align-items:center }
+#filters b { font-weight:550; font-size:13px }
+.passed { --status:var(--ok) }
+.failed { --status:var(--bad) }
+.skipped { --status:var(--skip) }
+.captured { --status:var(--idle) }
+.dot { flex:none; display:inline-block; background:var(--status,var(--brand)); width:8px; height:8px; border-radius:50% }
+.tag { color:var(--status); font-weight:650; font-size:13px }
+.grid { display:grid; grid-template-columns:clamp(226px,21vw,300px) minmax(0,1fr); gap:clamp(18px,2.6vw,44px); padding-bottom:52px }
+aside { min-width:0; position:sticky; top:15px; align-self:start }
+#search { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel) }
+#search::placeholder { color:var(--soft) }
+nav { margin:10px -4px 0; padding:4px; max-height:calc(100vh - 215px); overflow:auto; scrollbar-width:thin }
+nav button { display:flex; width:100%; text-align:left; gap:11px; align-items:baseline; padding:11px 12px; margin:0 0 3px }
+nav button[aria-current=true] { background:var(--tint); color:var(--brand) }
+nav button span { overflow-wrap:anywhere; min-width:0 }
+nav small { display:block; margin-top:2px; font-weight:400; font-size:12px }
+#hint { display:block; margin:8px 10px }
+#screen { min-width:0 }
+#screen .top { margin:4px 0 18px }
+#details { margin-top:4px }
+#stepper { display:flex; align-items:center; gap:5px }
+#stepper button { font-size:18px; line-height:1 }
+#position { min-width:50px; text-align:center }
+#empty,.panel { background:var(--panel); border:1px solid var(--line); border-radius:14px }
+#empty { text-align:center; padding:50px 15px; align-self:start }
+#empty button { margin-top:12px; color:var(--brand) }
+#error,.reason { color:var(--bad); white-space:pre-wrap; font-size:13px; overflow-wrap:anywhere }
+#error { padding:12px 15px; border:1px solid var(--line); border-left:3px solid currentColor; border-radius:8px; background:var(--panel); margin-bottom:14px }
+.panel { overflow:hidden }
+.toolbar { padding:11px 14px; border-bottom:1px solid var(--line); font-size:13px; gap:6px }
+#views { gap:3px }
+#stage { display:flex; min-width:0; background:radial-gradient(var(--mesh) .85px,transparent 1px) 0 0/16px 16px }
+figure { margin:0; min-width:0; flex:1 }
+figure+figure { border-left:1px solid var(--line) }
+figcaption { text-align:center; padding:8px; color:var(--soft); background:var(--panel); border-bottom:1px solid var(--line); font-size:12px }
+.pane { display:flex; min-height:220px; max-height:72vh; overflow:auto; padding:18px; scrollbar-width:thin }
+.pane img { margin:auto; flex:none; max-width:100%; max-height:65vh; object-fit:contain }
+#stage.zoom img { max-width:none; max-height:none }
+.placeholder { padding:72px 20px; text-align:center; width:100% }
+#comparison { padding:14px 20px; border-top:1px solid var(--line); gap:8px 22px; font-size:13px; overflow-wrap:anywhere }
+#comparison p { flex-basis:100%; white-space:pre-wrap }
+#comparison b { font-weight:600 }
+.motion { padding:18px 20px; margin-top:18px }
+.motion .summary { margin:4px 0 12px; font-size:13px; color:var(--soft) }
+.legend { margin:10px 0 4px; font-size:13px; gap:18px }
+.legend span:before { content:""; display:inline-block; width:18px; margin:0 8px 3px 0; border-top:2px solid var(--brand) }
+.legend span+span:before { border-top:2px dashed var(--curve) }
+.plot { display:block; width:100%; height:126px; margin-top:14px; overflow:visible }
+.plot path { fill:none; vector-effect:non-scaling-stroke }
+.axis { display:flex; justify-content:space-between; color:var(--soft); font-size:12px; padding:6px 0 }
+details { margin-top:10px; font-size:13px }
+summary { cursor:pointer; color:var(--brand); font-weight:550 }
+.samples { max-height:245px; overflow:auto; margin-top:10px }
+table { width:100%; text-align:right; border-collapse:collapse }
+th,td { padding:7px; border-bottom:1px solid var(--line) }
+th { position:sticky; top:0; background:var(--panel); font-weight:550 }
+@media(max-width:800px) {
+  .grid { grid-template-columns:1fr }
+  aside { position:static }
+  nav { display:flex; gap:6px; max-height:none }
+  nav button { flex:none; width:auto; max-width:80%; border:1px solid var(--line); background:var(--panel); margin:0 }
+  nav button span { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden }
+  #hint { display:none }
+  #filters { padding:12px 0 }
+  #filters button { padding:6px 8px; font-size:13px; gap:5px }
+  .pane { min-height:128px; padding:10px }
+  .motion { padding:14px }
+  h2 { font-size:21px }
+  .toolbar { padding:9px }
+  .toolbar button { padding:7px 8px }
+}
+@media(max-width:540px) {
+  #stage { flex-direction:column }
+  figure+figure { border-left:0; border-top:1px solid var(--line) }
+  #views { gap:0 }
+  #meta { font-size:12px; gap:4px 14px }
+  #meta span+span { padding-left:0; border-left:0 }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap line split">
+    <div class="line">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#bba4ff"/><path fill="#191324" d="M3 9l9 4 2-6 4 4 4-4 2 6 9-4-3 9-5 1-1 4-4-1-2 7-2-7-4 1-1-4-5-1z"/><path fill="#f6edff" d="m12 15 4 1-1 2zm12 0-4 1 1 2z"/></svg>
+      <h1>Dracula UI review</h1>
+    </div>
+    <div id="meta" class="line"></div>
+  </div>
+</header>
+<main class="wrap">
+  <noscript>Enable JavaScript to inspect this offline report.</noscript>
+  <div id="filters" class="line" role="group" aria-label="Filter screens by result"></div>
+  <div class="grid">
+    <aside>
+      <input id="search" type="search" placeholder="Find a screen" aria-label="Find a screen">
+      <nav id="list" aria-label="Screens"></nav>
+      <small id="hint">Use the arrow keys to switch screens.</small>
+    </aside>
+    <section id="empty" hidden><h2>No matching screens</h2><button id="clear">Clear filters</button></section>
+    <section id="screen" hidden>
+      <div class="line split top">
+        <div>
+          <div class="line" aria-live="polite"><h2 id="title"></h2><span id="state"></span></div>
+          <p id="details" class="muted"></p>
+        </div>
+        <div id="stepper">
+          <button id="prev" aria-label="Previous screen">←</button>
+          <small id="position"></small>
+          <button id="next" aria-label="Next screen">→</button>
+        </div>
+      </div>
+      <p id="error" hidden></p>
+      <section class="panel" aria-label="Screenshot evidence">
+        <div class="line split toolbar">
+          <div id="views" class="line" role="group" aria-label="Image view">
+            <button data-mode="actual">Actual</button>
+            <button data-mode="baseline">Baseline</button>
+            <button data-mode="diff">Diff</button>
+            <button data-mode="both">Side by side</button>
+          </div>
+          <button id="zoom" aria-pressed="false" title="Display each image pixel at its original size">1:1</button>
+        </div>
+        <div id="stage"></div>
+        <div id="comparison" class="line"></div>
+      </section>
+      <section id="motions" aria-label="Motion"></section>
+    </section>
+  </div>
+</main>
+<script type="application/json" id="evidence">@DATA@</script>
+<script>@SCRIPT@</script>
+</body>
+</html>
+"""
+
+_SCRIPT = r"""
+'use strict'
+const $ = id => document.getElementById(id)
+const { screens, images, commit, dirty, platform, created } = JSON.parse($('evidence').textContent)
+const titles = { all:'All', failed:'Failed', passed:'Passed', captured:'Uncompared', skipped:'Skipped' }
+const status = value => ['passed','failed','captured','skipped'].includes(value) ? value : 'captured'
+const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
+const percent = n => n > 0 && n < .00001 ? '<0.001%' : (n * 100).toLocaleString('en-US', {maximumFractionDigits:3}) + '%'
+const present = Number.isFinite
+let filter = 'all', active = screens.findIndex(s => s.status === 'failed'), visible = []
+if (active < 0) active = screens.findIndex(s => s.status !== 'skipped')
+let mode = 'actual', zoom = false
+
+function add(parent, tag, text, cls) {
+  const el = document.createElement(tag)
+  if (text != null) el.textContent = text
+  if (cls) el.className = cls
+  parent.append(el)
+  return el
+}
+
+function badge(parent, value) {
+  const label = status(value)
+  const tag = add(parent, 'span', '', 'tag ' + label)
+  add(tag, 'i', '', 'dot')
+  tag.append(titles[label])
+}
+
+function context(s) {
+  const size = Array.isArray(s.viewport) && s.viewport.length === 2 && s.viewport.every(present)
+    ? s.viewport.join(' × ') : ''
+  const target = s.target === 'web' ? 'Web' : s.target === 'native' ? 'Native' : s.target
+  return [target, s.theme, size, s.reduced_motion && 'Reduced motion'].filter(Boolean).join(' · ')
+}
+
+function metric(parent, label, value) {
+  const node = add(parent, 'span')
+  add(node, 'span', label + ' ', 'muted')
+  add(node, 'b', value)
+}
+
+function compare(c) {
+  const box = $('comparison')
+  box.replaceChildren()
+  box.hidden = !c.status && !c.reason && !present(c.ratio)
+  if (['passed','failed'].includes(c.status)) badge(box, c.status)
+  if (c.status === 'missing') add(box, 'b', 'No baseline')
+  if (c.status === 'incompatible') add(box, 'b', 'Incompatible baseline')
+  if (present(c.changed)) metric(box, 'Pixels changed', num(c.changed) + (present(c.pixels) ? ' / ' + num(c.pixels) : ''))
+  if (present(c.ratio)) metric(box, 'Change', percent(c.ratio))
+  if (present(c.threshold)) metric(box, 'Allowed change', percent(c.threshold))
+  if (present(c.tolerance)) metric(box, 'Channel tolerance', num(c.tolerance))
+  if (c.reference_run) metric(box, 'Baseline run', c.reference_run)
+  if (c.reason) add(box, 'p', c.reason, 'muted')
+}
+
+function showImages() {
+  const s = screens[active], stage = $('stage')
+  const refs = { actual:s.image, baseline:s.comparison.baseline, diff:s.comparison.diff }
+  const buttons = Array.from($('views').children)
+  for (const button of buttons) {
+    const id = button.dataset.mode
+    button.disabled = id === 'both' ? refs.actual == null || refs.baseline == null : refs[id] == null
+  }
+  if (!buttons.some(b => b.dataset.mode === mode && !b.disabled)) {
+    mode = buttons.find(b => !b.disabled)?.dataset.mode ?? 'actual'
+  }
+  for (const b of buttons) b.setAttribute('aria-pressed', String(!b.disabled && b.dataset.mode === mode))
+  $('zoom').disabled = buttons.every(b => b.disabled)
+  stage.replaceChildren()
+  if ($('zoom').disabled) {
+    add(stage, 'p', s.status === 'skipped' ? s.reason || 'Capture skipped' : 'No image available', 'placeholder muted')
+    return
+  }
+  const panes = []
+  for (const key of mode === 'both' ? ['baseline','actual'] : [mode]) {
+    const label = { actual:'Actual', baseline:'Baseline', diff:'Pixel difference' }[key]
+    const fig = add(stage, 'figure')
+    if (mode === 'both') add(fig, 'figcaption', label)
+    const pane = add(fig, 'div', null, 'pane')
+    pane.tabIndex = 0
+    pane.setAttribute('aria-label', label)
+    panes.push(pane)
+    const img = add(pane, 'img')
+    img.alt = (s.name || 'Screen') + ' · ' + label
+    img.onerror = () => { img.remove(); add(pane, 'span', 'Cannot decode image', 'placeholder muted') }
+    img.src = 'data:image/png;base64,' + images[refs[key]]
+  }
+  if (panes.length === 2) panes.forEach((p,i) => {
+    p.onscroll = () => {
+      const peer = panes[1-i]
+      if (p.scrollWidth === peer.scrollWidth && p.scrollHeight === peer.scrollHeight) peer.scrollTo(p.scrollLeft,p.scrollTop)
+    }
+  })
+}
+
+function plot(panel, frames, name) {
+  const first = frames[0], last = frames.at(-1)
+  const peak = frames.reduce((m,f) => Math.max(m,f[1]), 1)
+  const legend = add(panel, 'div', null, 'line legend')
+  add(legend, 'span', 'Height ' + num(first[1]) + ' → ' + num(last[1]) + ' px')
+  add(legend, 'span', 'Opacity ' + percent(first[2]) + ' → ' + percent(last[2]))
+  if (frames.length > 1 && last[0] > first[0]) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('class','plot')
+    svg.setAttribute('viewBox','0 0 720 120')
+    svg.setAttribute('preserveAspectRatio','none')
+    svg.setAttribute('role','img')
+    svg.setAttribute('aria-label', name + ' over time. Height scale 0 to ' + num(peak) + ' px. Opacity 0 to 100%.')
+    panel.append(svg)
+    function line(d, color, width, dash) {
+      const path = document.createElementNS(svg.namespaceURI, 'path')
+      path.setAttribute('d',d)
+      path.setAttribute('stroke',color)
+      path.setAttribute('stroke-width',width)
+      if (dash) path.setAttribute('stroke-dasharray','5 4')
+      svg.append(path)
+    }
+    line('M0 0H720 M0 30H720 M0 60H720 M0 90H720 M0 120H720','var(--line)',1)
+    for (const k of [1,2]) {
+      const points = frames.map(f => {
+        const x = 720 * (f[0] - first[0]) / (last[0] - first[0])
+        const y = 120 - 120 * Math.max(0, Math.min(1, f[k] / (k === 1 ? peak : 1)))
+        return x.toFixed(2) + ' ' + y.toFixed(2)
+      })
+      line('M' + points.join(' L'), k === 1 ? 'var(--brand)' : 'var(--curve)', k === 1 ? 3 : 2, k === 2)
+    }
+    const axis = add(panel,'div',null,'axis')
+    for (const t of [first[0], (first[0]+last[0])/2, last[0]]) add(axis,'span',num(t) + ' ms')
+  }
+  const details = add(panel, 'details')
+  add(details,'summary','Inspect samples (' + num(frames.length) + ')')
+  details.ontoggle = () => {
+    if (!details.open || details.querySelector('table')) return
+    const table = add(add(details,'div',null,'samples'),'table')
+    const header = add(add(table,'thead'),'tr')
+    for (const t of ['Time (ms)','Height (px)','Opacity','Inert']) add(header,'th',t).scope = 'col'
+    const body = add(table,'tbody')
+    for (const [time,h,alpha,inert] of frames) {
+      const row = add(body,'tr')
+      for (const v of [num(time), num(h), percent(alpha), inert ? 'Yes' : 'No']) add(row,'td',v)
+    }
+  }
+}
+
+function motion(m) {
+  const panel = add($('motions'),'article',null,'panel motion')
+  const heading = add(panel,'div',null,'line split')
+  add(heading,'h3',m.name || 'Motion')
+  badge(heading,m.status)
+  const frames = m.frames
+  const expected = m.expect === 'instant' ? 'Instant change' : m.expect === 'exit' ? 'Exit transition' : ''
+  const count = present(m.intermediate) ? num(m.intermediate) + ' intermediate frames' : ''
+  add(panel,'p',[expected,count].filter(Boolean).join(' · '),'summary')
+  if (m.reason) add(panel,'p',m.reason,m.status === 'failed' ? 'reason' : 'muted')
+  if (frames.length) plot(panel, frames, m.name || 'Motion')
+  else add(panel,'p','No motion samples','muted')
+}
+
+function select(index, focus = false) {
+  const s = screens[index]
+  const pos = visible.indexOf(index)
+  if (!s || pos < 0) return
+  active = index
+  const entries = Array.from($('list').children)
+  entries.forEach((el,i) => {
+    el.setAttribute('aria-current', String(i === pos))
+    el.tabIndex = i === pos ? 0 : -1
+  })
+  if (focus) entries[pos].focus({preventScroll:true})
+  entries[pos].scrollIntoView({block:'nearest',inline:'nearest'})
+  $('position').textContent = (pos+1) + ' / ' + visible.length
+  $('prev').disabled = pos === 0
+  $('next').disabled = pos === visible.length-1
+  $('title').textContent = s.name || 'Unnamed screen'
+  $('state').replaceChildren()
+  badge($('state'),s.status)
+  $('details').textContent = context(s)
+  $('error').hidden = !s.error
+  $('error').textContent = s.error || ''
+  showImages()
+  compare(s.comparison)
+  $('motions').replaceChildren()
+  for (const m of s.motion) motion(m)
+}
+
+function refresh() {
+  const term = $('search').value.trim().toLowerCase()
+  const list = $('list')
+  list.replaceChildren()
+  visible = []
+  for (const b of $('filters').children) b.setAttribute('aria-pressed', String(b.dataset.filter === filter))
+  screens.forEach((s,i) => {
+    const result = status(s.status)
+    const subtitle = context(s)
+    if (filter !== 'all' && result !== filter) return
+    if (![s.name,subtitle,titles[result]].join(' ').toLowerCase().includes(term)) return
+    visible.push(i)
+    const b = add(list,'button',null,result)
+    b.setAttribute('aria-label',[s.name,titles[result],subtitle].filter(Boolean).join(' · '))
+    add(b,'i',null,'dot')
+    const text = add(b,'span',s.name || 'Unnamed screen')
+    add(text,'small',subtitle)
+    b.onclick = () => select(i)
+  })
+  $('screen').hidden = $('hint').hidden = !visible.length
+  $('empty').hidden = !!visible.length
+  if (visible.length) select(visible.includes(active) ? active : visible[0])
+}
+
+for (const [key,title] of Object.entries(titles)) {
+  const count = key === 'all' ? screens.length : screens.filter(s => status(s.status) === key).length
+  const b = add($('filters'),'button',null,key)
+  if (key !== 'all') add(b,'i',null,'dot')
+  b.append(title)
+  add(b,'b',num(count))
+  b.dataset.filter = key
+  b.onclick = () => { filter = key; refresh() }
+}
+$('list').onkeydown = e => {
+  const i = visible.indexOf(active)
+  const destination = {ArrowUp:i-1,ArrowLeft:i-1,ArrowDown:i+1,ArrowRight:i+1,Home:0,End:visible.length-1}[e.key]
+  if (present(destination)) { e.preventDefault(); select(visible[destination],true) }
+}
+$('prev').onclick = () => select(visible[visible.indexOf(active)-1])
+$('next').onclick = () => select(visible[visible.indexOf(active)+1])
+$('search').oninput = refresh
+$('clear').onclick = () => { filter = 'all'; $('search').value = ''; refresh(); $('search').focus() }
+for (const b of $('views').children) b.onclick = () => { mode = b.dataset.mode; showImages() }
+$('zoom').onclick = () => {
+  zoom = !zoom
+  $('stage').classList.toggle('zoom',zoom)
+  $('zoom').setAttribute('aria-pressed',String(zoom))
+}
+const timestamp = String(created || '').replace(/^(\d{4}-\d\d-\d\d)T(\d\d:\d\d:\d\d)(?:\.\d+)?(?:Z|\+00:00)$/, '$1 · $2 UTC')
+for (const text of [platform,commit && String(commit).slice(0,10),dirty && 'Local changes',timestamp]) {
+  if (text) add($('meta'),'span',text)
+}
+if (!screens.length) {
+  $('empty').querySelector('h2').textContent = 'No screens in this run'
+  $('clear').hidden = $('search').hidden = true
+}
+refresh()
+"""

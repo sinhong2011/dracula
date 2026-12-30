@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "target": {"kind": "native"},
+  "blast_radius": ["pkg/dracula/**", "tools/ui_review/**", "tools/blood.ps1", "workspace.blood", "package.lock"],
+  "screens": {
+    "starter": {"entry": "starter.preview.main", "png": "starter.png", "files": ["examples/starter/**"]},
+    "gallery": {"entry": "gallery.preview.main", "png": "gallery.png", "files": ["examples/gallery/**"]},
+    "motion": {
+      "entry": "motion_preview.main",
+      "png": "motion.png",
+      "traceFile": "motion.json",
+      "files": ["examples/motion_preview/**"]
+    }
+  }
+}
