@@ -74,6 +74,8 @@ dracula dev
 
 用 `--template bridge` 建立[原生視窗與互動式 WebView](docs/bridge.md)。[計數器範例](examples/bridge/main.blood)示範內建網頁呼叫 Blood，以及原生按鈕將狀態傳回網頁。按下 **Auto +5** 再按 **Stop**，即可試用[可取消的串流](docs/bridge.md#stream-records-and-cancel-work)。AI 回覆繼續使用停用腳本的預覽。
 
+想用 [TypeScript 開發介面](docs/typescript.md)，請先安裝 Node.js 20+，再執行 `dracula new Desk --template typescript --run`。[入口模組](examples/bridge/typescript/web/main.ts)會載入 CSS，並透過產生的型別綁定呼叫 Blood。用 `dracula dev` 修改匯入的檔案即可即時更新畫面。
+
 在 `main` 分支用 `--template services` 建立[檔案監看範例](docs/services.md)。原生視窗和網頁同步顯示檔案變更次數，只有原生程式能指定路徑及操作系統匣。
 
 在 `main` 分支用 `dracula new Notes --template sqlite --run` 建立[本機筆記](docs/sqlite.md)。在原生輸入框儲存筆記，從 WebView 封存，重開應用程式後再還原。

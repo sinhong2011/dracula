@@ -5,9 +5,12 @@ Dracula | Native Blood desktop apps
   dracula new MyApp --run                Open the app after creation
   dracula new Replies --template hybrid  Replay offline HTML charts with native OpenUI and ChatKit actions
   dracula new Notes --template sqlite    Store local notes with SQLite and a trusted WebView
+  dracula new App --template typescript  Build a typed WebView with Node.js 20+ and esbuild
+  dracula frontend                       Check the optional frontend toolchain
+  dracula frontend setup [--offline]     Install or verify the pinned esbuild toolchain
   dracula gallery                        Browse components and copy Blood examples
 
-  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, hybrid, bridge, services, sqlite, updates, extensions, embed
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, hybrid, bridge, typescript, services, sqlite, updates, extensions, embed
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
@@ -46,7 +49,7 @@ Dracula | Native Blood desktop apps
   dracula sync DIR                       Refresh installed packages after checking edits
   dracula --version | --help             Print the version or this guide
 
-  Use --offline with new, dev or gallery to skip fetching.
+  Use --offline with new, dev, gallery or frontend setup to skip fetching.
   Use --project DIR with build, run, dev, package, add or update to select an app.
   Project-local ./dracula.ps1 handles builds. Use the global CLI for kit operations.
   Use dracula ui-review --help for Python dependencies and screen selection.

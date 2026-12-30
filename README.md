@@ -76,6 +76,8 @@ On `main`, run `dracula new Replies --template hybrid --run` to mix a [script-di
 
 Use `--template bridge` for [a native window with an interactive WebView](docs/bridge.md). The [counter](examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Try **Auto +5** and **Stop** to see [a cancellable stream](docs/bridge.md#stream-records-and-cancel-work). Keep AI replies in the script-disabled preview.
 
+For a [TypeScript frontend](docs/typescript.md), install Node.js 20+ and run `dracula new Desk --template typescript --run`. The [entry module](examples/bridge/typescript/web/main.ts) imports CSS and uses the generated client. `dracula dev` refreshes the page as you edit imported files.
+
 Use `--template services` on `main` to [monitor a file](docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
 
 On `main`, try `dracula new Notes --template sqlite --run` for [local notes](docs/sqlite.md). Save a note in the native editor, archive it in the WebView and reopen the app to restore it.

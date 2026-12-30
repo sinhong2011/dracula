@@ -1,6 +1,7 @@
 #Requires -Version 7.0
 # Exercise the public CLI templates in disposable output directories.
-param([switch]$Build)
+# Run dracula frontend setup before opting in to the TypeScript template.
+param([switch]$Build, [switch]$TypeScript)
 $ErrorActionPreference = 'Stop'
 $cli = Join-Path $PSScriptRoot '../dracula.ps1'
 if ($Build) { & $cli fetch }
@@ -86,7 +87,30 @@ foreach ($item in $owned) {
 Write-Host 'Scaffolding, adoption and sync checks passed.'
 
 # Exercise the public template names through the installed CLI's argument path.
-foreach ($name in 'minimal','sidebar','dashboard','multi-window','hybrid','bridge','services','sqlite','updates','extensions','embed') {
+$templates = @('minimal','sidebar','dashboard','multi-window','hybrid','bridge','services','sqlite','updates','extensions','embed')
+foreach ($invalid in @('install'),@('setup','--run'),@('setup','extra'),@('--offline')) {
+    try {
+        & $cli -GlobalCli frontend @invalid
+        throw "Unexpected frontend arguments accepted: $invalid"
+    } catch {
+        if ($_.Exception.Message -notmatch '^(Usage: dracula frontend|Unknown argument:)') { throw }
+    }
+}
+if ($TypeScript) {
+    & $cli -GlobalCli frontend setup --offline
+    & $cli -GlobalCli frontend
+    $cache = $env:DRACULA_FRONTEND_CACHE
+    try {
+        $env:DRACULA_FRONTEND_CACHE = [IO.Path]::GetFullPath("$work/empty-cache")
+        & $cli -GlobalCli new "$work/Cold" --template typescript --offline
+        throw 'Offline template accepted a cold frontend cache.'
+    } catch {
+        if ($_.Exception.Message -notlike '*not cached*') { throw }
+    } finally { $env:DRACULA_FRONTEND_CACHE = $cache }
+    if (Test-Path -LiteralPath "$work/Cold") { throw 'Failed setup left a partial project.' }
+    $templates += 'typescript'
+}
+foreach ($name in $templates) {
     $dest = Join-Path $work $name
     & $cli -GlobalCli new $dest --template $name --offline
     $manifest = Get-Content -LiteralPath "$dest/app/package.blood" -Raw
@@ -95,6 +119,9 @@ foreach ($name in 'minimal','sidebar','dashboard','multi-window','hybrid','bridg
         !$main.Contains("const TITLE: str = ""$name""")) { throw "Incorrect generated entry for $name." }
     if (!$main.Contains('dracula.SystemFontHost') -or !$main.Contains('fonts: dracula.system_fonts()')) {
         throw "Missing system font registration in $name."
+    }
+    foreach ($file in 'tools/frontend.ps1','tools/web-bundle.cjs') {
+        if (!(Test-Path -LiteralPath "$dest/$file" -PathType Leaf)) { throw "Missing $file in $name." }
     }
     if ($name -eq 'embed') {
         & $cli update --project $dest
@@ -191,7 +218,21 @@ foreach ($name in 'minimal','sidebar','dashboard','multi-window','hybrid','bridg
             if (Test-Path -LiteralPath "$dest/$file") { throw "Unexpected bridge scaffold file $file." }
         }
     }
-    if ($name -eq 'bridge') {
+    if ($name -in 'bridge','typescript') {
+        $web = Get-Content -LiteralPath "$dest/dracula.web.json" -Raw | ConvertFrom-Json
+        if ($name -eq 'typescript') {
+            if ($web.version -ne 2 -or $web.entry -cne 'web/main.ts' -or (Test-Path "$dest/web/counter.js")) {
+                throw 'Incorrect TypeScript frontend.'
+            }
+            foreach ($file in 'main.ts','counter.ts','tsconfig.json','styles.d.ts','plus.svg') {
+                if (!(Test-Path -LiteralPath "$dest/web/$file" -PathType Leaf)) { throw "Missing TypeScript file $file." }
+            }
+            $before = (Get-FileHash -LiteralPath "$dest/web/main.ts").Hash
+            & $cli update --project $dest
+            if ((Get-FileHash -LiteralPath "$dest/web/main.ts").Hash -ne $before) { throw 'Update changed the frontend.' }
+        } elseif ($web.version -ne 1 -or !(Test-Path "$dest/web/counter.js") -or (Test-Path "$dest/web/main.ts")) {
+            throw 'Incorrect classic bridge frontend.'
+        }
         & $cli bindings --project $dest --check
         & "$dest/dracula.ps1" bindings --check
         & $cli assets --project $dest --check

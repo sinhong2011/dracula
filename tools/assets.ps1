@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [string]$Root = (Get-Location).ProviderPath,
-    [switch]$Check, [switch]$PassThru, [switch]$Managed
+    [switch]$Check, [switch]$PassThru, [switch]$Managed, [hashtable]$ModuleSession
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/web-pack.ps1"
@@ -33,7 +33,7 @@ if ($definition -cnotmatch '(?m)^\s*entry:\s*"([a-zA-Z_][a-zA-Z0-9_]*(?:\.[a-zA-
     throw 'Expected a package entry of the form "name.main".'
 }
 $namespace = $Matches[1]
-$pack = Read-DraculaWebPack -Root $workspace
+$pack = Read-DraculaWebPack -Root $workspace -ModuleSession $ModuleSession
 $runtime = [IO.File]::ReadAllText("$PSScriptRoot/web-runtime.js").Replace([string][char]13,'').TrimEnd()
 # The template script is plain text until the trusted runtime mounts it.
 if ($pack.Js -match '<!--[\s\S]*<script') { throw 'Ambiguous script escape in WebUI JavaScript.' }

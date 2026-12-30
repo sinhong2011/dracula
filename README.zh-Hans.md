@@ -74,6 +74,8 @@ dracula dev
 
 用 `--template bridge` 创建[原生窗口与交互式 WebView](docs/bridge.md)。[计数器示例](examples/bridge/main.blood)演示内置网页调用 Blood，以及原生按钮将状态传回网页。点击 **Auto +5** 再点击 **Stop**，即可试用[可取消的流式传输](docs/bridge.md#stream-records-and-cancel-work)。AI 回复继续使用禁用脚本的预览。
 
+要用 [TypeScript 开发界面](docs/typescript.md)，请先安装 Node.js 20+，再运行 `dracula new Desk --template typescript --run`。[入口模块](examples/bridge/typescript/web/main.ts)会加载 CSS，并通过生成的类型绑定调用 Blood。使用 `dracula dev` 时，修改导入的文件就能实时更新页面。
+
 在 `main` 分支用 `--template services` 创建[文件监控示例](docs/services.md)。原生窗口和网页同步显示文件变更次数，只有原生程序能指定路径和操作系统托盘。
 
 在 `main` 分支用 `dracula new Notes --template sqlite --run` 创建[本地笔记](docs/sqlite.md)。在原生输入框保存笔记，从 WebView 归档，重启应用后再恢复。

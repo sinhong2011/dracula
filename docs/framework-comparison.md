@@ -4,7 +4,7 @@ This comparison covers the source checkout. Check the [release notes](https://gi
 
 | Developer task | Dracula today | What remains to match the reference |
 | --- | --- | --- |
-| Mix native controls and a web frontend in one window | [Shared counter](bridge.md) embeds a [multi-file page](bridge.md#bundle-web-files) including styles, scripts and optional data images. The [hybrid template](genui.md#run-the-example) displays generated HTML in a script-disabled preview. Hosts include WebView2, WebKit and [WebKitGTK](linux.md#run-webui-in-a-gtk-window). | [MyGo hybrid apps](https://github.com/egoist/mygo) can use a complete frontend toolchain. Dracula requires self-contained browser output from an external bundler for module graphs and TypeScript. The embedded fragment is limited to 512 KiB. |
+| Mix native controls and a web frontend in one window | [Shared counter](bridge.md) embeds a [multi-file page](bridge.md#bundle-web-files) including styles, scripts and optional data images. The [hybrid template](genui.md#run-the-example) displays generated HTML in a script-disabled preview. Hosts include WebView2, WebKit and [WebKitGTK](linux.md#run-webui-in-a-gtk-window). | [MyGo hybrid apps](https://github.com/egoist/mygo) can use a complete frontend toolchain. Dracula bundles [TypeScript, JSX and local browser packages](typescript.md) with a [tested CLI template](#typescript-frontend-verification). The page is limited to one 512 KiB fragment. Larger apps, custom bundler plugins and framework-specific hot replacement need a separate workflow. |
 | Use a typed client | [Blood records](../examples/bridge/contract.blood) and a list of public operations generate [native dispatch and TypeScript](bridge.md#share-types-between-blood-and-typescript). The compiler checks handler types. Both sides validate nested records, lists and nullable values at runtime. | [MyGo bindings](https://github.com/egoist/mygo/blob/main/docs/bindings.md) support a wider set of native types. Dracula reads a dedicated file and requires an explicit mapping for each method. |
 | Stream results and input | [Streams](bridge.md#stream-records-and-cancel-work) support typed chunks, iterable sources, one outstanding item per request, a final result, AbortSignal and cancellation on early iterator exit or page replacement. | [MyGo channels and sources](https://github.com/egoist/mygo/blob/main/docs/bindings.md#channels) support multiple parameters and a context for canceling underlying operations. Dracula supports one source and one output channel per stream. Work advances cooperatively on the UI thread. Background work launched separately still needs application-managed cancellation. |
 | Browse and edit records | The [advanced grid](reference/advanced-grid.md) virtualizes rows and columns. Users can sort by several columns, fit or move headers, edit values and drag a range past either edge. [Desktop and browser tests](#advanced-grid-verification) cover saved layouts, fixed slots, frozen columns, row headers and secondary clicks. | [MyGo Table](https://github.com/egoist/mygo/blob/main/docs/ui/table.md) also supports custom cells, variable row heights, sticky section headers, moving rows and built-in menus. Dracula uses text or numeric cells, 32-point rows, a highlighted drop position and a host callback for context menus. |
@@ -21,6 +21,20 @@ This comparison covers the source checkout. Check the [release notes](https://gi
 Use a small consumer project to exercise the public API. Check failure paths alongside successful calls. For Windows x64 and Apple silicon, test both development builds and the extracted shipping artifact where packaging matters. Keep screenshots, event traces or functional assertions appropriate to the change. A browser preview alone cannot establish native host behaviour.
 
 The [bridge test guide](bridge.md#check-the-integration) covers the first three rows. UI behaviour is exercised in the [native gallery](../examples/gallery/gallery_tests.blood) and [browser interactions](../web/gallery/focus_test.py). [Source adoption tests](../tools/web_add_tests.ps1) cover existing applications and preservation of local edits.
+
+### TypeScript frontend verification
+
+The [extracted package test](../tools/typescript_smoke.ps1) runs the counter from `new --template typescript` with a nested entry, decoded SVG, CSS, generated bindings and a native stream. The [edit test](../tools/typescript_dev_tests.ps1) changes a running project and waits for the view to acknowledge each save. Times include the watcher delay. These are single observations on the test machines.
+
+| Check | Windows x64 | macOS on M1 Pro | Linux x64 in WSL Ubuntu |
+| --- | --- | --- | --- |
+| Strict type check and extracted package | WebView2 ZIP passed | WebKit ZIP and ad hoc signature passed | WebKitGTK tarball passed on Xvfb |
+| Imported CSS, same DOM | 270 ms | 208 ms | 263 ms |
+| Imported TypeScript, same native process and binary | 268 ms | 245 ms | 232 ms |
+| Reject invalid syntax and a missing import | 204 and 189 ms | 167 and 141 ms | 153 and 177 ms |
+| Roll back a failed mount, then recover a draft and selection without duplicate events | 198 and 207 ms | 194 and 197 ms | 218 and 214 ms |
+
+On both Windows and macOS the installed toolkit produced the same 12,599-byte page. The [compiler tests](../tools/web_modules_tests.ps1) exercise imports, package links, limits and restart after a worker exits. [Toolchain tests](../tools/frontend_tests.ps1) cover offline setup and corrupted archives. A separate Windows browser check exercised the [Preact example](typescript.md#local-packages-and-jsx) with pnpm. There is no built-in semantic type check or framework state transfer on script edits.
 
 ### Bridge v2 verification
 

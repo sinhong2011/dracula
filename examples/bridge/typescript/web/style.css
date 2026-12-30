@@ -1,0 +1,58 @@
+body {
+  margin: 0;
+  color: var(--foreground);
+  background: var(--background);
+  font: 14px/1.4 var(--font-sans);
+}
+main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 24px;
+  box-sizing: border-box;
+  height: 94px;
+  border-block: 1px solid var(--border);
+}
+output {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  flex: none;
+  height: 36px;
+  padding: 0 13px;
+  color: inherit;
+  background: var(--fill-hover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background var(--duration-quick) var(--ease-ash), transform var(--duration-instant) var(--ease-ash);
+}
+button:hover { background: var(--fill-active) }
+button:active { transform: scale(.97) }
+#add::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  background: currentColor;
+  -webkit-mask: url("./plus.svg") center / contain no-repeat;
+  mask: url("./plus.svg") center / contain no-repeat;
+}
+#run { min-width: 88px }
+@media (max-width: 430px) {
+  main { padding-inline: 16px; gap: 8px }
+  button { padding-inline: 10px }
+}
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none }
+  button:active { transform: none }
+}

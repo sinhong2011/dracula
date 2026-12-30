@@ -1,0 +1,5 @@
+{
+  "version": 2,
+  "html": "web/index.html",
+  "entry": "web/main.ts"
+}

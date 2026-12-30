@@ -10,6 +10,7 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [App showcase](https://sinhong2011.github.io/dracula/guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 52 component examples.
 - [Trusted WebView on main](https://sinhong2011.github.io/dracula/bridge.md) — native calls, events, streaming, generated bindings and live refresh.
+- [TypeScript frontend on main](https://sinhong2011.github.io/dracula/typescript.md) — bundle typed calls, JSX, styles and local packages in the native window.
 - [Advanced grid on main](https://sinhong2011.github.io/dracula/advanced-grid.md) — sort by several columns, fit widths, save layouts by ID and drag past the viewport.
 - [SQLite on main](https://sinhong2011.github.io/dracula/sqlite.md) — create a notes app, bind query parameters, roll back transactions and grant named WebView operations.
 - [Service plugins on main](https://sinhong2011.github.io/dracula/services.md) — file monitoring, tray integration and WebView permissions.

@@ -33,11 +33,12 @@ try {
     foreach ($file in 'VERSION','CLI-HELP.txt','.gitignore','LICENSE','dracula.ps1','workspace.blood','package.lock','blood-lint.json') {
         Copy-Item -LiteralPath "$root/$file" -Destination "$kit/$file"
     }
-    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','signing','installer-win','installer-mac','installer-linux','linux','bindings','webview2','bindings-native','bindings-contract','assets','web-pack','extensions','embed','embed-copy') {
+    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','signing','installer-win','installer-mac','installer-linux','linux','bindings','webview2','bindings-native','bindings-contract','assets','web-pack','frontend','bridge-copy','extensions','embed','embed-copy') {
         Copy-Item -LiteralPath "$root/tools/$tool.ps1" -Destination "$kit/tools/$tool.ps1"
     }
     Copy-Item -LiteralPath "$root/tools/bindings-client.ts" -Destination "$kit/tools/bindings-client.ts"
     Copy-Item -LiteralPath "$root/tools/web-runtime.js" -Destination "$kit/tools/web-runtime.js"
+    Copy-Item -LiteralPath "$root/tools/web-bundle.cjs" -Destination "$kit/tools/web-bundle.cjs"
     foreach ($file in 'wgpu-LICENSE.txt','linux-install.sh') {
         Copy-Item -LiteralPath "$root/tools/$file" -Destination "$kit/tools/$file"
     }
@@ -73,10 +74,8 @@ try {
         Copy-Item -LiteralPath "$root/examples/extensions/demo/$file" -Destination "$kit/examples/extensions/demo/$file"
     }
     Copy-Item -LiteralPath "$root/examples/bridge/dracula.bridge.json" -Destination "$kit/examples/bridge/dracula.bridge.json"
-    $null = New-Item -ItemType Directory -Path "$kit/examples/bridge/web"
-    foreach ($source in 'dracula.web.json','web/index.html','web/style.css','web/counter.js') {
-        Copy-Item -LiteralPath "$root/examples/bridge/$source" -Destination "$kit/examples/bridge/$source"
-    }
+    & "$root/tools/bridge-copy.ps1" -Target "$kit/examples/bridge"
+    & "$root/tools/bridge-copy.ps1" -Target "$kit/examples/bridge/typescript" -TypeScript
 
     Push-Location -LiteralPath "$root/cli"
     try {

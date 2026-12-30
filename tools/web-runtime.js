@@ -22,9 +22,9 @@
   function mount(start, element) {
     const controller = new AbortController()
     const { signal } = controller
-    function invoke(type, name, input, options) {
+    function invoke(host, type, name, input, options) {
       const caller = options?.signal
-      const send = combined => window.dracula[type](name, input, { ...options, signal: combined })
+      const send = combined => host[type](name, input, { ...options, signal: combined })
       if (!caller || caller === signal || signal.aborted) return send(signal)
       if (caller.aborted) return send(caller)
       if (AbortSignal.any) return send(AbortSignal.any([signal, caller]))
@@ -48,15 +48,23 @@
         throw error
       }
     }
+    function subscribe(host, name, fn) {
+      if (signal.aborted) return () => {}
+      if (typeof fn !== 'function') throw new TypeError('Expected an event handler')
+      const off = host.on(name, data => fn(data))
+      signal.addEventListener('abort', off, { once: true })
+      return () => { signal.removeEventListener('abort', off); off() }
+    }
     const api = Object.freeze({
-      call: (...args) => invoke('call', ...args),
-      stream: (...args) => invoke('stream', ...args),
-      on(name, fn) {
-        if (signal.aborted) return () => {}
-        if (typeof fn !== 'function') throw new TypeError('Expected an event handler')
-        const off = window.dracula.on(name, data => fn(data))
-        signal.addEventListener('abort', off, { once: true })
-        return () => { signal.removeEventListener('abort', off); off() }
+      call: (...args) => invoke(window.dracula, 'call', ...args),
+      stream: (...args) => invoke(window.dracula, 'stream', ...args),
+      on: (...args) => subscribe(window.dracula, ...args),
+      plugin(name) {
+        const client = window.dracula.plugin(name)
+        return Object.freeze({
+          call: (...args) => invoke(client, 'call', ...args),
+          on: (...args) => subscribe(client, ...args)
+        })
       }
     })
     let cleanup

@@ -28,7 +28,7 @@ The `plugin.` prefix belongs to [native services](services.md#connect-a-trusted-
 
 ## Bundle web files
 
-The bridge template keeps the page in [`web/index.html`](../examples/bridge/web/index.html), [`web/style.css`](../examples/bridge/web/style.css) and [`web/counter.js`](../examples/bridge/web/counter.js). Edit those files and list them in [`dracula.web.json`](../examples/bridge/dracula.web.json). This example adds an optional local image.
+Use the [TypeScript template](typescript.md) to bundle a module graph with the CLI. The plain JavaScript `bridge` template uses version 1 and keeps the page in [`web/index.html`](../examples/bridge/web/index.html), [`web/style.css`](../examples/bridge/web/style.css) and [`web/counter.js`](../examples/bridge/web/counter.js). Edit those files and list them in [`dracula.web.json`](../examples/bridge/dracula.web.json). This example adds an optional local image.
 
 ```json
 {
@@ -62,7 +62,7 @@ PowerShell 7 generates `app/dracula_assets.blood` with a `PAGE` constant. Commit
 ./dracula.ps1 dev --offline
 ```
 
-The packer handles plain JavaScript. For TypeScript, imports, JSX or a framework, run your own bundler in watch mode and point `scripts` at its self-contained browser output, for example `web/dist/app.js`. Keep the generated `web/dracula.ts` as a build input. The CLI never runs a frontend command from a manifest.
+For [version 2](typescript.md#entry-and-imports), replace `styles` and `scripts` with a single `entry` module. Import the generated `web/dracula.ts` and styles from there. If you already run another bundler, version 1 can load its self-contained output from `web/dist/app.js`. The CLI never runs a frontend command from a manifest.
 
 ## Refresh a running page
 
@@ -73,7 +73,7 @@ Try changing a button label in `web/index.html` while the counter is running. Th
 | CSS only | Update the stylesheet in place. Existing DOM nodes, subscriptions and local JavaScript state survive. |
 | Markup or script | Mount the new page and restore matching input values, selections, focus, carets and scroll positions. Use stable `id`, `data-key` or `data-dracula-key` attributes. Password, file and hidden input values are excluded. |
 | Invalid manifest or unsafe closing tag | Reject the save and keep the last valid generated file. |
-| JavaScript syntax error or synchronous mount failure | Keep the previous view running and report the error. Correct the source and save again. The packer itself does not validate JavaScript syntax. |
+| JavaScript syntax error or synchronous mount failure | Keep the previous view running and report the error. Correct the source and save again. Version 1 checks syntax at mount time. Version 2 catches syntax and import errors during compilation. |
 | Blood, bindings or a mix of frontend and native edits | Recompile and restart the preview after a successful build. |
 
 Remounting aborts requests and streams started through the scoped `dracula` parameter, unsubscribes its listeners and calls the previous mount's optional cleanup function. Use `signal` with DOM listeners. Direct `window.dracula` calls, external effects and application globals need their own cleanup. A failed mount cannot undo changes already sent to Blood.

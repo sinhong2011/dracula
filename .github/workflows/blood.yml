@@ -22,6 +22,13 @@ on:
       - 'tools/bridge_runtime_tests.mjs'
       - 'tools/assets.ps1'
       - 'tools/web-pack.ps1'
+      - 'tools/web-bundle.cjs'
+      - 'tools/frontend*.ps1'
+      - 'tools/typescript*.ps1'
+      - 'tools/bridge-copy.ps1'
+      - 'tools/scaffold_tests.ps1'
+      - 'tools/bundle.ps1'
+      - 'CLI-HELP.txt'
       - 'tools/web-runtime.js'
       - 'tools/web_*tests.ps1'
       - 'tools/watch.ps1'
@@ -47,6 +54,13 @@ on:
       - 'tools/bridge_runtime_tests.mjs'
       - 'tools/assets.ps1'
       - 'tools/web-pack.ps1'
+      - 'tools/web-bundle.cjs'
+      - 'tools/frontend*.ps1'
+      - 'tools/typescript*.ps1'
+      - 'tools/bridge-copy.ps1'
+      - 'tools/scaffold_tests.ps1'
+      - 'tools/bundle.ps1'
+      - 'CLI-HELP.txt'
       - 'tools/web-runtime.js'
       - 'tools/web_*tests.ps1'
       - 'tools/watch.ps1'
@@ -77,6 +91,13 @@ jobs:
       - name: Verify the pinned compiler and run frozen checks and native tests
         shell: pwsh
         run: ./tools/ci.ps1 -TestOnly
+      - name: Verify the optional TypeScript toolchain and offline templates
+        shell: pwsh
+        run: |
+          ./dracula.ps1 frontend setup
+          ./tools/frontend_tests.ps1
+          ./tools/web_modules_tests.ps1
+          ./tools/scaffold_tests.ps1 -TypeScript
       - name: Verify extension signatures and concurrent storage
         shell: pwsh
         run: |

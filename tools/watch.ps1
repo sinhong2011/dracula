@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 # Keep the toolchain environment in this process. Blood still validates its own
 # store on each invocation. File events are only a reason to request a build.
-param([Parameter(Mandatory)][scriptblock]$Build, [switch]$ManagedBindings, [switch]$WebAssets)
+param([Parameter(Mandatory)][scriptblock]$Build, [switch]$ManagedBindings, [switch]$WebAssets, [hashtable]$ModuleSession)
 
 if (!('Dracula.SourceChanges' -as [type])) {
     # The pending value catches edits during a build. Native work takes
@@ -9,6 +9,7 @@ if (!('Dracula.SourceChanges' -as [type])) {
     Add-Type -TypeDefinition @'
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Threading;
 
@@ -28,6 +29,12 @@ namespace Dracula {
             @"(^|/)(node_modules(/|$)|[.#~])|(~|\.(tmp|bak|swp|swx|part))$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private readonly bool managedBindings, webAssets;
+        // The packer can include a source such as web/.theme/colors.ts.
+        // Keep unrelated editor scratch files and build caches quiet.
+        private volatile HashSet<string> inputs = new HashSet<string>();
+        public void SetInputs(string[] files) {
+            inputs = new HashSet<string>(files, StringComparer.Ordinal);
+        }
         private int Classify(string name) {
             if (String.IsNullOrEmpty(name)) return 0;
             name = name.Replace('\\', '/');
@@ -38,7 +45,7 @@ namespace Dracula {
                 // dist directory and compiler caches remain excluded below.
                 if (name.StartsWith("web/", StringComparison.Ordinal)) {
                     if (managedBindings && name == "web/dracula.ts") return 0;
-                    return webExcluded.IsMatch(name) ? 0 : Web;
+                    return webExcluded.IsMatch(name) && !inputs.Contains(name) ? 0 : Web;
                 }
             }
             if (excluded.IsMatch(name) || !input.IsMatch(name)) return 0;
@@ -86,6 +93,7 @@ try {
     while ($true) {
         try { & $Build ($kind -eq 1) }
         catch { [Console]::Error.WriteLine("Build failed. $($_.Exception.Message) Waiting for an edit.") }
+        if ($ModuleSession.Files) { $changes.SetInputs($ModuleSession.Files) }
         while (!($kind = $changes.Take())) { Start-Sleep -Milliseconds 40 }
         # Coalesce editor temp-file renames and saves of multiple files.
         do {

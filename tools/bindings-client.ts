@@ -52,8 +52,14 @@ interface Bridge {
   plugin?(name: string): PluginClient
 }
 
+// The module bundler closes over the current mount. A standalone client
+// imported by an external frontend still uses the window's normal API.
+declare const __DRACULA_SCOPED_BRIDGE__: Bridge | undefined
+
 function bridge(): Bridge {
-  const host = (window as Window & { dracula?: Bridge }).dracula
+  const host = typeof __DRACULA_SCOPED_BRIDGE__ === 'undefined'
+    ? (window as Window & { dracula?: Bridge }).dracula
+    : __DRACULA_SCOPED_BRIDGE__
   if (!host) throw new Error('Dracula bridge unavailable')
   return host
 }

@@ -115,9 +115,14 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/bridge-client" --no-audit --no-fund --ignore-scripts --no-save typescript@7.1.2
           tsc="$RUNNER_TEMP/bridge-client/node_modules/typescript/bin/tsc"
           node "$tsc" --version
+          pwsh -NoProfile -File dracula.ps1 frontend setup
+          pwsh -NoProfile -File tools/frontend_tests.ps1
+          pwsh -NoProfile -File tools/web_modules_tests.ps1
           # Mesa supplies Lavapipe for runners without a GPU.
           drivers=(/usr/share/vulkan/icd.d/lvp_icd*.json)
           [[ -r "${drivers[0]}" ]]
           export VK_DRIVER_FILES="${drivers[0]}"
           xvfb-run -a -s '-screen 0 1600x1100x24' dbus-run-session -- \
             pwsh -NoProfile -File tools/linux-ci.ps1 -WebUI -TypeScript "$tsc"
+          xvfb-run -a dbus-run-session -- pwsh -NoProfile -File tools/typescript_smoke.ps1 -TypeScript "$tsc"
+          xvfb-run -a dbus-run-session -- pwsh -NoProfile -File tools/typescript_dev_tests.ps1

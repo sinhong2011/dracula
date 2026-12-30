@@ -61,10 +61,11 @@ function Sync-DraculaContract {
     }
 }
 $assets = Test-Path -LiteralPath "$Workspace/dracula.web.json" -PathType Leaf
+$modules = if ($Watch) { @{} }
 $appDir = if (Test-Path -LiteralPath "$Workspace/app/package.blood") { "$Workspace/app" } else { $Workspace }
 function Sync-DraculaAssets([switch]$Check, [switch]$PassThru) {
     if ($assets -or (Test-Path -LiteralPath "$appDir/dracula_assets.blood")) {
-        & "$PSScriptRoot/assets.ps1" -Root $Workspace -Managed -Check:$Check -PassThru:$PassThru
+        & "$PSScriptRoot/assets.ps1" -Root $Workspace -Managed -Check:$Check -PassThru:$PassThru -ModuleSession $modules
     }
 }
 if ($Command -eq 'embed') {
@@ -203,7 +204,7 @@ function Stop-DraculaPreview([hashtable]$Session) {
 if ($Watch) {
     $session = @{}
     try {
-        & "$PSScriptRoot/watch.ps1" -WebAssets:$assets -ManagedBindings:(Test-Path -LiteralPath "$Workspace/dracula.bridge.json" -PathType Leaf) -Build {
+        & "$PSScriptRoot/watch.ps1" -ModuleSession $modules -WebAssets:$assets -ManagedBindings:(Test-Path -LiteralPath "$Workspace/dracula.bridge.json" -PathType Leaf) -Build {
             param([bool]$WebOnly)
             if ($WebOnly -and $live -and !$session.rebuild -and $session.process -and !$session.process.HasExited) {
                 Send-DraculaAssets $session
@@ -228,7 +229,15 @@ if ($Watch) {
                 $session.rebuild = $false
             }
         }
-    } finally { Stop-DraculaPreview $session }
+    } finally {
+        try { Stop-DraculaPreview $session }
+        finally {
+            if ($modules.Worker) {
+                . "$PSScriptRoot/web-pack.ps1"
+                Stop-DraculaModuleWorker $modules
+            }
+        }
+    }
     return
 }
 if ($Command -eq 'package') {

@@ -83,8 +83,34 @@ for (const name of ['chromium', 'webkit']) {
           assert.match(await rendered('button'), face)
           assert.equal(await rendered('code'), mono)
         }
+        for (const folder of ['web', 'typescript/web']) {
+          const sheet = await page.addStyleTag({content:read('../examples/bridge/' + folder + '/style.css')})
+          await page.evaluate(async () => {
+            document.documentElement.lang = 'zh-Hant'
+            const button = document.querySelector('button')
+            button.lang = 'zh-Hans'
+            button.textContent = '保存'
+            await document.fonts.ready
+          })
+          assert.match(await rendered('button'), /^MicrosoftYaHeiUI/)
+          await sheet.evaluate(style => style.remove())
+        }
       })
     }
+    await t.test('both bridge templates honor button language overrides', async () => {
+      const page = await browser.newPage()
+      for (const folder of ['web', 'typescript/web']) {
+        const style = read('../examples/bridge/' + folder + '/style.css')
+        await page.setContent(`<!doctype html><html lang="zh-Hant">${policy}<style>${theme}</style>
+          <style>${style}</style><body><button>儲存</button><button lang="zh-Hans">保存</button></body></html>`)
+        const [tw, cn] = await page.locator('button').evaluateAll(nodes =>
+          nodes.map(node => getComputedStyle(node).fontFamily))
+        assert.match(tw, /^system-ui,.*Microsoft JhengHei UI/)
+        assert.match(cn, /^system-ui,.*Microsoft YaHei UI/)
+        assert.doesNotMatch(cn, /JhengHei/)
+      }
+      await page.close()
+    })
     await t.test('offline UI fonts follow local language changes and preserve code', async () => {
       const page = await browser.newPage()
       const requests = []
@@ -207,6 +233,22 @@ for (const name of ['chromium', 'webkit']) {
       }, {html,css,js}), [1,1,1,0])
     })
 
+    await t.test('replacing a page releases plugin listeners and pending calls', async () => {
+      const page = await fixture(browser)
+      const result = await page.evaluate(async next => {
+        const plugin = current.dracula.plugin('watch')
+        const received = []
+        plugin.on('changed', payload => received.push(payload.n))
+        const notify = n => deliver({v:1, kind:'event', name:'plugin.watch.changed', payload:{n}})
+        notify(1)
+        const pending = plugin.call('status', {}).catch(error => error.name)
+        update(next)
+        notify(2)
+        return [received, await pending, sent.map(frame => frame.kind), sent[0].name]
+      }, {html,css,js:js + '\n// restart'})
+      assert.deepEqual(result, [[1], 'AbortError', ['call','cancel'], 'plugin.watch.status'])
+      await page.close()
+    })
     await t.test('caller and mount cancellation also work without AbortSignal.any', async () => {
       const page = await fixture(browser)
       assert.deepEqual(await page.evaluate(async snapshot => {

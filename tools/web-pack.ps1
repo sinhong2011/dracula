@@ -1,8 +1,69 @@
 #Requires -Version 7.0
-# Read only declared local files. The caller owns wrapper generation and
+# Read declared local files or the graph rooted in a v2 entry.
+# The caller owns wrapper generation and
 # must also check its final document size against AppPage.trusted's limit.
+function Stop-DraculaModuleWorker([hashtable]$Session) {
+    $child = $Session.Worker
+    if (!$child) { return }
+    try {
+        if (!$child.HasExited) {
+            $child.StandardInput.Close()
+            if (!$child.WaitForExit(1500)) { $child.Kill($true) }
+        }
+    } finally { $child.Dispose(); $Session.Clear() }
+}
+
+function Start-DraculaModuleWorker([hashtable]$Session, [string]$Root) {
+    # Tool installation is explicit. In particular, --check, dev and package
+    # never download dependencies or run an app's package.json scripts.
+    $tools = & "$PSScriptRoot/frontend.ps1" -PassThru
+    $start = [Diagnostics.ProcessStartInfo]::new($tools.Node)
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.WorkingDirectory = $PSScriptRoot
+    $start.RedirectStandardInput = $start.RedirectStandardOutput = $start.RedirectStandardError = $true
+    $start.StandardInputEncoding = $start.StandardOutputEncoding = $start.StandardErrorEncoding = [Text.UTF8Encoding]::new($false,$true)
+    foreach ($key in 'NODE_OPTIONS','NODE_PATH','NODE_COMPILE_CACHE','NODE_V8_COVERAGE') {
+        $null = $start.Environment.Remove($key)
+    }
+    $start.Environment['ESBUILD_BINARY_PATH'] = $tools.Binary
+    foreach ($arg in "$PSScriptRoot/web-bundle.cjs",$tools.Module,$Root) { $start.ArgumentList.Add($arg) }
+    $Session.Worker = [Diagnostics.Process]::Start($start)
+    $Session.Diagnostics = $Session.Worker.StandardError.ReadToEndAsync()
+    $Session.Root = $Root
+}
+
+function Build-DraculaWebModules([string]$Root, [string]$Entry, [hashtable]$Session) {
+    $once = $null -eq $Session
+    if ($once) { $Session = @{} }
+    if ($Session.Worker -and ($Session.Worker.HasExited -or $Session.Root -cne $Root)) {
+        Stop-DraculaModuleWorker $Session
+    }
+    try {
+        if (!$Session.Worker) { Start-DraculaModuleWorker $Session $Root }
+        $child = $Session.Worker
+        $child.StandardInput.WriteLine((ConvertTo-Json -InputObject $Entry -Compress))
+        $child.StandardInput.Flush()
+        $output = $child.StandardOutput.ReadLineAsync()
+        if (!$output.Wait(30000)) { throw 'WebUI module build timed out.' }
+        $line = $output.GetAwaiter().GetResult()
+        if (!$line) {
+            $details = if ($Session.Diagnostics.Wait(1000)) { $Session.Diagnostics.Result.Trim() }
+            throw "WebUI compiler exited before responding. $details"
+        }
+        $reply = $line | ConvertFrom-Json -AsHashtable
+    } catch {
+        Stop-DraculaModuleWorker $Session
+        throw
+    } finally {
+        if ($once) { Stop-DraculaModuleWorker $Session }
+    }
+    if ($reply.ContainsKey('error')) { throw "WebUI module build failed. $($reply.error)" }
+    return $reply
+}
+
 function Read-DraculaWebPack {
-    param([Parameter(Mandatory)][string]$Root)
+    param([Parameter(Mandatory)][string]$Root, [hashtable]$ModuleSession)
     $ErrorActionPreference = 'Stop'
     $workspace = Get-Item -LiteralPath $Root -Force
     if (!$workspace.PSIsContainer -or $workspace.PSProvider.Name -ne 'FileSystem' -or
@@ -118,14 +179,15 @@ function Read-DraculaWebPack {
     $document = [Text.Json.JsonDocument]::Parse($manifest)
     try {
         $config = Read-PackMap $document.RootElement 'dracula.web.json'
-        $required = 'version','html','styles','scripts'
+        $modules = $config.ContainsKey('version') -and $config['version'].GetRawText() -ceq '2'
+        $required = if ($modules) { 'version','html','entry' } else { 'version','html','styles','scripts' }
         foreach ($key in $config.psbase.Keys) {
             if ($key -cnotin $required -and $key -cne 'assets') { throw "Unknown key in dracula.web.json '$key'." }
         }
         foreach ($key in $required) {
             if (!$config.ContainsKey($key)) { throw "Missing $key in dracula.web.json." }
         }
-        if ($config['version'].GetRawText() -cne '1') { throw 'Expected dracula.web.json version 1.' }
+        if (!$modules -and $config['version'].GetRawText() -cne '1') { throw 'Expected dracula.web.json version 1 or 2.' }
         if ($config['html'].ValueKind -ne 'String') { throw 'Expected an HTML fragment path.' }
         $html = Read-PackFile $config['html'].GetString() 'html'
         if ([string]::IsNullOrWhiteSpace($html)) { throw 'Expected a non-empty HTML fragment.' }
@@ -133,8 +195,15 @@ function Read-DraculaWebPack {
             throw 'Move script and style tags out of the HTML fragment and declare their files in dracula.web.json.'
         }
         $lf = [string][char]10
-        $css = Read-PackList $config['styles'] 'styles' $lf
-        $js = Read-PackList $config['scripts'] 'scripts' "$lf;$lf"
+        if ($modules) {
+            if ($config['entry'].ValueKind -ne 'String') { throw 'Expected a WebUI module entry path.' }
+            $result = Build-DraculaWebModules $workspace.FullName $config['entry'].GetString() $ModuleSession
+            $css = $result.css
+            $js = $result.js
+        } else {
+            $css = Read-PackList $config['styles'] 'styles' $lf
+            $js = Read-PackList $config['scripts'] 'scripts' "$lf;$lf"
+        }
         if ($css.Contains('</style', [StringComparison]::OrdinalIgnoreCase) -or
             $js.Contains('</script', [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe closing tag in WebUI styles or scripts.' }
         $urls = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
@@ -144,6 +213,14 @@ function Read-DraculaWebPack {
                 if ($asset.Value.ValueKind -ne 'String') { throw "Expected a file path at assets.$($asset.Key)." }
                 $urls.Add($asset.Key, (Read-PackFile $asset.Value.GetString() 'asset'))
             }
+        }
+        if ($modules) {
+            foreach ($file in $result.files) {
+                if ($seen.Add($file)) { $files.Add($file) }
+            }
+        }
+        if ($null -ne $ModuleSession) {
+            $ModuleSession.Files = @($files | Where-Object { $_ -notmatch '/node_modules/' })
         }
         $budget.Output -= $utf8.GetByteCount($js)
         [pscustomobject]@{

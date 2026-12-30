@@ -114,6 +114,16 @@ for ($i=0; $i -lt $Options.Count; $i++) {
         default { throw "Unknown argument: $($Options[$i])" }
     }
 }
+if ($Command -eq 'frontend') {
+    if (($Path -and $Path -ne 'setup') -or ($Offline -and !$Path) -or $Tray -or $Release -or $Watch -or $Template -or
+        $Run -or $Installer -or $Sign -or $Notarize -or $Updates -or $Project -or $Linker -or $BuildProfile -or
+        $Json -or $All -or $DryRun -or $Check) {
+        throw 'Usage: dracula frontend [setup [--offline]]'
+    }
+    if ($Path) { & "$PSScriptRoot/tools/frontend.ps1" -Install -Offline:$Offline }
+    else { & "$PSScriptRoot/tools/frontend.ps1" }
+    return
+}
 if ($Command -notin 'new','sync','adopt','doctor','check','fetch','lint','test','build','cache','preview','run','dev','gallery','package','add','update','bindings','assets','embed') {
     throw "Unknown command '$Command'. Run dracula help."
 }
@@ -191,9 +201,9 @@ if ($Command -in 'new','adopt','sync','update','add') {
         & "$kit/tools/packages.ps1" -Target $target
         return
     }
-    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; hybrid='hybrid'; bridge='bridge'; services='services'; sqlite='sqlite'; updates='updates'; extensions='extensions'; embed='embed'}
+    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; hybrid='hybrid'; bridge='bridge'; typescript='bridge'; services='services'; sqlite='sqlite'; updates='updates'; extensions='extensions'; embed='embed'}
     if ($Template) {
-        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, hybrid, bridge, services, sqlite, updates, extensions or embed." }
+        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, hybrid, bridge, typescript, services, sqlite, updates, extensions or embed." }
         $example = $choices[$Template]
         $Tray = $example -in 'traydemo','services'
     }
@@ -204,11 +214,15 @@ if ($Command -in 'new','adopt','sync','update','add') {
         throw 'Use a project name of up to 64 letters, digits, spaces, underscores or hyphens.'
     }
     if (Test-Path -LiteralPath $target) { throw "Destination already exists: $target" }
+    if ($Template -eq 'typescript') {
+        # Check the toolchain before writing a project, including offline runs.
+        & "$kit/tools/frontend.ps1" -Install -Offline:$Offline
+    }
     $null = New-Item -ItemType Directory -Path $target
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
     $withWeb = $example -in 'hybrid','bridge','services','sqlite','extensions'
     & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:$withWeb -Watch:($example -eq 'services') -SQLite:($example -eq 'sqlite') -Updates:($example -eq 'updates')
-    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/installer-linux.ps1','tools/linux.ps1','tools/linux-install.sh','tools/wgpu-LICENSE.txt','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js','tools/extensions.ps1','tools/embed.ps1') {
+    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/installer-linux.ps1','tools/linux.ps1','tools/linux-install.sh','tools/wgpu-LICENSE.txt','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/frontend.ps1','tools/web-bundle.cjs','tools/web-runtime.js','tools/extensions.ps1','tools/embed.ps1') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
     & "$kit/tools/embed-copy.ps1" -Target $target
@@ -226,10 +240,7 @@ if ($Command -in 'new','adopt','sync','update','add') {
     }
     if ($example -eq 'bridge') {
         Copy-Item -LiteralPath "$templateDir/dracula.bridge.json" -Destination "$target/dracula.bridge.json"
-        $null = New-Item -ItemType Directory -Path "$target/web"
-        foreach ($source in 'dracula.web.json','web/index.html','web/style.css','web/counter.js') {
-            Copy-Item -LiteralPath "$templateDir/$source" -Destination "$target/$source"
-        }
+        & "$kit/tools/bridge-copy.ps1" -Target $target -TypeScript:($Template -eq 'typescript')
     }
     $workspace = (Get-Content -Raw -LiteralPath "$kit/workspace.blood").Replace('"examples/*"', '"app"')
     Set-Content -LiteralPath "$target/workspace.blood" -Value $workspace -NoNewline

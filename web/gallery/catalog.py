@@ -960,6 +960,7 @@ def outputs():
 - [App showcase]({SITE}guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Trusted WebView on main]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
+- [TypeScript frontend on main]({SITE}typescript.md) — bundle typed calls, JSX, styles and local packages in the native window.
 - [Advanced grid on main]({SITE}advanced-grid.md) — sort by several columns, fit widths, save layouts by ID and drag past the viewport.
 - [SQLite on main]({SITE}sqlite.md) — create a notes app, bind query parameters, roll back transactions and grant named WebView operations.
 - [Service plugins on main]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
@@ -1019,6 +1020,10 @@ Choose either a vendored package or a Git dependency for the same package name.
 ```text
 {cli}
 ```
+
+## TypeScript frontend on main
+
+Use Node.js 20+ and `dracula new Desk --template typescript --run`. Run `dracula frontend setup` to prepare a machine for offline builds. In [dracula.web.json version 2]({SITE}typescript.md), set `html` and `entry` under `web/`. Import the generated client from `./dracula`, export `mount(root, signal)` and return an optional cleanup function. Keep AI-generated HTML in the script-disabled preview. The CLI bundles imported files on save. Run `tsc --noEmit -p web/tsconfig.json` separately for type checking.
 
 ## SQLite on main
 

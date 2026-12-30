@@ -3,7 +3,8 @@
 param([ValidateSet('web','native','unmanaged')][string]$Worker)
 $ErrorActionPreference = 'Stop'
 if ($Worker) {
-    & "$PSScriptRoot/watch.ps1" -ManagedBindings:($Worker -ne 'unmanaged') -WebAssets:($Worker -ne 'native') -Build {
+    $modules = @{ Files = @('web/.theme.css') }
+    & "$PSScriptRoot/watch.ps1" -ModuleSession $modules -ManagedBindings:($Worker -ne 'unmanaged') -WebAssets:($Worker -ne 'native') -Build {
         param([bool]$WebOnly)
         [Console]::Out.WriteLine($(if ($WebOnly) { 'web' } else { 'native' }))
         # The parent can hold the build open while making additional edits.
@@ -68,7 +69,7 @@ try {
         Assert-WatchEvent quiet 'Generator writes and excluded paths'
         [IO.File]::Move("$project/web/index.html.tmp", "$project/web/index.html")
         Assert-WatchEvent web 'Atomic save'
-        foreach ($path in 'web/app.css','web/dist/app.js','web/dist/logo.webp','web/component.tsx','dracula.web.json') {
+        foreach ($path in 'web/app.css','web/dist/app.js','web/dist/logo.webp','web/component.tsx','web/.theme.css','dracula.web.json') {
             Write-WatchFixture $path
             Assert-WatchEvent web $path
         }

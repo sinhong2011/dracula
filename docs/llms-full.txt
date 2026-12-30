@@ -52,6 +52,8 @@ On `main`, run `dracula new Replies --template hybrid --run` to mix a [script-di
 
 Use `--template bridge` for [a native window with an interactive WebView](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md). The [counter](https://github.com/sinhong2011/dracula/blob/main/examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Try **Auto +5** and **Stop** to see [a cancellable stream](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md#stream-records-and-cancel-work). Keep AI replies in the script-disabled preview.
 
+For a [TypeScript frontend](https://github.com/sinhong2011/dracula/blob/main/docs/typescript.md), install Node.js 20+ and run `dracula new Desk --template typescript --run`. The [entry module](https://github.com/sinhong2011/dracula/blob/main/examples/bridge/typescript/web/main.ts) imports CSS and uses the generated client. `dracula dev` refreshes the page as you edit imported files.
+
 Use `--template services` on `main` to [monitor a file](https://github.com/sinhong2011/dracula/blob/main/docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
 
 On `main`, try `dracula new Notes --template sqlite --run` for [local notes](https://github.com/sinhong2011/dracula/blob/main/docs/sqlite.md). Save a note in the native editor, archive it in the WebView and reopen the app to restore it.
@@ -130,9 +132,12 @@ Dracula | Native Blood desktop apps
   dracula new MyApp --run                Open the app after creation
   dracula new Replies --template hybrid  Replay offline HTML charts with native OpenUI and ChatKit actions
   dracula new Notes --template sqlite    Store local notes with SQLite and a trusted WebView
+  dracula new App --template typescript  Build a typed WebView with Node.js 20+ and esbuild
+  dracula frontend                       Check the optional frontend toolchain
+  dracula frontend setup [--offline]     Install or verify the pinned esbuild toolchain
   dracula gallery                        Browse components and copy Blood examples
 
-  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, hybrid, bridge, services, sqlite, updates, extensions, embed
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, hybrid, bridge, typescript, services, sqlite, updates, extensions, embed
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
@@ -171,12 +176,16 @@ Dracula | Native Blood desktop apps
   dracula sync DIR                       Refresh installed packages after checking edits
   dracula --version | --help             Print the version or this guide
 
-  Use --offline with new, dev or gallery to skip fetching.
+  Use --offline with new, dev, gallery or frontend setup to skip fetching.
   Use --project DIR with build, run, dev, package, add or update to select an app.
   Project-local ./dracula.ps1 handles builds. Use the global CLI for kit operations.
   Use dracula ui-review --help for Python dependencies and screen selection.
   https://sinhong2011.github.io/dracula/
 ```
+
+## TypeScript frontend on main
+
+Use Node.js 20+ and `dracula new Desk --template typescript --run`. Run `dracula frontend setup` to prepare a machine for offline builds. In [dracula.web.json version 2](https://sinhong2011.github.io/dracula/typescript.md), set `html` and `entry` under `web/`. Import the generated client from `./dracula`, export `mount(root, signal)` and return an optional cleanup function. Keep AI-generated HTML in the script-disabled preview. The CLI bundles imported files on save. Run `tsc --noEmit -p web/tsconfig.json` separately for type checking.
 
 ## SQLite on main
 
