@@ -19,6 +19,7 @@ const commands = {
 }
 const mobile = matchMedia('(max-width: 940px)')
 const scheme = matchMedia('(prefers-color-scheme: dark)')
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 function read(key) {
   try { return localStorage.getItem('dracula-' + key) } catch { return null }
 }
@@ -207,12 +208,31 @@ async function thumbnails() {
 }
 
 let live
+const savedPlayback = read('playback')
+let playback = ['slow', 'off'].includes(savedPlayback) ? savedPlayback : 'auto'
+
+function playbackControls() {
+  const mode = reducedMotion.matches && playback === 'slow' ? 'auto' : playback
+  pressed('#playback', $('[data-speed="' + mode + '"]'))
+  $('[data-speed=slow]').disabled = reducedMotion.matches
+  document.documentElement.dataset.playback = mode
+}
+
+for (const b of all('[data-speed]')) b.onclick = async () => {
+  playback = b.dataset.speed
+  save('playback', playback)
+  playbackControls()
+  if (live) (await live).setPlayback(playback)
+}
+reducedMotion.addEventListener('change', playbackControls)
+playbackControls()
+
 async function preview() {
   try {
     const data = await loadModule()
     if (current < 0) return
     if (!live) {
-      live = start({bytes: data, example: [current, lang, dark]})
+      live = start({bytes: data, example: [current, lang, dark], playback})
       await live
     } else {
       const host = await live
@@ -229,7 +249,7 @@ async function preview() {
 }
 function mode(value) {
   pressed('#modes', $('[data-mode="' + value + '"]'))
-  $('#sizes').hidden = $('#frame').hidden = value !== 'preview'
+  $('#playback').hidden = $('#sizes').hidden = $('#frame').hidden = value !== 'preview'
   $('#code-view').hidden = value !== 'code'
   if (value === 'preview') fitSizes()
 }
@@ -477,5 +497,5 @@ $('#outline').onclick = e => {
 }
 window.addEventListener('scroll', outline, { passive: true })
 translate()
-bindTooltips('.icon, #lang, #sizes button, #modes button')
+bindTooltips('.icon, #lang, #sizes button, #modes button, #playback button')
 if (location.hash.includes('/')) route()

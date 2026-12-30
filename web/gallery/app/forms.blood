@@ -43,7 +43,7 @@ fn sections(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
     let updates = dracula.tr(s.lang, "Updates", "更新", "更新")
     let saved = dracula.tr(s.lang, "Open saved files offline.", "離線開啟已儲存的檔案。", "离线打开已保存的文件。")
     let launch = dracula.tr(s.lang, "Check for updates on launch.", "啟動時檢查更新。", "启动时检查更新。")
-    v.col("help", ui.Box { h: .Fixed(136.0) }) { mut v =>
+    v.col("help", ui.Box { h: .Fixed(144.0) }) { mut v =>
         dracula.accordion(mut v, p, "sections", [offline, updates], [saved, launch], s.section) { open => .Expand(open) }
     }
 }

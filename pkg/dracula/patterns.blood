@@ -36,8 +36,9 @@ pub fn listbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], se
         for i in 0u64..labels.len {
             let id = "option-${i}"
             let on = i == std.num.min(selected, last)
-            let ink = if on { p.accent } else { p.ink }
-            let shade = if on { ui.Color.over_srgb(p.surface, ink, 0.11) } else { p.surface }
+            let amount = ui.clamp01(animated_value(mut v, "selection:${i}", if on { 1.0 } else { 0.0 }))
+            let ink = ui.Color.mix_srgb(p.ink, p.accent, amount)
+            let shade = ui.Color.over_srgb(p.surface, p.accent, 0.11 * amount)
             let row = hover_style(mut v, id, ui.Style {
                 bg: .Some(shade), hover_bg: .Some(ui.Color.over_srgb(shade, ink, 0.06))
                 radius: 8.0, focus_for: group.child(id)
@@ -71,13 +72,27 @@ priv fn two_digits(n: u64) -> str {
     if n < 10 { "0${n}" } else { "${n}" }
 }
 
+// Follow the dial on a circle so 59 → 00 travels like any other increment.
+// The signed lag in single-step units only affects the presentation. The
+// actual time and the single live text node change immediately.
+priv fn clock_lag<Msg>(mut v: ui.View<Msg>, value: u64, period: f32) -> f32 {
+    let step = motion.TAU / period
+    let angle = value.to_f32() * step
+    let x = std.f32.cos(angle)
+    let y = std.f32.sin(angle)
+    let old_x = v.spring("clock-x", x, motion.SWIFT)
+    let old_y = v.spring("clock-y", y, motion.SWIFT)
+    std.f32.clamp((old_x * y - old_y * x) / std.f32.sin(step), -1.0, 1.0)
+}
+
 /// Minutes since midnight, normalized to a 24-hour day. Each pair of
 /// chevrons wraps its own unit without carrying into the other one.
 pub fn time_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: u64, lang: Locale, pick: |u64| -> Msg) {
     let h = (minutes / 60) % 24
     let m = minutes % 60
     let panel = v.style(ui.Style { bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 13.0 })
-    let digits = v.style(ui.Style { font: ui.Font.aligned(23.0, ui.FACE_SEMIBOLD, .Center), color: .Some(p.ink) })
+    let font = ui.Font.aligned(23.0, ui.FACE_SEMIBOLD, .Center)
+    let digits = v.style(ui.Style { font, color: .Some(p.ink) })
     v.row(key, ui.Box { style: panel, w: .Fixed(154.0), h: .Fixed(108.0), pad: ui.Insets.xy(7.0, 4.0), align: .Center }) { mut v =>
         for i in 0u64..2u64 {
             let hours = i == 0
@@ -91,8 +106,13 @@ pub fn time_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: u64,
             if !hours { v.text_box("separator", ":", .Fixed(20.0), .Hug, digits) }
             v.col(unit, ui.Box { w: .Fixed(60.0), h: .Fill }) { mut v =>
                 clock_button(mut v, p, "up", up, true, higher, lower) { n => pick(n) }
-                v.row("value", ui.Box { h: .Fill, align: .Center }) { mut v =>
-                    v.text_box("digits", two_digits(if hours { h } else { m }), .Fill, .Hug, digits)
+                let value = if hours { h } else { m }
+                let lag = clock_lag(mut v, value, if hours { 24.0 } else { 60.0 })
+                let pad = ui.Insets { top: 8.0 * std.f32.max(lag, 0.0), bottom: 8.0 * std.f32.max(-lag, 0.0) }
+                let ink = ui.Color.mix_srgb(p.ink, p.accent, std.f32.abs(lag))
+                let style = v.style(ui.Style { font, color: .Some(ink) })
+                v.row("value", ui.Box { h: .Fill, align: .Center, pad }) { mut v =>
+                    v.text_box("digits", two_digits(value), .Fill, .Hug, style)
                     v.describe_live_polite()
                 }
                 clock_button(mut v, p, "down", down, false, higher, lower) { n => pick(n) }
@@ -118,14 +138,18 @@ pub fn avatar_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, names: [str]
     let shown = std.num.min(names.len, limit)
     let count = shown + if shown < names.len { 1u64 } else { 0u64 }
     let colors = [p.accent, p.success, p.warning, p.danger]
-    v.stack(key, ui.Box.fixed(10.0 + count.to_f32() * 30.0, 40.0)) { mut v =>
+    // Let the group re-center gradually. Each new face comes out from
+    // behind the previous edge, while the current names update immediately.
+    let target = (count - 1).to_f32() * 30.0
+    let span = std.f32.max(0.0, animated_value(mut v, "avatars:${key}", target, .Navigation))
+    v.stack(key, ui.Box.fixed(40.0 + span, 40.0)) { mut v =>
         for i in 0u64..count {
             let extra = i == shown
             let name = if extra { "+${names.len - shown}" } else { names[i].clone() }
             let letters = if extra { name.clone() } else { member_initials(name) }
             let ink = if extra { p.muted } else { colors[i % colors.len()] }
             let ring = v.style(ui.Style { bg: .Some(p.surface), corners: .Circle })
-            let left = i.to_f32() * 30.0
+            let left = std.f32.min(i.to_f32() * 30.0, span)
             v.row("slot-${i}", ui.Box { pad: ui.Insets { left } }) { mut v =>
                 v.row("rim", ui.Box { style: ring, w: .Fixed(40.0), h: .Fixed(40.0), align: .Center, justify: .Center }) { mut v =>
                     avatar(mut v, Palette { accent: ink, ..p }, "person", letters, name, 36.0)
@@ -182,19 +206,16 @@ pub fn collapsible<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, d
         let style = hover_style(mut v, "toggle", ui.Style {
             bg: .Some(p.surface), hover_bg: .Some(p.canvas), radius: 9.0, focus_for: v.scope_id().child("toggle")
         })
-        let ink = if open { p.accent } else { p.ink }
+        let amount = disclosure_amount(mut v, "toggle", open)
+        let ink = ui.Color.mix_srgb(p.ink, p.accent, amount)
         v.row("toggle", ui.Box { style, h: .Fixed(34.0), align: .Center, pad: ui.Insets.xy(10.0, 0.0), gap: 8.0 }) { mut v =>
             activate(mut v, title, move toggle)
             if open { v.describe(ui.EXPANDED, "") }
             paragraph(mut v, Palette { ink, ..p }, "title", title, .Body)
             v.decorative()
-            menu_mark(mut v, ink, false, open)
+            disclosure_arrow(mut v, ink, amount)
         }
-        if open {
-            let pane = animated(mut v, .Pane)
-            v.col("body", ui.Box { style: pane, pad: ui.Insets { left: 10.0, right: 10.0, top: 6.0, bottom: 10.0 } }) { mut v =>
-                paragraph(mut v, p, "detail", detail, .Muted)
-            }
-        }
+        disclosure_body(mut v, p, "body", "detail", detail, open, amount,
+            ui.Insets { left: 10.0, right: 10.0, top: 6.0, bottom: 10.0 })
     }
 }

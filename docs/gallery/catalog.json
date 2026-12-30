@@ -235,7 +235,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L37",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39",
       "markdown": "https://sinhong2011.github.io/dracula/reference/switch.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#switch",
       "markdownByLocale": {
@@ -520,7 +520,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L149",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L150",
       "markdown": "https://sinhong2011.github.io/dracula/reference/field.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#field",
       "markdownByLocale": {
@@ -606,7 +606,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L24",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L33",
       "markdown": "https://sinhong2011.github.io/dracula/reference/sparkline.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#sparkline",
       "markdownByLocale": {
@@ -710,7 +710,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L60",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L69",
       "markdown": "https://sinhong2011.github.io/dracula/reference/bars.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#bars",
       "markdownByLocale": {
@@ -738,7 +738,7 @@
       ],
       "code": "dracula.progress_ring(mut v, \"ring\", ui.Size { w: 80.0, h: 80.0 },\n    p.line, p.accent, s.level.to_f32(), 100.0, 6.0)",
       "fn": "dracula.progress_ring",
-      "signature": "pub fn progress_ring<Msg>(\n    mut v: ui.View<Msg>, key: str, size: ui.Size, track: ui.Color, ink: ui.Color,\n    value: f32, total: f32 = 1.0, width: f32 = 3.0,\n)",
+      "signature": "pub fn progress_ring<Msg>(\n    mut v: ui.View<Msg>, key: str, size: ui.Size, track: ui.Color, ink: ui.Color,\n    value: f32, total: f32 = 1.0, width: f32 = 3.0, live: bool = false,\n)",
       "params": [
         {
           "name": "v",
@@ -811,6 +811,15 @@
             "線寬預設為 3.0 點。",
             "线宽默认为 3.0 点。"
           ]
+        },
+        {
+          "name": "live",
+          "type": "bool",
+          "description": [
+            "On main, pass true during direct dragging or when the value already animates. Defaults to false.",
+            "在 main 分支上，拖曳期間或數值已有動畫時傳入 true。預設為 false。",
+            "在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。"
+          ]
         }
       ],
       "mainOnly": false,
@@ -842,7 +851,7 @@
       ],
       "code": "dracula.progress(mut v, \"bar\", \"filled\", ui.Size { w: 280.0, h: 8.0 },\n    p.line, p.accent, s.level.to_f32(), 100.0)",
       "fn": "dracula.progress",
-      "signature": "pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size,\n    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0)",
+      "signature": "pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size,\n    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0, live: bool = false)",
       "params": [
         {
           "name": "v",
@@ -915,10 +924,19 @@
             "總量預設為 1.0。使用百分比時傳入 100.0。",
             "总量默认为 1.0。使用百分比时传入 100.0。"
           ]
+        },
+        {
+          "name": "live",
+          "type": "bool",
+          "description": [
+            "On main, pass true during direct dragging or when the value already animates. Defaults to false.",
+            "在 main 分支上，拖曳期間或數值已有動畫時傳入 true。預設為 false。",
+            "在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。"
+          ]
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L5",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14",
       "markdown": "https://sinhong2011.github.io/dracula/reference/progress.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#progress",
       "markdownByLocale": {
@@ -995,7 +1013,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L183",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L184",
       "markdown": "https://sinhong2011.github.io/dracula/reference/notice.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#notice",
       "markdownByLocale": {
@@ -1158,7 +1176,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L88",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90",
       "markdown": "https://sinhong2011.github.io/dracula/reference/dialog.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#dialog",
       "markdownByLocale": {
@@ -1201,9 +1219,9 @@
           "name": "effect",
           "type": "Effect",
           "description": [
-            ".Navigation starts 3 points below the final position and takes 160 ms.",
-            ".Navigation 從目標下方 3 點進場，耗時 160 毫秒。",
-            ".Navigation 从目标下方 3 点入场，耗时 160 毫秒。"
+            ".Navigation rises 4 points with a 250 ms spring.",
+            ".Navigation 使用 250 毫秒的彈簧動畫向上移動 4 點。",
+            ".Navigation 使用 250 毫秒的弹簧动画向上移动 4 点。"
           ]
         },
         {
@@ -1226,7 +1244,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31",
       "markdown": "https://sinhong2011.github.io/dracula/reference/navigation.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#navigation",
       "markdownByLocale": {
@@ -1269,9 +1287,9 @@
           "name": "effect",
           "type": "Effect",
           "description": [
-            ".Pane starts 6 points below the final position and takes 220 ms.",
-            ".Pane 從目標下方 6 點進場，耗時 220 毫秒。",
-            ".Pane 从目标下方 6 点入场，耗时 220 毫秒。"
+            ".Pane rises 10 points with a 300 ms spring.",
+            ".Pane 使用 300 毫秒的彈簧動畫向上移動 10 點。",
+            ".Pane 使用 300 毫秒的弹簧动画向上移动 10 点。"
           ]
         },
         {
@@ -1294,7 +1312,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31",
       "markdown": "https://sinhong2011.github.io/dracula/reference/pane.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#pane",
       "markdownByLocale": {
@@ -1337,9 +1355,9 @@
           "name": "effect",
           "type": "Effect",
           "description": [
-            ".Popup starts 4 points above the final position and takes 160 ms.",
-            ".Popup 從目標上方 4 點進場，耗時 160 毫秒。",
-            ".Popup 从目标上方 4 点入场，耗时 160 毫秒。"
+            ".Popup drops 6 points with a 210 ms spring.",
+            ".Popup 使用 210 毫秒的彈簧動畫向下移動 6 點。",
+            ".Popup 使用 210 毫秒的弹簧动画向下移动 6 点。"
           ]
         },
         {
@@ -1362,7 +1380,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31",
       "markdown": "https://sinhong2011.github.io/dracula/reference/popup.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#popup",
       "markdownByLocale": {
@@ -1405,9 +1423,9 @@
           "name": "effect",
           "type": "Effect",
           "description": [
-            ".Control interpolates style changes over 160 ms without an entrance offset.",
-            ".Control 在 160 毫秒內平順切換樣式，進場時沒有位移。",
-            ".Control 在 160 毫秒内平滑切换样式，入场时没有位移。"
+            ".Control uses a 180 ms spring for style changes without an entrance offset.",
+            ".Control 使用 180 毫秒的彈簧動畫切換樣式，進場時沒有位移。",
+            ".Control 使用 180 毫秒的弹簧动画切换样式，入场时没有位移。"
           ]
         },
         {
@@ -1430,7 +1448,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31",
       "markdown": "https://sinhong2011.github.io/dracula/reference/control.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#control",
       "markdownByLocale": {
@@ -2620,7 +2638,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L175",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L176",
       "markdown": "https://sinhong2011.github.io/dracula/reference/accordion.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#accordion",
       "markdownByLocale": {
@@ -2706,7 +2724,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L211",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L209",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tabs.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tabs",
       "markdownByLocale": {
@@ -3408,7 +3426,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L76",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L90",
       "markdown": "https://sinhong2011.github.io/dracula/reference/time-picker.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#time-picker",
       "markdownByLocale": {
@@ -3485,7 +3503,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L116",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L136",
       "markdown": "https://sinhong2011.github.io/dracula/reference/avatar-group.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#avatar-group",
       "markdownByLocale": {
@@ -3580,7 +3598,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L139",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L163",
       "markdown": "https://sinhong2011.github.io/dracula/reference/banner.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#banner",
       "markdownByLocale": {
@@ -3675,7 +3693,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L179",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L203",
       "markdown": "https://sinhong2011.github.io/dracula/reference/collapsible.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#collapsible",
       "markdownByLocale": {

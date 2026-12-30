@@ -17,6 +17,8 @@ test "changing pages preserves each trail status and mounted navigation" {
     assert app.state.page == 1 && scene.rect_of(content.child("page-0")) is .None
     assert dracula.testing.click(mut scene, mut app, content.child("page-1").child("toggle"), draw, route)
     assert dracula.testing.click(mut scene, mut app, sidebar.child("trail-0"), draw, route)
+    // Check the saved progress at its destination, independent of frame timing.
+    scene.prefer(.Instant)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.page == 0 && !app.state.walked[0] && app.state.walked[1]
     assert scene.rect_of(content.child("progress").child("fill")) is .Some(fill) && fill.w == 128.0

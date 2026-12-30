@@ -142,28 +142,29 @@ pub fn tag_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], 
         for i in 0u64..labels.len {
             let on = selected[i]
             let id = "tag-${i}"
-            let ink = if on { p.accent } else { p.ink }
-            let bg = if on { ui.Color.over_srgb(p.surface, ink, 0.11) } else { p.surface }
+            let mix = ui.clamp01(v.spring("selected-${i}", if on { 1.0 } else { 0.0 }, motion.SWIFT))
+            let ink = ui.Color.mix_srgb(p.ink, p.accent, mix)
+            let bg = ui.Color.over_srgb(p.surface, p.accent, 0.11 * mix)
+            let outline = ui.Color.over_srgb(p.surface, p.accent, 0.45)
             let style = hover_style(mut v, id, ui.Style {
                 bg: .Some(bg), hover_bg: .Some(ui.Color.over_srgb(bg, ink, 0.06))
                 corners: .Capsule, border_w: 1.0, focus_for: v.scope_id().child(id)
-                border: .Some(if on { ui.Color.over_srgb(p.surface, ink, 0.45) } else { p.line })
+                border: .Some(ui.Color.mix_srgb(p.line, outline, mix))
             })
             let width = widget_width(mut v, labels[i], font, 14.0)
             let label = v.style(ui.Style { font, color: .Some(ink) })
             v.row(id, ui.Box { style, w: .Hug, h: .Fixed(32.0), align: .Center, gap: 4.0, pad: ui.Insets.xy(9.0, 0.0) }) { mut v =>
                 activate(mut v, labels[i], pick(i))
                 v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
-                if on {
-                    menu_mark(mut v, ink, true, false)
-                } else {
-                    v.canvas_static("plus", ui.Size { w: 16.0, h: 16.0 }) { mut c =>
-                        let line = ui.canvas.StrokeStyle { ink: p.muted, width: 1.5, caps: ui.CAP_ROUND }
-                        c.line(ui.canvas.Pt.new(3.5, 8.0), ui.canvas.Pt.new(12.5, 8.0), line)
-                        c.line(ui.canvas.Pt.new(8.0, 3.5), ui.canvas.Pt.new(8.0, 12.5), line)
+                // Move both strokes into a check inside the same 16 pt icon slot.
+                v.canvas_static("mark", ui.Size { w: 16.0, h: 16.0 }) { mut c =>
+                    let line = ui.canvas.StrokeStyle {
+                        ink: ui.Color.mix_srgb(p.muted, p.accent, mix), width: 1.5 + 0.3 * mix, caps: ui.CAP_ROUND
                     }
-                    v.decorative()
+                    c.line(ui.canvas.Pt.new(3.5 - mix, 8.0 + 0.5 * mix), ui.canvas.Pt.new(12.5 - 6.5 * mix, 8.0 + 4.0 * mix), line)
+                    c.line(ui.canvas.Pt.new(8.0 + 5.5 * mix, 3.5 + mix), ui.canvas.Pt.new(8.0 - 2.0 * mix, 12.5 - 0.5 * mix), line)
                 }
+                v.decorative()
                 v.text_box("text", labels[i], .Fixed(width), .Hug, label)
                 v.decorative()
             }
@@ -184,24 +185,21 @@ pub fn accordion<Msg>(
             if i > 0 { v.rect("rule-${i}", ui.Box { style: divider, h: .Fixed(1.0) }) }
             let expanded = open is .Some(n) && n == i
             let id = "header-${i}"
+            let amount = disclosure_amount(mut v, id, expanded)
             let style = hover_style(mut v, id, ui.Style {
                 bg: .Some(p.surface), hover_bg: .Some(p.canvas), radius: 7.0, focus_for: v.scope_id().child(id)
             })
             v.row(id, ui.Box { style, h: .Fixed(38.0), align: .Center, pad: ui.Insets.xy(9.0, 0.0), gap: 6.0 }) { mut v =>
                 activate(mut v, titles[i], pick(if expanded { .None } else { .Some(i) }))
                 if expanded { v.describe(ui.EXPANDED, "") }
-                let ink = if expanded { p.accent } else { p.ink }
+                let ink = ui.Color.mix_srgb(p.ink, p.accent, amount)
                 let label = v.style(ui.Style { font: ui.Font.sized(14.0, ui.FACE_MEDIUM), color: .Some(ink) })
                 v.text_box("title", titles[i], .Fill, .Hug, label)
                 v.decorative()
-                menu_mark(mut v, ink, false, expanded)
+                disclosure_arrow(mut v, ink, amount)
             }
-            if expanded {
-                let pane = animated(mut v, .Pane)
-                v.col("body-${i}", ui.Box { style: pane, pad: ui.Insets { left: 9.0, right: 9.0, top: 6.0, bottom: 8.0 } }) { mut v =>
-                    paragraph(mut v, p, "details", details[i], .Muted)
-                }
-            }
+            disclosure_body(mut v, p, "body-${i}", "details", details[i], expanded, amount,
+                ui.Insets { left: 9.0, right: 9.0, top: 6.0, bottom: 8.0 })
         }
     }
 }
@@ -215,6 +213,9 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selec
     let font = ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
     v.row(key, ui.Box.hug()) { mut v =>
         let group = v.scope_id()
+        let cursor = std.f32.clamp(v.spring("cursor", active.to_f32(), motion.SNAP), 0.0, (labels.len - 1).to_f32())
+        let track = v.style(ui.Style { bg: .Some(p.line) })
+        let mark = v.style(ui.Style { bg: .Some(p.accent) })
         for i in 0u64..labels.len {
             let choice = group_pick(group, "tab", i)
             let on = i == active
@@ -224,8 +225,7 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selec
                 bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.over_srgb(p.surface, ink, 0.07))
                 radius: 6.0, focus_for: choice.id
             })
-            let mark = animated(mut v, .Control, ui.Style { bg: .Some(if on { p.accent } else { p.line }) })
-            let label = v.style(ui.Style { font, text_align: .Some(.Center), color: .Some(ink) })
+            let label = animated(mut v, .Control, ui.Style { font, text_align: .Some(.Center), color: .Some(ink) })
             v.col(id, ui.Box { style, w: .Fixed(width), h: .Fixed(38.0), align: .Center }) { mut v =>
                 activate(mut v, labels[i], pick(choice))
                 v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
@@ -235,7 +235,17 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selec
                     v.decorative()
                     v.text_box("text", short, .Fixed(span), .Hug, label)
                 }
-                v.rect("underline", ui.Box { style: mark, h: .Fixed(2.0) })
+                // Draw the portion of the moving underline in this cell. Blood
+                // mirrors the inset in RTL, leaving the hit targets stationary.
+                let delta = cursor - i.to_f32()
+                let inset = width * ui.clamp01(delta)
+                let visible = width * ui.clamp01(1.0 - std.f32.abs(delta))
+                v.row("underline", ui.Box { style: track, h: .Fixed(2.0), pad: ui.Insets { left: inset } }) { mut v =>
+                    v.decorative()
+                    if visible > 0.0 {
+                        v.rect("cursor", ui.Box { style: mark, w: .Fixed(visible), h: .Fill })
+                    }
+                }
             }
             choice_keys(mut v, group, "tab", i, 0, labels.len - 1) { choice => pick(choice) }
         }

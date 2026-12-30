@@ -53,7 +53,9 @@ fn patterns(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
         }
         card(mut v, s, p, "collapsible", .Collapsible, 78.0) { mut v =>
             let title = dracula.tr(lang, "File details", "檔案詳情", "文件详情")
-            dracula.collapsible(mut v, p, "file", title, "Notes.txt · 24 KB", s.details, .Details)
+            v.col("slot", ui.Box { h: .Fixed(78.0) }) { mut v =>
+                dracula.collapsible(mut v, p, "file", title, "Notes.txt · 24 KB", s.details, .Details)
+            }
         }
     }
 }

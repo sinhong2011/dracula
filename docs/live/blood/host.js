@@ -714,13 +714,20 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       // Canvas text outside a control (a tab panel, answer or live result)
       // is otherwise missing from the browser accessibility tree.
       if (output && (tabs || disclosure || [
-        'stepper', 'search-field', 'tag-group', 'badge', 'avatar', 'pagination',
+        'ring', 'progress', 'stepper', 'search-field', 'tag-group', 'badge', 'avatar', 'pagination',
         'swatch-picker', 'kbd', 'stat-card', 'empty-state', 'skeleton', 'progress-tracker',
         'button-group', 'time-picker', 'avatar-group', 'banner', 'bar-chart', 'area-chart',
         'donut-chart', 'heatmap', 'gauge', 'breakdown-chart',
       ].includes(component))) {
-        const captions = new Set(frame.controls.map(c => c.name))
-        const value = frame.runs.map(r => r.text).filter(text => text && !captions.has(text)).join(' ')
+        const captions = new Map(frame.controls.map(c => [c.name, c.flags]))
+        // Disclosure text follows its heading in paint order. The outgoing
+        // body remains painted during collapse but is no longer live content.
+        let include = !disclosure
+        const value = frame.runs.map(r => r.text).filter(text => {
+          if (!captions.has(text)) return text && include
+          if (disclosure) include = !!(captions.get(text) & A11Y_FLAG.expanded)
+          return false
+        }).join(' ')
         if (output.textContent !== value) output.textContent = value
       }
       for (const [id, b] of nodes) {
@@ -982,9 +989,23 @@ export async function start(opts = {}) {
     target.addEventListener(type, fn, opts)
     cleanups.push(() => target.removeEventListener(type, fn, opts))
   }
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  // The entire surface uses one clock, including input, edits and timed wakeups.
+  // Rebase before changing speed so a running transition never jumps in time.
+  let playback = opts.playback || 'auto'
+  let realOrigin = 0, sceneOrigin = 0, speed = 1
+  const sceneTime = (real = performance.now()) => sceneOrigin + (real - realOrigin) * speed
+  function configureMotion() {
+    const real = performance.now()
+    sceneOrigin = sceneTime(real)
+    realOrigin = real
+    speed = playback === 'slow' && !reducedMotion.matches ? 0.5 : 1
+    ui.setMotion(playback === 'off' ? 'instant' : reducedMotion.matches ? 'reduced' : 'full')
+  }
   let ui
   try {
-    ui = await openWindow(bytes, posFinite(surface.clientWidth), height, matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ui = await openWindow(bytes, posFinite(surface.clientWidth), height, reducedMotion.matches)
+    if (playback !== 'auto') configureMotion()
     if (opts.example) ui.selectExample(...opts.example)
   } catch (err) {
     try { ui?.close() } catch {}
@@ -1053,7 +1074,7 @@ export async function start(opts = {}) {
     fail(err)
   }
 
-  function send(type = 0, mods = 0, a = 0, b = 0, now = performance.now()) {
+  function send(type = 0, mods = 0, a = 0, b = 0, now = sceneTime()) {
     if (tornDown || ui.dead) return null
     const mySeq = ++sendSeq
     let frame
@@ -1086,7 +1107,7 @@ export async function start(opts = {}) {
     if (frame.wakeup.kind === 'now') {
       raf = requestAnimationFrame(() => { raf = 0; send() })
     } else if (frame.wakeup.kind === 'at') {
-      const waitMs = clampTimeoutMs(frame.wakeup.deadline - performance.now())
+      const waitMs = clampTimeoutMs((frame.wakeup.deadline - sceneTime()) / speed)
       timer = setTimeout(() => { timer = 0; send() }, waitMs)
     }
     return frame
@@ -1104,7 +1125,7 @@ export async function start(opts = {}) {
   // Reuses the same timestamp for the preceding `EV.move` and `EV.scroll` so `route_event_tick`
   // never injects a `Tick` between them; an unconsumed scroll leaves `FrameBuffers` untouched.
   function dispatchScroll(movePt, sx, sy) {
-    const now = movePt ? performance.now() : lastStepNow
+    const now = movePt ? sceneTime() : lastStepNow
     if (movePt && !send(ev.move, 0, movePt[0], movePt[1], now)) return false
     if (tornDown || ui.dead) return false
     const before = !captureScroll && lastFrame ? frameDigest(lastFrame) : null
@@ -1176,7 +1197,7 @@ export async function start(opts = {}) {
       lastFrame = null
       lastInterleaved = false
       try {
-        const ok = ui.edit(performance.now(), id, op, anchor, caret, text, basis)
+        const ok = ui.edit(sceneTime(), id, op, anchor, caret, text, basis)
         send()
         return ok
       } catch (err) {
@@ -1345,6 +1366,13 @@ export async function start(opts = {}) {
       accessOverlay.classList.toggle('inspect', e.target.checked)
     })
     teardown.announce = announcer.announce
+    teardown.setPlayback = mode => {
+      if (tornDown || ui.dead) return
+      playback = mode
+      configureMotion()
+      send()
+    }
+    listen(reducedMotion, 'change', () => teardown.setPlayback(playback))
     teardown.selectExample = (...args) => {
       releasePointer()
       ui.selectExample(...args)

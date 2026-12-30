@@ -2,7 +2,7 @@
 
 重播内容面板向上滑动并淡入的效果。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#pane) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#pane) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 通过 [CLI](https://sinhong2011.github.io/dracula/#install) 运行 `dracula gallery`，或[添加 Git 依赖](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 
@@ -13,7 +13,7 @@ pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.St
 ```
 
 - `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `effect` (`Effect`) .Pane 从目标下方 6 点入场，耗时 220 毫秒。
+- `effect` (`Effect`) .Pane 使用 300 毫秒的弹簧动画向上移动 10 点。
 - `base` (`ui.Style`) 要应用动效的样式，默认为空的 ui.Style。
 - `immediate_input` (`bool`) 设为 true 可跳过淡入，第一帧就能接受输入。
 

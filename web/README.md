@@ -24,6 +24,21 @@ Both pages include compiled modules. Run the following command from the reposito
 python -m http.server 8080 --bind 127.0.0.1 --directory docs
 ```
 
+## Preview motion
+
+The toolbar above each example follows the system motion preference in **Auto**.
+Use **0.5×** to inspect the [tab underline](https://sinhong2011.github.io/dracula/gallery/#tabs)
+or [accordion](https://sinhong2011.github.io/dracula/gallery/#accordion) in slow motion.
+The slower clock also extends timed previews such as toasts. **Off** skips animation.
+The browser remembers the choice. When the system requests reduced motion, Auto
+keeps gentle fades and skips movement, and half speed is unavailable.
+
+For custom Blood controls on `main`, pass a stable key and a target of type `f32`
+to `dracula.animated_value(mut v, "fill", target, .Pane)`. Use its return value
+directly when drawing. If you supply an animated value to `progress` or
+`progress_ring`, pass `true` for the final `live` parameter to avoid easing twice.
+Use the same option when a user drags a slider.
+
 ## Edit and rebuild
 
 The [gallery views](gallery/app) and the demo share [Dracula’s core package](../pkg/dracula), the [dependency lockfile](package.lock) and a [Blood bridge](app/bridge.blood). The bridge gives each window its own `ui.web.Surface`. JavaScript forwards input, draws frames on Canvas 2D and mirrors controls into the accessibility tree.

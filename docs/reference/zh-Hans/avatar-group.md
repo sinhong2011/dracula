@@ -2,7 +2,7 @@
 
 展开头像组，查看其余成员的姓名缩写。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#avatar-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L116)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#avatar-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L136)
 
 此示例需要使用[源码包](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下载版尚未收录。
 

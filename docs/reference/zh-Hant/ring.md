@@ -11,7 +11,7 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 ```blood
 pub fn progress_ring<Msg>(
     mut v: ui.View<Msg>, key: str, size: ui.Size, track: ui.Color, ink: ui.Color,
-    value: f32, total: f32 = 1.0, width: f32 = 3.0,
+    value: f32, total: f32 = 1.0, width: f32 = 3.0, live: bool = false,
 )
 ```
 
@@ -23,6 +23,7 @@ pub fn progress_ring<Msg>(
 - `value` (`f32`) 完成量，單位與 total 相同。
 - `total` (`f32`) 總量預設為 1.0。使用百分比時傳入 100.0。
 - `width` (`f32`) 線寬預設為 3.0 點。
+- `live` (`bool`) 在 main 分支上，拖曳期間或數值已有動畫時傳入 true。預設為 false。
 
 ## 用法
 

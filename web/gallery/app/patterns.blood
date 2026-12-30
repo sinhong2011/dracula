@@ -44,5 +44,8 @@ fn announcement(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 
 fn details(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
     let title = dracula.tr(s.lang, "File details", "檔案詳情", "文件详情")
-    dracula.collapsible(mut v, p, "details", title, "Notes.txt · 24 KB", s.details, .Details)
+    // Keep the heading under the pointer while the content below it reflows.
+    v.col("file", ui.Box { h: .Fixed(78.0) }) { mut v =>
+        dracula.collapsible(mut v, p, "details", title, "Notes.txt · 24 KB", s.details, .Details)
+    }
 }

@@ -2,7 +2,7 @@
 
 比较一般、成功和错误提示在页面中的样式。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#notice) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L183)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#notice) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L184)
 
 通过 [CLI](https://sinhong2011.github.io/dracula/#install) 运行 `dracula gallery`，或[添加 Git 依赖](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 

@@ -217,7 +217,7 @@ fn display(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
             dracula.action(mut v, p, "next", dracula.tr(lang, "Next person", "下一位", "下一位"), .Plain, .NextPerson)
         }
     }
-    card(mut v, s, p, "accordion", .Accordion, if s.expanded is .None { 88.0 } else { 122.0 }) { mut v =>
+    card(mut v, s, p, "accordion", .Accordion, 122.0) { mut v =>
         let offline = dracula.tr(lang, "Offline use", "離線使用", "离线使用")
         let updates = dracula.tr(lang, "Updates", "更新", "更新")
         let files = dracula.tr(lang, "Open saved files offline.", "離線開啟已儲存的檔案。", "离线打开已保存的文件。")
@@ -364,8 +364,44 @@ fn effects(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
                     let alt = if item == .Control { s.rounded } else { selected && s.replay % 2 == 1 }
                     let name = if item == .Control { "control" } else if selected { "demo-${s.replay}" } else { "rest" }
                     let color = if !alt { p.accent } else if p.accent == p.success { p.warning } else { p.success }
-                    let style = dracula.animated(mut v, effect, ui.Style { bg: .Some(color), radius: if alt { 26.0 } else { 10.0 } })
-                    v.rect(name, ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+                    let tint = ui.Color.over_srgb(p.surface, color, 0.12)
+                    match effect {
+                        .Pane => {
+                            let style = dracula.animated(mut v, effect, ui.Style { bg: .Some(p.canvas), radius: 10.0 })
+                            v.col(name, ui.Box { style, w: .Fixed(165.0), gap: 6.0, pad: ui.Insets.all(10.0) }) { mut v =>
+                                let title = if alt { dracula.tr(s.lang, "Uploads", "上傳量", "上传量") }
+                                    else { dracula.tr(s.lang, "Downloads", "下載量", "下载量") }
+                                dracula.paragraph(mut v, p, "title", title, .Caption)
+                                let data: Vec<u64> = if alt { [8, 22, 14, 20, 33, 30, 38] } else { [5, 9, 17, 11, 16, 28, 22] }
+                                dracula.sparkline(mut v, "trend", ui.Size { w: 145.0, h: 38.0 }, data.view_of(), color, data.len())
+                            }
+                        }
+                        .Navigation => {
+                            let style = dracula.animated(mut v, effect, ui.Style { bg: .Some(tint), radius: 9.0 })
+                            let ink = dracula.Palette { ink: color, ..p }
+                            let title = if alt { dracula.tr(s.lang, "Sent", "寄件備份", "已发送") }
+                                else { dracula.tr(s.lang, "Inbox", "收件匣", "收件箱") }
+                            v.row(name, ui.Box { style, w: .Fixed(165.0), pad: ui.Insets.all(12.0), gap: 10.0, align: .Center }) { mut v =>
+                                let bar = v.style(ui.Style { bg: .Some(color), radius: 2.0 })
+                                v.rect("mark", ui.Box { style: bar, w: .Fixed(4.0), h: .Fixed(20.0) })
+                                dracula.paragraph(mut v, ink, "title", title, .Body)
+                                dracula.label(mut v, ink, "count", if alt { "8" } else { "12" }, .Body)
+                            }
+                        }
+                        .Popup => {
+                            let style = dracula.animated(mut v, effect, ui.Style { bg: .Some(p.surface), radius: 8.0,
+                                shadow_blur: 10.0, shadow_dy: 3.0, shadow_alpha: 0.12 })
+                            let text = if alt { dracula.tr(s.lang, "Draft saved", "已儲存草稿", "已保存草稿") }
+                                else { dracula.tr(s.lang, "Draft ready", "草稿已就緒", "草稿已就绪") }
+                            v.col(name, ui.Box { style, w: .Fixed(165.0) }) { mut v =>
+                                dracula.notice(mut v, p, "result", text, if alt { .Success } else { .Info })
+                            }
+                        }
+                        .Control => {
+                            let style = dracula.animated(mut v, effect, ui.Style { bg: .Some(color), radius: if alt { 27.0 } else { 10.0 } })
+                            v.rect(name, ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+                        }
+                    }
                     v.spacer("space", .Fill, .Hug)
                     dracula.action(mut v, p, "play", dracula.tr(s.lang, "Replay", "重播", "重播"), .Plain, .Replay(item))
                 }

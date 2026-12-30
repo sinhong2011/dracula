@@ -98,17 +98,17 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
       assert.ok(item, 'Missing control ' + name)
       return item
     }
-    function press(name, fraction = 0.5) {
+    function press(name, fraction = 0.5, elapsed = 250) {
       const [left, top, w, h] = control(name).rect
-      click(left + w * fraction, top + h / 2)
+      click(left + w * fraction, top + h / 2, elapsed)
     }
-    function click(px, py) {
+    function click(px, py, elapsed = 250) {
       const x = Math.round(16 * px)
       const y = Math.round(16 * py)
       for (const event of [EV.move, EV.down, EV.up]) {
         frame = ui.step(now += 16, event, 0, x, y)
       }
-      tick()
+      tick(elapsed)
     }
     function key(code) {
       frame = ui.step(now += 16, EV.key, 0, code)
@@ -185,6 +185,28 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
       press('−10')
       assert.ok(has(level + 1 + '%'))
     }
+    // The arc should still be travelling when the accessible value changes.
+    // WASM reuses its buffers on each frame, so copy before advancing time.
+    select(7)
+    ui.setMotion('full')
+    tick(1000)
+    const initialArc = Buffer.from(frame.strokes)
+    press('+10', 0.5, 65)
+    const movingArc = Buffer.from(frame.strokes)
+    assert.ok(!movingArc.equals(initialArc) && has(level + 11 + '%'))
+    const focus = control('+10').id
+    ui.setMotion('instant')
+    tick(1)
+    const finalArc = Buffer.from(frame.strokes)
+    assert.ok(!movingArc.equals(finalArc) && !initialArc.equals(finalArc))
+    assert.ok(has(level + 11 + '%') && frame.focus === focus)
+    tick(1000)
+    assert.ok(finalArc.equals(frame.strokes))
+    ui.setMotion('reduced')
+    press('−10', 0.5, 1)
+    assert.ok(initialArc.equals(frame.strokes) && has(level + 1 + '%'))
+    assert.throws(() => ui.setMotion('invalid'), /Unknown motion/)
+    ui.setMotion(width === 370 ? 'reduced' : 'full')
     select(9)
     assert.ok(has('All files are up to date') && has('Could not connect'))
     select(10)

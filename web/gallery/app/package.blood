@@ -2,7 +2,7 @@ Package {
     name: "live"
     version: "0.1.0"
     caps: []
-    ffi: Ffi { symbols: ["open_surface", "close_surface", "step_surface", "edit_surface", "read_surface_*", "select_example"] }
+    ffi: Ffi { symbols: ["open_surface", "close_surface", "set_surface_motion", "step_surface", "edit_surface", "read_surface_*", "select_example"] }
     deps: [
         Dep { name: "dracula", allow_ffi: true }
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }

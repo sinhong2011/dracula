@@ -16,7 +16,7 @@ priv fn insight_series<Msg>(mut v: ui.View<Msg>, key: str, values: [u64], shares
     let total = 0.0f32
     for i in 0u64..values.len {
         let ratio = if scale > 0.0 { values[i].to_f32() / scale } else { 0.0f32 }
-        let level = ui.clamp01(v.spring("chart:${key}:${i}", ratio, motion.SWIFT))
+        let level = ui.clamp01(animated_value(mut v, "chart:${key}:${i}", ratio, .Pane))
         series[i] = level
         total += level
     }
@@ -212,7 +212,7 @@ pub fn gauge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, valu
     let valid = std.f32.is_finite(total) && total > 0.0
     let limit = if valid { total } else { 1.0f32 }
     let current = if valid && std.f32.is_finite(value) { std.f32.clamp(value, 0.0, total) } else { 0.0f32 }
-    let ratio = ui.clamp01(v.spring("gauge:${key}", current / limit, motion.SWIFT))
+    let ratio = ui.clamp01(animated_value(mut v, "gauge:${key}", current / limit, .Pane))
     v.canvas_static(key, size) { mut c =>
         let pi = 3.1415927f32
         let r = std.f32.min(size.w * 0.44, size.h * 0.78)

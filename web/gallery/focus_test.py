@@ -68,6 +68,34 @@ def check(page, url, touch):
             expect(target).to_have_value("Budget")
 
 
+def check_playback(page):
+    page.evaluate("location.hash = 'ring'")
+    surface = page.locator('#surface[data-component="ring"]')
+    plus = surface.locator('#access button[aria-label="+10"]')
+    expect(plus).to_be_visible()
+    plus.scroll_into_view_if_needed()
+    output = page.locator("#example-output")
+    expect(output).to_have_text("64%")
+    slow = page.locator("[data-speed=slow]")
+    off = page.locator("[data-speed=off]")
+    slow.click()
+    expect(slow).to_have_attribute("aria-pressed", "true")
+    box = plus.bounding_box()
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    expect(output).to_have_text("74%")
+    page.emulate_media(reduced_motion="reduce")
+    expect(slow).to_be_disabled()
+    expect(plus).to_be_focused()
+    expect(output).to_have_text("74%")
+    page.emulate_media(reduced_motion="no-preference")
+    expect(slow).to_have_attribute("aria-pressed", "true")
+    off.click()
+    expect(output).to_have_text("74%")
+    page.reload()
+    expect(off).to_have_attribute("aria-pressed", "true")
+    page.locator("[data-speed=auto]").click()
+
+
 def main():
     docs = Path(__file__).resolve().parents[2] / "docs"
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Docs, directory=docs)) as server:
@@ -80,6 +108,7 @@ def main():
                         page = browser.new_page(color_scheme=theme, has_touch=touch,
                                                 viewport={"width": 390 if touch else 1360, "height": 900})
                         check(page, f"http://127.0.0.1:{server.server_port}/", touch)
+                        check_playback(page)
                         page.close()
                         print(theme, "touch" if touch else "mouse", "passed")
                 browser.close()

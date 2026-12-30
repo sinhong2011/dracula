@@ -2,7 +2,7 @@
 
 Replay a content pane sliding up and fading in.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#pane) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#pane) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
@@ -13,7 +13,7 @@ pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.St
 ```
 
 - `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Pane starts 6 points below the final position and takes 220 ms.
+- `effect` (`Effect`) .Pane rises 10 points with a 300 ms spring.
 - `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
 - `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
 

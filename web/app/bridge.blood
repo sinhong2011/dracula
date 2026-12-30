@@ -12,6 +12,17 @@ pub fn open_surface(width: f32, height: f32, reduced: bool) -> u64 {
     match std.hot.try_box_new(move win) { .Ok(handle) => handle, .Err(_) => 0u64 }
 }
 
+// Change policy on the live scene so a preference change keeps model, focus
+// and scroll state. Full, reduced and instant map to 0, 1 and 2 respectively.
+@export("set_surface_motion")
+pub fn set_surface_motion(handle: u64, preference: u32) -> bool {
+    if preference > 2 { return false }
+    let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
+    win.surface.win.prefer(match preference { 1 => .Reduced, 2 => .Instant, _ => .Full })
+    win.surface.win.invalidate()
+    std.hot.try_box_put(handle, move win) is .None
+}
+
 @export("close_surface")
 pub fn close_surface(handle: u64) {
     let _ = std.hot.try_box_drop<Window>(handle)

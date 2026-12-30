@@ -2,7 +2,7 @@
 
 Adjust the percentage with −10 and +10 to see the bar fill.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#progress) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L5)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#progress) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
 
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
@@ -10,7 +10,7 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#inst
 
 ```blood
 pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size,
-    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0)
+    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0, live: bool = false)
 ```
 
 - `v` (`ui.View<Msg>`) Current view passed to draw.
@@ -21,6 +21,7 @@ pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size
 - `ink` (`ui.Color`) Color of the completed portion.
 - `value` (`f32`) Completed amount in the same units as total.
 - `total` (`f32`) Full amount. Defaults to 1.0. Use 100.0 for percentages.
+- `live` (`bool`) On main, pass true during direct dragging or when the value already animates. Defaults to false.
 
 ## Usage
 

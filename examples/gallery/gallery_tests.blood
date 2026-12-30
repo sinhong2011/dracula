@@ -191,7 +191,7 @@ test "patterns expose each action and maintain independent choices" {
     let time = page.child("second").child("time-picker").child("demo").child("time")
     let people = page.child("second").child("avatar-group").child("demo").child("people")
     let banner = page.child("third").child("banner").child("demo")
-    let file = page.child("third").child("collapsible").child("demo").child("file")
+    let file = page.child("third").child("collapsible").child("demo").child("slot").child("file")
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert dracula.testing.click(mut scene, mut app, sections.child("patterns"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)

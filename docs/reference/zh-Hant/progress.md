@@ -2,7 +2,7 @@
 
 用 −10 和 +10 調整百分比，觀察進度條的長度。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#progress) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L5)
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#progress) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
 
 透過 [CLI](https://sinhong2011.github.io/dracula/#install) 執行 `dracula gallery`，或[加入 Git 相依套件](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 
@@ -10,7 +10,7 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```blood
 pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size,
-    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0)
+    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0, live: bool = false)
 ```
 
 - `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
@@ -21,6 +21,7 @@ pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size
 - `ink` (`ui.Color`) 已完成部分的顏色。
 - `value` (`f32`) 完成量，單位與 total 相同。
 - `total` (`f32`) 總量預設為 1.0。使用百分比時傳入 100.0。
+- `live` (`bool`) 在 main 分支上，拖曳期間或數值已有動畫時傳入 true。預設為 false。
 
 ## 用法
 

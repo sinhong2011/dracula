@@ -2,7 +2,7 @@
 
 Replay the short entrance for a navigation item.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#navigation) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#navigation) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
@@ -13,7 +13,7 @@ pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.St
 ```
 
 - `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Navigation starts 3 points below the final position and takes 160 ms.
+- `effect` (`Effect`) .Navigation rises 4 points with a 250 ms spring.
 - `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
 - `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
 

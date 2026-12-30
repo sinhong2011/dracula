@@ -96,6 +96,10 @@ section + section { margin-top: 40px }
 .seg button[aria-pressed=false]:hover { color: var(--ink) }
 .seg svg, .toolbar .icon svg { height: 15px; width: 15px }
 #modes { margin-right: auto }
+#playback button { padding: 0 9px; font-variant-numeric: tabular-nums }
+#playback button:disabled { opacity: .5; cursor: default }
+#playback button:disabled:hover { color: var(--text) }
+#playback [aria-pressed=true] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px #0002 }
 #sizes button { width: 34px; padding: 0 }
 #frame { background: var(--soft); border-radius: 16px; overflow: hidden }
 .stage { background-image: radial-gradient(var(--dot) .85px,transparent 1px); background-size: 18px 18px; margin: auto; width: 100%; transition: width .23s ease }
@@ -173,6 +177,7 @@ th { font-weight: 600 }
   .row { gap: 1px }
   #modes button, #sizes button { padding: 0; width: 31px; height: 29px }
   .toolbar { gap: 7px }
+  #playback button { height: 29px; padding-inline: 7px }
   .crumb { gap: 3px }
   #copy-page { padding: 0 }
   section + section { margin-top: 32px }
@@ -186,6 +191,27 @@ th { font-weight: 600 }
   .tools { gap: 0 }
   #nav-toggle { margin-right: 4px }
   #lang { gap: 4px; padding-inline: 5px }
+}
+/* Enter in place so a moving preview never shifts the pointer targets. */
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    :root:not([data-playback=off]) :is(#frame, #code-view, #detail, #overview) { opacity: .3 }
+  }
+  :root:not([data-playback=off]) :is(#frame, #code-view, #detail, #overview) { transition: opacity 160ms ease-out }
+  @media (max-width: 940px) {
+    :root:not([data-playback=off]) #side {
+      transition: translate 230ms cubic-bezier(.2,.8,.2,1), display 230ms allow-discrete;
+      translate: -100% 0
+    }
+    :root:not([data-playback=off]) #side.open { translate: 0 }
+    #side:not(.open) { pointer-events: none }
+    @starting-style {
+      :root:not([data-playback=off]) #side.open { translate: -100% 0 }
+    }
+  }
+}
+:root[data-playback=off] *, :root[data-playback=off] *::before, :root[data-playback=off] *::after {
+  transition: none !important; scroll-behavior: auto !important
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; scroll-behavior: auto !important }

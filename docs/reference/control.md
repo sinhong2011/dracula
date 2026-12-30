@@ -2,7 +2,7 @@
 
 Toggle the color and corner radius of one control.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#control) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#control) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
@@ -13,7 +13,7 @@ pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.St
 ```
 
 - `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Control interpolates style changes over 160 ms without an entrance offset.
+- `effect` (`Effect`) .Control uses a 180 ms spring for style changes without an entrance offset.
 - `base` (`ui.Style`) Set bg and radius to the target color and corner radius.
 - `immediate_input` (`bool`) This preset already skips the entrance fade.
 

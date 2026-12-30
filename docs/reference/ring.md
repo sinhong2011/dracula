@@ -11,7 +11,7 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#inst
 ```blood
 pub fn progress_ring<Msg>(
     mut v: ui.View<Msg>, key: str, size: ui.Size, track: ui.Color, ink: ui.Color,
-    value: f32, total: f32 = 1.0, width: f32 = 3.0,
+    value: f32, total: f32 = 1.0, width: f32 = 3.0, live: bool = false,
 )
 ```
 
@@ -23,6 +23,7 @@ pub fn progress_ring<Msg>(
 - `value` (`f32`) Completed amount in the same units as total.
 - `total` (`f32`) Full amount. Defaults to 1.0. Use 100.0 for percentages.
 - `width` (`f32`) Stroke width in points. Defaults to 3.0.
+- `live` (`bool`) On main, pass true during direct dragging or when the value already animates. Defaults to false.
 
 ## Usage
 

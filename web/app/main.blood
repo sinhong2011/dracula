@@ -60,7 +60,7 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
         v.col("progress", ui.Box { gap: 14.0, style: box, pad: ui.Insets.all(pad) }) { mut v =>
             v.row("meter", ui.Box { align: .Center, gap: 14.0 }) { mut v =>
                 let ring = if narrow { 54.0f32 } else { 62.0f32 }
-                dracula.progress_ring(mut v, "ring", ui.Size { w: ring, h: ring }, p.line, p.accent, s.level.to_f32(), 100.0, 5.0)
+                dracula.progress_ring(mut v, "ring", ui.Size { w: ring, h: ring }, p.line, p.accent, s.level.to_f32(), 100.0, 5.0, s.dragging)
                 v.col("caption", ui.Box { gap: 2.0 }) { mut v =>
                     dracula.paragraph(mut v, p, "label", level, .Caption)
                     dracula.paragraph(mut v, p, "value", "${s.level}%", .Title)

@@ -130,6 +130,23 @@ Dracula | Native Blood desktop apps
   https://sinhong2011.github.io/dracula/
 ```
 
+## Motion on main
+
+Use a stable key to animate a numeric value inside a custom control or chart.
+The first draw uses the requested value immediately. Later changes start at the
+current position and velocity, including rapid reversals.
+
+```blood
+let fill = dracula.animated_value(mut v, "fill", target, .Pane)
+```
+
+Here `target` is an `f32`. Use `fill` directly when drawing. Applying another
+transition to that property would make it lag. Both `.Reduced` and `.Instant`
+snap this value to its target. Set `live` to true on `progress` or `progress_ring`
+while dragging or supplying an already animated value. These APIs are on `main`.
+The gallery follows system motion settings in Auto. Select 0.5× for half-speed
+playback or Off to jump directly to the final state.
+
 ## Component reference
 
 Each signature comes from the Blood package on `main`. The snippets are excerpts from the
@@ -263,7 +280,7 @@ dracula.button_group(mut v, p, "zoom", ["Zoom out", "Reset", "Zoom in"]) {
 
 Turn automatic saving on or off.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#switch) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L37)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#switch) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39)
 
 #### dracula.toggle
 
@@ -416,7 +433,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 Type a message and press Enter to submit it.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L149)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L150)
 
 #### dracula.field
 
@@ -669,7 +686,7 @@ dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
 
 Adjust the hour and minute of a daily reminder independently.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#time-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L76)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#time-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L90)
 
 #### dracula.time_picker
 
@@ -754,7 +771,7 @@ dracula.label(mut v, p, "name", "Ada Chen", .Body)
 
 Expand a group of initials to reveal the remaining members.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#avatar-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L116)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#avatar-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L136)
 
 #### dracula.avatar_group
 
@@ -781,7 +798,7 @@ dracula.avatar_group(mut v, p, "team",
 
 Open a question to read its answer. Select it again to collapse it.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L175)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L176)
 
 #### dracula.accordion
 
@@ -814,7 +831,7 @@ dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
 
 Expand or hide file details under one heading.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L179)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L203)
 
 #### dracula.collapsible
 
@@ -979,7 +996,7 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 
 Switch mailboxes with a click or the arrow keys.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L211)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L209)
 
 #### dracula.tabs
 
@@ -1011,7 +1028,7 @@ v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
 
 Switch time ranges to compare peaks across 17 samples.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#sparkline) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L24)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#sparkline) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L33)
 
 #### dracula.sparkline
 
@@ -1040,7 +1057,7 @@ dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
 
 Compare incoming and outgoing traffic on one axis.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#bars) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L60)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#bars) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L69)
 
 #### dracula.mirrored_bars
 
@@ -1083,7 +1100,7 @@ Press +10 to extend the arc clockwise or −10 to shorten it.
 ```blood
 pub fn progress_ring<Msg>(
     mut v: ui.View<Msg>, key: str, size: ui.Size, track: ui.Color, ink: ui.Color,
-    value: f32, total: f32 = 1.0, width: f32 = 3.0,
+    value: f32, total: f32 = 1.0, width: f32 = 3.0, live: bool = false,
 )
 ```
 
@@ -1095,6 +1112,7 @@ pub fn progress_ring<Msg>(
 - `value` (`f32`) Completed amount in the same units as total.
 - `total` (`f32`) Full amount. Defaults to 1.0. Use 100.0 for percentages.
 - `width` (`f32`) Stroke width in points. Defaults to 3.0.
+- `live` (`bool`) On main, pass true during direct dragging or when the value already animates. Defaults to false.
 
 #### Usage
 
@@ -1109,13 +1127,13 @@ dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },
 
 Adjust the percentage with −10 and +10 to see the bar fill.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#progress) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L5)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#progress) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
 
 #### dracula.progress
 
 ```blood
 pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size,
-    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0)
+    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0, live: bool = false)
 ```
 
 - `v` (`ui.View<Msg>`) Current view passed to draw.
@@ -1126,6 +1144,7 @@ pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size
 - `ink` (`ui.Color`) Color of the completed portion.
 - `value` (`f32`) Completed amount in the same units as total.
 - `total` (`f32`) Full amount. Defaults to 1.0. Use 100.0 for percentages.
+- `live` (`bool`) On main, pass true during direct dragging or when the value already animates. Defaults to false.
 
 #### Usage
 
@@ -1307,7 +1326,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 Compare information, success and error messages in place.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L183)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L184)
 
 #### dracula.notice
 
@@ -1335,7 +1354,7 @@ dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
 
 Dismiss an update announcement and show it again.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#banner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L139)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#banner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L163)
 
 #### dracula.banner
 
@@ -1392,7 +1411,7 @@ app.flash("Your changes are saved")
 
 Open the dialog and confirm or cancel the action.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#dialog) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L88)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#dialog) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90)
 
 #### dracula.floating_panel
 
@@ -1514,7 +1533,7 @@ dracula.progress_tracker(mut v, p, "setup",
 
 Replay the short entrance for a navigation item.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#navigation) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#navigation) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 #### dracula.animated
 
@@ -1523,7 +1542,7 @@ pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.St
 ```
 
 - `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Navigation starts 3 points below the final position and takes 160 ms.
+- `effect` (`Effect`) .Navigation rises 4 points with a 250 ms spring.
 - `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
 - `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
 
@@ -1540,7 +1559,7 @@ v.rect("navigation", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 Replay a content pane sliding up and fading in.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#pane) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#pane) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 #### dracula.animated
 
@@ -1549,7 +1568,7 @@ pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.St
 ```
 
 - `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Pane starts 6 points below the final position and takes 220 ms.
+- `effect` (`Effect`) .Pane rises 10 points with a 300 ms spring.
 - `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
 - `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
 
@@ -1566,7 +1585,7 @@ v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 Replay a popup settling into place from above.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#popup) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#popup) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 #### dracula.animated
 
@@ -1575,7 +1594,7 @@ pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.St
 ```
 
 - `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Popup starts 4 points above the final position and takes 160 ms.
+- `effect` (`Effect`) .Popup drops 6 points with a 210 ms spring.
 - `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
 - `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
 
@@ -1592,7 +1611,7 @@ v.rect("popup", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 Toggle the color and corner radius of one control.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#control) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#control) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 #### dracula.animated
 
@@ -1601,7 +1620,7 @@ pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.St
 ```
 
 - `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Control interpolates style changes over 160 ms without an entrance offset.
+- `effect` (`Effect`) .Control uses a 180 ms spring for style changes without an entrance offset.
 - `base` (`ui.Style`) Set bg and radius to the target color and corner radius.
 - `immediate_input` (`bool`) This preset already skips the entrance fade.
 

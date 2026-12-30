@@ -193,6 +193,13 @@ export async function openWindow(bytes, width, height, reduced) {
 
   return {
     get dead() { return dead },
+    setMotion(preference) {
+      const mode = ['full', 'reduced', 'instant'].indexOf(preference)
+      if (mode < 0) throw Error('Unknown motion preference')
+      return guard(() => {
+        if (!e.set_surface_motion(handle, mode)) throw Error('Surface rejected motion preference')
+      })
+    },
     selectExample(index, lang, dark) {
       return guard(() => {
         if (!e.select_example?.(handle, index, lang, dark ? 1 : 0)) throw Error('Unknown gallery example')

@@ -1,10 +1,19 @@
-/// Compact, non-animated charts for a fixed sample window.
+/// Compact charts for a fixed sample window.
 namespace dracula
 
-/// The caller chooses both IDs to keep existing automation and geometry stable.
+// Skip interpolation for direct manipulation and unmeasurable totals.
+// Omitting the spring for a frame also discards any previous velocity.
+priv fn meter_ratio<Msg>(mut v: ui.View<Msg>, key: str, value: f32, total: f32, live: bool) -> f32 {
+    if !(total > 0.0) || !std.f32.is_finite(total) || !std.f32.is_finite(value) { return 0.0 }
+    let target = ui.clamp01(value / total)
+    if live { return target }
+    ui.clamp01(animated_value(mut v, "meter:${key}", target, .Pane))
+}
+
+/// A determinate bar. Pass live while tracking a pointer or an already animated value.
 pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size,
-    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0) {
-    let ratio = if total > 0.0 { ui.clamp01(value / total) } else { 0.0f32 }
+    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0, live: bool = false) {
+    let ratio = meter_ratio(mut v, key, value, total, live)
     let radius = std.f32.ceil(size.h * 0.5)
     let background = v.style(ui.Style { bg: .Some(track), radius })
     let foreground = v.style(ui.Style { bg: .Some(ink), radius })

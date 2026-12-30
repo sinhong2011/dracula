@@ -48,6 +48,10 @@ SHARES = ("Up to 64 weights. Colors cycle through accent, success, warning and d
           "最多 64 個權重，依序循環使用強調、成功、警告和危險色。", "最多 64 个权重，依次循环使用强调、成功、警告和危险色。")
 PLOT = ("Plot size in points, at least 12 on each axis.", "繪圖尺寸，寬高至少各 12 點。", "绘图尺寸，宽高至少各 12 点。")
 
+LIVE_METER = ("On main, pass true during direct dragging or when the value already animates. Defaults to false.",
+              "在 main 分支上，拖曳期間或數值已有動畫時傳入 true。預設為 false。",
+              "在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。")
+
 COMMON = {
     "v": ("Current view passed to draw.", "傳入 draw 的目前檢視。", "传入 draw 的当前视图。"),
     "app": ("App instance that owns the message.", "儲存這則訊息的應用程式實例。", "存储这条消息的应用实例。"),
@@ -175,6 +179,7 @@ ENTRIES = [
             "value": VALUE,
             "total": TOTAL,
             "width": ("Stroke width in points. Defaults to 3.0.", "線寬預設為 3.0 點。", "线宽默认为 3.0 点。"),
+            "live": LIVE_METER,
         },
     ),
     (
@@ -191,6 +196,7 @@ ENTRIES = [
             "ink": INK,
             "value": VALUE,
             "total": TOTAL,
+            "live": LIVE_METER,
         },
     ),
     (
@@ -244,8 +250,8 @@ ENTRIES = [
          "保留父層，切換目的地時再變更子項目的識別碼，讓進場動畫重新播放。",
          "保留父级，切换目标页面时再更改子项的标识符，让入场动画重新播放。"),
         {
-            "effect": (".Navigation starts 3 points below the final position and takes 160 ms.",
-                       ".Navigation 從目標下方 3 點進場，耗時 160 毫秒。", ".Navigation 从目标下方 3 点入场，耗时 160 毫秒。"),
+            "effect": (".Navigation rises 4 points with a 250 ms spring.",
+                       ".Navigation 使用 250 毫秒的彈簧動畫向上移動 4 點。", ".Navigation 使用 250 毫秒的弹簧动画向上移动 4 点。"),
             "base": BASE,
             "immediate_input": IMMEDIATE,
         },
@@ -258,8 +264,8 @@ ENTRIES = [
          "面板內有自動聚焦的輸入框時，將 immediate_input 設為 true，滑入期間就能打字。",
          "面板内有自动聚焦的输入框时，将 immediate_input 设为 true，滑入期间就能打字。"),
         {
-            "effect": (".Pane starts 6 points below the final position and takes 220 ms.",
-                       ".Pane 從目標下方 6 點進場，耗時 220 毫秒。", ".Pane 从目标下方 6 点入场，耗时 220 毫秒。"),
+            "effect": (".Pane rises 10 points with a 300 ms spring.",
+                       ".Pane 使用 300 毫秒的彈簧動畫向上移動 10 點。", ".Pane 使用 300 毫秒的弹簧动画向上移动 10 点。"),
             "base": BASE,
             "immediate_input": IMMEDIATE,
         },
@@ -272,8 +278,8 @@ ENTRIES = [
          "開啟時掛載彈出視窗。此動效沒有退場淡出，移除視窗就會立即關閉。",
          "打开时挂载弹出窗口。此动效没有退场淡出，移除窗口就会立即关闭。"),
         {
-            "effect": (".Popup starts 4 points above the final position and takes 160 ms.",
-                       ".Popup 從目標上方 4 點進場，耗時 160 毫秒。", ".Popup 从目标上方 4 点入场，耗时 160 毫秒。"),
+            "effect": (".Popup drops 6 points with a 210 ms spring.",
+                       ".Popup 使用 210 毫秒的彈簧動畫向下移動 6 點。", ".Popup 使用 210 毫秒的弹簧动画向下移动 6 点。"),
             "base": BASE,
             "immediate_input": IMMEDIATE,
         },
@@ -286,8 +292,8 @@ ENTRIES = [
          "變更樣式時保留相同的識別碼。若換成新控制項，就無法從原本的形狀與顏色開始過渡。",
          "更改样式时保留相同的标识符。若换成新控件，就无法从原来的形状和颜色开始过渡。"),
         {
-            "effect": (".Control interpolates style changes over 160 ms without an entrance offset.",
-                       ".Control 在 160 毫秒內平順切換樣式，進場時沒有位移。", ".Control 在 160 毫秒内平滑切换样式，入场时没有位移。"),
+            "effect": (".Control uses a 180 ms spring for style changes without an entrance offset.",
+                       ".Control 使用 180 毫秒的彈簧動畫切換樣式，進場時沒有位移。", ".Control 使用 180 毫秒的弹簧动画切换样式，入场时没有位移。"),
             "base": ("Set bg and radius to the target color and corner radius.", "用 bg 和 radius 指定目標顏色與圓角半徑。", "用 bg 和 radius 指定目标颜色和圆角半径。"),
             "immediate_input": ("This preset already skips the entrance fade.", "此預設本身就會略過進場淡入。", "此预设本身就会跳过入场淡入。"),
         },
@@ -904,6 +910,23 @@ Choose either a vendored package or a Git dependency for the same package name.
 ```text
 {cli}
 ```
+
+## Motion on main
+
+Use a stable key to animate a numeric value inside a custom control or chart.
+The first draw uses the requested value immediately. Later changes start at the
+current position and velocity, including rapid reversals.
+
+```blood
+let fill = dracula.animated_value(mut v, "fill", target, .Pane)
+```
+
+Here `target` is an `f32`. Use `fill` directly when drawing. Applying another
+transition to that property would make it lag. Both `.Reduced` and `.Instant`
+snap this value to its target. Set `live` to true on `progress` or `progress_ring`
+while dragging or supplying an already animated value. These APIs are on `main`.
+The gallery follows system motion settings in Auto. Select 0.5× for half-speed
+playback or Off to jump directly to the final state.
 
 ## Component reference
 

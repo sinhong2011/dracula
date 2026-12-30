@@ -2,7 +2,7 @@
 
 切换同一控件的颜色与圆角半径。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#control) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L10)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#control) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 通过 [CLI](https://sinhong2011.github.io/dracula/#install) 运行 `dracula gallery`，或[添加 Git 依赖](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 
@@ -13,7 +13,7 @@ pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.St
 ```
 
 - `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `effect` (`Effect`) .Control 在 160 毫秒内平滑切换样式，入场时没有位移。
+- `effect` (`Effect`) .Control 使用 180 毫秒的弹簧动画切换样式，入场时没有位移。
 - `base` (`ui.Style`) 用 bg 和 radius 指定目标颜色和圆角半径。
 - `immediate_input` (`bool`) 此预设本身就会跳过入场淡入。
 
