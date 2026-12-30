@@ -1,44 +1,102 @@
 #Requires -Version 7.0
-# Package a successful release build without collecting other files from dist/.
-param([Parameter(Mandatory)][string]$Binary,[string]$Workspace,[string]$Entry,[switch]$WebView)
+# Publish only a finished archive and any requested installer. Never collect dist/.
+param(
+    [Parameter(Mandatory)][string]$Binary, [Parameter(Mandatory)][string]$Workspace,
+    [string]$Entry, [switch]$WebView, [switch]$Installer, [switch]$Sign, [switch]$Notarize, [switch]$ExportBinary
+)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -and !$IsMacOS) { throw 'Packaging supports Windows and macOS hosts.' }
-if (!(Test-Path -LiteralPath $Binary -PathType Leaf)) { throw 'Missing release executable.' }
-$name = Split-Path $Binary -Leaf
-if ($IsWindows) { $name = [IO.Path]::GetFileNameWithoutExtension($name) }
-$manifest = if (Test-Path "$Workspace/app/package.blood") { "$Workspace/app/package.blood" }
-    elseif (Test-Path "$Workspace/package.blood") { "$Workspace/package.blood" }
+. "$PSScriptRoot/signing.ps1"
+Assert-DraculaSigning -Sign:$Sign -Notarize:$Notarize
+$inputFile = Get-Item -LiteralPath $Binary -Force
+if ($inputFile.LinkType -or $inputFile.PSIsContainer -or !$inputFile.Length) { throw 'Expected a regular release executable.' }
+$name = if ($IsWindows) { $inputFile.BaseName } else { $inputFile.Name }
+if ($name -match '[\x00-\x1f/\\]' -or $name -in '','.','..') { throw 'Invalid package name.' }
+$manifest = if (Test-Path -LiteralPath "$Workspace/app/package.blood") { "$Workspace/app/package.blood" }
+    elseif (Test-Path -LiteralPath "$Workspace/package.blood") { "$Workspace/package.blood" }
     else { "$Workspace/examples/$Entry/package.blood" }
-$version = [regex]::Match((Get-Content -LiteralPath $manifest -Raw), 'version:\s*"([0-9]+\.[0-9]+\.[0-9]+)').Groups[1].Value
-if (!$version) { throw 'Expected a numeric x.y.z version in package.blood.' }
-$arch = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString().ToLowerInvariant()
+$source = [regex]::Replace([IO.File]::ReadAllText($manifest), '"(?:\\.|[^"\\])*"|//[^\r\n]*', {
+    param($match)
+    if (!$match.Value.StartsWith('//')) { $match.Value }
+})
+$versions = [regex]::Matches($source, '\bversion:\s*"([0-9]+\.[0-9]+\.[0-9]+)"')
+if ($versions.Count -ne 1) { throw 'Expected a numeric x.y.z version in package.blood.' }
+$version = $versions[0].Groups[1].Value
+$arch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant()
 $os = if ($IsMacOS) { 'macos' } else { 'windows' }
-$out = Join-Path $Workspace "dist/$name-$version-$os-$arch.zip"
-foreach ($file in $out,"$out.sha256") {
-    if ((Test-Path -LiteralPath $file) -and ((Get-Item -LiteralPath $file -Force).LinkType -or (Test-Path -LiteralPath $file -PathType Container))) {
-        throw "Expected a regular file at $file"
-    }
+$stem = "$name-$version-$os-$arch"
+$slug = $name.ToLowerInvariant() -replace '[^a-z0-9-]+','-'
+$identifier = if ($env:DRACULA_BUNDLE_ID) { $env:DRACULA_BUNDLE_ID } else { "app.dracula.$slug" }
+if (($IsMacOS -or $Installer) -and $identifier -cnotmatch '\A[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+\z') {
+    throw 'Use a reverse-DNS DRACULA_BUNDLE_ID.'
 }
-$stage = Join-Path $Workspace "dist/package-$([guid]::NewGuid().ToString('N'))"
-$null = New-Item -ItemType Directory -Path "$stage/payload"
-$payload = "$stage/payload"
+if (($Installer -or $Sign) -and !$env:DRACULA_BUNDLE_ID -and $slug -notmatch '[a-z0-9]') {
+    throw 'Set DRACULA_BUNDLE_ID to a unique reverse-DNS identifier for this application.'
+}
 $notice = "$Workspace/pkg/dracula/LICENSE"
-if (!(Test-Path -LiteralPath $notice)) { $notice = "$PSScriptRoot/../LICENSE" }
-if (!(Test-Path -LiteralPath $notice)) { throw 'Missing Dracula license. Run dracula update before packaging.' }
-Copy-Item -LiteralPath $notice -Destination "$payload/Dracula-LICENSE.txt"
-if ($IsWindows) {
-    Copy-Item -LiteralPath $Binary -Destination $payload
-    if ($WebView) { & "$PSScriptRoot/webview2.ps1" -Destination $payload }
-    [IO.Compression.ZipFile]::CreateFromDirectory($payload, "$stage/bundle.zip")
-} else {
-    $app = "$payload/$name.app"
-    $null = New-Item -ItemType Directory -Path "$app/Contents/MacOS","$app/Contents/Resources"
-    Copy-Item -LiteralPath $Binary -Destination "$app/Contents/MacOS/$name"
-    Copy-Item -LiteralPath $notice -Destination "$app/Contents/Resources/Dracula-LICENSE.txt"
-    $label = [Security.SecurityElement]::Escape($name)
-    $slug = $name.ToLowerInvariant() -replace '[^a-z0-9-]+','-'
-    $identifier = if ($env:DRACULA_BUNDLE_ID) { $env:DRACULA_BUNDLE_ID } else { "app.dracula.$slug" }
-    if ($identifier -notmatch '^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+$') { throw 'Use a reverse-DNS DRACULA_BUNDLE_ID.' }
+if (!(Test-Path -LiteralPath $notice -PathType Leaf)) { $notice = "$PSScriptRoot/../LICENSE" }
+if (!(Test-Path -LiteralPath $notice -PathType Leaf)) { throw 'Missing Dracula license. Run dracula update before packaging.' }
+$dist = Get-Item -LiteralPath "$Workspace/dist" -Force
+if ($dist.LinkType -or !$dist.PSIsContainer) { throw 'Expected a regular dist directory for packaging.' }
+$stage = Join-Path $dist.FullName "package-$([guid]::NewGuid().ToString('N'))"
+$payload = Join-Path $stage 'payload'
+$zip = "$stage/$stem.zip"
+$artifacts = @($zip)
+if ($Installer) {
+    $setup = if ($IsWindows) { "$stage/$stem-setup.exe" } else { "$stage/$stem.dmg" }
+    $artifacts += $setup
+}
+
+# A failing signature, notary submission or installer must leave earlier output intact.
+# Serialize the final moves, keep backups and undo a partial replacement on I/O failure.
+function Publish-DraculaFiles([string[]]$Files, [string]$Folder, [string]$Backup) {
+    $lock = [IO.FileStream]::new("$Folder/.dracula-package.lock", [IO.FileMode]::CreateNew,
+        [IO.FileAccess]::Write, [IO.FileShare]::None, 1, [IO.FileOptions]::DeleteOnClose)
+    $installed = @()
+    $saved = @()
+    try {
+        foreach ($file in $Files) {
+            $target = Join-Path $Folder ([IO.Path]::GetFileName($file))
+            if (Test-Path -LiteralPath $target) {
+                $item = Get-Item -LiteralPath $target -Force
+                if ($item.LinkType -or $item.PSIsContainer) { throw "Expected a regular file at $target" }
+                $previous = Join-Path $Backup $item.Name
+                [IO.File]::Move($target, $previous)
+                $saved += @{ Source = $previous; Target = $target }
+            }
+            [IO.File]::Move($file, $target)
+            $installed += @{ Target = $target; Source = $file }
+        }
+    } catch {
+        foreach ($item in $installed) { [IO.File]::Move($item.Target, $item.Source) }
+        foreach ($item in $saved) { [IO.File]::Move($item.Source, $item.Target) }
+        throw
+    } finally { $lock.Dispose() }
+}
+
+$null = New-Item -ItemType Directory -Path $stage
+$backup = Join-Path $stage 'previous'
+$published = $false
+try {
+    $null = New-Item -ItemType Directory -Path $payload,$backup
+    Copy-Item -LiteralPath $notice -Destination "$payload/Dracula-LICENSE.txt"
+    if ($IsWindows) {
+        $exe = "$payload/$name.exe"
+        Copy-Item -LiteralPath $Binary -Destination $exe
+        if ($WebView) { & "$PSScriptRoot/webview2.ps1" -Destination $payload }
+        if ($Sign) { Invoke-DraculaSign -Path $exe -Sign }
+        [IO.Compression.ZipFile]::CreateFromDirectory($payload, $zip)
+        if ($Installer) {
+            . "$PSScriptRoot/installer-win.ps1"
+            New-DraculaSetup -Payload $payload -Name $name -Identifier $identifier -Version $version -Destination $setup -Sign:$Sign
+            if ($Sign) { Invoke-DraculaSign -Path $setup -Sign }
+        }
+    } else {
+        $app = "$payload/$name.app"
+        $null = New-Item -ItemType Directory -Path "$app/Contents/MacOS","$app/Contents/Resources"
+        Copy-Item -LiteralPath $Binary -Destination "$app/Contents/MacOS/$name"
+        Copy-Item -LiteralPath $notice -Destination "$app/Contents/Resources/Dracula-LICENSE.txt"
+        $label = [Security.SecurityElement]::Escape($name)
     @"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -52,21 +110,47 @@ if ($IsWindows) {
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 "@ | Set-Content -LiteralPath "$app/Contents/Info.plist" -Encoding utf8NoBOM
-    & /usr/bin/codesign --force --sign - $app
-    if ($LASTEXITCODE) { throw 'Ad hoc app signing failed.' }
-    & /usr/bin/codesign --verify --strict $app
-    if ($LASTEXITCODE) { throw 'App signature verification failed.' }
-    & /usr/bin/ditto -c -k --norsrc $payload "$stage/bundle.zip"
-    if ($LASTEXITCODE) { throw 'Could not archive the app bundle.' }
+        Invoke-DraculaSign -Path $app -Sign:$Sign
+        if ($Notarize) { Invoke-DraculaNotary -Path $app -Stage $stage }
+        # Preserve stapled tickets and executable permissions in the portable archive.
+        & /usr/bin/ditto -c -k --sequesterRsrc $payload $zip
+        if ($LASTEXITCODE) { throw 'Could not archive the app bundle.' }
+        if ($Installer) {
+            . "$PSScriptRoot/installer-mac.ps1"
+            New-DraculaDiskImage -Payload $payload -Name $name -Destination $setup
+            if ($Sign) { Invoke-DraculaSign -Path $setup -Identifier "$identifier.dmg" -Sign }
+            if ($Notarize) { Invoke-DraculaNotary -Path $setup -Stage $stage }
+        }
+    }
+    $files = @()
+    foreach ($artifact in $artifacts) {
+        $item = Get-Item -LiteralPath $artifact
+        if ($item.LinkType -or $item.PSIsContainer -or !$item.Length) { throw "Invalid artifact $artifact" }
+        $hash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash.ToLowerInvariant()
+        [IO.File]::WriteAllText("$artifact.sha256", "$hash  $($item.Name)" + [Environment]::NewLine)
+        $files += $artifact,"$artifact.sha256"
+    }
+    if ($ExportBinary -and !($IsMacOS -and $Sign)) {
+        # A Developer ID signature belongs to the complete app bundle. Do not
+        # export its executable as a separate signed product.
+        $loose = Join-Path $stage 'executable'
+        $null = New-Item -ItemType Directory -Path $loose
+        $built = if ($IsWindows) { $exe } else { $Binary }
+        Copy-Item -LiteralPath $built -Destination $loose
+        $files += Join-Path $loose $inputFile.Name
+    }
+    Publish-DraculaFiles -Files $files -Folder $dist.FullName -Backup $backup
+    $published = $true
+    foreach ($artifact in $artifacts) {
+        $target = Join-Path $dist.FullName ([IO.Path]::GetFileName($artifact))
+        Write-Host "Packaged $target"
+        Write-Host "SHA256 $(([IO.File]::ReadAllText("$target.sha256")).Substring(0,64))"
+    }
+} finally {
+    $dir = Get-Item -LiteralPath $stage -Force
+    if (!$published -and (Test-Path -LiteralPath $backup) -and (Get-ChildItem -LiteralPath $backup -Force)) {
+        Write-Warning "Restore the previous files saved at $backup."
+    } elseif (!$dir.LinkType -and $dir.Parent.FullName -eq $dist.FullName -and $dir.Name -match '^package-[a-f0-9]{32}$') {
+        Remove-Item -LiteralPath $dir.FullName -Recurse -Force
+    }
 }
-[IO.File]::Move("$stage/bundle.zip",$out,$true)
-$hash = (Get-FileHash -LiteralPath $out -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  $(Split-Path $out -Leaf)" | Set-Content -LiteralPath "$out.sha256" -Encoding utf8NoBOM
-# Only remove the uniquely generated staging tree after a verified archive exists.
-$stagePath = (Get-Item -LiteralPath $stage).FullName
-if ((Split-Path $stagePath -Parent) -eq (Get-Item -LiteralPath "$Workspace/dist").FullName -and
-    (Split-Path $stagePath -Leaf) -match '^package-[a-f0-9]{32}$') {
-    Remove-Item -LiteralPath $stagePath -Recurse -Force
-}
-Write-Host "Packaged $out"
-Write-Host "SHA256 $hash"

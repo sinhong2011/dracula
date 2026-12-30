@@ -107,6 +107,8 @@ The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a t
 | `dracula add tray` | Install the tray package for Windows or the macOS menu bar (macOS requires main). Connect it to your event loop as in the [tray example](examples/traydemo/main.blood). |
 | `dracula update` | Sync managed packages from your installed kit. Reinstall the CLI to get a newer kit. |
 | `dracula package` | Write a release ZIP and SHA-256 checksum under `dist/` on the current platform. |
+| `dracula package --installer` · `main` | Also build a [per-user Windows setup or macOS disk image](docs/signing.md#build-an-installer). |
+| `dracula package --sign` · `main` | [Sign the app and any installer](docs/signing.md) with your identity. On macOS, `--notarize` also submits them to Apple. |
 
 Packages include your executable and the Dracula notice. Windows builds are unsigned. macOS builds include an ad hoc signed `.app`. Supply your own additional resources, distribution signatures and notarization.
 

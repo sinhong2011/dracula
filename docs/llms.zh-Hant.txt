@@ -8,6 +8,8 @@
 
 [原生服務與外掛 (main, EN)](https://sinhong2011.github.io/dracula/services.md) · [WebView (main, EN)](https://sinhong2011.github.io/dracula/bridge.md)
 
+[安裝包與程式碼簽章 (main, EN)](https://sinhong2011.github.io/dracula/signing.md)
+
 [畫面比對與動效檢查 (main, EN)](https://sinhong2011.github.io/dracula/ui-review.md)
 
 [MimoTrip · AshlarDisplay](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase.md)

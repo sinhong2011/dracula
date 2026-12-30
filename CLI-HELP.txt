@@ -13,6 +13,9 @@ Dracula | Native Blood desktop apps
   dracula build [--release] [--profile]  Build to dist/ and optionally report timings
   dracula build --watch                  Rebuild on save without launching
   dracula package                        Create a release ZIP for the current platform
+  dracula package --installer            Also build a per-user Windows setup or macOS DMG
+  dracula package --sign                 Sign with your Windows or Mac signing identity
+  dracula package --sign --notarize      Submit to Apple and staple accepted tickets
   dracula fetch | check | lint | test    Manage dependencies and verify code
   dracula cache stats | clean --dry-run  Inspect cache usage or preview a cleanup
   dracula ui-review init                 Configure headless Blood or WebUI screenshots

@@ -3,10 +3,15 @@ param(
     [string]$Command, [string]$Entry, [switch]$Release,
     [string]$Workspace = (Split-Path $PSScriptRoot -Parent),
     [switch]$BuildProfile, [switch]$Json, [switch]$DryRun, [switch]$All, [switch]$Watch, [switch]$ViaClang,
-    [string]$PreviewBinary, [switch]$Offline
+    [string]$PreviewBinary, [switch]$Offline,
+    [switch]$Installer, [switch]$Sign, [switch]$Notarize
 )
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $Workspace
+if ($Command -eq 'package') {
+    . "$PSScriptRoot/signing.ps1"
+    Assert-DraculaSigning -Sign:$Sign -Notarize:$Notarize
+}
 $version = '0.0.26'
 $env:BLOOD_TOOLCHAIN = 'local'
 if ($ViaClang) {
@@ -85,6 +90,10 @@ $report = Join-Path $PWD "dist/$name.profile.json"
 if ($IsWindows) { $name += '.exe' }
 $null = [IO.Directory]::CreateDirectory((Join-Path $PWD 'dist'))
 $binary = Join-Path $PWD "dist/$name"
+if ($Command -eq 'package') {
+    $dist = Get-Item -LiteralPath (Split-Path -Parent $binary)
+    if ($dist.LinkType) { throw 'Expected a regular dist directory for packaging.' }
+}
 # An app that explicitly depends on dracula.web needs the SDK at compile
 # time and its signed loader next to the executable. A plain Blood build
 # without the SDK still uses the portable native-only fallback.
@@ -211,11 +220,24 @@ if ($Watch) {
     } finally { Stop-DraculaPreview $session }
     return
 }
-Invoke-DraculaBuild
 if ($Command -eq 'package') {
-    & "$PSScriptRoot/package.ps1" -Binary $binary -Workspace $Workspace -Entry $Entry -WebView:$webView
+    # Never sign an output that another build or a dev session can replace.
+    $scratch = Join-Path $dist.FullName "release-$([guid]::NewGuid().ToString('N'))"
+    $null = New-Item -ItemType Directory -Path $scratch
+    $binary = Join-Path $scratch $name
+    try {
+        Invoke-DraculaBuild
+        & "$PSScriptRoot/package.ps1" -Binary $binary -Workspace $Workspace -Entry $Entry -WebView:$webView `
+            -Installer:$Installer -Sign:$Sign -Notarize:$Notarize -ExportBinary
+    } finally {
+        $dir = Get-Item -LiteralPath $scratch -Force
+        if (!$dir.LinkType -and $dir.Parent.FullName -eq $dist.FullName -and $dir.Name -match '^release-[a-f0-9]{32}$') {
+            Remove-Item -LiteralPath $dir.FullName -Recurse -Force
+        }
+    }
     return
 }
+Invoke-DraculaBuild
 if ($Command -eq 'preview') { Set-Location -LiteralPath dist }
 if ($Command -in 'run','preview','gallery') {
     & $binary | Out-Host

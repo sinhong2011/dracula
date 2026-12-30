@@ -105,6 +105,8 @@ Set-Location dracula
 | `dracula add tray` | 安装 Windows 托盘与 macOS 菜单栏包（macOS 需使用 main），按[示例](examples/traydemo/main.blood)接入事件循环。 |
 | `dracula update` | 从已安装的 CLI 同步框架包。升级 CLI 请重新运行新版安装程序。 |
 | `dracula package` | 在 `dist/` 生成当前平台的发行 ZIP 和 SHA-256 校验值。 |
+| `dracula package --installer` · `main` | 同时生成 [Windows 当前用户安装程序或 macOS 磁盘映像](docs/signing.md#build-an-installer)。 |
+| `dracula package --sign` · `main` | 使用自己的证书[签署应用程序和安装包](docs/signing.md)。macOS 加上 `--notarize` 会上传给 Apple 公证。 |
 
 打包内容包括可执行文件和 Dracula 许可证。Windows 版未签名，macOS 的 `.app` 使用临时签名。额外资源、正式签名和公证由发布者处理。
 

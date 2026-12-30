@@ -906,12 +906,14 @@ def chinese_index(by_id, lang):
     guide = "安裝與開發" if hant else "安装与开发"
     replies = "對話中的生成式介面" if hant else "对话中的生成式界面"
     services = "原生服務與外掛" if hant else "原生服务与插件"
+    installers = "安裝包與程式碼簽章" if hant else "安装包与代码签名"
     review = "畫面比對與動效檢查" if hant else "画面对比与动效检查"
     lines = [f"# Dracula · {title}", "", f"> {intro}", "",
              f"[{guide}]({SITE}guide/{LOCALES[lang].lower()}/llms.txt) · [JSON]({SITE}gallery/catalog.json) · "
              f"[English]({SITE}llms.txt) · [Full guide (EN)]({SITE}llms-full.txt)", "",
              f"[{replies} (main)]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", "",
              f"[{services} (main, EN)]({SITE}services.md) · [WebView (main, EN)]({SITE}bridge.md)", "",
+             f"[{installers} (main, EN)]({SITE}signing.md)", "",
              f"[{review} (main, EN)]({SITE}ui-review.md)", "",
              f"[MimoTrip · AshlarDisplay]({SITE}guide/{LOCALES[lang].lower()}/showcase.md)", ""]
     for group, slugs in GROUPS.items():
@@ -952,6 +954,7 @@ def outputs():
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Trusted WebView on main]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
 - [Service plugins on main]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
+- [Desktop distribution on main]({SITE}signing.md) — ZIPs, NSIS setup, disk images, signing and notarization.
 - [Visual replies on main]({SITE}genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
 - [UI review on main]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog]({SITE}gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
@@ -1002,6 +1005,10 @@ Choose either a vendored package or a Git dependency for the same package name.
 ```text
 {cli}
 ```
+
+## Desktop distribution on main
+
+Use `dracula package --installer` for a Windows per-user setup or a macOS disk image alongside the ZIP. See [signing and notarization]({SITE}signing.md) for prerequisites. Production signing is opt-in. The macOS `--notarize` flag sends the software to Apple.
 
 ## Native services on main
 

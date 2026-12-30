@@ -30,7 +30,7 @@ try {
     foreach ($file in 'VERSION','CLI-HELP.txt','.gitignore','LICENSE','dracula.ps1','workspace.blood','package.lock','blood-lint.json') {
         Copy-Item -LiteralPath "$root/$file" -Destination "$kit/$file"
     }
-    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','bindings','webview2','bindings-native','bindings-contract','assets','web-pack') {
+    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','signing','installer-win','installer-mac','bindings','webview2','bindings-native','bindings-contract','assets','web-pack') {
         Copy-Item -LiteralPath "$root/tools/$tool.ps1" -Destination "$kit/tools/$tool.ps1"
     }
     Copy-Item -LiteralPath "$root/tools/bindings-client.ts" -Destination "$kit/tools/bindings-client.ts"

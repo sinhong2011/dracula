@@ -62,6 +62,8 @@ foreach ($task in $tasks) {
 & ./tools/web_assets_tests.ps1
 & ./tools/web_watch_tests.ps1
 & ./tools/watch_add_tests.ps1
+& ./tools/signing_tests.ps1
+& ./tools/package_tests.ps1
 & ./dracula.ps1 assets --project ./examples/bridge --check
 if ($TestOnly) { return }
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "dist/release-$platform" }
