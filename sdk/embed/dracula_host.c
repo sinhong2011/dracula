@@ -1,5 +1,8 @@
 // The native application owns the event loop and loads a trusted local
 // library. Each child retains its own Blood handle and backing buffer.
+#if defined(__linux__) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include "dracula_internal.h"
 #include <math.h>
 #include <stdlib.h>
@@ -40,11 +43,23 @@ typedef void *Library;
 typedef pthread_t Owner;
 static Owner current(void) { return pthread_self(); }
 static int same(Owner a) { return pthread_equal(a, current()); }
+#ifdef __APPLE__
 static uint64_t now_ns(void) { return clock_gettime_nsec_np(CLOCK_MONOTONIC); }
 static Library library_open(const char *path) {
     if (!path || path[0] != '/' || !pthread_main_np()) return NULL;
     return dlopen(path, RTLD_NOW | RTLD_LOCAL | RTLD_FIRST);
 }
+#elif defined(__linux__)
+static uint64_t now_ns(void) {
+    struct timespec ts;
+    if (clock_gettime(CLOCK_MONOTONIC, &ts)) return 0;
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+static Library library_open(const char *path) {
+    if (!path || path[0] != '/') return NULL;
+    return dlopen(path, RTLD_NOW | RTLD_LOCAL);
+}
+#endif
 #define LOOKUP(lib, name) dlsym(lib, name)
 #define UNLOAD(lib) dlclose(lib)
 #endif

@@ -2,7 +2,7 @@
 
 Let the existing app keep its window, toolbar and event loop. Give each Dracula view its own scene, model, theme, locale and event queue. The [counter](../examples/embed/main.blood) uses the same draw and update functions in standalone and hosted mode.
 
-The source branch includes a C SDK for Windows x64 and macOS arm64. Use a local checkout of Dracula with Blood 0.0.26, PowerShell 7 and Clang. Build on the target machine. These commands create a sibling project.
+The source branch includes a C SDK for Windows x64, macOS arm64 and [Linux x64](linux.md). Use a local checkout of Dracula with Blood 0.0.26, PowerShell 7 and Clang. Build on the target machine. These commands create a sibling project.
 
 ```powershell
 ./dracula.ps1 new ../HostedCounter --template embed
@@ -40,11 +40,25 @@ clang -std=c11 -O2 -Wall -Wextra -Werror -I. -fobjc-arc dracula_host.c dracula_m
 
 The [AppKit example](../sdk/embed/examples/macos.m) uses Auto Layout for the toolbar and two container views. Each embedded view tracks its container. **Swap themes** sends separate requests. **Reset counters** updates both models without synthesizing user clicks.
 
+## Run the Linux host
+
+From the generated project, use the [Linux build environment](linux.md). The GTK 4 adapter is a child widget. The SDK places the matching wgpu-native library next to the Blood library and configures a relative loader path.
+
+```sh
+cd dist/embed/linux-x64
+cc -std=c11 -O2 -Wall -Wextra -Werror -I. dracula_host.c dracula_gtk.c examples/linux.c -o counter $(pkg-config --cflags --libs gtk4) -ldl -lm -pthread
+./counter "$PWD/libdracula_view.so"
+```
+
+The [GTK example](../sdk/embed/examples/linux.c) launches in English and Traditional Chinese. This capture uses `zh-Hans` on the left to compare the two [system font](system-fonts.md) variants. Each view keeps its own language when the toolbar swaps the themes.
+
+![Two GTK 4 views with Simplified and Traditional Chinese titles](images/embed-linux.png)
+
 ## Integrate the SDK
 
 Copy the SDK to your project. Keep the library and adapter from the same build. Include [dracula.h](../sdk/embed/dracula.h) and compile `dracula_host.c` plus the adapter for your platform. Keep `dracula_internal.h` alongside them. The generated `dracula_abi.h` describes the low-level Blood exports. The CLI checks their signatures at build time and the host checks the ABI version at load time.
 
-Use one module for the library and attach as many views as needed. Run all calls on the owning UI thread, which must be the main thread on macOS. The parent argument is an HWND or an NSView pointer. In Objective-C with ARC use `(__bridge void *)container`.
+Use one module for the library and attach as many views as needed. Run all calls on the owning UI thread, which must be the main thread on macOS. The parent argument is an HWND, an NSView pointer or a GtkBox pointer. In Objective-C with ARC use `(__bridge void *)container`.
 
 ```c
 #include "dracula.h"
@@ -74,7 +88,7 @@ void unmount_panel(Panel *panel) {
 }
 ```
 
-- **Layout.** On Windows, call `MoveWindow` or `SetWindowPos` on the HWND from `dracula_native(view)` during initial layout and resize. It starts at zero size. On macOS, the NSView fills its parent automatically.
+- **Layout.** On Windows, call `MoveWindow` or `SetWindowPos` on the HWND from `dracula_native(view)` during initial layout and resize. It starts at zero size. On macOS, the NSView fills its parent automatically. On Linux the returned GtkWidget expands in the parent GtkBox.
 - **Lifetime.** The native handle is borrowed. Always call `dracula_detach` once per successful attach, even if the parent removed the child first. A retired view returns NULL from `dracula_native`. After detach the pointer is invalid. `dracula_close` returns zero if views remain.
 - **Windows unloading.** During testing, unloading the renderer before process teardown caused a crash. The host [pins the loaded DLL](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-getmodulehandleexw) until exit. Closing views frees their state and buffers. Exit the host before rebuilding or replacing the DLL.
 - **SDK rebuilds.** The CLI records managed files in `.dracula-embed.sha256` and refuses to overwrite local edits. Keep host changes in a separate source tree. Additional files such as the compiled counter may stay in the output folder.
@@ -107,6 +121,6 @@ To replace the counter, edit `app/main.blood`. Define your launch data, model, m
 
 Use a trusted absolute UTF-8 library path, including a drive letter on Windows. Loading a native library executes code with the host's permissions. Keep the file and its directory under application control. The SDK does not authenticate the publisher. It adds no capabilities to [generated HTML previews](genui.md). Never select a library or forward native requests based on generated content.
 
-The adapters forward pointer, keyboard, scroll, composition and text events. They schedule frames during animation and reuse BGRA pixels at rest. Rendering includes a pixel readback and a copy. The SDK supports 0.75× to 3.2× backing scales, caps each side at 8192 pixels and caps a surface at 16,777,216 pixels. A native per-control accessibility tree, full system IME testing, production distribution signatures, Linux and mobile hosts remain open.
+The adapters forward pointer, keyboard, scroll, composition and text events. They schedule frames during animation and reuse BGRA pixels at rest. Rendering includes a pixel readback and a copy. The SDK supports 0.75× to 3.2× backing scales, caps each side at 8192 pixels and caps a surface at 16,777,216 pixels. A native per-control accessibility tree, full system IME testing, and production distribution signatures remain open.
 
-Append `--test` to either counter command to run the host assertions and exit. From a source checkout with dependencies already fetched, run `./tools/embed_smoke.ps1` on an interactive desktop to build both configurations, relocate the release SDK and test it in a separate host process. Use `-Cli` with an extracted native launcher to exercise a local archive. See the [verification matrix](framework-comparison.md#desktop-embedding-verification) for the tested scenarios.
+Append `--test` to any counter command to run the host assertions and exit. From a source checkout with dependencies already fetched, run `./tools/embed_smoke.ps1` on an interactive desktop to build both configurations, relocate the release SDK and test it in a separate host process. Install fonts with Simplified and Traditional Chinese coverage for the title comparison. The core test switches the title to Simplified Chinese, restores Traditional Chinese and checks the original pixels after changing scale. Use `-Cli` with an extracted native launcher to exercise a local archive. See the [verification matrix](framework-comparison.md#desktop-embedding-verification) for the tested scenarios.

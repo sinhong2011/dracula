@@ -208,7 +208,7 @@ if ($Command -in 'new','adopt','sync','update','add') {
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
     $withWeb = $example -in 'bridge','services','extensions'
     & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:$withWeb -Watch:($example -eq 'services') -Updates:($example -eq 'updates')
-    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js','tools/extensions.ps1','tools/embed.ps1') {
+    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/installer-linux.ps1','tools/linux.ps1','tools/linux-install.sh','tools/wgpu-LICENSE.txt','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js','tools/extensions.ps1','tools/embed.ps1') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
     & "$kit/tools/embed-copy.ps1" -Target $target

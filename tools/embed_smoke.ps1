@@ -3,13 +3,30 @@
 # The host creates its own controls and window. Input stays in that process.
 param([string]$Cli = (Join-Path $PSScriptRoot '../dracula.ps1'))
 $ErrorActionPreference = 'Stop'
-if (!$IsWindows -and !$IsMacOS) { throw 'Use Windows x64 or Apple silicon macOS.' }
+if ($IsWindows) {
+    $platform = 'windows-x64'
+    $binary = 'dracula_view.dll'
+    $adapter = 'dracula_win.c'
+    $hostSource = 'examples/windows.c'
+} elseif ($IsMacOS) {
+    $platform = 'macos-arm64'
+    $binary = 'libdracula_view.dylib'
+    $adapter = 'dracula_mac.m'
+    $hostSource = 'examples/macos.m'
+} elseif ($IsLinux) {
+    $platform = 'linux-x64'
+    $binary = 'libdracula_view.so'
+    $adapter = 'dracula_gtk.c'
+    $hostSource = 'examples/linux.c'
+    $gtkFlags = & pkg-config --cflags --libs gtk4
+    if ($LASTEXITCODE) { throw 'Install the GTK 4 development package and pkg-config.' }
+    $gtkFlags = ($gtkFlags -join ' ').Trim() -split '\s+'
+    if (!$env:DISPLAY -and !$env:WAYLAND_DISPLAY) { throw 'Run the GTK host under Xvfb or in a graphical session.' }
+} else { throw 'Use Windows x64, Apple silicon macOS or Linux x64.' }
 $root = [IO.Path]::GetTempPath()
 $job = 'dracula-host-' + [guid]::NewGuid().ToString('N')
 $work = (New-Item -ItemType Directory -Path (Join-Path $root $job)).FullName
 $project = Join-Path $work 'Hosted Counter'
-$platform = if ($IsWindows) { 'windows-x64' } else { 'macos-arm64' }
-$binary = if ($IsWindows) { 'dracula_view.dll' } else { 'libdracula_view.dylib' }
 $example = if ($IsWindows) { 'counter.exe' } else { 'counter' }
 $probe = if ($IsWindows) { 'test-core.exe' } else { 'test-core' }
 $prefix = "$project/dist/embed/$platform"
@@ -23,8 +40,8 @@ try {
     & $Cli embed --release --project $project
     if ($LASTEXITCODE) { throw 'Release build failed.' }
     $null = New-Item -ItemType Directory -Path "$kit/examples"
-    $files = 'dracula_abi.h','dracula.h','dracula_internal.h','dracula_host.c',$binary,'LICENSE'
-    $files += if ($IsWindows) { 'dracula_win.c','examples/windows.c' } else { 'dracula_mac.m','examples/macos.m' }
+    $files = 'dracula_abi.h','dracula.h','dracula_internal.h','dracula_host.c',$binary,'LICENSE',$adapter,$hostSource
+    if ($IsLinux) { $files += 'libwgpu_native.so','wgpu-LICENSE.txt' }
     foreach ($name in $files) {
         Copy-Item -LiteralPath "$prefix/$name" -Destination "$kit/$name"
     }
@@ -36,18 +53,22 @@ try {
     }
     Push-Location -LiteralPath $kit
     try {
-        $flags = '-std=c11','-Wall','-Wextra','-Werror','-O2','-I.','dracula_host.c','-o',$example
+        $flags = '-std=c11','-Wall','-Wextra','-Werror','-O2','-I.','dracula_host.c'
+        $coreLibs = @()
         if ($IsWindows) {
-            & clang @flags dracula_win.c examples/windows.c -luser32 -lgdi32 -limm32 -lshell32
-        } else {
+            $coreLibs += '-lshell32'
+            & clang @flags $adapter $hostSource -o $example -luser32 -lgdi32 -limm32 @coreLibs
+        } elseif ($IsMacOS) {
             & /usr/bin/codesign --verify --strict ./$binary
             if ($LASTEXITCODE) { throw 'Mac library verification failed.' }
-            & clang @flags -fobjc-arc dracula_mac.m examples/macos.m -framework AppKit -framework CoreGraphics
+            & clang @flags -fobjc-arc $adapter $hostSource -o $example -framework AppKit -framework CoreGraphics
+        } else {
+            $flags += '-D_POSIX_C_SOURCE=200809L'
+            $coreLibs = '-pthread','-ldl','-lm'
+            & clang @flags $adapter $hostSource -o $example @gtkFlags @coreLibs
         }
         if ($LASTEXITCODE) { throw 'Unable to build example from SDK.' }
-        $probeFlags = '-std=c11','-Wall','-Wextra','-Werror','-O2','-I.','dracula_host.c','-o',$probe
-        if ($IsWindows) { $probeFlags += '-lshell32' }
-        & clang @probeFlags "$PSScriptRoot/embed_core_tests.c"
+        & clang @flags "$PSScriptRoot/embed_core_tests.c" -o $probe @coreLibs
         if ($LASTEXITCODE) { throw 'Unable to build host core test.' }
     } finally { Pop-Location }
     foreach ($program in $probe,$example) {

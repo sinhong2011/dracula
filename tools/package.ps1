@@ -5,7 +5,10 @@ param(
     [string]$Entry, [switch]$WebView, [switch]$Installer, [switch]$Sign, [switch]$Notarize, [switch]$Updates, [switch]$ExportBinary
 )
 $ErrorActionPreference = 'Stop'
-if (!$IsWindows -and !$IsMacOS) { throw 'Packaging supports Windows and macOS hosts.' }
+if ($IsLinux) {
+    if ([Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') { throw 'Linux packaging requires x86_64.' }
+    if ($Updates -or $WebView) { throw 'Linux packages currently support native-only applications without the updater.' }
+} elseif (!$IsWindows -and !$IsMacOS) { throw 'Packaging supports Windows, macOS and Linux x64 hosts.' }
 . "$PSScriptRoot/signing.ps1"
 Assert-DraculaSigning -Sign:$Sign -Notarize:$Notarize
 $inputFile = Get-Item -LiteralPath $Binary -Force
@@ -23,9 +26,13 @@ $versions = [regex]::Matches($source, '\bversion:\s*"([0-9]+\.[0-9]+\.[0-9]+)"')
 if ($versions.Count -ne 1) { throw 'Expected a numeric x.y.z version in package.blood.' }
 $version = $versions[0].Groups[1].Value
 $arch = [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant()
-$os = if ($IsMacOS) { 'macos' } else { 'windows' }
+$os = if ($IsMacOS) { 'macos' } elseif ($IsLinux) { 'linux' } else { 'windows' }
 $stem = "$name-$version-$os-$arch"
 $slug = $name.ToLowerInvariant() -replace '[^a-z0-9-]+','-'
+if ($IsLinux) {
+    $slug = $slug.Trim('-')
+    if (!$slug -and !$env:DRACULA_BUNDLE_ID) { throw 'Set DRACULA_BUNDLE_ID to an ASCII reverse-DNS identifier for this application.' }
+}
 $identifier = if ($env:DRACULA_BUNDLE_ID) { $env:DRACULA_BUNDLE_ID } else { "app.dracula.$slug" }
 if ($Updates) {
     . "$PSScriptRoot/updates.ps1"
@@ -45,10 +52,10 @@ $dist = Get-Item -LiteralPath "$Workspace/dist" -Force
 if ($dist.LinkType -or !$dist.PSIsContainer) { throw 'Expected a regular dist directory for packaging.' }
 $stage = Join-Path $dist.FullName "package-$([guid]::NewGuid().ToString('N'))"
 $payload = Join-Path $stage 'payload'
-$zip = "$stage/$stem.zip"
-$artifacts = @($zip)
+$archive = if ($IsLinux) { "$stage/$stem.tar.gz" } else { "$stage/$stem.zip" }
+$artifacts = @($archive)
 if ($Installer) {
-    $setup = if ($IsWindows) { "$stage/$stem-setup.exe" } else { "$stage/$stem.dmg" }
+    $setup = if ($IsWindows) { "$stage/$stem-setup.exe" } elseif ($IsLinux) { "$stage/$stem.deb" } else { "$stage/$stem.dmg" }
     $artifacts += $setup
 }
 
@@ -100,12 +107,31 @@ try {
             New-DraculaUpdater $settings $helper
             if ($Sign) { Invoke-DraculaSign -Path $helper -Sign }
         }
-        [IO.Compression.ZipFile]::CreateFromDirectory($payload, $zip)
+        [IO.Compression.ZipFile]::CreateFromDirectory($payload, $archive)
         if ($Installer) {
             . "$PSScriptRoot/installer-win.ps1"
             New-DraculaSetup -Payload $payload -Name $name -Identifier $identifier -Version $version -Destination $setup -Sign:$Sign
             if ($Sign) { Invoke-DraculaSign -Path $setup -Sign }
         }
+    } elseif ($IsLinux) {
+        . "$PSScriptRoot/linux.ps1"
+        . "$PSScriptRoot/installer-linux.ps1"
+        $id = $identifier.ToLowerInvariant()
+        Assert-DraculaLinuxMetadata $id $name
+        $null = [IO.Directory]::CreateDirectory("$payload/bin")
+        [IO.File]::Copy($Binary, "$payload/bin/$id")
+        Copy-DraculaLinuxRenderer "$payload/bin/$id" "$payload/lib" $payload '$ORIGIN/../lib'
+        if ($Installer) {
+            New-DraculaDeb -Payload $payload -Package $id -Name $name -Version $version -Destination $setup
+        }
+        New-DraculaDesktopEntry -Package $id -Name $name -Destination "$payload/$id.desktop" -Exec $id
+        $script = [IO.File]::ReadAllText("$PSScriptRoot/linux-install.sh").Replace('@PACKAGE@',$id)
+        [IO.File]::WriteAllText("$payload/install.sh", $script)
+        & chmod 0755 "$payload/bin/$id" "$payload/install.sh"
+        if ($LASTEXITCODE) { throw 'Could not set Linux executable permissions.' }
+        [IO.Directory]::Move($payload, "$stage/$id")
+        & tar --owner=0 --group=0 --numeric-owner -czf $archive -C $stage $id
+        if ($LASTEXITCODE) { throw 'Could not archive the Linux app.' }
     } else {
         $app = "$payload/$name.app"
         $null = New-Item -ItemType Directory -Path "$app/Contents/MacOS","$app/Contents/Resources"
@@ -134,7 +160,7 @@ try {
         Invoke-DraculaSign -Path $app -Sign:$Sign
         if ($Notarize) { Invoke-DraculaNotary -Path $app -Stage $stage }
         # Preserve stapled tickets and executable permissions in the portable archive.
-        & /usr/bin/ditto -c -k --sequesterRsrc $payload $zip
+        & /usr/bin/ditto -c -k --sequesterRsrc $payload $archive
         if ($LASTEXITCODE) { throw 'Could not archive the app bundle.' }
         if ($Installer) {
             . "$PSScriptRoot/installer-mac.ps1"
@@ -145,7 +171,7 @@ try {
     }
     if ($Updates) {
         $metadata = "$stage/latest-$os-$arch.json"
-        New-DraculaUpdateManifest $settings $zip $metadata
+        New-DraculaUpdateManifest $settings $archive $metadata
         $artifacts += $metadata
     }
     $files = @()

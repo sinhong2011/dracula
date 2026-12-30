@@ -12,6 +12,7 @@ Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26),
 | --- | --- |
 | Windows x64 | Visual Studio C++ x64 Build Tools, Windows SDK, LLVM Clang and `lld-link` |
 | macOS | Xcode Command Line Tools |
+| [Linux x64 from source](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md) | Clang 19+, wgpu-native 29, Vulkan and GTK 4 for embedding |
 
 **Windows x64** · [install.ps1](https://github.com/sinhong2011/dracula/blob/main/install.ps1)
 
@@ -53,7 +54,9 @@ Use `--template services` on `main` to [monitor a file](https://github.com/sinho
 
 Use `--template extensions` on `main` for a [writing desk with a signed word counter](https://github.com/sinhong2011/dracula/blob/main/docs/extensions.md). Remove the tool, edit the draft and restore it without restarting the app.
 
-Use `--template embed` on `main` to [mount two Blood views](https://github.com/sinhong2011/dracula/blob/main/docs/embedding.md) in an existing Win32 or AppKit window. Resize either view, change its theme and read its events from the native toolbar.
+Use `--template embed` on `main` to [mount two Blood views](https://github.com/sinhong2011/dracula/blob/main/docs/embedding.md) in an existing Win32, AppKit or GTK 4 window. Resize either view, change its theme and read its events from the native toolbar.
+
+The [system font guide](https://github.com/sinhong2011/dracula/blob/main/docs/system-fonts.md) shows how to switch between English, Traditional Chinese and Simplified Chinese per view.
 
 The `updates` template on `main` adds a [native update window](https://github.com/sinhong2011/dracula/blob/main/docs/update-client.md). Run the [local update test](https://github.com/sinhong2011/dracula/blob/main/docs/updates.md#try-it-without-publishing) to see an upgrade and an automatic rollback without publishing anything.
 
@@ -130,7 +133,7 @@ Dracula | Native Blood desktop apps
   dracula run                            Build and run once
   dracula build [--release] [--profile]  Build to dist/ and optionally report timings
   dracula build --watch                  Rebuild on save without launching
-  dracula package                        Create a release ZIP for the current platform
+  dracula package                        Create a release ZIP or Linux tar.gz
   dracula embed [--release]              Build a desktop library and C SDK for a native host
   dracula extensions keygen KEYFILE      Create a private extension key and print its public key
   dracula extensions pack JSON OUT.dext  Sign a WebUI tool with DRACULA_EXTENSION_KEY_FILE
@@ -138,7 +141,7 @@ Dracula | Native Blood desktop apps
   dracula extensions embed FILE KEY OUT  Embed a verified .dext in a Blood source file
   dracula updates keygen KEYFILE        Create an Ed25519 private key and print the public key
   dracula package --updates              Embed the update helper and sign the release manifest
-  dracula package --installer            Also build a per-user Windows setup or macOS DMG
+  dracula package --installer            Also build a per-user Windows setup, macOS DMG or Debian package
   dracula package --sign                 Sign with your Windows or Mac signing identity
   dracula package --sign --notarize      Submit to Apple and staple accepted tickets
   dracula fetch | check | lint | test    Manage dependencies and verify code
@@ -174,9 +177,13 @@ Use `dracula package --installer` for a Windows per-user setup or a macOS disk i
 
 Use `--template updates` for a [native update window](https://sinhong2011.github.io/dracula/update-client.md) and `package --updates` to create a [signed update feed](https://sinhong2011.github.io/dracula/updates.md). The separate `dracula update` command synchronizes framework source files during development.
 
+## Linux and system fonts on main
+
+Build the [Linux x64 toolkit](https://sinhong2011.github.io/dracula/linux.md) from source with Blood 0.0.26, PowerShell 7, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts](https://sinhong2011.github.io/dracula/system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing.
+
 ## Native embedding on main
 
-Use `--template embed` and `dracula embed --release` to build the [C SDK](https://sinhong2011.github.io/dracula/embedding.md) for an existing Windows x64 or Apple silicon app. On the UI thread open the trusted local library, attach one child HWND or NSView per model, use dracula_call for requests and dracula_take for events, then detach each view before closing the module. The host owns the event loop. Windows keeps the library mapped until process exit.
+Use `--template embed` and `dracula embed --release` to build the [C SDK](https://sinhong2011.github.io/dracula/embedding.md) for an existing Windows x64, Apple silicon or Linux x64 app. On the UI thread open the trusted local library, attach one child HWND, NSView or GTK widget per model, use dracula_call for requests and dracula_take for events, then detach each view before closing the module. The host owns the event loop. Windows keeps the library mapped until process exit.
 
 ## Runtime extensions on main
 

@@ -1,6 +1,6 @@
 <h1 align="center">Dracula</h1>
 
-<p align="center">Build native desktop apps for Windows and macOS with <a href="https://github.com/anomalyco/blood">Blood</a>.</p>
+<p align="center">Build native desktop apps for Windows, macOS and Linux with <a href="https://github.com/anomalyco/blood">Blood</a>.</p>
 <p align="center"><strong>English</strong> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.zh-Hans.md">简体中文</a></p>
 
 <p align="center">
@@ -36,6 +36,7 @@ Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26),
 | --- | --- |
 | Windows x64 | Visual Studio C++ x64 Build Tools, Windows SDK, LLVM Clang and `lld-link` |
 | macOS | Xcode Command Line Tools |
+| [Linux x64 from source](docs/linux.md) | Clang 19+, wgpu-native 29, Vulkan and GTK 4 for embedding |
 
 **Windows x64** · [install.ps1](install.ps1)
 
@@ -77,7 +78,9 @@ Use `--template services` on `main` to [monitor a file](docs/services.md). The n
 
 Use `--template extensions` on `main` for a [writing desk with a signed word counter](docs/extensions.md). Remove the tool, edit the draft and restore it without restarting the app.
 
-Use `--template embed` on `main` to [mount two Blood views](docs/embedding.md) in an existing Win32 or AppKit window. Resize either view, change its theme and read its events from the native toolbar.
+Use `--template embed` on `main` to [mount two Blood views](docs/embedding.md) in an existing Win32, AppKit or GTK 4 window. Resize either view, change its theme and read its events from the native toolbar.
+
+The [system font guide](docs/system-fonts.md) shows how to switch between English, Traditional Chinese and Simplified Chinese per view.
 
 The `updates` template on `main` adds a [native update window](docs/update-client.md). Run the [local update test](docs/updates.md#try-it-without-publishing) to see an upgrade and an automatic rollback without publishing anything.
 
@@ -109,13 +112,13 @@ The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a t
 | `dracula add web` · `main` | Add the optional `dracula.web` package to a managed project. |
 | `dracula add watch` · `main` | Add the [file watcher](docs/services.md) for an app-selected local path. |
 | `dracula extensions pack` · `main` | Sign a [runtime extension](docs/extensions.md#sign-your-own-tool) for a trusted WebView. |
-| `dracula embed [--release]` · `main` | Build a [shared library and C SDK](docs/embedding.md) for Windows x64 or Apple silicon. |
+| `dracula embed [--release]` · `main` | Build a [shared library and C SDK](docs/embedding.md) for Windows x64, Apple silicon or Linux x64. |
 | `dracula bindings [--check]` · `main` | Generate the [Blood dispatcher and TypeScript client](docs/bridge.md#share-types-between-blood-and-typescript) from Blood records and a list of public methods and events, or check both for drift. |
 | `dracula assets [--check]` · `main` | Embed [HTML, CSS, scripts and images](docs/bridge.md#bundle-web-files) for offline use. In the bridge template, `dracula dev` refreshes the page without restarting Blood. |
 | `dracula add tray` | Install the tray package for Windows or the macOS menu bar (macOS requires main). Connect it to your event loop as in the [tray example](examples/traydemo/main.blood). |
 | `dracula update` | Sync managed packages from your installed kit. Reinstall the CLI to get a newer kit. |
-| `dracula package` | Write a release ZIP and SHA-256 checksum under `dist/` on the current platform. |
-| `dracula package --installer` · `main` | Also build a [per-user Windows setup or macOS disk image](docs/signing.md#build-an-installer). |
+| `dracula package` | Write a release ZIP or Linux tarball and its SHA-256 checksum under `dist/`. |
+| `dracula package --installer` · `main` | Build a [per-user Windows setup or Mac disk image](docs/signing.md#build-an-installer) or a [Debian package](docs/linux.md#package-and-install). |
 | `dracula package --updates` · `main` | Bundle the optional helper and create a [signed update feed](docs/updates.md) for the app. |
 | `dracula package --sign` · `main` | [Sign the app and any installer](docs/signing.md) with your identity. On macOS, `--notarize` also submits them to Apple. |
 

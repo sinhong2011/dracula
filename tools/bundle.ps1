@@ -14,8 +14,11 @@ if ($IsWindows -and $arch -eq 'X64') {
 } elseif ($IsMacOS -and $arch -eq 'Arm64') {
     $name = "dracula-$version-macos-arm64.tar.gz"
     $launcher = 'dracula'
+} elseif ($IsLinux -and $arch -eq 'X64') {
+    $name = "dracula-$version-linux-x64.tar.gz"
+    $launcher = 'dracula'
 } else {
-    throw 'Build the toolkit on Windows x64 or native macOS arm64.'
+    throw 'Build the toolkit on Windows x64, macOS arm64 or Linux x64.'
 }
 $compiler = if ($env:BLOOD_EXE) { (Resolve-Path -LiteralPath $env:BLOOD_EXE).ProviderPath }
             else { (Get-Command blood -CommandType Application | Select-Object -First 1).Source }
@@ -30,11 +33,14 @@ try {
     foreach ($file in 'VERSION','CLI-HELP.txt','.gitignore','LICENSE','dracula.ps1','workspace.blood','package.lock','blood-lint.json') {
         Copy-Item -LiteralPath "$root/$file" -Destination "$kit/$file"
     }
-    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','signing','installer-win','installer-mac','bindings','webview2','bindings-native','bindings-contract','assets','web-pack','extensions','embed','embed-copy') {
+    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','signing','installer-win','installer-mac','installer-linux','linux','bindings','webview2','bindings-native','bindings-contract','assets','web-pack','extensions','embed','embed-copy') {
         Copy-Item -LiteralPath "$root/tools/$tool.ps1" -Destination "$kit/tools/$tool.ps1"
     }
     Copy-Item -LiteralPath "$root/tools/bindings-client.ts" -Destination "$kit/tools/bindings-client.ts"
     Copy-Item -LiteralPath "$root/tools/web-runtime.js" -Destination "$kit/tools/web-runtime.js"
+    foreach ($file in 'wgpu-LICENSE.txt','linux-install.sh') {
+        Copy-Item -LiteralPath "$root/tools/$file" -Destination "$kit/tools/$file"
+    }
     & "$root/tools/embed-copy.ps1" -Target $kit
     . "$root/tools/updates.ps1"
     Copy-DraculaUpdaterTools "$kit/tools"
@@ -50,6 +56,7 @@ try {
             }
         }
     }
+    Copy-Item -LiteralPath "$root/pkg/dracula/font_linux.c" -Destination "$kit/pkg/dracula/font_linux.c"
     foreach ($file in 'tray.c','tray_mac.m') {
         Copy-Item -LiteralPath "$root/pkg/dracula_tray/$file" -Destination "$kit/pkg/dracula_tray/$file"
     }
@@ -81,7 +88,8 @@ try {
     } else {
         & chmod 755 "$kit/bin/$launcher"
         if ($LASTEXITCODE) { throw 'Unable to mark the launcher executable.' }
-        & tar --no-mac-metadata -czf "$stage/$name" -C $stage dracula
+        if ($IsMacOS) { & tar --no-mac-metadata -czf "$stage/$name" -C $stage dracula }
+        else { & tar -czf "$stage/$name" -C $stage dracula }
         if ($LASTEXITCODE) { throw 'Unable to create the toolkit archive.' }
     }
     $hash = (Get-FileHash -LiteralPath "$stage/$name" -Algorithm SHA256).Hash.ToLowerInvariant()

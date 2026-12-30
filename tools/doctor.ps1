@@ -41,7 +41,28 @@ if ($IsWindows) {
         if ($LASTEXITCODE -or !$sdk) { throw 'Missing SDK' }
         Write-Host "[ok] macOS SDK  $sdk"
     } catch { $issues.Add('Install Xcode Command Line Tools with xcode-select --install.') }
-} else { $issues.Add('The desktop kits target Windows x64 and macOS arm64.') }
+} elseif ($IsLinux -and [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq 'X64') {
+    $hint = 'See docs/linux.md for the Linux x64 toolchain.'
+    Test-DraculaTool clang $hint
+    Test-DraculaTool readelf 'Install binutils.'
+    Test-DraculaTool pkg-config $hint
+    foreach ($file in '/usr/local/include/webgpu/webgpu.h','/usr/local/include/webgpu/wgpu.h','/usr/local/lib/libwgpu_native.so') {
+        if (Test-Path -LiteralPath $file -PathType Leaf) { Write-Host "[ok] $file" }
+        else { $issues.Add("Missing $file from wgpu-native 29. $hint") }
+    }
+    if (Get-Command pkg-config -CommandType Application -ErrorAction SilentlyContinue) {
+        foreach ($lib in 'wayland-client','xcb','xkbcommon','freetype2','harfbuzz','fontconfig') {
+            & pkg-config --exists $lib
+            if ($LASTEXITCODE) { $issues.Add("Install development files for $lib. $hint") }
+        }
+        & pkg-config --atleast-version=4.14 gtk4
+        if ($LASTEXITCODE) { Write-Host '[optional] Install GTK 4.14 development headers to build the GTK host.' }
+        else { Write-Host '[ok] GTK 4.14+ for embedding' }
+    }
+    if (!(Get-Command patchelf -CommandType Application -ErrorAction SilentlyContinue)) {
+        Write-Host '[optional] Install patchelf for relocatable packages and embed SDKs.'
+    }
+} else { $issues.Add('The desktop kits target Windows x64, macOS arm64 and Linux x64.') }
 if ($issues.Count) {
     foreach ($issue in $issues) { [Console]::Error.WriteLine("[fix] $issue") }
     exit 1

@@ -1,6 +1,6 @@
 <h1 align="center">Dracula</h1>
 
-<p align="center">用 <a href="https://github.com/anomalyco/blood">Blood</a> 开发 Windows 和 macOS 原生桌面应用。</p>
+<p align="center">用 <a href="https://github.com/anomalyco/blood">Blood</a> 开发 Windows、macOS 和 Linux 原生桌面应用。</p>
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-Hant.md">繁體中文</a> · <strong>简体中文</strong></p>
 
 <p align="center">
@@ -34,6 +34,7 @@ Dracula 负责窗口管理、输入处理、转场动画和剪贴板操作反馈
 | --- | --- |
 | Windows x64 | Visual Studio C++ x64 Build Tools、Windows SDK、LLVM Clang 和 `lld-link` |
 | macOS | Xcode Command Line Tools |
+| [Linux x64 源码版](docs/linux.md) | Clang 19+、wgpu-native 29、Vulkan。嵌入时需 GTK 4 |
 
 **Windows x64** · [install.ps1](install.ps1)
 
@@ -75,7 +76,9 @@ dracula dev
 
 在 `main` 分支用 `--template extensions` 创建[内置字数统计工具的编辑器](docs/extensions.md)。可以移除工具、修改草稿，再加载已签名的版本，整个过程都不必重启。
 
-在 `main` 分支用 `--template embed` [将两个 Blood 视图放入现有窗口](docs/embedding.md)。Win32 或 AppKit 宿主可以调整视图大小、分别切换主题，并在原生工具栏显示两边的合计。
+在 `main` 分支用 `--template embed` [将两个 Blood 视图放入现有窗口](docs/embedding.md)。Win32、AppKit 或 GTK 4 宿主可以调整视图大小、分别切换主题，并在原生工具栏显示两边的合计。
+
+[系统字体指南](docs/system-fonts.md)介绍如何为每个视图独立切换英文、简中和繁中。Windows 简中优先使用微软雅黑 UI，繁中优先使用微软正黑体 UI。
 
 在 `main` 分支用 `--template updates` 创建[原生更新窗口](docs/update-client.md)。[本地测试](docs/updates.md#try-it-without-publishing)会演示版本升级，并在新版本启动失败时自动回滚。
 
@@ -107,13 +110,13 @@ Set-Location dracula
 | `dracula add web` · `main` | 在受管理的项目中添加 `dracula.web` 包。 |
 | `dracula add watch` · `main` | 添加[文件监控服务](docs/services.md)，跟踪原生程序指定的本地文件。 |
 | `dracula extensions pack` · `main` | 为受信任的 WebView [签署运行时扩展包](docs/extensions.md#sign-your-own-tool)。 |
-| `dracula embed [--release]` · `main` | 为 Windows x64 或 Apple 芯片 Mac 构建[动态库和 C SDK](docs/embedding.md)。 |
+| `dracula embed [--release]` · `main` | 为 Windows x64、Apple 芯片 Mac 或 Linux x64 构建[动态库和 C SDK](docs/embedding.md)。 |
 | `dracula bindings [--check]` · `main` | 从 Blood 数据结构和公开方法、事件列表生成 [Blood 分派代码和 TypeScript 客户端](docs/bridge.md#share-types-between-blood-and-typescript)，或检查两端是否同步。 |
 | `dracula assets [--check]` · `main` | 将 [HTML、CSS、脚本和图片](docs/bridge.md#bundle-web-files)嵌入程序供离线使用。在 bridge 模板中使用 `dracula dev` 可热更新页面并保留原生状态。 |
 | `dracula add tray` | 安装 Windows 托盘与 macOS 菜单栏包（macOS 需使用 main），按[示例](examples/traydemo/main.blood)接入事件循环。 |
 | `dracula update` | 从已安装的 CLI 同步框架包。升级 CLI 请重新运行新版安装程序。 |
-| `dracula package` | 在 `dist/` 生成当前平台的发行 ZIP 和 SHA-256 校验值。 |
-| `dracula package --installer` · `main` | 同时生成 [Windows 当前用户安装程序或 macOS 磁盘映像](docs/signing.md#build-an-installer)。 |
+| `dracula package` | 在 `dist/` 生成 ZIP 或 Linux tar.gz 和 SHA-256 校验值。 |
+| `dracula package --installer` · `main` | 同时生成 [Windows 当前用户安装程序或 macOS 磁盘映像](docs/signing.md#build-an-installer)，Linux 可生成 [Debian 安装包](docs/linux.md#package-and-install)。 |
 | `dracula package --updates` · `main` | 打包应用更新工具，生成[已签名的版本清单](docs/updates.md)。 |
 | `dracula package --sign` · `main` | 使用自己的证书[签署应用程序和安装包](docs/signing.md)。macOS 加上 `--notarize` 会上传给 Apple 公证。 |
 

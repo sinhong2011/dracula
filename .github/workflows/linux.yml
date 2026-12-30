@@ -1,0 +1,117 @@
+name: Linux desktop and GTK embedding
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pkg/**'
+      - 'examples/**'
+      - 'sdk/embed/**'
+      - 'cli/**'
+      - 'tools/**'
+      - 'dracula.ps1'
+      - 'install.sh'
+      - 'workspace.blood'
+      - 'package.lock'
+      - 'blood-lint.json'
+      - 'CLI-HELP.txt'
+      - 'LICENSE'
+      - 'VERSION'
+      - '.gitignore'
+      - '.github/workflows/linux.yml'
+  pull_request:
+    paths:
+      - 'pkg/**'
+      - 'examples/**'
+      - 'sdk/embed/**'
+      - 'cli/**'
+      - 'tools/**'
+      - 'dracula.ps1'
+      - 'install.sh'
+      - 'workspace.blood'
+      - 'package.lock'
+      - 'blood-lint.json'
+      - 'CLI-HELP.txt'
+      - 'LICENSE'
+      - 'VERSION'
+      - '.gitignore'
+      - '.github/workflows/linux.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Blood 0.0.26 on Linux x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      BLOOD_TOOLCHAIN: local
+      BLOOD_CC: /usr/bin/clang-19
+      CC: /usr/bin/clang-19
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install desktop, packaging and test dependencies on the disposable runner
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang-19 lld-19 binutils build-essential git curl unzip file pkg-config \
+            libssl-dev libfontconfig1-dev libfreetype-dev libharfbuzz-dev libdbus-1-dev \
+            libvulkan-dev mesa-vulkan-drivers libwayland-dev libxcb1-dev libxcb-randr0-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev libx11-dev libgtk-4-dev \
+            dpkg-dev desktop-file-utils patchelf fonts-noto-cjk \
+            xvfb xauth x11-xkb-utils python3-xlib libxtst6
+          # Use the distro Python with python3-xlib, and Clang with C23 #embed support.
+          mkdir "$RUNNER_TEMP/drivers"
+          ln -s /usr/bin/clang-19 "$RUNNER_TEMP/drivers/clang"
+          ln -s /usr/bin/python3 "$RUNNER_TEMP/drivers/python3"
+          echo "$RUNNER_TEMP/drivers" >> "$GITHUB_PATH"
+
+      - name: Verify and unpack the compiler and wgpu-native 29
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted ]]
+          curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' \
+            https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-linux-x86_64.tar.gz -o blood.tar.gz
+          echo '48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6  blood.tar.gz' | sha256sum -c -
+          mkdir compiler
+          tar -xzf blood.tar.gz -C compiler
+          echo "$RUNNER_TEMP/compiler" >> "$GITHUB_PATH"
+          echo "BLOOD_EXE=$RUNNER_TEMP/compiler/blood" >> "$GITHUB_ENV"
+
+          curl -fsSL --retry 3 --proto '=https' --proto-redir '=https' \
+            https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip -o wgpu.zip
+          echo '95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a  wgpu.zip' | sha256sum -c -
+          unzip -q wgpu.zip -d wgpu
+          sudo install -d /usr/local/include/webgpu /usr/local/lib
+          sudo install -m 644 wgpu/include/webgpu/*.h /usr/local/include/webgpu/
+          sudo install -m 755 wgpu/lib/libwgpu_native.so /usr/local/lib/
+          sudo ldconfig
+
+      - name: Exercise the CLI, packages and native GTK host on a private display
+        env:
+          GDK_BACKEND: x11
+          GSK_RENDERER: cairo
+          GTK_A11Y: none
+          LIBRARY_PATH: /usr/local/lib
+        run: |
+          set -euo pipefail
+          blood --version
+          clang --version
+          python3 -c 'from Xlib.ext import xtest'
+          pkg-config --modversion gtk4
+          # Mesa supplies Lavapipe for runners without a GPU.
+          drivers=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          [[ -r "${drivers[0]}" ]]
+          export VK_DRIVER_FILES="${drivers[0]}"
+          xvfb-run -a -s '-screen 0 1600x1100x24' pwsh -NoProfile -File tools/linux-ci.ps1

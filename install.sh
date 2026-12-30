@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install a verified Apple silicon release into a dedicated user directory.
+# Install a verified desktop toolkit into a dedicated user directory.
 set -eu
 
 die() {
@@ -30,7 +30,11 @@ while [ "$#" -gt 0 ]; do
         *) die "Unknown option $1" ;;
     esac
 done
-[ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ] || die 'This installer requires native macOS on Apple silicon.'
+case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) platform=macos-arm64 ;;
+    Linux-x86_64) platform=linux-x64 ;;
+    *) die 'This installer requires macOS on Apple silicon or x86_64 Linux.' ;;
+esac
 case $version in *[!0-9.]*|'') die 'Expected a numeric release version' ;; esac
 printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || die 'Expected a numeric release version'
 
@@ -58,7 +62,7 @@ stage=$(mktemp -d "$parent/.dracula-install.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 trap 'exit 1' HUP INT TERM
 if [ -z "$archive" ]; then
-    name="dracula-$version-macos-arm64.tar.gz"
+    name="dracula-$version-$platform.tar.gz"
     url="https://github.com/sinhong2011/dracula/releases/download/v$version/$name"
     archive="$stage/$name"
     curl -fsSL --retry 2 "$url.sha256" -o "$archive.sha256"
@@ -66,7 +70,11 @@ if [ -z "$archive" ]; then
 fi
 case $archive in /*) ;; *) archive="$PWD/$archive" ;; esac
 expected=$(awk 'NR==1 {print tolower($1)}' "$archive.sha256")
-actual=$(shasum -a 256 < "$archive" | awk '{print $1}')
+if [ "$platform" = linux-x64 ]; then
+    actual=$(sha256sum < "$archive" | awk '{print $1}')
+else
+    actual=$(shasum -a 256 < "$archive" | awk '{print $1}')
+fi
 [ -n "$expected" ] && [ "$actual" = "$expected" ] || die 'SHA-256 verification failed. The toolkit was not installed.'
 
 # Only extract regular files and directories beneath the distribution root.
@@ -80,6 +88,11 @@ for file in bin/dracula dracula.ps1 CLI-HELP.txt LICENSE workspace.blood tools/b
     [ -f "$kit/$file" ] || die "Incomplete distribution. Missing $file."
 done
 [ "$(tr -d '\r\n' < "$kit/VERSION")" = "$version" ] || die "Expected Dracula $version"
+# Inspect a local archive's launcher before replacing another installation.
+case "$platform" in
+    linux-x64) file -b "$kit/bin/dracula" | grep -Eq '^ELF 64-bit .*x86-64' || die 'Expected a Linux x64 launcher.' ;;
+    macos-arm64) file -b "$kit/bin/dracula" | grep -Eq 'Mach-O .*arm64' || die 'Expected an Apple silicon launcher.' ;;
+esac
 chmod 755 "$kit/bin/dracula"
 printf '%s\n' "$version" > "$kit/.dracula-install"
 

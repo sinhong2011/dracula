@@ -917,7 +917,8 @@ def chinese_index(by_id, lang):
              f"[{replies} (main)]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", "",
              f"[{services} (main, EN)]({SITE}services.md) · [WebView (main, EN)]({SITE}bridge.md)", "",
              f"[{extensions} (main, EN)]({SITE}extensions.md)", "",
-             f"[{embedding} (main, EN)]({SITE}embedding.md)", "",
+             f"[{embedding} (main, EN)]({SITE}embedding.md) · [Linux x64 (main, EN)]({SITE}linux.md)", "",
+             f"[{'系統字型' if hant else '系统字体'} (main, EN)]({SITE}system-fonts.md)", "",
              f"[{updates} (main, EN)]({SITE}updates.md)", "",
              f"[{installers} (main, EN)]({SITE}signing.md)", "",
              f"[{review} (main, EN)]({SITE}ui-review.md)", "",
@@ -960,7 +961,9 @@ def outputs():
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Trusted WebView on main]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
 - [Service plugins on main]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
-- [Native embedding on main]({SITE}embedding.md) — host independent Blood views in a Win32 or AppKit window with a shared library and C SDK.
+- [Linux x64 on main]({SITE}linux.md) — build from source, package an app and create a Debian installer.
+- [System fonts on main]({SITE}system-fonts.md) — select locale-aware system UI families for desktop controls and WebUI.
+- [Native embedding on main]({SITE}embedding.md) — host independent Blood views in a Win32, AppKit or GTK 4 window with a shared library and C SDK.
 - [Runtime extensions on main]({SITE}extensions.md) — sign and embed a tool, install live, roll back failed activation and preserve removal.
 - [Application updates on main]({SITE}updates.md) — signed releases, native confirmation, startup checks and rollback. [Blood client]({SITE}update-client.md).
 - [Desktop distribution on main]({SITE}signing.md) — ZIPs, NSIS setup, disk images, signing and notarization.
@@ -1021,9 +1024,13 @@ Use `dracula package --installer` for a Windows per-user setup or a macOS disk i
 
 Use `--template updates` for a [native update window]({SITE}update-client.md) and `package --updates` to create a [signed update feed]({SITE}updates.md). The separate `dracula update` command synchronizes framework source files during development.
 
+## Linux and system fonts on main
+
+Build the [Linux x64 toolkit]({SITE}linux.md) from source with Blood 0.0.26, PowerShell 7, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts]({SITE}system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing.
+
 ## Native embedding on main
 
-Use `--template embed` and `dracula embed --release` to build the [C SDK]({SITE}embedding.md) for an existing Windows x64 or Apple silicon app. On the UI thread open the trusted local library, attach one child HWND or NSView per model, use dracula_call for requests and dracula_take for events, then detach each view before closing the module. The host owns the event loop. Windows keeps the library mapped until process exit.
+Use `--template embed` and `dracula embed --release` to build the [C SDK]({SITE}embedding.md) for an existing Windows x64, Apple silicon or Linux x64 app. On the UI thread open the trusted local library, attach one child HWND, NSView or GTK widget per model, use dracula_call for requests and dracula_take for events, then detach each view before closing the module. The host owns the event loop. Windows keeps the library mapped until process exit.
 
 ## Runtime extensions on main
 

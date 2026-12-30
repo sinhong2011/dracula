@@ -119,7 +119,12 @@ if ($IsWindows -and $arch -eq 'X64') {
     $binary = 'libdracula_view.dylib'
     $adapter = 'dracula_mac.m'
     $example = 'examples/macos.m'
-} else { throw 'Build the embed SDK on Windows x64 or macOS arm64.' }
+} elseif ($IsLinux -and $arch -eq 'X64') {
+    $platform = 'linux-x64'
+    $binary = 'libdracula_view.so'
+    $adapter = 'dracula_gtk.c'
+    $example = 'examples/linux.c'
+} else { throw 'Build the embed SDK on Windows x64, macOS arm64 or Linux x64.' }
 
 $root = (Get-DraculaEmbedItem $Workspace -Directory).FullName
 $null = Get-DraculaEmbedItem "$root/workspace.blood"
@@ -170,6 +175,10 @@ try {
     if ($IsMacOS) {
         & /usr/bin/codesign --verify --strict "$stage/$binary"
         if ($LASTEXITCODE) { throw 'Embedded library signature verification failed.' }
+    } elseif ($IsLinux -and ($definition -replace '(?m)//[^\r\n]*','') -cmatch '\bDep\s*\{[^{}]*\bname\s*:\s*"(?:dracula|ui|ui\.app)"') {
+        . "$PSScriptRoot/linux.ps1"
+        Copy-DraculaLinuxRenderer "$stage/$binary" $stage $stage '$ORIGIN'
+        $files += 'libwgpu_native.so','wgpu-LICENSE.txt'
     }
     Publish-DraculaEmbed "$base/$platform" $stage ($files + @('LICENSE','dracula_abi.h',$binary))
     Write-Host "Created embed SDK in $base/$platform"

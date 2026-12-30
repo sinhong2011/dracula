@@ -20,6 +20,11 @@ if ($IsWindows) {
     $binary = 'libdracula_view.dylib'
     $adapter = 'dracula_mac.m'
     $hostSource = 'examples/macos.m'
+} elseif ($IsLinux) {
+    $platform = 'linux-x64'
+    $binary = 'libdracula_view.so'
+    $adapter = 'dracula_gtk.c'
+    $hostSource = 'examples/linux.c'
 } else { throw 'Use an SDK host to test embedding.' }
 $manifest = @'
 Package {
@@ -107,12 +112,30 @@ try {
     $null = [IO.Directory]::CreateDirectory("$project/tools")
     [IO.File]::Copy("$PSScriptRoot/../LICENSE", "$project/pkg/dracula/LICENSE")
     [IO.File]::Copy($embed, "$project/tools/embed.ps1")
+    [IO.File]::Copy("$PSScriptRoot/linux.ps1", "$project/tools/linux.ps1")
     & "$PSScriptRoot/embed-copy.ps1" -Target $project
     & "$project/tools/embed.ps1" -Workspace $project -Compiler $compiler -Release
     if ((Get-FileHash -LiteralPath "$target/LICENSE").Hash -ne
         (Get-FileHash -LiteralPath "$project/pkg/dracula/LICENSE").Hash) { throw 'SDK copied the app license.' }
     if (![IO.File]::ReadAllText("$target/foreign").Equals('keep')) { throw 'Rebuild changed another file.' }
     $hash = (Get-FileHash -LiteralPath "$target/$binary").Hash
+
+    if ($IsLinux) {
+        # A valid ABI and launch program alone are insufficient for UI apps.
+        # A local dependency with no renderer simulates missing GPU headers.
+        $stub = "$project/pkg/dracula"
+        [IO.File]::WriteAllText("$stub/package.blood", 'Package { name: "dracula", version: "0.1.0", caps: [], deps: [] }')
+        [IO.File]::WriteAllText("$stub/stub.blood", 'namespace dracula' + [char]10 + 'pub fn stub() -> bool { true }')
+        $workspace = [IO.File]::ReadAllText("$project/workspace.blood")
+        [IO.File]::WriteAllText("$project/workspace.blood", $workspace.Replace('["app"]', '["app","pkg/dracula"]'))
+        [IO.File]::WriteAllText("$project/app/package.blood", $file.Replace('deps: []','deps: [Dep { name: "dracula" }]'))
+        try { Assert-DraculaEmbedRejected 'wgpu-native 29' }
+        finally {
+            [IO.File]::WriteAllText("$project/app/package.blood", $file)
+            [IO.File]::WriteAllText("$project/workspace.blood", $workspace)
+        }
+        if ((Get-FileHash -LiteralPath "$target/$binary").Hash -ne $hash) { throw 'Published a view without its renderer.' }
+    }
 
     [IO.File]::WriteAllText("$project/app/main.blood", $main.Replace('dracula_embed_take','dracula_embed_other'))
     Assert-DraculaEmbedRejected 'Missing export dracula_embed_take'

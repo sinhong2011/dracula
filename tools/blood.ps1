@@ -9,6 +9,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $Workspace
 if ($Command -eq 'package') {
+    if ($IsLinux -and $Updates) { throw '--updates currently supports Windows and macOS.' }
     . "$PSScriptRoot/signing.ps1"
     Assert-DraculaSigning -Sign:$Sign -Notarize:$Notarize
 }
@@ -133,6 +134,10 @@ function Invoke-DraculaBuild([hashtable]$Preview) {
         & $compiler @buildArgs
     }
     if ($LASTEXITCODE) { if ($Watch) { throw "Process exited with code $LASTEXITCODE." }; exit $LASTEXITCODE }
+    if ($IsLinux -and $Command -in 'build','run','dev','gallery','preview') {
+        . "$PSScriptRoot/linux.ps1"
+        Assert-DraculaLinuxRenderer $binary
+    }
     if ($IsWindows -and $Command -ne 'preview') {
         & editbin.exe /NOLOGO /SUBSYSTEM:WINDOWS $binary
         if ($LASTEXITCODE) { if ($Watch) { throw "Process exited with code $LASTEXITCODE." }; exit $LASTEXITCODE }

@@ -16,7 +16,8 @@ typedef struct DraculaView DraculaView;
 DraculaModule *dracula_open(const char *absolute_path);
 int dracula_close(DraculaModule *module); // refuses while views still exist
 
-// Parent and native child handles are HWND on Windows, NSView* on macOS.
+// Parent and native child handles are HWND on Windows, NSView* on macOS,
+// and a GtkBox* parent with a borrowed GtkWidget* child on GTK 4.
 // The parent may remove the child first. Always release the view once.
 DraculaView *dracula_attach(DraculaModule *module, void *parent, const char *launch);
 void *dracula_native(const DraculaView *view);
