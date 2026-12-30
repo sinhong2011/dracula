@@ -59,12 +59,13 @@ fn describe(status: dracula.web.ExtensionStatus) -> str {
 fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
     let p = dracula.palette(false)
     let surface = v.style(ui.Style { bg: .Some(p.canvas) })
-    v.col("desk", ui.Box { h: .Fill, style: surface }) { mut v =>
-        v.row("top", ui.Box { h: .Fixed(68.0), align: .Center, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+    // Paint the native siblings so the WebView slot stays transparent.
+    v.col("desk", ui.Box { h: .Fill }) { mut v =>
+        v.row("top", ui.Box { style: surface, h: .Fixed(68.0), align: .Center, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
             dracula.label(mut v, p, "title", "Draft", .Title)
         }
         v.surface("editor", 42, .Fill, .Fixed(176.0))
-        v.col("tools", ui.Box { h: .Fill, justify: .Center, pad: ui.Insets.xy(24.0, 0.0), gap: 10.0 }) { mut v =>
+        v.col("tools", ui.Box { style: surface, h: .Fill, justify: .Center, pad: ui.Insets.xy(24.0, 0.0), gap: 10.0 }) { mut v =>
             dracula.label(mut v, p, "state", describe(app.state.status), .Muted)
             v.row("actions", ui.Box { h: .Fixed(40.0), align: .Center, gap: 10.0 }) { mut v =>
                 dracula.action(mut v, p, "install", "Load words.dext", .Primary, Msg.Install)

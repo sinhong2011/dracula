@@ -80,6 +80,26 @@ Remounting aborts requests and streams started through the scoped `dracula` para
 
 The bridge preview builds as `dist/<name>-web-dev` with a platform extension where applicable. `build --watch` always publishes a fresh native executable for web edits. To add live updates to an existing project, follow the template's `dev.blood` entry and its [frame loop](../examples/bridge/main.blood). Without that entry, `dev` rebuilds on web saves.
 
+## When a WebView works but looks empty
+
+On Windows, Blood draws its native layer above the WebView2 child window. A solid background on a parent of `v.surface` can hide the entire page while JavaScript and the bridge keep working. In this [editor](../examples/extensions/main.blood), the status already said “Word count is active” when the editor was invisible.
+
+| Background on parent | Background on native siblings |
+| --- | --- |
+| ![The editor is covered](images/web-covered-windows.png) | ![The editor and seven-word count are visible](images/web-draft-windows.png) |
+
+Leave the slot and its ancestors transparent. Apply the fill to the native header, footer or fallback instead. Existing projects keep their own view files during `dracula update`. Check the [file monitor](../examples/services/main.blood) or [notes](../examples/sqlite/main.blood) if your original template painted the whole window.
+
+Use [SurfaceProbe](../pkg/dracula_web/surface_probe.blood) with `step_with` in a scene test. This is the check used by the [counter](../examples/bridge/surface_tests.blood).
+
+```blood
+let probe = dracula.web.SurfaceProbe { slot: SLOT }
+let _ = scene.step_with(app, mut probe, ui.OutlineText {}, draw)
+assert probe.clear()
+```
+
+A visible slot with `probe.background` set has an explicit fill, hover or pressed background, gradient or vibrancy on the slot or a parent. The value is the closest matching node ID. The probe inspects styles, so check the rendered window as well for custom drawing, overlapping siblings and browser startup errors.
+
 ## Choose the content boundary
 
 | Content | Page and view | Behaviour |

@@ -1,0 +1,10 @@
+namespace services
+
+test "services leaves the WebView slot clear of native backgrounds" {
+    let app = dracula.App.new(Model {}, false)
+    let scene = ui.Scene.open<Msg>(256, 480.0, 282.0)
+    scene.prefer(.Instant)
+    let probe = dracula.web.SurfaceProbe { slot: SLOT }
+    let _ = scene.step_with(app, mut probe, ui.OutlineText {}, draw)
+    assert probe.clear()
+}

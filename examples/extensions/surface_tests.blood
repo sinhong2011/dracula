@@ -1,0 +1,10 @@
+namespace extensions
+
+test "extensions leaves the WebView slot clear of native backgrounds" {
+    let app = dracula.App.new(Model {}, false)
+    let scene = ui.Scene.open<Msg>(256, 520.0, 356.0)
+    scene.prefer(.Instant)
+    let probe = dracula.web.SurfaceProbe { slot: 42 }
+    let _ = scene.step_with(app, mut probe, ui.OutlineText {}, draw)
+    assert probe.clear()
+}

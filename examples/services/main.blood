@@ -40,17 +40,18 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
     let surface = v.style(ui.Style { bg: .Some(p.canvas) })
     let count = app.state.status.sequence
     let change = app.state.status.change
-    v.col("monitor", ui.Box { h: .Fill, style: surface }) { mut v =>
-        v.col("native", ui.Box { h: .Fixed(114.0), justify: .Center, gap: 6.0, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+    // Keep ancestors of the WebView transparent on the DirectComposition layer.
+    v.col("monitor", ui.Box { h: .Fill }) { mut v =>
+        v.col("native", ui.Box { style: surface, h: .Fixed(114.0), justify: .Center, gap: 6.0, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
             dracula.label(mut v, p, "file", "notes.txt", .Title)
             dracula.label(mut v, p, "latest", "Native  ·  $change  ·  $count", .Muted)
         }
         if app.state.offline {
-            v.col("missing", ui.Box { h: .Fixed(84.0), justify: .Center, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+            v.col("missing", ui.Box { style: surface, h: .Fixed(84.0), justify: .Center, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
                 dracula.label(mut v, p, "hint", "WebView unavailable. Native monitoring continues.", .Muted)
             }
         } else { v.surface("page", SLOT, .Fill, .Fixed(84.0)) }
-        v.row("actions", ui.Box { h: .Fill, align: .Center, justify: .End, gap: 8.0, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+        v.row("actions", ui.Box { style: surface, h: .Fill, align: .Center, justify: .End, gap: 8.0, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
             if app.state.tray { dracula.action(mut v, p, "hide", "Hide window", .Plain, Msg.Hide) }
             dracula.action(mut v, p, "quit", "Quit", .Quiet, Msg.Quit)
         }

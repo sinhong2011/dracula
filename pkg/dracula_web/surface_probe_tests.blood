@@ -1,0 +1,25 @@
+namespace dracula.web
+
+priv fn probe_draw(bg: bool, mut v: ui.View<u8>) {
+    let fill = v.style(ui.Style { bg: .Some(ui.Color.srgb(28, 32, 39, if bg { 1.0 } else { 0.0 })) })
+    v.col("panel", ui.Box { style: fill, h: .Fill }) { mut v =>
+        v.col("inner", ui.Box { h: .Fill }) { mut v =>
+            v.surface("page", 3, .Fill, .Fill)
+        }
+    }
+}
+
+test "surface probe distinguishes covered, missing and clear slots" {
+    let scene = ui.Scene.open<u8>(128, 320.0, 240.0)
+    scene.prefer(.Instant)
+    let p = SurfaceProbe { slot: 3 }
+    let _ = scene.step_with(true, mut p, ui.OutlineText {}, probe_draw)
+    assert p.visible && !p.clear() && p.background is .Some(node) && node == ui.key("panel")
+    scene.invalidate()
+    let _ = scene.step_with(false, mut p, ui.OutlineText {}, probe_draw)
+    assert p.clear()
+    p.slot = 4
+    scene.invalidate()
+    let _ = scene.step_with(false, mut p, ui.OutlineText {}, probe_draw)
+    assert !p.visible && !p.clear()
+}

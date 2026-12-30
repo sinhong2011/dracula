@@ -1,0 +1,49 @@
+/// Inspect a committed Blood scene before hosting a WebView. DirectComposition
+/// places the native layer above the Windows child HWND. A visible slot can
+/// therefore still be covered by a native ancestor's background.
+namespace dracula.web
+
+@derive(Copy)
+pub struct SurfaceProbe {
+    pub slot: u32
+    pub visible: bool = false
+    pub background: Option<ui.Id> = .None
+}
+
+/// Reports explicit background styles, including potential hover and
+/// pressed fills. This does not test the browser, system or custom drawing.
+pub fn SurfaceProbe.clear(p: SurfaceProbe) -> bool {
+    p.visible && p.background is .None
+}
+
+priv fn filled(c: Option<ui.Color>) -> bool { c is .Some(color) && color.a > 0.0 }
+
+impl ui.engine.Backend for SurfaceProbe {
+    fn present(mut p: SurfaceProbe, decl: ui.engine.Decl, shown: ui.engine.Shown,
+               _out: ui.engine.Projected, _kind: ui.engine.FrameKind) {
+        p.visible = false
+        p.background = .None
+        for placement in shown.surfaces.view_of() {
+            if placement.slot_id == p.slot && placement.visible { p.visible = true }
+        }
+        if !p.visible { return }
+        for surface in decl.surfaces.view_of() {
+            if surface.slot_id != p.slot { continue }
+            let node = surface.node
+            while node != ui.NO_NODE {
+                let i = node.to_u64()
+                let style = shown.style[i]
+                if filled(style.bg) || filled(style.hover_bg) || filled(style.pressed_bg) ||
+                    style.gradient is .Some(_) || style.vibrancy {
+                    p.background = .Some(shown.id[i])
+                    return
+                }
+                node = decl.parent[i]
+            }
+        }
+    }
+
+    fn access(mut _p: SurfaceProbe, _access: ui.engine.Access) {}
+    fn fullscreen(mut _p: SurfaceProbe) {}
+    fn projects_paint() -> bool { false }
+}

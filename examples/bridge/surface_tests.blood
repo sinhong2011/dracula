@@ -1,0 +1,10 @@
+namespace bridge
+
+test "bridge leaves the WebView slot clear of native backgrounds" {
+    let app = dracula.App.new(Model {}, false)
+    let scene = ui.Scene.open<Msg>(256, 540.0, 380.0)
+    scene.prefer(.Instant)
+    let probe = dracula.web.SurfaceProbe { slot: SLOT }
+    let _ = scene.step_with(app, mut probe, ui.OutlineText {}, draw)
+    assert probe.clear()
+}
