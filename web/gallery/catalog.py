@@ -867,7 +867,7 @@ def outputs():
 ## Getting started
 
 - [Documentation index]({SITE}guide/llms.txt) — guides and component pages, also available as [one Markdown file]({SITE}guide/llms-full.txt).
-- [App showcase]({SITE}guide/showcase.md) — MimoTrip and the AshlarDisplay development build.
+- [App showcase]({SITE}guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Visual replies on main]({SITE}genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
 - [UI review on main]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.

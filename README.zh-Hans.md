@@ -137,7 +137,7 @@ pub fn main() -> u8 {
 
 [MimoTrip](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase/#mimotrip) 在 Windows、macOS 和 Linux 上用 Dracula 绘制流量图、处理请求列表分页，Rust 引擎负责分流。
 
-[AshlarDisplay 开发版](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase/#ashlardisplay) 使用 Dracula 的亮度和音量滑块、过渡动画和三语界面。Windows 常驻进程负责控制硬件。公开版 v0.7.4 尚未包含这次集成。
+[AshlarDisplay](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase/#ashlardisplay) 使用 Dracula 的亮度和音量滑块、过渡动画以及窗口与系统托盘共用的三语翻译。Windows 常驻进程负责控制硬件。[下载 v0.7.5](https://github.com/sinhong2011/ashlardisplay/releases/tag/v0.7.5)。
 
 ## 按需求查找示例
 

@@ -14,12 +14,12 @@ MimoTrip 在同一個儀表板顯示即時流量、近期請求和連線狀態�
 
 ## AshlarDisplay
 
-**Windows · 開發版**
+**Windows 11 · x64 與 ARM64**
 
 [![AshlarDisplay 並排顯示橫向與直向螢幕，並提供亮度、音量與 HDR 控制項](https://sinhong2011.github.io/dracula/images/ashlardisplay.png)](https://sinhong2011.github.io/dracula/images/ashlardisplay.png)
 
-AshlarDisplay 可以排列螢幕、調整亮度和音量。開發版已接入 Dracula 的滑桿、開關、轉場和三語介面，Windows 常駐程式繼續管理裝置、外掛與系統匣。
+AshlarDisplay 可以排列螢幕、調整亮度和音量。從 v0.7.5 起，Dracula 負責滑桿、開關、轉場，以及視窗和系統匣的三語翻譯。Windows 常駐程式負責管理裝置和外掛，關閉視窗後仍可從系統匣操作。
 
-畫面來自 Windows 版。公開發佈的 v0.7.4 尚未包含 Dracula 整合。
+[下載 v0.7.5](https://github.com/sinhong2011/ashlardisplay/releases/tag/v0.7.5) · [閱讀接入紀錄](https://github.com/sinhong2011/ashlardisplay/blob/v0.7.5/docs/DRACULA.md)
 
 [前往 AshlarDisplay 的 GitHub 專案](https://github.com/sinhong2011/ashlardisplay) · [試用滑桿](https://sinhong2011.github.io/dracula/guide/zh-hant/components/slider) · [試用開關](https://sinhong2011.github.io/dracula/guide/zh-hant/components/switch)

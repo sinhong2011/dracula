@@ -7,7 +7,7 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 ## Getting started
 
 - [Documentation index](https://sinhong2011.github.io/dracula/guide/llms.txt) — guides and component pages, also available as [one Markdown file](https://sinhong2011.github.io/dracula/guide/llms-full.txt).
-- [App showcase](https://sinhong2011.github.io/dracula/guide/showcase.md) — MimoTrip and the AshlarDisplay development build.
+- [App showcase](https://sinhong2011.github.io/dracula/guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 48 component examples.
 - [Visual replies on main](https://sinhong2011.github.io/dracula/genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
 - [UI review on main](https://sinhong2011.github.io/dracula/ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.

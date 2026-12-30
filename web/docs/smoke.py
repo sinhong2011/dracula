@@ -143,10 +143,24 @@ def run(browser, live):
         expect(page.locator("#ashlardisplay")).to_be_in_viewport()
         expect(page.locator("article img")).to_have_count(2)
         page.wait_for_function("Array.from(document.querySelectorAll('article img')).every(i => i.naturalWidth > 0)")
-    page.set_viewport_size({"width": 360, "height": 800})
-    page.goto(GUIDE + "showcase/#mimotrip")
-    expect(page.locator("#mimotrip")).to_be_in_viewport()
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # A same-document return to #mimotrip can leave the menu open. Check both
+    # opening and closing it after scrolling independently of the URL fragment.
+    language = page.locator(".languages summary")
+    traditional = page.locator('.languages a[hreflang="zh-Hant"]')
+    for width in (320, 360, 414, 1366):
+        page.set_viewport_size({"width": width, "height": 800})
+        page.goto(GUIDE + "showcase/#mimotrip")
+        page.locator("html[data-ashlar-hydrated]").wait_for()
+        expect(page.locator("#mimotrip")).to_be_in_viewport()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator("#ashlardisplay").evaluate("el => el.scrollIntoView()")
+        language.click()
+        expect(traditional).to_have_attribute("href", "/dracula/guide/zh-hant/showcase/#ashlardisplay")
+    if not traditional.is_visible():
+        language.click()
+    traditional.click()
+    expect(page).to_have_url(GUIDE + "zh-hant/showcase/#ashlardisplay")
+    expect(page.locator("#ashlardisplay")).to_be_in_viewport()
     assert not errors, errors
     print("Passed navigation, search, Markdown, WASM, theme, mobile, languages and showcase")
     ctx.close()

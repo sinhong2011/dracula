@@ -1,5 +1,5 @@
 import { useLocation } from "@solidjs/router"
-import { For, onSettled } from "solid-js"
+import { createSignal, For, onSettled } from "solid-js"
 import locales from "../site.json"
 
 const lang = __DOCS_LANG__
@@ -31,9 +31,20 @@ export function HeaderActions() {
   let menu!: HTMLDetailsElement
   const title = { en: "Language", "zh-Hant": "語言", "zh-Hans": "语言" }
   const current = { en: "EN", "zh-Hant": "繁中", "zh-Hans": "简中" }
-  const page = () => {
-    const slug = location.pathname.slice(locales[lang].path.length).replace(/\/$/, "")
-    return slug + "/" + (slug === "/showcase" ? location.hash : "")
+  const slug = () => location.pathname.slice(locales[lang].path.length).replace(/\/$/, "")
+  const [section, setSection] = createSignal("")
+  const page = () => slug() + "/" + (slug() === "/showcase" ? section() || location.hash : "")
+  const visibleSection = () => {
+    if (slug() !== "/showcase") return ""
+    // Snapshot the section on the summary click. Toggle fires later, and the
+    // browser may scroll the page again when focusing a language option.
+    const hash = window.location.hash || location.hash
+    if (!window.scrollY) return hash
+    const headings = Array.from(document.querySelectorAll(".typeset h2[id]"))
+    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
+    const cutoff = atEnd ? window.innerHeight : window.innerHeight / 3
+    const active = headings.reverse().find(h => h.getBoundingClientRect().top <= cutoff)
+    return active ? "#" + active.id : hash
   }
   onSettled(() => {
     document.documentElement.toggleAttribute("data-apple", /Mac|iPhone|iPad/.test(navigator.platform))
@@ -64,7 +75,7 @@ export function HeaderActions() {
           menu.querySelector("summary")?.focus()
         }
       }}>
-        <summary aria-label={title[lang]} title={title[lang]}>
+        <summary aria-label={title[lang]} title={title[lang]} onClick={() => setSection(visibleSection())}>
           <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/>
           </svg>

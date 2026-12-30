@@ -327,13 +327,13 @@ MimoTrip shows live traffic, recent requests and connection status in one dashbo
 
 ## AshlarDisplay
 
-**Windows · Development build**
+**Windows 11 · x64 and ARM64**
 
 [![AshlarDisplay showing a landscape monitor beside a portrait monitor, with brightness, volume and HDR controls](https://sinhong2011.github.io/dracula/images/ashlardisplay.png)](https://sinhong2011.github.io/dracula/images/ashlardisplay.png)
 
-AshlarDisplay lets you arrange monitors and adjust brightness and volume. Its development build uses Dracula for sliders, switches, transitions and three interface languages. The Windows process controls devices, plugins and the system tray.
+AshlarDisplay lets you arrange monitors and adjust brightness and volume. Starting in v0.7.5, Dracula handles sliders, switches, transitions and translations for the window and tray. The Windows process controls devices and plugins and keeps the tray running after the window closes.
 
-The screenshot shows the Windows app. The Dracula integration is not included in the public v0.7.4 release.
+[Download v0.7.5](https://github.com/sinhong2011/ashlardisplay/releases/tag/v0.7.5) · [Read the integration notes](https://github.com/sinhong2011/ashlardisplay/blob/v0.7.5/docs/DRACULA.md)
 
 [View AshlarDisplay on GitHub](https://github.com/sinhong2011/ashlardisplay) · [Try a slider](https://sinhong2011.github.io/dracula/guide/components/slider) · [Try a switch](https://sinhong2011.github.io/dracula/guide/components/switch)
 
