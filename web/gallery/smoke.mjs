@@ -114,8 +114,8 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
       }
       tick(elapsed)
     }
-    function key(code) {
-      frame = ui.step(now += 16, EV.key, 0, code)
+    function key(code, mods = 0) {
+      frame = ui.step(now += 16, EV.key, mods, code)
       tick()
     }
 
@@ -667,10 +667,21 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
     assert.ok(frame.runs.find(r => r.text === '已暂停同步').w >= 70)
 
     select(51)
-    const visible = height >= 260 ? 4 : 3
+    const visible = height >= 274 ? 4 : height >= 242 ? 3 : 2
     const files = () => frame.controls.filter(c => c.name.startsWith('File ')).map(c => c.name.slice(5))
     assert.ok(has('1000 rows') && has('1 / 40'))
     assert.deepEqual(files(), ['Brief.pdf', 'Costs.csv', 'Logo.png', 'Plan.pdf'].slice(0, visible))
+    const pinned = control('File').rect
+    const firstCell = control('File Brief.pdf').rect
+    press('Scroll columns')
+    key(63275) // End reveals the last column. The file name stays pinned.
+    assert.equal(control('Scroll columns').value, '100')
+    assert.deepEqual(control('File').rect, pinned)
+    assert.deepEqual(control('File Brief.pdf').rect, firstCell)
+    assert.ok(control('Version') && control('Version 84').rect[2] > 40)
+    key(63273)
+    assert.equal(control('Scroll columns').value, '0')
+    assert.ok(control('Type PDF'))
     // The browser converts a wheel-down gesture to negative content motion.
     const [left, top] = control('File Brief.pdf').rect
     ui.step(now += 16, EV.move, 0, (left + 8) * 16, (top + 8) * 16)
@@ -685,10 +696,22 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
     assert.ok(checked('Select Brief.pdf') && current('File Brief.pdf'))
     assert.equal(control('Select page').value, 'mixed')
     key(63277) // Page Down must mount the new row and focus it in one step.
-    const nextFile = visible === 4 ? 'Rates.csv' : 'Plan.pdf'
+    const nextFile = ['Logo.png', 'Plan.pdf', 'Rates.csv'][visible - 2]
     assert.equal(frame.focus, control('File ' + nextFile).id)
     assert.equal(files().length, visible)
     key(63276)
+    assert.equal(frame.focus, control('File Brief.pdf').id)
+    key(63235, 2) // Shift+Right followed by Shift+Down selects a rectangle.
+    key(63233, 2)
+    for (const name of ['File Brief.pdf', 'Type PDF', 'File Costs.csv', 'Type CSV']) assert.ok(current(name), name)
+    assert.equal(ui.gridSelection(), 'Brief.pdf\tPDF\nCosts.csv\tCSV')
+    assert.ok(checked('Select Brief.pdf') && !checked('Select Costs.csv'))
+    key(63273)
+    key(63232)
+    key(13)
+    assert.ok(ui.edit(now += 16, frame.focus, EDIT_OP.type, ...frame.selection, 'Draft.pdf'))
+    tick()
+    key(27)
     assert.equal(frame.focus, control('File Brief.pdf').id)
     press('Select page')
     assert.ok(checked('Select page') && has('25 selected'))
@@ -710,7 +733,10 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
     assert.ok(has('334 rows') && control('Search').value === '')
     for (const type of ['PDF', 'CSV', 'PNG']) press(type)
     assert.ok(has('1000 rows'))
-    press('KB')
+    press('Type')
+    key(63235) // Even the narrowest preview scrolls KB into view.
+    assert.equal(frame.focus, control('KB').id)
+    key(13)
     assert.ok(current('KB') && control('KB').value === '↑' && control('KB 12'))
     key(13)
     assert.ok(control('KB').value === '↓' && control('KB 1011'))
@@ -725,10 +751,16 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
     assert.ok(control('KB 987') && control('Scroll rows').value === '100') // Last of the top 25.
     key(63273)
     assert.ok(control('KB 1011'))
+    press('File ' + files()[0])
+    key(13)
+    assert.ok(ui.edit(now += 16, frame.focus, EDIT_OP.type, ...frame.selection, 'Report.pdf'))
+    tick()
+    key(13)
+    assert.equal(frame.focus, control('File Report.pdf').id)
     select(51, 1, true)
-    assert.ok(control('檔案') && control('所有類型') && control('選取本頁'))
+    assert.ok(control('檔案 Report.pdf') && control('所有類型') && control('選取本頁'))
     select(51, 2)
-    assert.ok(control('文件') && control('全部类型') && control('选择本页'))
+    assert.ok(control('文件 Report.pdf') && control('全部类型') && control('选择本页'))
     console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()

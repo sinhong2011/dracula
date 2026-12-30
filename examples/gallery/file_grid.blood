@@ -4,21 +4,28 @@ namespace gallery
 fn prepare_files(mut files: dracula.GridModel, lang: dracula.Locale) {
     let name = dracula.tr(lang, "File", "檔案", "文件")
     let kind = dracula.tr(lang, "Type", "類型", "类型")
+    let owner = dracula.tr(lang, "Owner", "擁有者", "所有者")
+    let version = dracula.tr(lang, "Version", "版本", "版本")
     if files.columns.len() > 0 {
         files.columns[0].label = move name
         files.columns[1].label = move kind
+        files.columns[3].label = move owner
+        files.columns[4].label = move version
         return
     }
     let columns: Vec<dracula.GridColumn> = [
-        dracula.GridColumn { label: move name },
+        dracula.GridColumn { label: move name, editable: true },
         dracula.GridColumn { label: move kind },
-        dracula.GridColumn { label: "KB", numeric: true }
+        dracula.GridColumn { label: "KB", numeric: true, editable: true },
+        dracula.GridColumn { label: move owner },
+        dracula.GridColumn { label: move version, numeric: true }
     ]
     // Current files first, followed by monthly snapshots of the same project.
     let names = ["Brief", "Costs", "Logo", "Plan", "Rates", "Cover",
         "Pitch", "Sales", "Map", "Proof", "Plan", "Plan"]
     let types = ["PDF", "CSV", "PNG"]
     let extensions = ["pdf", "csv", "png"]
+    let owners = ["Mei", "Ari", "Luca", "Kai"]
     let cells: Vec<str> = []
     for i in 0u64..1000u64 {
         let title = names[i % names.len()]
@@ -35,14 +42,21 @@ fn prepare_files(mut files: dracula.GridModel, lang: dracula.Locale) {
         let kb = 12 + (i * 37) % 1000
         cells.push(types[i % 3].clone())
         cells.push("${kb}")
+        cells.push(owners[i % owners.len()].clone())
+        let revision = 84u64 - batch
+        cells.push("${revision}")
     }
     files.replace(move columns, move cells)
     files.paginate(25)
 }
 
+// Keep the first three columns readable on a phone. Wider panes can show all five.
+fn file_content_width(width: f32) -> f32 { std.f32.clamp(width + 156.0, 470.0, 724.0) }
+
 fn file_grid(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32, visible: u64) {
     dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
         width, visible, lang: s.lang, filter_col: .Some(1), filters: ["PDF", "CSV", "PNG"]
+        content_width: file_content_width(width), frozen: 1, reorderable: true, ranges: true
         filter_label: dracula.tr(s.lang, "All types", "所有類型", "全部类型")
     }) { move event => .FilesGrid(move event) }
 }

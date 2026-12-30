@@ -17,9 +17,18 @@ pub struct GridModel {
     pub checked_count: u64 = 0
     pub offset: f32 = 0.0
     pub widths: Vec<f32> = []
+    pub order: Vec<u64> = []
+    pub anchor: Option<GridCell> = .None
+    pub horizontal: f32 = 0.0
+    pub horizontal_grab: f32 = 0.0
+    pub dragging_col: Option<u64> = .None
+    pub drop_slot: Option<u64> = .None
     pub drag_origin: f32 = 0.0
     pub scroll_grab: f32 = 0.0
     pub search: ui.TextField = ui.TextField {}
+    pub editor: ui.TextField = ui.TextField {}
+    pub edit_invalid: bool = false
+    priv edit_cell: Option<GridCell> = .None
     priv ordered: Vec<u64> = []
     // Source index -> position in rows, or the total row count if hidden.
     priv positions: Vec<u64> = []
@@ -43,6 +52,8 @@ pub fn GridModel.start(m: GridModel) -> u64 { m.page_range().start }
 pub fn GridModel.end(m: GridModel) -> u64 { m.page_range().end }
 
 pub fn GridModel.go(mut m: GridModel, page: u64) {
+    m.cancel_edit()
+    m.anchor = .None
     m.page = std.num.clamp(page, 1u64, m.pages())
     m.offset = 0.0
     m.page_checked = 0
@@ -77,7 +88,7 @@ priv fn GridModel.matches(m: GridModel, id: u64, needle: str) -> bool {
 
 // Reuse the sort across edits. Scrolling, painting and toggling checkboxes
 // never scan the source cells or sort the data again.
-priv fn GridModel.refine(mut m: GridModel) {
+fn GridModel.refine(mut m: GridModel) {
     let needle = std.text.ascii_lower_str(m.query.trim())
     m.rows.clear()
     for i in 0u64..m.ordered.len() {

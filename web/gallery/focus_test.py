@@ -127,7 +127,8 @@ def check_advanced_grid(page, touch):
     surface = page.locator('#surface[data-component="advanced-grid"]')
     grid = surface.get_by_role("grid")
     expect(grid).to_have_accessible_name("Advanced data grid")
-    expect(grid.get_by_role("columnheader")).to_have_count(3)
+    for label in ("File", "Type", "KB"):
+        expect(grid.get_by_role("columnheader", name=label, exact=True)).to_be_visible()
     expect(grid.get_by_role("row")).to_have_count(5)
     expect(grid.locator('[tabindex="0"]')).to_have_count(1)
     expect(surface.get_by_role("checkbox")).to_have_count(5)
@@ -140,6 +141,53 @@ def check_advanced_grid(page, touch):
         box = target.bounding_box()
         click = page.touchscreen.tap if touch else page.mouse.click
         click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+
+    column = grid.get_by_role("columnheader", name="File")
+    filename = grid.get_by_role("gridcell", name="File Brief.pdf")
+    pinned = [node.bounding_box() for node in (column, filename)]
+    horizontal = surface.get_by_role("scrollbar", name="Scroll columns")
+    expect(horizontal).to_have_attribute("aria-orientation", "horizontal")
+    horizontal.focus()
+    page.keyboard.press("End")
+    expect(horizontal).to_have_attribute("aria-valuenow", "100")
+    expect(grid.get_by_role("columnheader", name="Version")).to_be_visible()
+    assert [node.bounding_box() for node in (column, filename)] == pinned
+    page.keyboard.press("Home")
+    expect(horizontal).to_have_attribute("aria-valuenow", "0")
+    activate(filename)
+    page.keyboard.press("Shift+ArrowRight")
+    page.keyboard.press("Shift+ArrowDown")
+    expect(grid.locator('[role=gridcell][aria-selected=true]')).to_have_count(4)
+    expect(grid.get_by_role("gridcell", name="Type CSV")).to_be_focused()
+    def copied():
+        return page.evaluate("""() => {
+          const data = new DataTransfer()
+          const event = new ClipboardEvent('copy', {clipboardData: data, bubbles: true, cancelable: true})
+          document.activeElement.dispatchEvent(event)
+          return event.defaultPrevented ? data.getData('text/plain') : null
+        }""")
+
+    assert copied() == "Brief.pdf\tPDF\nCosts.csv\tCSV"
+    page.keyboard.press("Home")
+    page.keyboard.press("ArrowUp")
+    expect(filename).to_be_focused()
+    page.keyboard.press("Enter")
+    editor = surface.get_by_role("textbox", name="File", exact=True)
+    expect(editor).to_be_focused()
+    page.keyboard.insert_text("Draft.pdf")
+    expect(editor).to_have_value("Draft.pdf")
+    page.keyboard.press("Escape")
+    expect(filename).to_be_focused()
+    page.keyboard.press("Control+a")
+    selection = copied().splitlines()
+    assert len(selection) == 25 and all(len(row.split("\t")) == 5 for row in selection)
+    assert selection[0] == "Brief.pdf\tPDF\t12\tMei\t84"
+    page.keyboard.press("Home")
+    page.keyboard.press("F2")
+    expect(editor).to_be_focused()
+    page.keyboard.press("Escape")
+    horizontal.focus()
+    page.keyboard.press("Home")
 
     search = surface.get_by_role("searchbox", name="Search")
     activate(search)
@@ -178,7 +226,6 @@ def check_advanced_grid(page, touch):
     expect(surface.get_by_role("checkbox", name="Select page")).to_have_attribute("aria-checked", "mixed")
 
     resize = surface.get_by_role("slider", name="Resize File")
-    column = grid.get_by_role("columnheader", name="File")
     width = column.bounding_box()["width"]
     resize.focus()
     page.keyboard.press("ArrowRight")
@@ -186,6 +233,7 @@ def check_advanced_grid(page, touch):
     page.keyboard.press("Enter")
     expect(column).to_have_css("width", f"{width:g}px")
     rail = surface.get_by_role("scrollbar", name="Scroll rows")
+    expect(rail).to_have_attribute("aria-orientation", "vertical")
     rail.focus()
     page.keyboard.press("End")
     expect(rail).to_have_attribute("aria-valuenow", "100")
@@ -202,6 +250,18 @@ def check_advanced_grid(page, touch):
         page.mouse.move(x + 24, y, steps=4)
         page.mouse.up()
         expect(column).to_have_css("width", f"{width + 24:g}px")
+        other = grid.get_by_role("columnheader", name="Type", exact=True)
+        start, end = column.bounding_box(), other.bounding_box()
+        page.mouse.move(start["x"] + 12, start["y"] + 12)
+        page.mouse.down()
+        page.mouse.move(end["x"] + end["width"] * 0.8, end["y"] + 12, steps=8)
+        page.mouse.up()
+        expect(grid.get_by_role("columnheader").first).to_have_accessible_name("Type")
+        expect(size).to_have_attribute("aria-sort", "ascending")
+        column.focus()
+        page.keyboard.press("Alt+ArrowLeft")
+        expect(grid.get_by_role("columnheader").first).to_have_accessible_name("File")
+        expect(column).to_be_focused()
 
 
 def check_navigation(page, url):

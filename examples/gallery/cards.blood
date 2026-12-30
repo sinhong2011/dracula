@@ -241,9 +241,10 @@ fn display(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
         let cells = ["Ada", design.clone(), "12", "Ben", docs, "3", "Dan", web, "24", "Chloe", design, "8"]
         dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => .Grid(pick) }
     }
-    card(mut v, s, p, "advanced-grid", .AdvancedGrid, 254.0) { mut v =>
-        // Sidebar, content insets and card insets occupy 220 + 56 + 40 points.
-        let width = std.f32.max(240.0, v.width() - 316.0)
+    // Sidebar, content insets and card insets occupy 220 + 56 + 40 points.
+    let width = std.f32.max(240.0, v.width() - 316.0)
+    let height = if file_content_width(width) > width { 268.0f32 } else { 254.0f32 }
+    card(mut v, s, p, "advanced-grid", .AdvancedGrid, height) { mut v =>
         file_grid(mut v, s, p, width, 4)
     }
 }

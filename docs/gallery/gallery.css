@@ -112,6 +112,9 @@ section + section { margin-top: 40px }
 #surface:is([data-component=data-grid], [data-component=advanced-grid]) button { border-radius: 5px }
 /* Keep page panning outside the handles. Let a drag on the rail reach Blood. */
 #surface[data-component=advanced-grid] [role=scrollbar] { pointer-events: auto; touch-action: none; cursor: ns-resize }
+#surface[data-component=advanced-grid] [role=scrollbar][aria-orientation=horizontal] { cursor: ew-resize }
+#surface[data-component=advanced-grid] [role=columnheader] { cursor: grab; touch-action: none }
+#surface[data-component=advanced-grid] [role=columnheader]:active { cursor: grabbing }
 #surface[data-component=advanced-grid] [role=slider] { pointer-events: auto; touch-action: none; cursor: col-resize }
 #surface[data-component=accordion] button { border-radius: 7px }
 #surface[data-component=collapsible] button { border-radius: 9px }

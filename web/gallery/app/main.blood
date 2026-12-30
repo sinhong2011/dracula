@@ -116,6 +116,19 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
     std.hot.try_box_put(handle, move win) is .None
 }
 
+// Called only by the gallery's copy handler. Include selected cells outside
+// the virtual viewport, in their displayed order, without remounting them.
+@export("read_surface_grid_selection")
+pub fn read_surface_grid_selection(handle: u64, mut out: [u8]) -> u32 {
+    let .Some(win) = std.hot.try_box_take<Window>(handle) else { return 0 }
+    let text = if win.app.item == .AdvancedGrid { win.app.files.selected_tsv() } else { "" }
+    let _ = std.hot.try_box_put(handle, move win)
+    if text.len() <= out.len {
+        for i in 0u64..text.len() { out[i] = text.byte(i) }
+    }
+    text.len().to_u32()
+}
+
 fn flash(mut s: Model, mut cmds: ui.Cmds<Msg>, feedback: Feedback) {
     s.feedback = feedback
     s.serial += 1

@@ -167,14 +167,19 @@ for id in 0u64..files.len() {
 }
 dracula.action(mut v, p, "toggle", if s.paused { "Resume" } else { "Pause" },
     .Plain, Msg.ToggleSync)"#
-        .AdvancedGrid => r#"// Once in setup, load row-major data and choose a page size.
+        .AdvancedGrid => r#"// In setup, enable editing on the File and KB columns.
+// columns[0].editable = true
+// columns[2].editable = true
 // s.files.replace(move columns, move cells)
 // s.files.paginate(25)
 dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
-    width, visible: 4, lang: s.lang, filter_col: .Some(1)
-    filters: ["PDF", "CSV", "PNG"], filter_label: "All types"
+    width, visible: 4, lang: s.lang
+    content_width: std.f32.clamp(width + 156.0, 470.0, 724.0)
+    frozen: 1, reorderable: true, ranges: true
+    filter_col: .Some(1), filters: ["PDF", "CSV", "PNG"]
+    filter_label: dracula.tr(s.lang, "All types", "所有類型", "全部类型")
 }) { move event => Msg.FilesGrid(move event) }
-// In update, forward the GridChange for Msg.FilesGrid(event).
+// In update, handle Msg.FilesGrid(event).
 // dracula.update_grid(mut s.files, mut cmds, move event)"#
     }
 }
@@ -199,9 +204,9 @@ fn inspector(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 fn hint(item: Item, lang: dracula.Locale) -> str {
     match item {
         .AdvancedGrid => dracula.tr(lang,
-            "Keep a dracula.GridModel in s.files. Set width to the available space. Search and filter all 1,000 files, select rows across pages and drag a column divider to resize. Sizes are in KB.",
-            "在 s.files 儲存 dracula.GridModel，並將 width 設為可用寬度。可搜尋與篩選全部 1,000 個檔案、跨頁選取多列，或拖曳欄位分隔線調整欄寬。檔案大小以 KB 為單位。",
-            "在 s.files 中保存 dracula.GridModel，并将 width 设为可用宽度。可搜索和筛选全部 1,000 个文件、跨页选择多行，或拖动列分隔线调整列宽。文件大小以 KB 为单位。")
+            "Double-click a file name or size to edit it, or press Enter or F2. Drag a header to move a column or its divider to resize it. Hold Shift while clicking or using the arrow keys to extend a selection.",
+            "連按兩下檔名或大小，或按 Enter 或 F2 開始編輯。拖曳欄標題可移動欄位，拖曳分隔線可調整欄寬。按住 Shift 再點選儲存格或按方向鍵可擴大選取範圍。",
+            "双击文件名或大小，或按 Enter 或 F2 开始编辑。拖动列标题可移动列，拖动分隔线可调整列宽。按住 Shift 再点击单元格或按方向键可扩大选区。")
         .LoadingButton => dracula.tr(lang,
             "Pass the active file ID to dracula.loading_state. In update, set s.downloading to .Some(id) when idle and clear it on success, error or cancellation. Use stable IDs if files can move.",
             "將下載中的檔案 ID 傳給 dracula.loading_state。在 update 中，閒置時才將 s.downloading 設為 .Some(id)，成功、失敗或取消時清空。若清單會重新排序，請使用固定 ID。",

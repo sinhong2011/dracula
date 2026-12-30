@@ -224,6 +224,20 @@ export async function openWindow(bytes, width, height, reduced) {
         if (!e.select_example?.(handle, index, lang, dark ? 1 : 0)) throw Error('Unknown gallery example')
       })
     },
+    gridSelection() {
+      if (typeof e.read_surface_grid_selection !== 'function') return ''
+      return guard(() => {
+        const input = planes.input
+        ensurePlane(input, 1024)
+        let size = e.read_surface_grid_selection(handle, input.ptr, input.cap) >>> 0
+        if (size > MAX_EDIT_BYTES) return ''
+        if (size > input.cap) {
+          ensurePlane(input, size)
+          size = e.read_surface_grid_selection(handle, input.ptr, input.cap) >>> 0
+        }
+        return size <= input.cap ? decoder.decode(viewBytes(input, size)) : ''
+      })
+    },
     setReply(format, text, dark, compact = false) {
       const kind = replyFormats.indexOf(format)
       if (kind < 0 || typeof e.set_reply !== 'function') return false

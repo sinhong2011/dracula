@@ -34,7 +34,8 @@ MAIN_ONLY = {
 }
 SEARCH_ALIASES = {
     "data-grid": ["dracula.table", "datagrid", "data table", "資料網格", "数据网格"],
-    "advanced-grid": ["dracula.update_grid", "GridModel", "GridSpec", "virtualized table", "虛擬化表格", "虚拟化表格"],
+    "advanced-grid": ["dracula.update_grid", "GridModel", "GridSpec", "virtualized table", "editable table", "frozen columns",
+                      "虛擬化表格", "虚拟化表格", "編輯儲存格", "编辑单元格", "凍結欄位", "冻结列"],
     "loading-button": ["dracula.loading_state", "busy", "下載", "下载"],
     "spinner": ["indeterminate progress", "loading indicator"],
 }
@@ -733,20 +734,20 @@ ENTRIES = [
     ),
     (
         "AdvancedGrid", "advanced-grid", "advanced_grid", "advanced_grid",
-        ("Only visible rows are rendered. Use the arrow keys to move between cells, Page Up or Page Down to move by a screen and Space to select a file.",
-         "表格只繪製可見的列。用方向鍵在儲存格之間移動，按 Page Up 或 Page Down 捲動一個畫面，按空白鍵選取檔案。",
-         "表格只绘制可见的行。用方向键在单元格之间移动，按 Page Up 或 Page Down 滚动一屏，按空格键选择文件。"),
+        ("Search 1,000 files, edit a name or size and select cells across columns. Scroll sideways to see who owns each file and which version you have.",
+         "搜尋 1,000 個檔案，編輯檔名或大小，並跨欄選取儲存格。左右捲動可查看檔案擁有者和版本。",
+         "搜索 1,000 个文件，编辑文件名或大小，并跨列选中单元格。左右滚动可查看文件所有者和版本。"),
         None,
         {
-            "model": ("Initialize with dracula.GridModel.new(). Call replace with columns and row-major cells when the data changes. Use paginate(25) for 25 rows per page or paginate(0) for one scrolling list.",
-                      "用 dracula.GridModel.new() 初始化。資料變更時呼叫 replace，傳入欄位和逐列排列的儲存格。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。",
-                      "用 dracula.GridModel.new() 初始化。数据变化时调用 replace，传入列和逐行排列的单元格。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。"),
-            "spec": ("Set the grid width, visible row count and language in GridSpec. Pair a zero-based filter_col with filters to offer exact matches in that column.",
-                     "在 GridSpec 設定表格寬度、可見列數及語言。將從 0 開始的欄位索引 filter_col 搭配 filters 使用，依該欄的值精確篩選。",
-                     "在 GridSpec 设置表格宽度、可见行数和语言。将从 0 开始的列索引 filter_col 与 filters 配合使用，按该列的值精确筛选。"),
-            "change": ("Map GridChange to a message and pass the event to dracula.update_grid to update the model and keyboard focus.",
-                       "將 GridChange 轉為訊息，並將事件傳給 dracula.update_grid 以更新模型及鍵盤焦點。",
-                       "将 GridChange 转为消息，并将事件传给 dracula.update_grid 以更新模型和键盘焦点。"),
+            "model": ("Keep dracula.GridModel.new() in your app state. Call replace with columns and row-major cells. Set editable on each GridColumn that accepts edits. Use paginate(25) for 25 rows per page or paginate(0) for a single scrolling list.",
+                      "將 dracula.GridModel.new() 存入應用程式狀態。呼叫 replace 傳入欄位和逐列排列的儲存格。為允許編輯的 GridColumn 設定 editable。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。",
+                      "将 dracula.GridModel.new() 存入应用状态。调用 replace 传入列和逐行排列的单元格。为允许编辑的 GridColumn 设置 editable。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。"),
+            "spec": ("Set content_width above width to scroll horizontally. frozen pins the first few displayed columns when space allows. Enable reorderable for header dragging and ranges for cell selection. filter_col uses the original zero-based column index.",
+                     "將 content_width 設為大於 width 即可水平捲動。空間足夠時，frozen 會固定畫面左側指定數量的欄位。開啟 reorderable 可拖曳欄標題，開啟 ranges 可選取儲存格範圍。filter_col 使用從 0 開始的原始欄位索引。",
+                     "将 content_width 设为大于 width 即可横向滚动。空间足够时，frozen 会固定画面左侧指定数量的列。开启 reorderable 可拖动列标题，开启 ranges 可选中单元格区域。filter_col 使用从 0 开始的原始列索引。"),
+            "change": ("Pass GridChange to dracula.update_grid. With ranges enabled, Ctrl+A or ⌘A selects the page. Ctrl+C or ⌘C sends .Copy(text) with tab-separated values for your app to write to the clipboard.",
+                       "將 GridChange 傳給 dracula.update_grid。開啟 ranges 後，按 Ctrl+A 或 ⌘A 可選取整頁，按 Ctrl+C 或 ⌘C 會送出 .Copy(text)，由應用程式將以 Tab 分隔的資料寫入剪貼簿。",
+                       "将 GridChange 传给 dracula.update_grid。开启 ranges 后，按 Ctrl+A 或 ⌘A 可选中整页，按 Ctrl+C 或 ⌘C 会发送 .Copy(text)，由应用将以制表符分隔的数据写入剪贴板。"),
         },
     ),
 ]

@@ -39,7 +39,7 @@ priv fn grid_caption<Msg>(mut v: ui.View<Msg>, text: str, font: ui.Font, room: f
 }
 
 priv fn grid_line<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: GridSpec, root: ui.Id,
-    widths: [f32], room: f32, pos: Option<u64>, offset: f32, change: |move GridChange| -> Msg) {
+    g: GridLayout, pos: Option<u64>, offset: f32, change: |move GridChange| -> Msg) {
     let head = pos is .None
     let row = if pos is .Some(i) { m.rows[m.start() + i] } else { 0u64 }
     let count = m.columns.len()
@@ -51,26 +51,57 @@ priv fn grid_line<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: Grid
         let title = m.cells[row * count]
         grid_tick(mut v, p, tr(spec.lang, "Select ${title}", "選取 ${title}", "选择 ${title}"), checked, false, false, change(.Check(row)))
     }
-    for col in 0u64..count {
+    if g.limit <= 0.0 {
+        grid_cells(mut v, p, m, spec, root, g, pos, row, offset, 0, count, change)
+        return
+    }
+    grid_cells(mut v, p, m, spec, root, g, pos, row, offset, 0, g.frozen, change)
+    // End-align an oversized strip to translate the first partial cell. Keep
+    // the clipping parent at viewport width so paint and hit testing agree.
+    let clip = v.style(ui.Style { clip_children: true, snap_children: true })
+    let shift = g.pinned + g.x - g.starts[g.first]
+    v.col("viewport", ui.Box { w: .Fixed(g.viewport), h: .Fill, align: .End, style: clip }) { mut v =>
+        v.row("strip", ui.Box { w: .Fixed(g.viewport + shift), h: .Fill }) { mut v =>
+            grid_cells(mut v, p, m, spec, root, g, pos, row, offset, g.first, g.end, change)
+        }
+    }
+}
+
+priv fn grid_cells<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: GridSpec, root: ui.Id,
+    g: GridLayout, pos: Option<u64>, row: u64, offset: f32, first: u64, end: u64, change: |move GridChange| -> Msg) {
+    let head = pos is .None
+    let count = m.columns.len()
+    for slot in first..end {
+        let col = m.column_at(slot)
         let id = "col-${col}"
         let active = !head && m.state.selected == .Some(row) && m.state.column == col
+        let selected = if pos is .Some(i) && g.range is .Some(range) { range.contains(m.start() + i, slot) } else { active }
+        let editor = !head && m.editing(row, col)
         let sorted = head && m.state.sort == .Some(col)
         let caption = m.columns[col].label
         let text = if head { caption.clone() } else { grid_value(m.cells.view_of(), count, row, col) }
         let numeric = m.columns[col].numeric
-        let enabled = !head || m.columns[col].sortable
-        let style = grid_cell_style(mut v, p, id, head, enabled)
-        let width = widths[col]
-        let pad = if width < 90.0 { 2.0f32 } else { 4.0f32 }
+        let enabled = !head || m.columns[col].sortable || spec.reorderable
+        let drop = head && m.drop_slot == .Some(slot) && m.dragging_col != .Some(col)
+        let style = if drop || (!editor && selected && spec.ranges) {
+            v.style(ui.Style { clip_children: true, focus_for: v.scope_id().child(id),
+                bg: .Some(p.accent.scale_alpha(if drop || active { 0.16 } else { 0.08 })) })
+        } else { grid_cell_style(mut v, p, id, head, enabled) }
+        let width = g.widths[col]
+        let pad = if editor { 0.0f32 } else if width < 90.0 { 2.0f32 } else { 4.0f32 }
         v.row(id, ui.Box { w: .Fixed(width), h: .Fill, style, align: .Center,
             justify: if numeric { .End } else { .Start }, pad: ui.Insets.xy(pad, 0.0) }) { mut v =>
+            if editor {
+                grid_editor(mut v, p, m, spec.lang, row, col, width, g.search, change)
+                return
+            }
             if enabled {
                 if head {
                     activate(mut v, caption, change(.Sort(col)))
                     if sorted { v.describe(ui.SELECTED, if m.state.descending { "↓" } else { "↑" }) }
                 } else {
                     activate(mut v, "${caption} ${text}", change(.Pick(row, col)))
-                    v.describe(if active { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                    v.describe(if selected { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
                 }
             }
             let ink = if head && !sorted { p.muted } else { p.ink }
@@ -85,32 +116,35 @@ priv fn grid_line<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: Grid
             if enabled { v.decorative() } else { v.describe_label(text); v.describe_heading() }
             if sorted && !numeric { grid_sort_mark(mut v, ink, m.state.descending) }
         }
-        if enabled { window_keys(mut v, m, root, pos, col, grid_visible(spec), offset, change) }
-        if col + 1 < count {
+        if enabled && !editor {
+            grid_drag(mut v, m, root, spec, g, pos, slot, offset, change)
+            window_keys(mut v, m, root, spec, g, pos, slot, offset, change)
+        }
+        if slot + 1 < count {
             if head {
-                grid_handle(mut v, p, spec.lang, caption, col, room, width, widths[col + 1], grid_min_width(room, count), change)
-            } else { v.rect("space-${col}", ui.Box { w: .Fixed(12.0), h: .Fill }) }
+                grid_handle(mut v, p, spec.lang, caption, col, g.room, width, g.widths[m.column_at(slot + 1)], grid_min_width(g.room, count), change)
+            } else {
+                let join = selected && g.range is .Some(range) && slot < range.right
+                let fill = if join { v.style(ui.Style { bg: .Some(p.accent.scale_alpha(0.08)) }) } else { ui.StyleId.none() }
+                v.rect("space-${col}", ui.Box { w: .Fixed(12.0), h: .Fill, style: fill })
+            }
         }
     }
 }
 
 priv fn grid_window<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: GridSpec, change: |move GridChange| -> Msg) {
-    let count = m.columns.len()
+    let g = grid_layout(m, spec)
+    g.search = v.scope_id().child("tools").child("query").child("search").child("input")
     let n = m.end() - m.start()
     let visible = grid_visible(spec)
     let height = 32.0 * visible.to_f32()
-    let room = std.f32.max(0.0, spec.width - 50.0 - 12.0 * (count - 1).to_f32())
-    let min = grid_min_width(room, count)
-    let shares = grid_shares(m)
-    let widths: Vec<f32> = []
-    for weight in shares.view_of() { widths.push(min + weight * (room - min * count.to_f32())) }
     let limit = grid_limit(n, visible)
     let offset = grid_clamp(m.offset, limit)
     let shade = v.style(ui.Style { bg: .Some(grid_shade(p)) })
     v.col("grid", ui.Box {}) { mut v =>
         let root = v.scope_id()
         v.row("head", ui.Box { h: .Fixed(32.0), style: shade }) { mut v =>
-            grid_line(mut v, p, m, spec, root, widths.view_of(), room, .None, offset, change)
+            grid_line(mut v, p, m, spec, root, g, .None, offset, change)
         }
         grid_divider(mut v, p, "head-rule")
         v.stack("body", ui.Box { h: .Fixed(height) }) { mut v =>
@@ -132,12 +166,12 @@ priv fn grid_window<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: Gr
                 v.list("rows", ui.Box { h: .Fill, style: clip }, at) { mut v =>
                     for i in first..end {
                         let id = m.rows[m.start() + i]
-                        let chosen = m.checked[id] || m.state.selected == .Some(id)
+                        let chosen = m.checked[id] || (!spec.ranges && m.state.selected == .Some(id))
                         let color = grid_row_color(mut v, p, v.scope_id().index(id), "row-${id}", chosen)
                         let style = v.style(ui.Style { bg: .Some(color) })
                         v.col_ix(id, ui.Box { h: .Fixed(32.0), style }) { mut v =>
                             v.row("cells", ui.Box { h: .Fixed(31.0) }) { mut v =>
-                                grid_line(mut v, p, m, spec, root, widths.view_of(), room, .Some(i), offset, change)
+                                grid_line(mut v, p, m, spec, root, g, .Some(i), offset, change)
                             }
                             if (i + 1).to_f32() * 32.0 < offset + height { grid_divider(mut v, p, "rule") }
                         }
@@ -152,12 +186,17 @@ priv fn grid_window<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: Gr
                 }
             }
         }
-        v.on_input_masked(ui.InputMask.of(.Wheel)) { move e =>
-            if e.kind is .Wheel { dy, .. } {
-                let next = grid_clamp(offset + dy, limit)
-                if next != offset { return .Send(change(.Scroll(next))) }
-            }
-            .Pass
+        if g.limit > 0.0 { grid_x_track(mut v, p, spec.lang, g, offset, change) }
+    }
+    let rtl = v.rtl()
+    v.on_input_masked(ui.InputMask.of(.Wheel)) { move e =>
+        if e.kind is .Wheel { dx, dy, .. } {
+            let shift = e.mods.shift && dx == 0.0 && g.limit > 0.0
+            let delta = if shift { dy } else { dx }
+            let x = grid_clamp(g.x + (if rtl { -delta } else { delta }), g.limit)
+            let y = if shift { offset } else { grid_clamp(offset + dy, limit) }
+            if x != g.x || y != offset { return .Send(change(.Pan(x, y))) }
         }
+        .Pass
     }
 }

@@ -177,6 +177,11 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         }
         .FilesGrid(event) => {
             app.state.selected = .AdvancedGrid
+            if event is .Copy(text) {
+                app.copy_text(text,
+                    dracula.tr(lang, "Cells copied", "已複製儲存格", "已复制单元格"),
+                    dracula.tr(lang, "Clipboard unavailable", "無法寫入剪貼簿", "无法写入剪贴板"))
+            }
             dracula.update_grid(mut app.state.files, mut cmds, move event)
         }
         .Download(id) => {

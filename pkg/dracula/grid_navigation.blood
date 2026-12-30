@@ -1,49 +1,156 @@
 namespace dracula
 
-// Position is relative to this page, never to the full source. A missing
-// position denotes the header, which stays mounted above the virtual list.
-priv fn window_keys<Msg>(mut v: ui.View<Msg>, m: GridModel, root: ui.Id,
-    pos: Option<u64>, col: u64, visible: u64, offset: f32, change: |move GridChange| -> Msg) {
+// Position is relative to this page. The header stays above the virtual list.
+priv fn grid_row_id(root: ui.Id, row: u64) -> ui.Id {
+    root.child("body").child("rows").index(row).child("cells")
+}
+
+priv fn grid_drag_slot(g: GridLayout, m: GridModel, slot: u64, x: f32) -> u64 {
+    let target = slot
+    while target + 1 < m.columns.len() {
+        let next = target + 1
+        let center = g.starts[next] + g.widths[m.column_at(next)] * 0.5
+        if x < center - (if next < g.frozen { 0.0 } else { g.x }) { break }
+        target = next
+    }
+    while target > 0 {
+        let prev = target - 1
+        let center = g.starts[prev] + g.widths[m.column_at(prev)] * 0.5
+        if x > center - (if prev < g.frozen { 0.0 } else { g.x }) { break }
+        target = prev
+    }
+    target
+}
+
+priv fn grid_drag<Msg>(mut v: ui.View<Msg>, m: GridModel, root: ui.Id, spec: GridSpec, g: GridLayout,
+    pos: Option<u64>, slot: u64, offset: f32, change: |move GridChange| -> Msg) {
+    let col = m.column_at(slot)
     let rtl = v.rtl()
-    v.on_input_masked(ui.InputMask.of(.Key)) { move e =>
-        let .Key { key, .. } = e.kind else { return .Pass }
-        if e.mods != (ui.Mods {}) { return .Pass }
+    let start = g.starts[slot] - (if slot < g.frozen { 0.0 } else { g.x })
+    if pos is .None && spec.reorderable {
+        v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+            // A draggable node never receives a pointer click on release.
+            if ev.kind is .End && std.f32.abs(ev.dx) < 4.0 && std.f32.abs(ev.dy) < 4.0 &&
+                (m.drop_slot is .None || m.drop_slot == .Some(slot)) {
+                return .Some(change(.Sort(col)))
+            }
+            let x = start + (if rtl { ev.rect.x + ev.rect.w - ev.x } else { ev.x - ev.rect.x })
+            let target = if ev.kind is .Start { slot } else { grid_drag_slot(g, m, slot, x) }
+            .Some(change(.Reorder(col, target, ev.kind)))
+        })
+    }
+    if pos is .Some(i) && spec.ranges {
+        v.on_drag(|ev: ui.DragEvent| -> Option<Msg> {
+            let first = m.rows[m.start() + i]
+            if ev.kind is .Start { return .Some(change(.Pick(first, col))) }
+            if ev.kind is .Cancel { return .None }
+            let y = i.to_f32() * 32.0 + ev.y - ev.rect.y
+            let n = m.end() - m.start()
+            let index = grid_clamp(y / 32.0, (n - 1).to_f32()).to_u64()
+            let x = start + (if rtl { ev.rect.x + ev.rect.w - ev.x } else { ev.x - ev.rect.x })
+            let target = if x < g.pinned { 0u64 } else { g.first }
+            let end = if x < g.pinned { g.frozen } else { g.end }
+            let point = if x < g.pinned { x } else { x + g.x }
+            while target + 1 < end && g.starts[target + 1] <= point { target += 1 }
+            let row = m.rows[m.start() + index]
+            let dest = m.column_at(target)
+            let cell = GridCell { row, col: dest }
+            let id = grid_id(grid_row_id(root, row), g, target, dest)
+            let top = index.to_f32() * 32.0
+            let bottom = top + 32.0 - grid_visible(spec).to_f32() * 32.0
+            let next = std.f32.min(top, std.f32.max(offset, bottom))
+            .Some(change(.Navigate(cell, id, grid_reveal(g, target, dest), next, true)))
+        })
+    }
+}
+
+priv fn window_keys<Msg>(mut v: ui.View<Msg>, m: GridModel, root: ui.Id, spec: GridSpec, g: GridLayout,
+    pos: Option<u64>, slot: u64, offset: f32, change: |move GridChange| -> Msg) {
+    let rtl = v.rtl()
+    let visible = grid_visible(spec)
+    let col = m.column_at(slot)
+    let editable = pos is .Some(_) && m.columns[col].editable
+    let mask = ui.InputMask.of(.Key)
+    if editable { mask = mask.with(.Text) }
+    if editable || (spec.ranges && pos is .Some(_)) { mask = mask.with(.Down) }
+    v.on_input_masked(mask) { move e =>
         let n = m.end() - m.start()
+        let last = m.columns.len() - 1
+        let chord = e.mods.cmd || e.mods.ctrl
+        if pos is .Some(i) {
+            let row = m.rows[m.start() + i]
+            let cell = GridCell { row, col }
+            let id = grid_id(grid_row_id(root, row), g, slot, col)
+            let x = grid_reveal(g, slot, col)
+            if e.kind is .Down { button: .Left, clicks } {
+                if spec.ranges && chord { return .Send(change(.Check(row))) }
+                if spec.ranges && e.mods.shift { return .Send(change(.Navigate(cell, id, x, offset, true))) }
+                if editable && clicks == 2 { return .Send(change(.Edit(cell, id, x, ""))) }
+                return .Pass
+            }
+            if editable && !chord && e.kind is .Text { text } && text != "" {
+                return .Send(change(.Edit(cell, id, x, text.clone())))
+            }
+            if e.kind is .Key { key, .. } {
+                if editable && e.mods == (ui.Mods {}) && (key == .Enter || key == .F { n: 2 }) {
+                    return .Send(change(.Edit(cell, id, x, "")))
+                }
+                if spec.ranges && chord && !e.mods.opt && !e.mods.shift && key is .Char { ch } {
+                    if ch == 99 || ch == 67 { return .Send(change(.Copy(m.selected_tsv()))) }
+                    if ch == 97 || ch == 65 {
+                        let end = m.column_at(last)
+                        let line = grid_row_id(root, m.rows[m.end() - 1])
+                        return .Send(change(.SelectPage(grid_id(line, g, last, end), grid_reveal(g, last, end), grid_limit(n, visible))))
+                    }
+                }
+            }
+        }
+        let .Key { key, .. } = e.kind else { return .Pass }
+        if spec.reorderable && pos is .None && e.mods == (ui.Mods { opt: true }) && (key == .Left || key == .Right) {
+            let forward = (key == .Right) != rtl
+            if (forward && slot == last) || (!forward && slot == 0) { return .Take }
+            let target = if forward { slot + 1 } else { slot - 1 }
+            return .Send(change(.ShiftColumn(col, target, root.child("head"), spec.width, spec.content_width, spec.frozen)))
+        }
+        let extend = spec.ranges && e.mods.shift && pos is .Some(_)
+        if chord || e.mods.opt || (e.mods.shift && !extend) { return .Pass }
         let at = if pos is .Some(i) { i + 1 } else { 0u64 }
-        let to = col
+        let to = slot
         match key {
             .Space => {
-                if at == 0 { return .Pass }
+                if at == 0 || extend { return .Pass }
                 return .Send(change(.Check(m.rows[m.start() + at - 1])))
             }
-            .Up => if at > 0 { at -= 1 }
+            .Up => if at > (if extend { 1u64 } else { 0u64 }) { at -= 1 }
             .Down => if at < n { at += 1 }
             .PageUp => if at > 0 { at = if at > visible { at - visible } else { 1u64 } }
             .PageDown => at = std.num.min(n, at + visible)
             .Left | .Right | .Home | .End => {
                 let forward = key == .Home || (key == .Right && !rtl) || (key == .Left && rtl)
                 if key == .Home { to = 0 }
-                else if key == .End { to = m.columns.len() - 1 }
-                else if forward && to + 1 < m.columns.len() { to += 1 }
+                else if key == .End { to = last }
+                else if forward && to < last { to += 1 }
                 else if !forward && to > 0 { to -= 1 }
-                while at == 0 && !m.columns[to].sortable {
-                    if forward && to + 1 < m.columns.len() { to += 1 }
+                while at == 0 && !spec.reorderable && !m.columns[m.column_at(to)].sortable {
+                    if forward && to < last { to += 1 }
                     else if !forward && to > 0 { to -= 1 }
                     else { return .Pass }
                 }
             }
             _ => return .Pass
         }
+        let dest = m.column_at(to)
+        let x = grid_reveal(g, to, dest)
         if at == 0 {
-            if !m.columns[to].sortable { return .Pass }
-            return .Send(change(.Header(root.child("head").child("col-${to}"))))
+            if !spec.reorderable && !m.columns[dest].sortable { return .Pass }
+            return .Send(change(.GoHeader(grid_id(root.child("head"), g, to, dest), x)))
         }
         let row = m.rows[m.start() + at - 1]
         let top = (at - 1).to_f32() * 32.0
         let bottom = top + 32.0 - visible.to_f32() * 32.0
         let target = std.f32.min(top, std.f32.max(offset, bottom))
-        let id = root.child("body").child("rows").index(row).child("cells").child("col-${to}")
-        .Send(change(.Move(row, to, id, target)))
+        let id = grid_id(grid_row_id(root, row), g, to, dest)
+        .Send(change(.Navigate(GridCell { row, col: dest }, id, x, target, extend)))
     }
 }
 

@@ -47,6 +47,8 @@ Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--te
 
 [minimal](https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood) · [starter](https://github.com/sinhong2011/dracula/blob/main/examples/starter/main.blood) · [sidebar](https://github.com/sinhong2011/dracula/blob/main/examples/sidebar/main.blood) · [dashboard](https://github.com/sinhong2011/dracula/blob/main/examples/dashboard/main.blood) · [multi-window](https://github.com/sinhong2011/dracula/blob/main/examples/multi_window/main.blood) · [tray](https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood)
 
+On `main`, use `--template bridge` for [a native window with an interactive WebView](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md). The [counter](https://github.com/sinhong2011/dracula/blob/main/examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Try **Auto +5** and **Stop** to see [a cancellable stream](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md#stream-records-and-cancel-work). Keep AI replies in the script-disabled preview.
+
 Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for existing apps.
 
 ## Use components from main
@@ -113,7 +115,7 @@ Dracula | Native Blood desktop apps
   dracula new MyApp --run                Open the app after creation
   dracula gallery                        Browse components and copy Blood examples
 
-  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
@@ -130,7 +132,9 @@ Dracula | Native Blood desktop apps
   dracula ui-review journey              Run scenario steps, fixtures and assertions
   dracula ui-review compare [--accept]   Compare to approved images or approve a run
   dracula ui-review motion | report      Check transitions or rebuild the HTML report
-  dracula add tray | i18n                Add a tray dependency or translation helpers
+  dracula add tray | i18n | web          Add a tray, translations or native WebViews
+  dracula bindings [--check]             Generate or verify Blood dispatch and the TypeScript client
+  dracula assets [--check]               Embed or verify the files listed in dracula.web.json
   dracula update                         Sync vendored packages from the installed kit
 
   dracula adopt DIR [-Tray]              Install into an existing prepared workspace
@@ -982,7 +986,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L247)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L249)
 
 #### dracula.data_grid
 
@@ -1017,9 +1021,9 @@ dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(
 
 ### Advanced data grid · 進階資料表格 · 高级数据表格 · `main only`
 
-Only visible rows are rendered. Use the arrow keys to move between cells, Page Up or Page Down to move by a screen and Space to select a file.
+Search 1,000 files, edit a name or size and select cells across columns. Scroll sideways to see who owns each file and which version you have.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L200)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L285)
 
 #### dracula.advanced_grid
 
@@ -1030,23 +1034,28 @@ pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: Grid
 - `v` (`ui.View<Msg>`) Current view passed to draw.
 - `p` (`Palette`) Theme colors from dracula.palette(app.dark).
 - `key` (`str`) Stable ID within the parent.
-- `model` (`GridModel`) Initialize with dracula.GridModel.new(). Call replace with columns and row-major cells when the data changes. Use paginate(25) for 25 rows per page or paginate(0) for one scrolling list.
-- `spec` (`GridSpec`) Set the grid width, visible row count and language in GridSpec. Pair a zero-based filter_col with filters to offer exact matches in that column.
-- `change` (`|move GridChange| -> Msg`) Map GridChange to a message and pass the event to dracula.update_grid to update the model and keyboard focus.
+- `model` (`GridModel`) Keep dracula.GridModel.new() in your app state. Call replace with columns and row-major cells. Set editable on each GridColumn that accepts edits. Use paginate(25) for 25 rows per page or paginate(0) for a single scrolling list.
+- `spec` (`GridSpec`) Set content_width above width to scroll horizontally. frozen pins the first few displayed columns when space allows. Enable reorderable for header dragging and ranges for cell selection. filter_col uses the original zero-based column index.
+- `change` (`|move GridChange| -> Msg`) Pass GridChange to dracula.update_grid. With ranges enabled, Ctrl+A or ⌘A selects the page. Ctrl+C or ⌘C sends .Copy(text) with tab-separated values for your app to write to the clipboard.
 
 #### Usage
 
-Keep a dracula.GridModel in s.files. Set width to the available space. Search and filter all 1,000 files, select rows across pages and drag a column divider to resize. Sizes are in KB.
+Double-click a file name or size to edit it, or press Enter or F2. Drag a header to move a column or its divider to resize it. Hold Shift while clicking or using the arrow keys to extend a selection.
 
 ```blood
-// Once in setup, load row-major data and choose a page size.
+// In setup, enable editing on the File and KB columns.
+// columns[0].editable = true
+// columns[2].editable = true
 // s.files.replace(move columns, move cells)
 // s.files.paginate(25)
 dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
-    width, visible: 4, lang: s.lang, filter_col: .Some(1)
-    filters: ["PDF", "CSV", "PNG"], filter_label: "All types"
+    width, visible: 4, lang: s.lang
+    content_width: std.f32.clamp(width + 156.0, 470.0, 724.0)
+    frozen: 1, reorderable: true, ranges: true
+    filter_col: .Some(1), filters: ["PDF", "CSV", "PNG"]
+    filter_label: dracula.tr(s.lang, "All types", "所有類型", "全部类型")
 }) { move event => Msg.FilesGrid(move event) }
-// In update, forward the GridChange for Msg.FilesGrid(event).
+// In update, handle Msg.FilesGrid(event).
 // dracula.update_grid(mut s.files, mut cmds, move event)
 ```
 

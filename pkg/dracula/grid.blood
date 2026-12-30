@@ -6,6 +6,8 @@ pub struct GridColumn {
     pub label: str
     pub numeric: bool = false
     pub sortable: bool = true
+    /// Opt in to inline editing in advanced_grid.
+    pub editable: bool = false
 }
 
 /// All indexes are zero-based. Selection and cell keys refer to source rows,

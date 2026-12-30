@@ -5,6 +5,12 @@ namespace dracula
 /// A filter cycles through the exact values in filters, then back to all.
 pub struct GridSpec {
     pub width: f32
+    /// Minimum width of the complete grid, including the gutters.
+    pub content_width: f32 = 0.0
+    /// Pin this many leading display slots while space permits.
+    pub frozen: u64 = 0
+    pub reorderable: bool = false
+    pub ranges: bool = false
     pub visible: u64 = 6
     pub lang: Locale = .En
     pub filter_col: Option<u64> = .None
@@ -16,6 +22,12 @@ pub enum GridChange {
     Search(ui.FieldChange), Clear(ui.Id), Submit, Filter(Option<u64>, str)
     Page(u64), Check(u64), CheckPage, ClearChecked
     Sort(u64), Pick(u64, u64), Move(u64, u64, ui.Id, f32), Header(ui.Id)
+    Navigate(GridCell, ui.Id, f32, f32, bool), GoHeader(ui.Id, f32)
+    SelectPage(ui.Id, f32, f32), Copy(str)
+    Edit(GridCell, ui.Id, f32, str), EditChange(u64, u64, ui.FieldChange)
+    EditCommit(u64, u64, ui.Id, ui.Id), EditCancel(u64, u64, ui.Id)
+    Reorder(u64, u64, ui.DragKind), ShiftColumn(u64, u64, ui.Id, f32, f32, u64)
+    Pan(f32, f32), PanDrag(ui.DragEvent, f32, f32, f32, bool)
     Scroll(f32), ScrollDrag(ui.DragEvent, f32, f32, f32)
     Resize(u64, f32, f32, ui.DragKind), Nudge(u64, f32, f32), ResetWidths
 }
@@ -49,16 +61,18 @@ priv fn grid_shares(m: GridModel) -> Vec<f32> {
 
 priv fn grid_resize(mut m: GridModel, col: u64, room: f32, dx: f32, kind: ui.DragKind, key: bool) {
     let count = m.columns.len()
-    if count < 2 || col >= count - 1 || !std.f32.is_finite(room) || !std.f32.is_finite(dx) { return }
+    let slot = m.column_slot(col)
+    if count < 2 || slot >= count - 1 || !std.f32.is_finite(room) || !std.f32.is_finite(dx) { return }
+    let neighbor = m.column_at(slot + 1)
     let spare = room - grid_min_width(room, count) * count.to_f32()
     if spare <= 0.0 { return }
     if m.widths.len() != count { m.widths = grid_shares(m) }
-    let sum = m.widths[col] + m.widths[col + 1]
+    let sum = m.widths[col] + m.widths[neighbor]
     if kind is .Start || key { m.drag_origin = m.widths[col] }
     let next = if kind is .Cancel { m.drag_origin } else { m.drag_origin + dx / spare }
     let left = grid_clamp(next, sum)
     m.widths[col] = left
-    m.widths[col + 1] = sum - left
+    m.widths[neighbor] = sum - left
 }
 
 /// Handle events in update. Filter, search and sort rebuild the result index.
@@ -87,17 +101,88 @@ pub fn update_grid<Msg>(mut model: GridModel, mut cmds: ui.Cmds<Msg>, move event
             model.check_page(tick)
         }
         .ClearChecked => model.clear_checked()
-        .Sort(col) => model.sort_by(col)
-        .Header(id) => cmds.focus(id)
+        .Sort(col) => {
+            model.dragging_col = .None
+            model.drop_slot = .None
+            model.sort_by(col)
+        }
+        .Header(id) => { model.cancel_edit(); cmds.focus(id) }
         .Pick(row, col) => {
-            model.state.selected = .Some(row)
-            model.state.column = col
+            model.cancel_edit()
+            model.choose(row, col, false)
         }
         .Move(row, col, id, offset) => {
-            model.state.selected = .Some(row)
-            model.state.column = col
+            model.cancel_edit()
+            model.choose(row, col, false)
             model.offset = offset
             cmds.focus(id)
+        }
+        .Navigate(cell, id, x, y, extend) => {
+            model.cancel_edit()
+            model.choose(cell.row, cell.col, extend)
+            model.offset = y
+            model.horizontal = x
+            cmds.focus(id)
+        }
+        .GoHeader(id, x) => {
+            model.cancel_edit()
+            model.horizontal = x
+            cmds.focus(id)
+        }
+        .SelectPage(id, x, y) => {
+            model.cancel_edit()
+            model.select_page_cells()
+            model.horizontal = x
+            model.offset = y
+            cmds.focus(id)
+        }
+        // Handle Copy in the host. The grid has no clipboard permission.
+        .Copy(_) => {}
+        .Edit(cell, id, x, text) => {
+            if model.begin_edit(cell.row, cell.col) {
+                if text != "" { model.editor.set(text) }
+                model.horizontal = x
+                cmds.focus(id.child("editor"))
+            }
+        }
+        .EditChange(row, col, edit) => model.edit_change(row, col, move edit)
+        .EditCommit(row, col, id, fallback) => {
+            if model.editing(row, col) {
+                if model.commit_edit() {
+                    cmds.focus(if model.on_page(GridCell { row, col }) { id } else { fallback })
+                }
+                else { cmds.focus(id.child("editor")) }
+            }
+        }
+        .EditCancel(row, col, id) => {
+            if model.editing(row, col) { model.cancel_edit(); cmds.focus(id) }
+        }
+        .Reorder(col, slot, kind) => {
+            if kind is .End || kind is .Cancel {
+                if kind is .End && model.dragging_col == .Some(col) { let _ = model.move_column(col, slot) }
+                model.dragging_col = .None
+                model.drop_slot = .None
+            } else {
+                model.dragging_col = .Some(col)
+                model.drop_slot = .Some(slot)
+            }
+        }
+        .ShiftColumn(col, slot, head, width, content_width, frozen) => {
+            if model.move_column(col, slot) {
+                let g = grid_layout(model, GridSpec { width, content_width, frozen })
+                model.horizontal = grid_reveal(g, slot, col)
+                cmds.focus(grid_id(head, g, slot, col))
+            }
+        }
+        .Pan(x, y) => { model.horizontal = x; model.offset = y }
+        .PanDrag(ev, limit, start, thumb, rtl) => {
+            let x = if rtl { ev.rect.x + ev.rect.w - ev.x } else { ev.x - ev.rect.x }
+            if ev.kind is .Start {
+                model.horizontal_grab = if x >= start && x <= start + thumb { x - start } else { thumb * 0.5 }
+            }
+            if ev.rect.w > thumb && !(ev.kind is .Cancel) {
+                model.horizontal = grid_clamp((x - model.horizontal_grab) * limit / (ev.rect.w - thumb), limit)
+            }
         }
         .Scroll(offset) => model.offset = offset
         .ScrollDrag(ev, limit, top, thumb) => {

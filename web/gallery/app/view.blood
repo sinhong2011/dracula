@@ -164,8 +164,9 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
                     .BreakdownChart => workday(mut v, s, p, width)
                     .DataGrid => tasks(mut v, s, p)
                     .AdvancedGrid => {
-                        let visible = if v.height() >= 260.0 { 4u64 } else if v.height() >= 228.0 { 3u64 }
-                            else if v.height() >= 196.0 { 2u64 } else { 1u64 }
+                        let room = v.height() - (if file_content_width(width) > width { 14.0 } else { 0.0 })
+                        let visible = if room >= 260.0 { 4u64 } else if room >= 228.0 { 3u64 }
+                            else if room >= 196.0 { 2u64 } else { 1u64 }
                         file_grid(mut v, s, p, width, visible)
                     }
                     .LoadingButton => downloads(mut v, s, p)

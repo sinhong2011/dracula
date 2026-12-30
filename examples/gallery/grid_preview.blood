@@ -1,0 +1,29 @@
+/// Render the same grid as the gallery with a selection spanning the pinned
+/// boundary. No display, user files or clipboard permissions are required.
+namespace gallery.grid_preview
+
+fn draw(s: gallery.Model, mut v: ui.View<gallery.Msg>) {
+    let p = dracula.palette(true)
+    v.col("page", ui.Box { h: .Fill, pad: ui.Insets.all(20.0), style: v.style(ui.Style { bg: .Some(p.canvas) }) }) { mut v =>
+        gallery.file_grid(mut v, s, p, 620.0, 4)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        let s = gallery.Model { lang: .ZhHant }
+        gallery.prepare_files(mut s.files, s.lang)
+        s.files.choose(0, 0, false)
+        s.files.choose(1, 1, true)
+        let win = ui.Window.open(660.0, 304.0, "Grid", .Dark, .Headless {})
+        if !win.is_open() { return 2u8 }
+        defer win.close()
+        let scene = ui.Scene.open<gallery.Msg>(384, 660.0, 304.0)
+        scene.prefer(.Instant)
+        for _ in 0..3 {
+            let kind = scene.step_host_with(s, mut win, draw)
+            let _ = win.present_offscreen(mut scene, kind, false)
+        }
+        if win.screenshot("grid.png") { 0u8 } else { 3u8 }
+    }
+}

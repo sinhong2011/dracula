@@ -528,7 +528,22 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
     if (emitClear) action(focus, 0n)
   }
   const onKeyDown = e => {
-    if (e.defaultPrevented || e.metaKey || e.altKey || e.ctrlKey || e.isComposing) return
+    if (e.defaultPrevented || e.isComposing) return
+    const role = e.target.getAttribute?.('role')
+    const component = access.parentNode?.dataset?.component
+    const advanced = component === 'advanced-grid'
+    if (advanced && role === 'gridcell' && !e.shiftKey && !e.altKey && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+      e.preventDefault()
+      send(ev.key, e.metaKey ? 1 : 8, 97)
+      return
+    }
+    if (advanced && role === 'columnheader' && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey &&
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      e.preventDefault()
+      send(ev.key, 4, navigationKeys.get(e.key))
+      return
+    }
+    if (e.metaKey || e.altKey || e.ctrlKey) return
     const wasPointer = !!(getPointerMode && getPointerMode())
     if (isTextTarget(e.target)) {
       if (e.target.isComposing?.() || e.keyCode === 229) return
@@ -549,16 +564,20 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       }
       return
     }
-    const role = e.target.getAttribute?.('role')
-    const component = access.parentNode?.dataset?.component
+    if (advanced && role === 'gridcell' && e.key === 'F2') {
+      e.preventDefault()
+      send(ev.key, 0, 63237)
+      return
+    }
     const choice = ['radio', 'tab', 'option', 'gridcell', 'columnheader'].includes(role) &&
       (component === 'advanced-grid' || !['PageUp', 'PageDown'].includes(e.key))
     const menu = component === 'menu' && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
     const clock = component === 'time-picker' && ['ArrowUp', 'ArrowDown'].includes(e.key)
-    if ((role === 'slider' || role === 'scrollbar' || menu || choice || clock) && navigationKeys.has(e.key) && !e.shiftKey) {
+    if ((role === 'slider' || role === 'scrollbar' || menu || choice || clock) && navigationKeys.has(e.key) &&
+        (!e.shiftKey || (advanced && role === 'gridcell'))) {
       e.preventDefault()
       setClass('pointer-focus', false)
-      send(ev.key, 0, navigationKeys.get(e.key))
+      send(ev.key, e.shiftKey ? 2 : 0, navigationKeys.get(e.key))
       return
     }
     const code = keyCode(e.key)
@@ -729,8 +748,10 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
             b.setAttribute('aria-controls', output.id)
             if (selected) output.setAttribute('aria-labelledby', b.id)
           }
-        } else if (input && (component === 'search-field' || advanced)) {
+        } else if (input && (component === 'search-field' || (advanced && y < header?.[1]))) {
           b.setAttribute('role', 'searchbox')
+        } else if (advanced && input) {
+          b.setAttribute('role', 'textbox')
         } else if (c.role === ROLE.radio) {
           const selected = !!(c.flags & A11Y_FLAG.checked)
           const option = component === 'listbox'
@@ -758,7 +779,10 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         if (isPlainButton && /^\d{1,3}$/.test(desc)) {
           const scroll = advanced && y !== header?.[1]
           b.setAttribute('role', scroll ? 'scrollbar' : 'slider')
-          if (scroll) b.setAttribute('aria-controls', gridBody.id)
+          if (scroll) {
+            b.setAttribute('aria-controls', gridBody.id)
+            b.setAttribute('aria-orientation', w > h ? 'horizontal' : 'vertical')
+          }
           b.setAttribute('aria-valuemin', '0')
           b.setAttribute('aria-valuemax', '100')
           b.setAttribute('aria-valuenow', desc)
@@ -1361,7 +1385,9 @@ export async function start(opts = {}) {
           window.removeEventListener('pointercancel', onPointerCancel, capture)
         }
       }
-      const frame = send(ev.down, 0, pt[0], pt[1])
+      const mods = surface.dataset.component === 'advanced-grid'
+        ? (e.metaKey ? 1 : 0) | (e.shiftKey ? 2 : 0) | (e.ctrlKey ? 8 : 0) : 0
+      const frame = send(ev.down, mods, pt[0], pt[1])
       if (frame && !tornDown && !access.contains(e.target) && !accessOverlay.contains(e.target)
           && (!frame.focus || (!access.contains(document.activeElement) && !accessOverlay.contains(document.activeElement)))
           && document.activeElement !== surface) {
@@ -1376,13 +1402,22 @@ export async function start(opts = {}) {
     listen(surface, 'pointerleave', () => { if (pointer === null) send(ev.move, 0, -16, -16) })
     listen(surface, 'lostpointercapture', onPointerCancel)
     listen(surface, 'pointercancel', onPointerCancel)
+    listen(surface, 'copy', e => {
+      if (tornDown || ui.dead || e.defaultPrevented || !e.clipboardData ||
+          surface.dataset.component !== 'advanced-grid' || e.target.getAttribute?.('role') !== 'gridcell') return
+      const text = ui.gridSelection()
+      if (!text) return
+      e.clipboardData.setData('text/plain', text)
+      e.preventDefault()
+    })
     listen(surface, 'wheel', e => {
       if (tornDown || ui.dead || e.defaultPrevented || e.ctrlKey || e.metaKey) return
       if (!Number.isFinite(e.deltaX) || !Number.isFinite(e.deltaY)) return
       const mult = e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? (height || 600) : 1
       // EV_SCROLL uses content-motion sign (+a content right, +b content down); DOM wheel is viewport-offset.
-      const dx = -e.deltaX * mult
-      const dy = -e.deltaY * mult
+      const horizontal = e.shiftKey && !e.deltaX && surface.dataset.component === 'advanced-grid'
+      const dx = -(horizontal ? e.deltaY : e.deltaX) * mult
+      const dy = horizontal ? 0 : -e.deltaY * mult
       if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
       const sx = clampI32(dx * 16)
       const sy = clampI32(dy * 16)

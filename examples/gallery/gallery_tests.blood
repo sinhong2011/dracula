@@ -353,12 +353,22 @@ test "the file grid keeps its filter, page and selection across language, theme 
     ui.dispatch_with(mut scene, mut app, .Inspect(.Badge), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.files.rows.len() == 1000 && app.state.files.pages() == 40
-    assert app.state.files.cells[0] == "Brief.pdf" && app.state.files.cells[2997] == "Plan 2019-02.pdf"
+    assert app.state.files.columns.len() == 5 && app.state.files.cells.len() == 5000
+    assert app.state.files.cells[0] == "Brief.pdf" && app.state.files.cells[4995] == "Plan 2019-02.pdf"
+    assert app.state.files.cells[4] == "84" && app.state.files.cells[4999] == "1"
+    assert app.state.files.columns[0].editable && app.state.files.columns[2].editable
+    assert !app.state.files.columns[1].editable && !app.state.files.columns[4].editable
     assert scene.rect_of(grid) is .Some(r) && r.x + r.w <= 940.0
+    let demo = scene.rect_of(content_id().child("samples").child("display").child("advanced-grid").child("demo")) ?? ui.Rect.zero()
+    assert scene.rect_of(grid) is .Some(r) && r.y >= demo.y && r.y + r.h <= demo.y + demo.h
     assert dracula.testing.click(mut scene, mut app, grid.child("tools").child("filter"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.selected == .AdvancedGrid && snippet(.AdvancedGrid).contains("dracula.advanced_grid(")
     assert app.state.files.filter_value == "PDF" && app.state.files.rows.len() == 334
+    assert app.state.files.begin_edit(0, 0)
+    app.state.files.editor.set("Proposal.pdf")
+    assert app.state.files.commit_edit()
+    assert app.state.files.move_column(3, 1)
     ui.dispatch_with(mut scene, mut app, .FilesGrid(.CheckPage), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert dracula.testing.click(mut scene, mut app, grid.child("pager").child("next"), draw, route)
@@ -366,10 +376,13 @@ test "the file grid keeps its filter, page and selection across language, theme 
     ui.dispatch_with(mut scene, mut app, .Theme, draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.files.columns[0].label == "檔案" && app.state.files.page == 2
+    assert app.state.files.column_at(1) == 3 && app.state.files.columns[3].label == "擁有者"
     ui.dispatch_with(mut scene, mut app, .Inspect(.Buttons), draw, route)
     ui.dispatch_with(mut scene, mut app, .Language(.ZhHans), draw, route)
     ui.dispatch_with(mut scene, mut app, .Inspect(.Badge), draw, route)
     assert app.state.files.columns[0].label == "文件" && app.state.files.filter_value == "PDF"
+    assert app.state.files.column_at(1) == 3 && app.state.files.columns[3].label == "所有者"
+    assert app.state.files.cells[0] == "Proposal.pdf"
     assert app.state.files.page == 2 && app.state.files.checked_count == 25
 }
 

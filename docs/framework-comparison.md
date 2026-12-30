@@ -7,7 +7,7 @@ This comparison covers the source checkout. Check the [release notes](https://gi
 | Mix native controls and a web frontend in one window | [Shared counter](bridge.md) embeds a [multi-file page](bridge.md#bundle-web-files) including styles, scripts and optional data images. An [AI reply](genui.md) has a separate, script-disabled host. | [MyGo hybrid apps](https://github.com/egoist/mygo) can use a complete frontend toolchain. Dracula requires self-contained browser output from an external bundler for module graphs and TypeScript. The embedded fragment is limited to 512 KiB. |
 | Use a typed client | [Blood records](../examples/bridge/contract.blood) and a list of public operations generate [native dispatch and TypeScript](bridge.md#share-types-between-blood-and-typescript). The compiler checks handler types. Both sides validate nested records, lists and nullable values at runtime. | [MyGo bindings](https://github.com/egoist/mygo/blob/main/docs/bindings.md) support a wider set of native types. Dracula reads a dedicated file and requires an explicit mapping for each method. |
 | Stream results and input | [Streams](bridge.md#stream-records-and-cancel-work) support typed chunks, iterable sources, one outstanding item per request, a final result, AbortSignal and cancellation on early iterator exit or page replacement. | [MyGo channels and sources](https://github.com/egoist/mygo/blob/main/docs/bindings.md#channels) support multiple parameters and a context for canceling underlying operations. Dracula supports one source and one output channel per stream. Work advances cooperatively on the UI thread. Background work launched separately still needs application-managed cancellation. |
-| Browse and edit records | [Data grid](reference/advanced-grid.md) supports virtual rows, resizing, sorting, search, filters, pagination and multi-selection. | [MyGo Table](https://github.com/egoist/mygo/blob/main/docs/ui/table.md) also covers horizontal scrolling, frozen and reordered columns, cell editing and rectangular selections. |
+| Browse and edit records | The [advanced grid](reference/advanced-grid.md) virtualizes rows and scrolling columns, freezes leading slots, sorts, filters and paginates. Users can move and resize columns, edit text and numbers and [copy a rectangular selection](#advanced-grid-verification). | [MyGo Table](https://github.com/egoist/mygo/blob/main/docs/ui/table.md) also offers fixed columns, per-column bounds, double-click fitting, row headers, context-menu selection and continuous edge scrolling during a drag. Dracula uses adjacent-column resizing and a drop highlight. |
 | Share system integrations | Managed applications can opt into [tray](../pkg/dracula_tray) and [WebView](../pkg/dracula_web) packages. | [MyGo plugins](https://github.com/egoist/mygo/blob/main/docs/plugins.md) cover a wider set of services. A common registration API, capability checks and reusable adapters would let an app install services without hand-written lifecycle code. |
 | Iterate on a running application | [Live refresh](bridge.md#refresh-a-running-page) keeps the process and native model alive on web edits. CSS preserves DOM identity. HTML and script remounts restore keyed inputs, focus, selection and scroll. Failed edits leave the last page running. | [NSH development](https://nsh.dev/docs/dev-server-and-debugging/) also covers other host platforms and debugging. Dracula restarts for native or contract changes. JavaScript module state and unkeyed fields can be lost on remount. |
 | Deliver and update an app | [Packaging](../tools/package.ps1) creates per-platform archives with checksums. Windows web apps include a loader and notices. macOS bundles use ad hoc signing. | [MyGo distribution](https://github.com/egoist/mygo/blob/main/docs/distribution.md) and [updates](https://github.com/egoist/mygo/blob/main/docs/updates.md) include installer, signing and authenticated update workflows. Dracula still needs production signing, notarization, update verification and recovery. |
@@ -37,3 +37,35 @@ The [bridge test guide](bridge.md#check-the-integration) covers the first three 
 | Fill the inbox and enqueue another 32 cancellations | FIFO order preserved | FIFO order preserved |
 
 Refresh times are one local sample per edit, measured from file write through receipt of the in-page state checks. They include watcher debounce and the native round trip. The macOS host logged a sandbox extension warning for the temporary extraction path. The app completed the acknowledgement exchange and exited successfully. This exercise covers local archives. Distribution signing, notarization and installation on a clean end-user machine remain separate checks.
+
+## Advanced grid verification
+
+Open **Display → Advanced data grid** in the [desktop gallery](../examples/gallery/file_grid.blood) or choose **Advanced data grid** in the [WASM gallery](gallery/index.html#advanced-grid). The example loads 1,000 files, 25 per page. Edits stay in memory.
+
+1. Drag **File** past the midpoint of **Type**. The first displayed column stays pinned. Drag a divider to trade space with the next displayed column. Use Alt or Option with Left and Right on a header to reorder by keyboard.
+2. Scroll sideways with the track, a trackpad or Shift and the wheel. Home and End on a cell go to the first and last displayed columns. When the viewport would have less than 68 points free, the grid reduces the number of pinned columns.
+3. Double-click a name or size, or use Enter or F2. Enter saves, Escape discards. Try a non-number in **KB**. The field keeps the draft and focus. Commit a valid value with the column sorted to follow the edited file. If a filter hides the result, focus returns to search.
+4. Drag across cells or extend a selection with Shift and a click or arrow key. Ctrl/Cmd+A selects the page. Ctrl/Cmd+C requests tab-separated values from the entire selection, including cells outside the viewport. Checkboxes maintain a separate list across pages.
+
+`GridModel` keeps source indexes until `replace`. Use `column_at(slot)` and `column_slot(col)` to map between display order and source order. The `order` and `widths` vectors are managed by the model. Set `GridColumn.editable` per column. The layout and selection options default to the previous fit-to-width behaviour. A visible horizontal track adds 14 points to the height.
+
+The [desktop host](../examples/gallery/main.blood) handles `.Copy(text)` through `App.copy_text`. The [browser host](live/blood/host.js) supplies the same selection to the browser's copy event. It does not request clipboard read permission. TSV quoting preserves tabs, line breaks and doubled quotes. Treat values as text when importing untrusted data into spreadsheet software.
+
+| Exercise | Evidence |
+| --- | --- |
+| Keep the header and frozen cells aligned, clip hit targets and focus the last column in a narrow viewport | [Layout tests](../pkg/dracula/grid_layout_tests.blood) and [20,000-row scene](../pkg/dracula/advanced_grid_tests.blood) |
+| Preserve source indexes through row and column reordering, resizing, filtering and editing | [Model tests](../pkg/dracula/grid_range_tests.blood), [editor tests](../pkg/dracula/grid_edit_tests.blood) and [gallery state](../examples/gallery/gallery_tests.blood) |
+| Check drag, Shift-click, keyboard extension and exact copy payloads without changing the system clipboard | [Native events](../pkg/dracula/grid_selection_tests.blood), [WASM](../web/gallery/smoke.mjs) and [Chrome](../web/gallery/focus_test.py) |
+
+Windows x64 and macOS on M1 Pro passed the native scene tests and rendered the Traditional Chinese [offscreen preview](../examples/gallery/grid_preview.blood) with platform fonts. The browser checks cover Chrome on Windows in light and dark modes with mouse and emulated touch input. These checks do not establish screen-reader behaviour or physical touch hardware support.
+
+Run the checks from a checkout with the pinned Blood toolchain. The last command produces `grid.png` in the working directory.
+
+```sh
+blood test --engine native --frozen
+node web/gallery/smoke.mjs
+python web/gallery/focus_test.py
+cd examples/gallery
+blood build gallery.grid_preview.main --dev --frozen -o gridview
+./gridview
+```
