@@ -17,6 +17,18 @@ def press_card(page, selector):
     page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
 
 
+def observe_fold(page, selector):
+    # Listen before the action so a slow polling interval can't miss the exit.
+    page.locator(selector).evaluate("""el => {
+        window.folded = false
+        el.addEventListener('animationstart', event => {
+            if (event.target !== el || event.animationName !== 'reply-out') return
+            const effects = el.getAnimations().map(a => a.animationName)
+            window.folded = el.inert && effects.includes('reply-fold')
+        })
+    }""")
+
+
 def check_incremental(page):
     # Resume the generator after each update, independent of CPU / network speed.
     state = page.evaluate(r"""async () => {
@@ -66,8 +78,10 @@ def check_mixed(page, lang):
     expect(page.locator(initial)).to_have_css("height", "44px")
     press_card(page, initial)
     expect(page.frame_locator(following).locator("#example-output")).to_contain_text("20%")
+    observe_fold(page, ".follow")
     press_card(page, following)
     expect(page.locator(".follow")).to_have_count(0)
+    assert page.evaluate("window.folded")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     if lang == "en":
         # Follow a long response, then leave the reader at their chosen line.
@@ -93,11 +107,18 @@ def check_mixed(page, lang):
     expect(page.locator(initial)).to_have_count(0)
     expect(page.locator(".html.pending")).to_be_visible()
     expect(page.locator("#conversation iframe")).to_have_count(0)
+    meter = page.get_by_role("progressbar")
+    expect(meter).to_have_css("height", "6px")
+    assert meter.evaluate("""el => Number(el.ariaValueNow) > 0 &&
+        el.ariaValueNow + '%' === document.querySelector('#percentage').textContent""")
     page.emulate_media(reduced_motion="reduce")
     assert page.locator(".html.pending").evaluate(
         "el => ['::before','::after'].every(p => getComputedStyle(el, p).animationName === 'none')"
     )
+    observe_fold(page, "#conversation")
     page.locator("#stream").click()
+    expect(page.locator("#conversation .message")).to_have_count(0)
+    assert not page.evaluate("window.folded")
     page.emulate_media(reduced_motion="no-preference")
     expect(page.locator("#reading")).to_be_hidden()
     expect(editor).to_have_value(draft)
@@ -149,11 +170,35 @@ def check(page, url, lang):
     ) == 5
     expect(page.locator("#visual iframe")).to_have_attribute("sandbox", "")
     expect(frame.locator("i b").first).to_have_css("background-color", "oklch(0.6 0.1062 184.7)")
-    frame.locator("summary").click()
-    expect(frame.locator("details")).to_have_attribute("open", "")
+    details = frame.locator("details")
+    summary = frame.locator("summary")
+    summary.click()
+    expect(details).to_have_attribute("open", "")
+    expect(details).to_have_js_property("open", True)
+    page.wait_for_timeout(270)
+    opened = details.bounding_box()["height"]
+    summary.press("Enter")
+    expect(details).to_have_js_property("open", False)
+    if lang == "en":
+        # The native open flag clears immediately. The content stays painted
+        # while closing, then lets the following layout move up.
+        sample = details.evaluate("""el => {
+            const style = getComputedStyle(el, '::details-content')
+            return [style.contentVisibility, parseFloat(style.transitionDuration)]
+        }""")
+        assert sample[0] == "visible" and sample[1] > 0, sample
+    page.wait_for_timeout(270)
+    assert details.bounding_box()["height"] < opened
     page.locator("#theme").click()
     expect(frame.locator("i b").first).to_have_css("background-color", "oklch(0.696 0.1518 162.48)")
     source = page.locator("#source")
+    source.fill('<progress value="3" max="4"></progress><progress></progress>')
+    page.locator("#apply").click()
+    bars = frame.locator("progress")
+    expect(bars).to_have_count(2)
+    expect(bars.first).to_have_css("height", "8px")
+    expect(bars.first).to_have_js_property("position", 0.75)
+    expect(bars.last).to_have_css("animation-name", "dracula-pending")
     source.fill("""<meta http-equiv="refresh" content="0;url=https://blocked.invalid/">
         <script>document.body.textContent = 'executed'</script>
         <iframe src="https://blocked.invalid/frame"></iframe>

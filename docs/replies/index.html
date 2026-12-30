@@ -52,8 +52,9 @@
         <p id="error" role="alert" hidden></p>
         <div class="feedback">
           <div id="reading" hidden>
-            <progress max="100" value="0" aria-labelledby="stage"></progress>
             <span id="stage" role="status"></span>
+            <span id="percentage" aria-hidden="true"></span>
+            <div id="progress" role="progressbar" aria-valuenow="0" aria-labelledby="stage"></div>
           </div>
           <p id="note"></p>
         </div>

@@ -606,7 +606,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L33",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37",
       "markdown": "https://sinhong2011.github.io/dracula/reference/sparkline.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#sparkline",
       "markdownByLocale": {
@@ -710,7 +710,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L69",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73",
       "markdown": "https://sinhong2011.github.io/dracula/reference/bars.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#bars",
       "markdownByLocale": {

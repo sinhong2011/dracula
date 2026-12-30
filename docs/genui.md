@@ -171,6 +171,8 @@ pub fn main() -> u8 {
 
 ## Style an HTML reply
 
+Use a native `<progress value="48" max="60" aria-label="Tasks completed"></progress>` for a single value. Omit `value` for ongoing work with an unknown total. The preview supplies a rounded track and fill in both themes. Use `<details>` with a `<summary>` for a keyboard-accessible disclosure. Supporting engines fade its content on open and close, with a height transition when intrinsic size interpolation is available.
+
 Headings, list items and table rows enter in sequence inside the preview. Mark a custom row with `data-dracula-motion="row"` and put `data-dracula-motion="bar"` on a chart fill to reveal it horizontally. Set the final width in the markup. These effects use CSS in both the browser sandbox and desktop WebView and honor `prefers-reduced-motion`.
 
 ```html

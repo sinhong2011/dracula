@@ -5,6 +5,30 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const words = typeof Intl.Segmenter === 'function' && new Intl.Segmenter(undefined, { granularity: 'word' })
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
 
+// A rapid second navigation can join the active exit. The caller that still
+// owns the turn removes or reuses the node once its last frame is painted.
+function departing(node) {
+  const exit = node?.getAnimations().find(a => a.animationName === 'reply-out')
+  return exit?.finished.catch(() => {}) // e.g. motion preference changed
+}
+
+export function exitReply(node, collapse = false) {
+  node.inert = true
+  if (!node.dataset.exit) {
+    if (collapse) node.style.setProperty('--exit-height', node.getBoundingClientRect().height + 'px')
+    node.style.setProperty('--exit-opacity', getComputedStyle(node).opacity)
+    node.dataset.exit = collapse ? 'fold' : 'fade'
+  }
+  return departing(node)
+}
+
+export function resetExit(node) {
+  delete node.dataset.exit
+  node.style.removeProperty('--exit-height')
+  node.style.removeProperty('--exit-opacity')
+  node.inert = false
+}
+
 // Start with small UTF-8 bursts for prose. Bound playback time even for
 // large embedded documents. Real callers pass their own async byte source.
 export async function* chunks(source, replay, signal, progress) {
@@ -169,6 +193,8 @@ export async function renderBlocks(container, input, options) {
     container.inert = false
   } catch (err) {
     reader.cancel()
+    // Stop reading immediately, but let an inert outgoing preview finish.
+    if (signal.aborted) await departing(container.closest('[data-exit]'))
     container.replaceChildren()
     throw err
   } finally {

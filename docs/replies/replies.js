@@ -1,6 +1,6 @@
 import { htmlReply } from '../live/blood/html.js'
 import { start } from '../live/blood/host.js'
-import { chunks, renderBlocks } from './thread.js'
+import { chunks, renderBlocks, exitReply, resetExit } from './thread.js'
 
 const $ = s => document.querySelector(s)
 const locales = ['en', 'zh-Hant', 'zh-Hans']
@@ -35,20 +35,23 @@ header, li { display: flex; align-items: center; gap: var(--spacing-related) }
 strong { font-size: 28px; letter-spacing: -.04em }
 small { margin-left: auto; color: var(--success) }
 ul { padding: 0; margin: 14px 0 }
-li { margin: 7px 0; font-size: 13px }
+li { margin: 7px 0; min-height: 21px; font-size: 13px }
 span { width: 32px; color: var(--muted-foreground) }
-i { flex: 1; background: var(--fill-active); border-radius: var(--radius-sm) }
-b { display: block; height: 14px; border-radius: inherit; background: var(--chart-2) }
+i { flex: 1; background: var(--fill-active); border-radius: 10px }
+b { display: block; height: 8px; border-radius: inherit; background: var(--chart-2) }
+li:not(.peak) b { opacity: .68 }
+.peak { font-weight: 600; color: var(--foreground) }
+.peak span, .peak em { color: inherit; font-weight: inherit }
 em { width: 22px; text-align: right; font: 13px var(--font-mono) }
 details { color: var(--muted-foreground); font-size: 13px }
 </style>
 <header><strong>48</strong>${tasks}<small>↑ 20%</small></header>
 <ul>
-${[8,11,7,13,9].map((n,i)=>`  <li><span>${days[i]}</span><i><b data-dracula-motion="bar" style="width:${Math.round(n/13*100)}%"></b></i><em>${n}</em></li>`).join('\n')}
+${[8,11,7,13,9].map((n,i)=>`  <li${n === 13 ? ' class="peak"' : ''}><span>${days[i]}</span><i><b data-dracula-motion="bar" style="width:${Math.round(n/13*100)}%"></b></i><em>${n}</em></li>`).join('\n')}
 </ul>
 <details><summary>${compare}</summary>${t('40 last week, 48 this week.', '上週 40 項，這週 48 項。', '上周 40 项，本周 48 项。')}</details>`,
   openui: `root = Card([title, progress, detail, compare])
-title = TextContent("${summary}", "large-heavy")
+title = TextContent("${t('48 of 60 tasks · 80%', '已完成 48 / 60 項 · 80%', '已完成 48 / 60 项 · 80%')}", "large-heavy")
 progress = Progress(0.8)
 detail = TextContent("${note}")
 compare = Button("${compare}", @ToAssistant("Compare weeks"))`,
@@ -81,7 +84,8 @@ let native, binary, current
 const conversation = $('#conversation')
 const stream = $('#stream')
 const reading = $('#reading')
-const progress = reading.querySelector('progress')
+const progress = $('#progress')
+const percentage = $('#percentage')
 const stageLabel = $('#stage')
 const copyPrompt = $('#copy-prompt')
 const copyLabel = t('Copy AI prompt', '複製提示詞', '复制提示词')
@@ -114,13 +118,19 @@ const readBytes = () => binary ??= fetch('replies.wasm').then(r => {
 }).catch(error => { binary = null; throw error })
 let mode = Object.hasOwn(examples, location.hash.slice(1)) ? location.hash.slice(1) : 'mixed'
 
+function setProgress(pct) {
+  progress.setAttribute('aria-valuenow', pct)
+  progress.style.setProperty('--filled', pct + '%')
+  percentage.textContent = pct + '%'
+}
+
 function playback(active) {
   reading.hidden = !active
   stream.hidden = mode !== 'mixed'
   stream.textContent = active ? t('Stop', '停止', '停止') : t('Play stream', '模擬串流', '模拟流式输出')
   stream.setAttribute('aria-pressed', String(active))
   if (active) {
-    progress.value = 0
+    setProgress(0)
     showStage(null)
   }
 }
@@ -165,9 +175,14 @@ async function showMixed(text, replay, signal) {
   conversation.replaceChildren(response)
   let follow
   const options = { bytes, dark, lang, title, signal, onAction }
-  function onAction(event) {
+  async function onAction(event) {
     if (signal.aborted) return
-    follow?.remove()
+    if (follow) {
+      const previous = follow
+      await exitReply(previous, true)
+      if (signal.aborted || follow !== previous) return
+      previous.remove()
+    }
     follow = document.createElement('div')
     follow.className = 'message follow'
     conversation.append(follow)
@@ -185,21 +200,24 @@ async function showMixed(text, replay, signal) {
     const answer = document.createElement('div')
     const turn = follow
     turn.append(prompt, $('.thread > .author').cloneNode(true), answer)
-    const back = ({ format, action }) => {
-      if (format !== 'chatkit' || action !== 'tasks.daily' || !turn.isConnected) return
+    const back = async ({ format, action }) => {
+      if (format !== 'chatkit' || action !== 'tasks.daily' || turn.inert || !turn.isConnected) return
+      await exitReply(turn, true)
+      if (signal.aborted || turn !== follow) return
       turn.remove()
+      follow = null
       response.querySelector('.native-card')?.focus({ preventScroll: true })
       response.scrollIntoView({block:'nearest'})
     }
     renderBlocks(answer, chunks(comparison, false, signal), { ...options, onAction: back }).then(() => {
-      if (turn.isConnected) turn.scrollIntoView({block:'nearest'})
+      if (turn.isConnected && !turn.inert && !signal.aborted) turn.scrollIntoView({block:'nearest'})
     }).catch(() => {
       if (!signal.aborted) turn.textContent = followup
     })
   }
   const stopTracking = replay && trackEnd(response)
   try {
-    await renderBlocks(response, chunks(text, replay, signal, pct => { progress.value = pct }), {
+    await renderBlocks(response, chunks(text, replay, signal, setProgress), {
       ...options, sequence: !replay, onStage: replay ? showStage : null
     })
   } finally {
@@ -207,7 +225,7 @@ async function showMixed(text, replay, signal) {
   }
 }
 
-async function render(replay = false) {
+async function render({ replay = false, stop = false } = {}) {
   current?.abort()
   current = new AbortController()
   const {signal} = current
@@ -215,19 +233,29 @@ async function render(replay = false) {
   const html = mode === 'html'
   const text = source.value
   draft[mode] = text
+  const outgoing = [conversation, frame, surface].find(el => !el.hidden && el.firstElementChild)
+  const reserve = mixed && !stop && outgoing === conversation ? conversation.getBoundingClientRect().height : 0
+  playback(replay)
+  error.hidden = true
+  if (outgoing) {
+    await exitReply(outgoing, stop)
+    if (signal.aborted) return
+    resetExit(outgoing)
+  }
   document.documentElement.classList.toggle('dark', dark)
   $('#theme').ariaPressed = String(dark)
   frame.hidden = !html
   frame.replaceChildren()
   surface.hidden = html || mixed
   // Keep the stop control and reading status in place during a replay.
-  conversation.style.minHeight = mixed && !conversation.hidden
-    ? conversation.getBoundingClientRect().height + 'px' : ''
+  conversation.style.minHeight = reserve ? reserve + 'px' : ''
   conversation.hidden = !mixed
   conversation.replaceChildren()
   document.body.classList.toggle('mixed', mixed)
-  playback(replay)
-  error.hidden = true
+  if (stop) {
+    $('#note').textContent = t('Playback stopped. Your draft is unchanged.', '已停止串流，編輯內容已保留。', '已停止流式播放，编辑内容已保留。')
+    return
+  }
   $('#note').textContent = mixed
     ? t('Try “Compare weeks” for a local follow-up. No request is sent to an AI service.', '點「比較兩週」可接著查看結果。這是本機示範，不會傳送資料給 AI 服務。', '点击“比较两周”可继续查看结果。此示例在本地运行，不会向 AI 服务发送数据。')
     : html
@@ -240,7 +268,11 @@ async function render(replay = false) {
       const preview = await htmlReply(text, title, dark)
       if (!signal.aborted) frame.replaceChildren(preview)
     } else {
-      const app = await (native ??= readBytes().then(bytes => start({bytes})))
+      const app = await (native ??= readBytes().then(bytes => start({
+        bytes, onReplyHeight: height => {
+          surface.style.height = Math.max(64, Math.min(306, Math.ceil(height) + 2)) + 'px'
+        }
+      })))
       if (signal.aborted) return
       if (!app.setReply(mode, text, dark)) throw RangeError('Invalid component input')
     }
@@ -281,14 +313,10 @@ $('#reset').onclick = () => { draft[mode] = examples[mode]; select(mode) }
 $('#apply').onclick = () => render()
 stream.onclick = () => {
   if (reading.hidden) {
-    render(true)
+    render({ replay: true })
     if (matchMedia('(max-width:810px)').matches) reading.scrollIntoView({block:'nearest'})
   } else {
-    current.abort()
-    conversation.replaceChildren()
-    conversation.style.minHeight = ''
-    playback(false)
-    $('#note').textContent = t('Playback stopped. Your draft is unchanged.', '已停止串流，編輯內容已保留。', '已停止流式播放，编辑内容已保留。')
+    render({ stop: true })
   }
 }
 source.onkeydown = e => {

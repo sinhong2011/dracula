@@ -1042,7 +1042,7 @@ v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
 
 Switch time ranges to compare peaks across 17 samples.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#sparkline) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L33)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#sparkline) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37)
 
 #### dracula.sparkline
 
@@ -1071,7 +1071,7 @@ dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
 
 Compare incoming and outgoing traffic on one axis.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#bars) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L69)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#bars) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73)
 
 #### dracula.mirrored_bars
 
