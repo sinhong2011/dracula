@@ -1,0 +1,255 @@
+/// A trusted page may opt into signed extensions. The separate Html preview
+/// has no bootstrap, script execution or native message channel.
+namespace dracula.web
+
+pub fn AppPage.extensions(fragment: str, dark: bool = false) -> Option<AppPage> {
+    application_document(fragment, dark, EXTENSIONS_BOOT)
+}
+
+pub fn Call.is_extension(call: Call) -> bool { call.name.starts_with("dracula.extensions.") }
+
+@derive(std.Json)
+priv struct ExtensionCommand {
+    op: str
+    id: str
+    build: u64
+    token: str
+    capabilities: Vec<str> = []
+    data: str = ""
+}
+
+@derive(Copy, std.Json)
+priv struct ExtensionAck { ok: bool }
+
+@derive(std.Json)
+priv struct ExtensionReceipt { id: str, token: str, ok: bool }
+
+priv struct ExtensionRecord {
+    floor: u64 = 0
+    package_text: str = ""
+}
+
+priv fn extension_record(raw: str) -> Option<ExtensionRecord> {
+    if raw == "" { return .Some(ExtensionRecord {}) }
+    let end = raw.find("\n") catch { NotFound {} => return .None }
+    let .Some(floor) = ext_number(raw[0..end], 2147483647) else { return .None }
+    if floor == 0 || raw.len() - end - 1 > 49152 { return .None }
+    .Some(ExtensionRecord { floor, package_text: raw[end + 1..raw.len()].clone() })
+}
+
+priv fn ExtensionPolicy.snapshot(policy: ExtensionPolicy) -> Option<str> needs { ExtensionHost } {
+    if !ext_id(policy.host) || !ext_id(policy.id) { return .None }
+    dracula.read_utf8(49163, 49163, { mut out =>
+        ExtensionHost.load(std.bytes.of_str(policy.host), std.bytes.of_str(policy.id), mut out)
+    })
+}
+
+/// Read-only lookup. Recheck signatures and compatibility on each launch.
+pub fn ExtensionPolicy.installed(policy: ExtensionPolicy) -> Result<ExtensionInfo, ExtensionStatus> needs { ExtensionHost } {
+    let .Some(raw) = policy.snapshot() else { return .Err { error: .Conflict } }
+    let .Some(record) = extension_record(raw) else { return .Err { error: .Conflict } }
+    if record.package_text == "" { return .Err { error: .Missing } }
+    match policy.verify(record.package_text) {
+        .Err { error } => .Err { error }
+        .Ok { value } => {
+            if value.build != record.floor { return .Err { error: .Conflict } }
+            .Ok { value: move value }
+        }
+    }
+}
+
+priv struct Trial {
+    host: str = ""
+    id: str = ""
+    build: u64 = 0
+    token: str = ""
+    started: u64 = 0
+    before: str = ""
+    after: str = ""
+    result: ExtensionStatus = .Idle
+    committing: bool = false
+}
+
+/// One per AppView. Any number of IDs may run, with one change in flight.
+pub struct Extensions {
+    priv ready: bool = false
+    priv host: u64 = 0
+    priv slot: u32 = 0
+    priv generation: u64 = 0
+    priv sequence: u64 = 0
+    priv pending: Trial = Trial {}
+}
+
+pub fn Extensions.new() -> Extensions { Extensions {} }
+
+pub fn Extensions.busy(ext: Extensions) -> bool { ext.pending.result != .Idle }
+
+pub fn Extensions.connected(ext: Extensions, view: AppView) -> bool {
+    ext.ready && view.ready && ext.host == view.host && ext.slot == view.slot && ext.generation == view.generation
+}
+
+priv fn Trial.send(t: Trial, view: AppView, op: str, data: str = "", move grants: Vec<str> = []) -> bool needs { AppHost } {
+    view.emit("dracula.extensions.command", ExtensionCommand { op: op.clone(), id: t.id.clone(),
+        token: t.token.clone(), build: t.build, data: data.clone(), capabilities: move grants })
+}
+
+// Even a frame of entirely escaped control bytes fits in a 64 KiB message.
+priv fn extension_boundary(text: str, start: u64) -> u64 {
+    let end = std.num.min(start + 8192, text.len())
+    while end < text.len() && !text.is_char_boundary(end) { end -= 1 }
+    end
+}
+
+priv fn Trial.stage(t: Trial, view: AppView, package_text: str, move info: ExtensionInfo) -> bool needs { AppHost } {
+    let at = info.start
+    if !t.send(view, "begin", "", move info.capabilities) { return false }
+    while at < package_text.len() {
+        let end = extension_boundary(package_text, at)
+        if !t.send(view, "chunk", package_text[at..end]) { return false }
+        at = end
+    }
+    t.send(view, "trial")
+}
+
+priv fn Trial.persist(t: Trial) -> bool needs { ExtensionHost } {
+    ExtensionHost.save(std.bytes.of_str(t.host), std.bytes.of_str(t.id),
+        std.bytes.of_str(t.before), std.bytes.of_str(t.after)) == 1
+}
+
+priv fn Extensions.begin(mut ext: Extensions, view: AppView, policy: ExtensionPolicy,
+    action: ExtensionStatus, candidate: str, now_ns: u64) -> ExtensionStatus needs { AppHost, ExtensionHost } {
+    if !ext.connected(view) { return .Unavailable }
+    if ext.busy() { return .Busy }
+    let .Some(raw) = policy.snapshot() else { return .Conflict }
+    let .Some(record) = extension_record(raw) else { return .Conflict }
+    // A bundled default applies only to a missing record. Uninstalling leaves
+    // a nonzero floor even when the user removes the very first build.
+    let resume = action == .Activated && (record.floor != 0 || candidate == "")
+    let result = if action == .Activated && !resume { ExtensionStatus.Installed } else { action }
+    ext.sequence += 1
+    let seq = ext.sequence
+    let t = Trial { host: policy.host.clone(), id: policy.id.clone(), token: "$seq",
+        started: now_ns, result, before: move raw }
+    let floor = record.floor
+    if action == .Removed {
+        if record.package_text == "" { return .Missing }
+        t.build = floor
+        t.after = "$floor\n"
+        if !t.persist() { return .Conflict }
+        if !t.send(view, "remove") { ext.ready = false; return .Unavailable }
+        t.committing = true
+    } else {
+        if resume && record.package_text == "" { return .Missing }
+        let source = if resume { record.package_text.clone() } else { candidate.clone() }
+        let info = match policy.verify(source) {
+            .Err { error } => return error
+            .Ok { value } => move value
+        }
+        let build = info.build
+        if resume && build != floor { return .Conflict }
+        if build < floor || (build == floor && record.package_text != "" && record.package_text != source) {
+            return .Downgrade
+        }
+        t.build = build
+        t.after = "$build\n$source"
+        if !t.stage(view, source, move info) {
+            let _ = t.send(view, "abort")
+            return .Unavailable
+        }
+    }
+    ext.pending = move t
+    .Started
+}
+
+/// Install verified bytes selected by the native host. No web request can
+/// select a new file, supply the policy or initiate this operation.
+pub fn Extensions.install(mut ext: Extensions, view: AppView, policy: ExtensionPolicy,
+    package_text: str, now_ns: u64) -> ExtensionStatus needs { AppHost, ExtensionHost } {
+    if package_text.len() > 49152 { return .Invalid }
+    ext.begin(view, policy, .Installed, package_text, now_ns)
+}
+
+pub fn Extensions.install_file(mut ext: Extensions, view: AppView, policy: ExtensionPolicy,
+    path: str, now_ns: u64) -> ExtensionStatus needs { AppHost, ExtensionHost } {
+    if !ext.connected(view) { return .Unavailable }
+    if ext.busy() { return .Busy }
+    let content = dracula.read_utf8(49152, 49152, { mut out => ExtensionHost.read(std.bytes.of_str(path), mut out) })
+    let .Some(source) = move content else { return .Invalid }
+    if source == "" { return .Missing }
+    ext.install(view, policy, source, now_ns)
+}
+
+/// On first launch an optional bundled package seeds the store. A newer
+/// installation or an explicit uninstall always wins on future launches.
+pub fn Extensions.activate(mut ext: Extensions, view: AppView, policy: ExtensionPolicy,
+    now_ns: u64, bundled: str = "") -> ExtensionStatus needs { AppHost, ExtensionHost } {
+    if bundled.len() > 49152 { return .Invalid }
+    ext.begin(view, policy, .Activated, bundled, now_ns)
+}
+
+pub fn Extensions.uninstall(mut ext: Extensions, view: AppView, policy: ExtensionPolicy,
+    now_ns: u64) -> ExtensionStatus needs { AppHost, ExtensionHost } {
+    ext.begin(view, policy, .Removed, "", now_ns)
+}
+
+priv fn extension_accepts(t: Trial, receipt: ExtensionReceipt, done: bool) -> bool {
+    t.result != .Idle && t.committing == done && t.token == receipt.token && t.id == receipt.id
+}
+
+priv fn Extensions.finish(mut ext: Extensions, status: ExtensionStatus) -> ExtensionStatus {
+    ext.pending = Trial {}
+    if status == .Unavailable { ext.ready = false }
+    status
+}
+
+/// Route is_extension() calls here, before your normal dispatcher. Only a
+/// matching successful trial can advance the persisted build. A stale writer
+/// loses the compare-and-swap and its candidate is discarded.
+pub fn Extensions.accept(mut ext: Extensions, view: AppView, call: Call) -> ExtensionStatus needs { AppHost, ExtensionHost } {
+    if !call.is_extension() || call.kind != "call" { return .Idle }
+    if call.name == "dracula.extensions.ready" && call.empty_input() && !ext.connected(view) {
+        if !view.reply(call, ExtensionAck { ok: true }) { return .Unavailable }
+        ext.pending = Trial {}
+        ext.ready = true
+        ext.host = view.host
+        ext.slot = view.slot
+        ext.generation = view.generation
+        return .Ready
+    }
+    let done = call.name == "dracula.extensions.done"
+    if !ext.connected(view) || (!done && call.name != "dracula.extensions.trial") {
+        let _ = view.reject(call, "Unexpected extension message")
+        return .Idle
+    }
+    let receipt = call.input<ExtensionReceipt>() catch { std.json.Bad { .. } => {
+        let _ = view.reject(call, "Invalid extension receipt")
+        return .Idle
+    } }
+    if !extension_accepts(ext.pending, receipt, done) {
+        let _ = view.reject(call, "Stale extension receipt")
+        return .Idle
+    }
+    let _ = view.reply(call, ExtensionAck { ok: true })
+    if done {
+        let result = if receipt.ok { ext.pending.result } else { ExtensionStatus.Unavailable }
+        return ext.finish(result)
+    }
+    if !receipt.ok || !ext.pending.persist() {
+        let _ = ext.pending.send(view, "abort")
+        return ext.finish(if receipt.ok { .Conflict } else { .Failed })
+    }
+    ext.pending.committing = true
+    if !ext.pending.send(view, "commit") { return ext.finish(.Unavailable) }
+    .Started
+}
+
+/// Advance once per visible frame. On transport loss reopen the document and
+/// activate again from disk. No unacknowledged trial overwrites the old build.
+pub fn Extensions.poll(mut ext: Extensions, view: AppView, now_ns: u64) -> ExtensionStatus needs { AppHost } {
+    if !ext.busy() { return .Idle }
+    if !ext.connected(view) { return ext.finish(.Unavailable) }
+    if now_ns < ext.pending.started || now_ns - ext.pending.started < 15000000000u64 { return .Idle }
+    if ext.pending.committing { return ext.finish(.Unavailable) }
+    let _ = ext.pending.send(view, "abort")
+    ext.finish(.Failed)
+}

@@ -5,14 +5,14 @@ Package {
     ffi: Ffi {
         symbols: ["dracula_web_*"]
         windows: Link {
-            c_sources: ["web_win.c", "live.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"]
-            libs: ["ole32", "user32", "shell32", "uuid", "gdi32", "crypt32"]
+            c_sources: ["web_win.c", "live.c", "extensions.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"]
+            libs: ["ole32", "user32", "shell32", "uuid", "gdi32", "crypt32", "bcrypt"]
         }
         macos: Link {
-            c_sources: ["web_mac.m", "live.c"], c_flags: ["-std=c23", "-fobjc-arc"]
-            frameworks: ["AppKit", "WebKit"]
+            c_sources: ["web_mac.m", "live.c", "extensions.c"], c_flags: ["-std=c23", "-fobjc-arc"]
+            frameworks: ["AppKit", "WebKit", "Security", "CoreFoundation"]
         }
-        linux: Link { c_sources: ["web_stub.c", "live.c"] }
+        linux: Link { c_sources: ["web_stub.c", "live.c", "extensions.c"] }
     }
     deps: [
         Dep { name: "dracula", allow_ffi: true }

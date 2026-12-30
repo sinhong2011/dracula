@@ -55,6 +55,9 @@ try {
     & $cli bindings --project $project
 
     $cases = [ordered]@{
+        'reserved extension channel dracula.extensions.trial' = $schema.Replace('"counter.add"', '"dracula.extensions.trial"')
+        'reserved extension channel dracula.extensions.command' = $schema.Replace('"counter.changed"', '"dracula.extensions.command"')
+        'reserved extension channel dracula.extensions.done' = $schema.Replace('"counter.run"', '"dracula.extensions.done"')
         'reserved plugin channel plugin.watch.status' = $schema.Replace('"counter.add"', '"plugin.watch.status"')
         'reserved plugin channel plugin.watch.changed' = $schema.Replace('"counter.changed"', '"plugin.watch.changed"')
         'reserved plugin channel plugin.watch.read' = $schema.Replace('"counter.run"', '"plugin.watch.read"')

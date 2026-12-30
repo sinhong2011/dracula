@@ -31,6 +31,9 @@ function New-DraculaBindingPair($SchemaRoot, [string]$SchemaPath) {
     $streams = if ($root.ContainsKey('streams')) { Get-DraculaBindingMap $root['streams'] 'streams' } else { @{} }
     foreach ($channels in $calls,$events,$streams) {
         foreach ($channel in $channels.GetEnumerator()) {
+            if ($channel.Key.StartsWith('dracula.extensions.', [StringComparison]::Ordinal)) {
+                throw "Reserved extension channel $($channel.Key)."
+            }
             if ($channel.Key.StartsWith('plugin.', [StringComparison]::Ordinal)) {
                 throw "Reserved plugin channel $($channel.Key). Register the operation on its native service."
             }

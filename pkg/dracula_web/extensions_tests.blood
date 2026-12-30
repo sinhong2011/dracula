@@ -1,0 +1,84 @@
+namespace dracula.web
+
+priv fn sample_extension_policy() -> ExtensionPolicy {
+    ExtensionPolicy { host: "com.example", id: "tools.words", api: "1.2", keys: [], capabilities: ["draft.read"] }
+}
+
+priv fn header(api: str, build: str = "1", caps: str = "draft.read") -> str {
+    "dracula-extension-v1\ncom.example\ntools.words\n$api\n$build\n$caps\n// 文字\nreturn"
+}
+
+test "extension eligibility checks the signed target, canonical version and build" {
+    let p = sample_extension_policy()
+    let payload = header("1.1", "2147483647")
+    let .Ok { value } = extension_header(p, payload) else { assert false; return }
+    assert value.build == 2147483647 && value.api == "1.1"
+    assert payload[value.start - 129..payload.len()] == "// 文字\nreturn"
+    assert extension_header(p, header("1.2", "1", "")) is .Ok { .. }
+    for api in ["2.0", "0.9", "1.3"] {
+        assert extension_header(p, header(api)) is .Err { error: .Incompatible }
+    }
+    for api in ["", "-1.0", "1", "1.1.0", "1.01", "01.0", "1.65536", "1.1\r"] {
+        assert extension_header(p, header(api)) is .Err { error: .Invalid }
+    }
+    for number in ["0", "01", "2147483648", "1e2", "+1"] {
+        assert extension_header(p, header("1.0", number)) is .Err { error: .Invalid }
+    }
+    assert extension_header(p, payload.replace("com.example", "org.example")) is .Err { error: .Incompatible }
+    assert extension_header(p, payload.replace("tools.words", "tools.other")) is .Err { error: .Incompatible }
+}
+
+test "extension grants never silently widen and IDs cannot encode paths" {
+    let p = sample_extension_policy()
+    assert extension_header(p, header("1.0", "1", "draft.write")) is .Err { error: .Denied }
+    for grants in ["draft.read,draft.read", "draft.read,", "draft.read,Read", "draft_read", " read"] {
+        assert extension_header(p, header("1.0", "1", grants)) is .Err { error: .Invalid }
+    }
+    for id in ["../id", "A.b", "a..b", "a.b-", "x.-b", "a/b.c", "a.b\\d", ".a", "a.", "local"] {
+        assert !ext_id(id)
+    }
+    assert ext_id("org.example.test-2")
+}
+
+test "extension bootstrap never appears in a reply, ordinary page or development page" {
+    let .Some(html) = Html.parse("text") else { assert false; return }
+    let .Some(app) = AppPage.trusted("text") else { assert false; return }
+    let .Some(dev) = AppPage.development("text") else { assert false; return }
+    let .Some(page) = AppPage.extensions("text") else { assert false; return }
+    assert !html.document.contains(EXTENSIONS_BOOT) && !app.document.contains(EXTENSIONS_BOOT)
+    assert !dev.document.contains(EXTENSIONS_BOOT) && html.document.contains("script-src 'none'")
+    assert page.document.contains(EXTENSIONS_BOOT) && page.document.contains(APP_POLICY)
+    assert !page.document.contains(LIVE_BOOT) && !page.document.contains("unsafe-eval")
+}
+
+test "extension record keeps the uninstall floor separate from package bytes" {
+    assert extension_record("") is .Some(r) && r.floor == 0
+    assert extension_record("8\n") is .Some(r) && r.floor == 8 && r.package_text == ""
+    assert extension_record("9\nab\ncd") is .Some(r) && r.floor == 9 && r.package_text == "ab\ncd"
+    for bad in ["9", "0\n", "\n", "1.0\n", "-1\n", "00\n", "2147483648\n"] {
+        assert extension_record(bad) is .None
+    }
+}
+
+test "extension receipt must refer to the pending ID, token, phase and current document" {
+    let ext = Extensions { ready: true, host: 6, slot: 12, generation: 2 }
+    let view = AppView { ready: true, host: 6, slot: 12, generation: 2 }
+    let receipt = ExtensionReceipt { id: "org.test", token: "71", ok: true }
+    assert ext.connected(view) && !ext.busy() && !extension_accepts(ext.pending, receipt, false)
+    ext.pending = Trial { id: "org.test", token: "71", result: .Installed }
+    assert ext.busy() && extension_accepts(ext.pending, receipt, false) && !extension_accepts(ext.pending, receipt, true)
+    receipt.token = "70"
+    assert !extension_accepts(ext.pending, receipt, false)
+    receipt.token = "71"
+    receipt.id = "org.other"
+    assert !extension_accepts(ext.pending, receipt, false)
+    view.generation += 1
+    assert !ext.connected(view)
+}
+
+test "multibyte extension source never splits a scalar at the message boundary" {
+    let text = std.text.repeat("a", 8191)
+    text.push("文字")
+    assert extension_boundary(text, 0) == 8191
+    assert extension_boundary(text, 8191) == text.len()
+}

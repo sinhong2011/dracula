@@ -1,0 +1,105 @@
+/// Copied into the disposable project by extensions_smoke.ps1.
+namespace app
+
+@derive(Copy, std.Json)
+priv struct Inspection { build: u64 }
+
+// A trial may change the detached extension node, but never the draft or
+// the live module. Probe a real edit and count listener registrations.
+const INSPECT: str = r#"<script>
+let draft = 'A quiet morning at the ferry pier.'
+dracula.on('inspect', ({build}) => {
+  const nodes = document.querySelectorAll('#tools > div')
+  const expected = build ? 1 : 0
+  const slot = nodes[0]
+  const live = editor.value === draft && nodes.length === expected && window.listeners === expected &&
+    (!slot || (Number(slot.dataset.build) === build && slot.dataset.extension === 'org.dracula.words'))
+  draft = 'Two words'
+  editor.value = draft
+  editor.dispatchEvent(new Event('input'))
+  const ok = live && (!slot || slot.querySelector('output')?.textContent === '2 words · 9 characters')
+  dracula.call(ok ? 'passed' : 'failed', {build})
+})
+</script>"#
+
+fn scenario() -> u8 needs { ui.WindowHost, dracula.web.Host, dracula.web.AppHost, dracula.web.ExtensionHost } {
+    let .Some(page) = dracula.web.AppPage.extensions("$PAGE$INSPECT") else { return 1 }
+    let runner = ui.app.Runner.open<ui.app.Main, Msg>()
+    defer runner.close()
+    let view = dracula.web.AppView.new(42)
+    defer view.close()
+    let ext = dracula.web.Extensions.new()
+    let tool = policy()
+    let app = dracula.App.new(Model {}, false)
+    let options = dracula.Window { title: TITLE, width: 520.0, height: 356.0, idle_ms: 30 }
+    let step = 0u64
+    let start = 0u64
+    while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
+        let state = view.sync(mut runner, page)
+        let now = runner.now_ns()
+        if start == 0 { start = now }
+        if now - start > 30000000000u64 { return (70u64 + step).to_u8() }
+        if state == .Unavailable { return 2 }
+        if state != .Visible { continue }
+        if ext.poll(view, now) != .Idle { return 3 }
+        for _ in 0..32 {
+            let .Some(call) = view.take() else { break }
+            if call.name == "passed" {
+                let check = call.input<Inspection>() catch { std.json.Bad { .. } => return 4 }
+                let _ = view.reply(call, check)
+                if step == 2 && check.build == 1 {
+                    if ext.install_file(view, tool, "bad.dext", now) != .Started { return 5 }
+                    step = 3
+                } else if step == 4 && check.build == 1 {
+                    if ext.install_file(view, tool, "third.dext", now) != .Started { return 6 }
+                    step = 5
+                } else if step == 6 && check.build == 3 {
+                    if ext.install_file(view, tool, "first.dext", now) != .Downgrade { return 7 }
+                    return 0
+                } else if step == 8 && check.build == 3 {
+                    if ext.uninstall(view, tool, now) != .Started { return 8 }
+                    step = 9
+                } else if step == 10 && check.build == 0 {
+                    if ext.activate(view, tool, now, EXTENSION_WORDS) != .Missing { return 9 }
+                    if ext.install_file(view, tool, "first.dext", now) != .Downgrade { return 10 }
+                    return 0
+                } else { return 11 }
+                continue
+            }
+            if !call.is_extension() { return (40u64 + step).to_u8() }
+            let event = ext.accept(view, call)
+            if event == .Started { continue }
+            if step == 0 && event == .Ready {
+                if tool.installed() is .Ok { value } {
+                    if value.build != 3 || ext.activate(view, tool, now, EXTENSION_WORDS) != .Started { return 12 }
+                    step = 7
+                    continue
+                }
+                if ext.activate(view, tool, now) != .Missing { return 13 }
+                if ext.install_file(view, tool, "tampered.dext", now) != .Untrusted { return 14 }
+                if ext.install_file(view, tool, "wrong-key.dext", now) != .Untrusted { return 15 }
+                if ext.install_file(view, tool, "wrong-host.dext", now) != .Incompatible { return 16 }
+                if ext.install_file(view, tool, "api.dext", now) != .Incompatible { return 17 }
+                if ext.install_file(view, tool, "grants.dext", now) != .Denied { return 18 }
+                if ext.activate(view, tool, now, EXTENSION_WORDS) != .Started { return 19 }
+                if ext.uninstall(view, tool, now) != .Busy { return 20 }
+                step = 1
+                continue
+            }
+            let expect = 0u64
+            if step == 1 && event == .Installed { expect = 1 }
+            else if step == 3 && event == .Failed { expect = 1 }
+            else if step == 5 && event == .Installed { expect = 3 }
+            else if step == 7 && event == .Activated { expect = 3 }
+            else if step == 9 && event == .Removed { expect = 0 }
+            else { return (50u64 + step).to_u8() }
+            if expect > 0 {
+                let .Ok { value } = tool.installed() else { return 21 }
+                if value.build != expect { return 22 }
+            }
+            if !view.emit("inspect", Inspection { build: expect }) { return 23 }
+            step += 1
+        }
+    }
+    24
+}

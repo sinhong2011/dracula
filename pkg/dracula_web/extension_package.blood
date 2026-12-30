@@ -1,0 +1,127 @@
+/// Signed WebUI packages. Only the native application selects files, keys,
+/// host identity and grants. A script shares the trusted application's realm.
+namespace dracula.web
+
+pub extern service ExtensionHost {
+    fn verify(key: [u8], signature: [u8], message: [u8]) -> u32 = "dracula_web_ext_verify"
+    fn read(path: [u8], mut out: [u8]) -> u64 = "dracula_web_ext_read"
+    fn load(host: [u8], id: [u8], mut out: [u8]) -> u64 = "dracula_web_ext_load"
+    fn save(host: [u8], id: [u8], expected: [u8], data: [u8]) -> u32 = "dracula_web_ext_save"
+}
+
+/// Pin a set of publishers and the capabilities allowed for this specific ID.
+pub struct ExtensionPolicy {
+    pub host: str
+    pub id: str
+    pub api: str
+    pub keys: Vec<str>
+    pub capabilities: Vec<str> = []
+}
+
+pub struct ExtensionInfo {
+    pub build: u64
+    pub api: str
+    pub capabilities: Vec<str>
+    priv start: u64
+}
+
+@derive(Copy, Eq)
+pub enum ExtensionStatus {
+    Idle, Ready, Busy, Started, Activated, Installed, Removed, Missing,
+    Invalid, Untrusted, Incompatible, Denied, Downgrade, Conflict, Unavailable, Failed
+}
+
+priv fn ext_id(name: str) -> bool {
+    if name.len() < 3 || name.len() > 96 || !name.contains(".") { return false }
+    let size = 0u64
+    let dash = false
+    for b in std.bytes.of_str(name) {
+        if b == '.' {
+            if size == 0 || dash { return false }
+            size = 0
+        } else {
+            dash = b == '-'
+            if dash && size == 0 { return false }
+            if !dash && !(b >= 'a' && b <= 'z') && !std.text.is_ascii_digit(b) { return false }
+            size += 1
+            if size > 63 { return false }
+        }
+    }
+    size > 0 && !dash
+}
+
+priv fn ext_number(text: str, limit: u64) -> Option<u64> {
+    if text.len() == 0 || text.len() > 10 { return .None }
+    let .Some(n) = (try std.num.parse_u64(text)).ok() else { return .None }
+    if n > limit || "$n" != text { return .None }
+    .Some(n)
+}
+
+priv fn ext_api(version: str) -> Option<u64> {
+    if version.len() > 11 { return .None }
+    let pair = version.split(".")
+    if pair.len() != 2 { return .None }
+    let .Some(major) = ext_number(pair[0], 65535) else { return .None }
+    let .Some(minor) = ext_number(pair[1], 65535) else { return .None }
+    .Some(major * 65536 + minor)
+}
+
+priv fn ext_contains(items: [str], name: str) -> bool {
+    for item in items { if item == name { return true } }
+    false
+}
+
+priv fn ext_capability(text: str) -> bool {
+    if text.len() == 0 || text.len() > 48 || text.byte(0) < 'a' || text.byte(0) > 'z' { return false }
+    for b in std.bytes.of_str(text) {
+        if !(b >= 'a' && b <= 'z') && !std.text.is_ascii_digit(b) && b != '-' && b != '.' { return false }
+    }
+    true
+}
+
+// The signature covers all six lines as well as the script bytes. Only
+// split the bounded header. Newlines and Unicode in the script stay intact.
+priv fn extension_header(policy: ExtensionPolicy, payload: str) -> Result<ExtensionInfo, ExtensionStatus> {
+    let lines: Vec<str> = []
+    let start = 0u64
+    for _ in 0..6 {
+        let end = payload[start..payload.len()].find("\n") catch { NotFound {} => return .Err { error: .Invalid } }
+        if end > 783 { return .Err { error: .Invalid } }
+        lines.push(payload[start..start + end].clone())
+        start += end + 1
+    }
+    if lines[0] != "dracula-extension-v1" || !ext_id(lines[1]) || !ext_id(lines[2]) ||
+        start >= payload.len() || payload[start..payload.len()].trim() == "" { return .Err { error: .Invalid } }
+    let .Some(want) = ext_api(lines[3]) else { return .Err { error: .Invalid } }
+    let .Some(have) = ext_api(policy.api) else { return .Err { error: .Invalid } }
+    if lines[1] != policy.host || lines[2] != policy.id || want / 65536 != have / 65536 || want > have {
+        return .Err { error: .Incompatible }
+    }
+    let .Some(build) = ext_number(lines[4], 2147483647) else { return .Err { error: .Invalid } }
+    if build == 0 { return .Err { error: .Invalid } }
+    let grants: Vec<str> = []
+    if lines[5] != "" {
+        let requested = lines[5].split(",")
+        if requested.len() > 16 || lines[5].ends_with(",") { return .Err { error: .Invalid } }
+        for cap in requested.view_of() {
+            if !ext_capability(cap) || ext_contains(grants.view_of(), cap) { return .Err { error: .Invalid } }
+            if !ext_contains(policy.capabilities.view_of(), cap) { return .Err { error: .Denied } }
+            grants.push(cap.clone())
+        }
+    }
+    .Ok { value: ExtensionInfo { build, api: lines[3].clone(), capabilities: move grants, start: start + 129 } }
+}
+
+pub fn ExtensionPolicy.verify(policy: ExtensionPolicy, package_text: str) -> Result<ExtensionInfo, ExtensionStatus>
+    needs { ExtensionHost } {
+    if package_text.len() <= 129 || package_text.len() > 49152 || package_text.byte(128) != '\n' ||
+        policy.keys.len() > 16 { return .Err { error: .Invalid } }
+    for b in std.bytes.of_str(package_text) { if b == 0 { return .Err { error: .Invalid } } }
+    let payload = package_text[129..package_text.len()]
+    for key in policy.keys.view_of() {
+        if ExtensionHost.verify(std.bytes.of_str(key), std.bytes.of_str(package_text[0..128]), std.bytes.of_str(payload)) == 1 {
+            return extension_header(policy, payload)
+        }
+    }
+    .Err { error: .Untrusted }
+}

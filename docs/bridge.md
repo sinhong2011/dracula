@@ -18,6 +18,8 @@ On Windows x64 the CLI prepares a pinned WebView2 SDK, verifies its hashes, and 
 
 From a framework checkout, use `./dracula.ps1 add web --project <directory>` to add the dependency to an existing managed project. This leaves application code alone. Use the current checkout's CLI to build older workspaces that lack the WebView2 helper. If building with Blood directly on Windows, [stage the SDK](../tools/webview2.ps1) in the developer shell before compiling. A Windows build without the SDK uses the fallback.
 
+Use [signed extensions](extensions.md) to replace a tool in a running application. Only `AppPage.extensions` includes the loader. Route `call.is_extension()` to the native extension manager. The `dracula.extensions.` prefix is reserved in v2 contracts.
+
 The `plugin.` prefix belongs to [native services](services.md#connect-a-trusted-page). Generated v2 contracts reject that prefix for ordinary methods, streams and events. Dispatch `call.is_plugin()` frames to the service registry before the generated handler.
 
 ## Bundle web files

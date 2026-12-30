@@ -1,0 +1,131 @@
+/// The app keeps the draft. A separately signed tool adds a live word count.
+namespace extensions
+
+const TITLE: str = "Dracula · Writing desk"
+const PUBLIC_KEY: str = "04167d3eb563234321a8e9b7eee2ddff0a23995dc2d536653f36ac271dc1cbb4afda216962a01ac992f595c14aa12c26822b11bf03ca500edaaf403f5483e8d006"
+
+fn policy() -> dracula.web.ExtensionPolicy {
+    dracula.web.ExtensionPolicy { host: "org.dracula.drafts", id: "org.dracula.words", api: "1.1",
+        keys: [PUBLIC_KEY], capabilities: ["draft.read", "draft.listen"] }
+}
+
+const PAGE: str = r#"<style>
+body{margin:0;background:var(--background);color:var(--foreground);font:14px var(--font-sans);
+     border-block:1px solid var(--border);padding:16px 24px}
+textarea{display:block;color:inherit;background:transparent;resize:none;height:112px;
+         width:100%;border:0;padding:0;font:17px/1.65 var(--font-sans)}
+#tools{display:flex;align-items:center;min-height:28px;font-size:13px;font-variant-numeric:tabular-nums;
+       color:var(--muted-foreground);gap:var(--spacing-group)}
+#tools>div{animation:enter var(--duration-standard) var(--ease-ash)}
+@keyframes enter{from{opacity:0;transform:translateY(3px)}}
+</style>
+<textarea aria-label="Draft" maxlength="8000" spellcheck="false">A quiet morning at the ferry pier.</textarea>
+<div id="tools"></div>
+<script>
+const editor = document.querySelector('textarea')
+DraculaExtensions.start(document.querySelector('#tools'), {
+  'draft.read': () => editor.value,
+  'draft.listen': listener => {
+    editor.addEventListener('input', listener)
+    return () => editor.removeEventListener('input', listener)
+  }
+})
+</script>"#
+
+@derive(Copy, Eq)
+enum Msg { Install, Restore, Remove }
+
+@derive(Copy)
+struct Model {
+    pending: Option<Msg> = .None
+    status: dracula.web.ExtensionStatus = .Idle
+}
+
+fn describe(status: dracula.web.ExtensionStatus) -> str {
+    match status {
+        .Ready | .Missing | .Removed => "No writing tool installed"
+        .Activated | .Installed => "Word count is active"
+        .Busy | .Started => "Checking the writing tool…"
+        .Invalid | .Untrusted => "Check the package and its signing key"
+        .Incompatible | .Denied => "This tool requires a different host API or permissions"
+        .Downgrade => "Install a newer build"
+        .Failed => "The new tool failed to start"
+        .Conflict => "Storage changed. Reopen this window."
+        .Unavailable => "WebView disconnected. Reopen this window."
+        .Idle => "Opening the editor…"
+    }
+}
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(false)
+    let surface = v.style(ui.Style { bg: .Some(p.canvas) })
+    v.col("desk", ui.Box { h: .Fill, style: surface }) { mut v =>
+        v.row("top", ui.Box { h: .Fixed(68.0), align: .Center, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+            dracula.label(mut v, p, "title", "Draft", .Title)
+        }
+        v.surface("editor", 42, .Fill, .Fixed(176.0))
+        v.col("tools", ui.Box { h: .Fill, justify: .Center, pad: ui.Insets.xy(24.0, 0.0), gap: 10.0 }) { mut v =>
+            dracula.label(mut v, p, "state", describe(app.state.status), .Muted)
+            v.row("actions", ui.Box { h: .Fixed(40.0), align: .Center, gap: 10.0 }) { mut v =>
+                dracula.action(mut v, p, "install", "Load words.dext", .Primary, Msg.Install)
+                dracula.action(mut v, p, "restore", "Use bundled", .Quiet, Msg.Restore)
+                dracula.action(mut v, p, "remove", "Remove", .Plain, Msg.Remove)
+            }
+        }
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    if app.state.pending is .None && app.state.status != .Idle && app.state.status != .Started &&
+        app.state.status != .Unavailable { app.state.pending = .Some(msg) }
+}
+
+fn run() -> u8 needs { ui.WindowHost, dracula.web.Host, dracula.web.AppHost, dracula.web.ExtensionHost } {
+    let .Some(page) = dracula.web.AppPage.extensions(PAGE) else { return 1 }
+    let runner = ui.app.Runner.open<ui.app.Main, Msg>()
+    defer runner.close()
+    let view = dracula.web.AppView.new(42)
+    defer view.close()
+    let ext = dracula.web.Extensions.new()
+    let tool = policy()
+    let app = dracula.App.new(Model {}, false)
+    let options = dracula.Window { title: TITLE, width: 520.0, height: 356.0,
+        min_width: 450.0, min_height: 348.0, idle_ms: 40 }
+    while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
+        let state = view.sync(mut runner, page)
+        let now = runner.now_ns()
+        if state == .Hidden || state == .Loading { continue }
+        let event = if state == .Unavailable { dracula.web.ExtensionStatus.Unavailable } else { ext.poll(view, now) }
+        if state == .Visible {
+            for _ in 0..32 {
+                let .Some(call) = view.take() else { break }
+                if call.is_extension() {
+                    let receipt = ext.accept(view, call)
+                    if receipt != .Idle { event = receipt }
+                } else { let _ = view.reject(call, "Unknown method") }
+            }
+            if event == .Ready { event = ext.activate(view, tool, now, EXTENSION_WORDS) }
+            if app.state.pending is .Some(msg) && !ext.busy() {
+                app.state.pending = .None
+                event = match msg {
+                    .Install => {
+                        let attempt = ext.install_file(view, tool, "demo/words.dext", now)
+                        if attempt == .Missing { .Invalid } else { attempt }
+                    }
+                    .Restore => ext.install(view, tool, EXTENSION_WORDS, now)
+                    .Remove => ext.uninstall(view, tool, now)
+                }
+            }
+        }
+        if event != .Idle && app.state.status != event {
+            app.state.status = event
+            runner.invalidate_all()
+            runner.wake_now()
+        }
+    }
+    if runner.open_error_count() == 0 { 0u8 } else { 2u8 }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, dracula.web.Host, dracula.web.AppHost, dracula.web.ExtensionHost } { run() }
+}

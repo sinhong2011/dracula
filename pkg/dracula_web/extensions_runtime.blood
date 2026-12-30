@@ -1,0 +1,154 @@
+namespace dracula.web
+
+// AppPage.extensions only. Native checks the signer, host, version and grants.
+// Signed modules share the app's JS realm. Scoping api is a convenience for
+// trusted authors, not a boundary for running untrusted code.
+const EXTENSIONS_BOOT: str = r#"<script>
+(() => {
+  'use strict'
+  const channel = 'dracula.extensions.'
+  const utf8 = new TextEncoder()
+  let started = false
+
+  // A fresh inline node works with the existing AppPage CSP. Preserve the
+  // local scope of the extension and remove the node even on a syntax error.
+  function compile(source) {
+    const script = document.createElement('script')
+    script.textContent = 'document.currentScript.activate = async function(root, api, signal) {\n"use strict";\n' + source + '\n}'
+    try {
+      document.head.append(script)
+      if (typeof script.activate !== 'function') throw new SyntaxError('Cannot compile extension')
+      return script.activate
+    } finally { script.remove() }
+  }
+
+  function grants(api, names) {
+    if (!Array.isArray(names) || names.length > 16) throw new TypeError('Invalid capabilities')
+    const visible = Object.create(null)
+    for (const name of names) {
+      if (typeof name !== 'string' || !/^[a-z][a-z0-9.-]{0,47}$/.test(name) || name in visible ||
+          !Object.prototype.hasOwnProperty.call(api, name) || typeof api[name] !== 'function') {
+        throw new TypeError('Unavailable capability')
+      }
+      visible[name] = api[name]
+    }
+    return Object.freeze(visible)
+  }
+
+  async function dispose(item) {
+    if (!item) return
+    item.controller.abort()
+    item.root.remove()
+    const cleanup = item.cleanup
+    if (!cleanup) return
+    item.cleanup = null
+    // Do not let a rejected or never-resolving cleanup stall an upgrade.
+    let timer
+    try {
+      await Promise.race([cleanup(), new Promise(resolve => { timer = setTimeout(resolve, 1000) })])
+    } catch (error) { console.error(error) }
+    finally { clearTimeout(timer) }
+  }
+
+  function start(root, api) {
+    if (started) throw new Error('Extensions already started')
+    if (!(root instanceof HTMLElement) || !api || typeof api !== 'object' || Array.isArray(api)) {
+      throw new TypeError('Expected a mount element and host API')
+    }
+    started = true
+    const running = new Map()
+    let pending, closed = false
+    function report(name, {id, token}, ok) {
+      if (!closed) window.dracula.call(channel + name, {id, token, ok}).catch(console.error)
+    }
+    function discard() {
+      const item = pending
+      pending = null
+      void dispose(item)
+    }
+
+    // Activate offscreen. Only a matching commit from the native store can
+    // replace the old DOM or abort the running module.
+    async function trial(item) {
+      item.phase = 'activating'
+      try {
+        if (!item.source || item.size > 49152) throw new Error('Invalid extension source')
+        const scoped = grants(api, item.capabilities)
+        const activate = compile(item.source)
+        item.source = ''
+        const cleanup = await activate(item.root, scoped, item.controller.signal)
+        if (cleanup !== undefined && typeof cleanup !== 'function') throw new TypeError('Invalid extension cleanup')
+        item.cleanup = cleanup
+        // Abort, pagehide or another begin can overtake asynchronous activation.
+        if (pending !== item) return dispose(item)
+        item.phase = 'ready'
+        report('trial', item, true)
+      } catch (error) {
+        if (pending !== item) return
+        console.error(error)
+        discard()
+        report('trial', item, false)
+      }
+    }
+
+    async function swap(command, item) {
+      const old = running.get(command.id)
+      try {
+        if (item) {
+          if (old?.root.parentNode === root) old.root.replaceWith(item.root)
+          else root.append(item.root)
+          running.set(item.id, item)
+        } else running.delete(command.id)
+      } catch (error) {
+        console.error(error)
+        await dispose(item)
+        report('done', command, false)
+        return
+      }
+      await dispose(old)
+      report('done', command, true)
+    }
+
+    const off = window.dracula.on(channel + 'command', command => {
+      const {op, id, build, token, capabilities, data} = command
+      if (closed || typeof token !== 'string' || !token || typeof id !== 'string' || !id) return
+      if (op === 'begin') {
+        if (!Number.isSafeInteger(build) || build < 1 || build > 2147483647) return
+        discard()
+        const element = document.createElement('div')
+        element.dataset.extension = id
+        element.dataset.build = String(build)
+        pending = {id, token, capabilities, root:element, controller:new AbortController(),
+          source:'', size:0, phase:'collecting'}
+        return
+      }
+      if (op === 'remove') {
+        if (!pending) void swap(command, null)
+        return
+      }
+      const item = pending
+      if (!item || item.id !== id || item.token !== token) return
+      if (op === 'abort') return discard()
+      if (op === 'commit' && item.phase === 'ready') {
+        pending = null
+        void swap(command, item)
+      } else if (item.phase === 'collecting') {
+        if (op === 'trial') void trial(item)
+        if (op === 'chunk' && item.size <= 49152) {
+          item.size += typeof data === 'string' && !data.includes('\0') ? utf8.encode(data).length : 49153
+          if (item.size <= 49152) item.source += data
+        }
+      }
+    })
+    window.addEventListener('pagehide', () => {
+      closed = true
+      off()
+      discard()
+      for (const item of running.values()) void dispose(item)
+      running.clear()
+    }, {once:true})
+    return window.dracula.call(channel + 'ready', {})
+  }
+  Object.defineProperty(window, 'DraculaExtensions', {value:Object.freeze({start})})
+})()
+</script>"#

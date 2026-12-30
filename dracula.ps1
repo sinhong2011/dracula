@@ -50,6 +50,24 @@ if ($Help -or $Command -in 'help','--help' -or $Path -eq '--help' -or '--help' -
     Get-Content -LiteralPath "$PSScriptRoot/CLI-HELP.txt"
     return
 }
+if ($Command -eq 'extensions') {
+    $usage = 'Usage: dracula extensions keygen KEYFILE | pack MANIFEST OUTPUT.dext | verify PACKAGE.dext PUBLICKEY | embed PACKAGE.dext PUBLICKEY DEST.blood'
+    $arity = @{ keygen = 1; pack = 2; verify = 2; embed = 3 }
+    if (!$Path -or !$arity.ContainsKey($Path) -or $Options.Count -ne $arity[$Path] -or
+        $Installer -or $Sign -or $Notarize -or $Updates -or $Project -or $Watch -or $Run -or $Template -or
+        $BuildProfile -or $Linker -or $Json -or $All -or $Check -or $DryRun -or $Offline -or $Release -or $Tray) {
+        throw $usage
+    }
+    foreach ($item in $Options) { if (!$item -or $item.StartsWith('-')) { throw $usage } }
+    . "$PSScriptRoot/tools/extensions.ps1"
+    switch ($Path) {
+        'keygen' { New-DraculaExtensionKey $Options[0] }
+        'pack' { New-DraculaExtensionPackage $Options[0] $Options[1] }
+        'verify' { Test-DraculaExtensionPackage $Options[0] $Options[1] }
+        'embed' { New-DraculaEmbeddedExtension $Options[0] $Options[1] $Options[2] }
+    }
+    return
+}
 if ($Command -eq 'updates') {
     if ($Path -ne 'keygen' -or $Options.Count -ne 1 -or !$Options[0] -or $Options[0].StartsWith('-') -or
         $Installer -or $Sign -or $Notarize -or $Updates -or $Project -or $Watch -or $Run -or $Template -or
@@ -173,9 +191,9 @@ if ($Command -in 'new','adopt','sync','update','add') {
         & "$kit/tools/packages.ps1" -Target $target
         return
     }
-    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; bridge='bridge'; services='services'; updates='updates'}
+    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; bridge='bridge'; services='services'; updates='updates'; extensions='extensions'}
     if ($Template) {
-        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, bridge, services or updates." }
+        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, bridge, services, updates or extensions." }
         $example = $choices[$Template]
         $Tray = $example -in 'traydemo','services'
     }
@@ -188,9 +206,9 @@ if ($Command -in 'new','adopt','sync','update','add') {
     if (Test-Path -LiteralPath $target) { throw "Destination already exists: $target" }
     $null = New-Item -ItemType Directory -Path $target
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
-    $withWeb = $example -in 'bridge','services'
+    $withWeb = $example -in 'bridge','services','extensions'
     & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:$withWeb -Watch:($example -eq 'services') -Updates:($example -eq 'updates')
-    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js') {
+    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js','tools/extensions.ps1') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
     . "$kit/tools/updates.ps1"
@@ -198,6 +216,12 @@ if ($Command -in 'new','adopt','sync','update','add') {
     & "$kit/tools/ui_review/copy.ps1" -Destination "$target/tools"
     if ($withWeb -or $example -eq 'updates') {
         Copy-Item -LiteralPath "$kit/blood-lint.json" -Destination "$target/blood-lint.json"
+    }
+    if ($example -eq 'extensions') {
+        $null = New-Item -ItemType Directory -Path "$target/demo"
+        foreach ($file in 'words.json','words.js','words.dext','host.d.ts') {
+            Copy-Item -LiteralPath "$templateDir/demo/$file" -Destination "$target/demo/$file"
+        }
     }
     if ($example -eq 'bridge') {
         Copy-Item -LiteralPath "$templateDir/dracula.bridge.json" -Destination "$target/dracula.bridge.json"

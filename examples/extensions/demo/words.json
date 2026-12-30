@@ -1,0 +1,8 @@
+{
+  "host": "org.dracula.drafts",
+  "id": "org.dracula.words",
+  "api": "1.0",
+  "build": 1,
+  "capabilities": ["draft.read", "draft.listen"],
+  "entry": "words.js"
+}

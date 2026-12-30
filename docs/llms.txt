@@ -11,6 +11,7 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 52 component examples.
 - [Trusted WebView on main](https://sinhong2011.github.io/dracula/bridge.md) — native calls, events, streaming, generated bindings and live refresh.
 - [Service plugins on main](https://sinhong2011.github.io/dracula/services.md) — file monitoring, tray integration and WebView permissions.
+- [Runtime extensions on main](https://sinhong2011.github.io/dracula/extensions.md) — sign and embed a tool, install live, roll back failed activation and preserve removal.
 - [Application updates on main](https://sinhong2011.github.io/dracula/updates.md) — signed releases, native confirmation, startup checks and rollback. [Blood client](https://sinhong2011.github.io/dracula/update-client.md).
 - [Desktop distribution on main](https://sinhong2011.github.io/dracula/signing.md) — ZIPs, NSIS setup, disk images, signing and notarization.
 - [Visual replies on main](https://sinhong2011.github.io/dracula/genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.

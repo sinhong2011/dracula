@@ -1,0 +1,45 @@
+namespace extensions
+
+priv fn signed_default() needs { dracula.web.ExtensionHost } {
+    let tool = policy()
+    let .Ok { value } = tool.verify(EXTENSION_WORDS) else { assert false; return }
+    assert value.capabilities.len() == 2 && value.capabilities[0] == "draft.read" && value.capabilities[1] == "draft.listen"
+    assert tool.verify("${EXTENSION_WORDS} ") is .Err { error: .Untrusted }
+    tool.keys = []
+    assert tool.verify(EXTENSION_WORDS) is .Err { error: .Untrusted }
+}
+
+@target(os: "windows")
+test "Windows verifies the bundled draft tool" { provide { dracula.web.ExtensionHost } { signed_default() } }
+
+@target(os: "macos")
+test "macOS verifies the bundled draft tool" { provide { dracula.web.ExtensionHost } { signed_default() } }
+
+priv fn route(mut app: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut app, move msg, mut cmds)
+    move cmds
+}
+
+test "the writing desk keeps all three actions distinct at minimum window width" {
+    let app = dracula.App.new(Model { status: .Installed }, false)
+    let scene = ui.Scene.open<Msg>(128, 450.0, 348.0)
+    scene.prefer(.Instant)
+    let shell = ui.FakeShell {}
+    let actions = ui.key("desk").child("tools").child("actions")
+    let previous = 0.0
+    for name in ["install", "restore", "remove"] {
+        let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+        let id = actions.child(name)
+        let .Some(rect) = scene.rect_of(id) else { assert false; return }
+        assert rect.x > previous && rect.x + rect.w <= 450.0
+        previous = rect.x + rect.w
+        assert dracula.testing.click(mut scene, mut app, id, draw, route)
+        let expected = match name { "install" => Msg.Install, "restore" => Msg.Restore, _ => Msg.Remove }
+        assert app.state.pending == .Some(expected)
+        app.state.pending = .None
+    }
+    app.state.status = .Started
+    let cmds = ui.Cmds.new<Msg>()
+    update(mut app, .Remove, mut cmds)
+    assert app.state.pending is .None
+}

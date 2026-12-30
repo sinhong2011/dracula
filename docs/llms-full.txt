@@ -51,6 +51,8 @@ On `main`, use `--template bridge` for [a native window with an interactive WebV
 
 Use `--template services` on `main` to [monitor a file](https://github.com/sinhong2011/dracula/blob/main/docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
 
+Use `--template extensions` on `main` for a [writing desk with a signed word counter](https://github.com/sinhong2011/dracula/blob/main/docs/extensions.md). Remove the tool, edit the draft and restore it without restarting the app.
+
 The `updates` template on `main` adds a [native update window](https://github.com/sinhong2011/dracula/blob/main/docs/update-client.md). Run the [local update test](https://github.com/sinhong2011/dracula/blob/main/docs/updates.md#try-it-without-publishing) to see an upgrade and an automatic rollback without publishing anything.
 
 Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for existing apps.
@@ -119,7 +121,7 @@ Dracula | Native Blood desktop apps
   dracula new MyApp --run                Open the app after creation
   dracula gallery                        Browse components and copy Blood examples
 
-  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge, services, updates
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge, services, updates, extensions
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
@@ -127,6 +129,10 @@ Dracula | Native Blood desktop apps
   dracula build [--release] [--profile]  Build to dist/ and optionally report timings
   dracula build --watch                  Rebuild on save without launching
   dracula package                        Create a release ZIP for the current platform
+  dracula extensions keygen KEYFILE      Create a private extension key and print its public key
+  dracula extensions pack JSON OUT.dext  Sign a WebUI tool with DRACULA_EXTENSION_KEY_FILE
+  dracula extensions verify FILE KEY     Verify and inspect a .dext using the public key
+  dracula extensions embed FILE KEY OUT  Embed a verified .dext in a Blood source file
   dracula updates keygen KEYFILE        Create an Ed25519 private key and print the public key
   dracula package --updates              Embed the update helper and sign the release manifest
   dracula package --installer            Also build a per-user Windows setup or macOS DMG
@@ -164,6 +170,10 @@ Dracula | Native Blood desktop apps
 Use `dracula package --installer` for a Windows per-user setup or a macOS disk image alongside the ZIP. See [signing and notarization](https://sinhong2011.github.io/dracula/signing.md) for prerequisites. Production signing is opt-in. The macOS `--notarize` flag sends the software to Apple.
 
 Use `--template updates` for a [native update window](https://sinhong2011.github.io/dracula/update-client.md) and `package --updates` to create a [signed update feed](https://sinhong2011.github.io/dracula/updates.md). The separate `dracula update` command synchronizes framework source files during development.
+
+## Runtime extensions on main
+
+Use `--template extensions` to try a [signed word counter](https://sinhong2011.github.io/dracula/extensions.md). `extensions pack` signs a .dext and `extensions embed` generates a Blood constant for offline use. Native code pins publishers and checks host, API, build and requested capabilities before activation. Signed tools run with the trusted page's authority. Never load generated HTML as an extension.
 
 ## Native services on main
 

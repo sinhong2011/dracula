@@ -62,6 +62,7 @@ foreach ($task in $tasks) {
 & ./tools/web_assets_tests.ps1
 & ./tools/web_watch_tests.ps1
 & ./tools/watch_add_tests.ps1
+& ./tools/extensions_tests.ps1 -Build
 & ./tools/signing_tests.ps1
 & ./tools/package_tests.ps1
 & ./dracula.ps1 assets --project ./examples/bridge --check
@@ -105,6 +106,11 @@ if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Update App/tools/updater/m
     !(Test-Path -LiteralPath "$work/Update App/pkg/dracula_updates/updates.c")) { throw 'Missing installed updater sources.' }
 & $launcher check --project "$work/Update App"
 if ($LASTEXITCODE) { throw 'Installed update template check failed.' }
+& $launcher new "$work/Extension App" --template extensions --offline
+if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Extension App/demo/words.dext") -or
+    !(Test-Path -LiteralPath "$work/Extension App/pkg/dracula_web/extensions.c")) { throw 'Missing installed extension sources.' }
+& $launcher check --project "$work/Extension App"
+if ($LASTEXITCODE) { throw 'Installed extension template check failed.' }
 & $launcher new "$work/Bridge App" --template bridge --offline
 if ($LASTEXITCODE) { throw 'Installed bridge template failed.' }
 & $launcher bindings --project "$work/Bridge App" --check

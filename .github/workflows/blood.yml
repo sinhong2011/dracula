@@ -15,6 +15,7 @@ on:
       - 'tools/signing*.ps1'
       - 'tools/updater/**'
       - 'tools/updates*'
+      - 'tools/extension*'
       - 'tools/bindings*'
       - 'tools/bridge_runtime_tests.mjs'
       - 'tools/assets.ps1'
@@ -37,6 +38,7 @@ on:
       - 'tools/signing*.ps1'
       - 'tools/updater/**'
       - 'tools/updates*'
+      - 'tools/extension*'
       - 'tools/bindings*'
       - 'tools/bridge_runtime_tests.mjs'
       - 'tools/assets.ps1'
@@ -71,6 +73,14 @@ jobs:
       - name: Verify the pinned compiler and run frozen checks and native tests
         shell: pwsh
         run: ./tools/ci.ps1 -TestOnly
+      - name: Verify extension signatures and concurrent storage
+        shell: pwsh
+        run: |
+          if ($IsWindows) {
+            $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+            & "$vs/Common7/Tools/Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null
+          }
+          if ($IsWindows) { python tools/extension_native_tests.py } else { python3 tools/extension_native_tests.py }
       - name: Check desktop updater and signed feed
         working-directory: tools/updater
         run: go test -count=1 ./...

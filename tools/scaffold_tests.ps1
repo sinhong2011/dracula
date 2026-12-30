@@ -82,13 +82,27 @@ foreach ($item in $owned) {
 Write-Host 'Scaffolding, adoption and sync checks passed.'
 
 # Exercise the public template names through the installed CLI's argument path.
-foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge','services','updates') {
+foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge','services','updates','extensions') {
     $dest = Join-Path $work $name
     & $cli -GlobalCli new $dest --template $name --offline
     $manifest = Get-Content -LiteralPath "$dest/app/package.blood" -Raw
     $main = Get-Content -LiteralPath "$dest/app/main.blood" -Raw
     if ($manifest -notmatch 'entry: "app.main"' -or $main -notmatch '(?m)^namespace app\s*$' -or
         !$main.Contains("const TITLE: str = ""$name""")) { throw "Incorrect generated entry for $name." }
+    if ($name -eq 'extensions') {
+        & $cli update --project $dest
+        foreach ($file in 'tools/extensions.ps1','pkg/dracula_web/extension_package.blood','pkg/dracula_web/extensions.c',
+                          'pkg/dracula_web/extensions_runtime.blood','pkg/dracula_web/extensions.blood','app/words.blood',
+                          'demo/words.dext','demo/words.js','demo/words.json','demo/host.d.ts','blood-lint.json') {
+            if (!(Test-Path -LiteralPath "$dest/$file" -PathType Leaf)) { throw "Missing extension file $file." }
+        }
+        $demoKey = [regex]::Match($main, 'PUBLIC_KEY: str = "(04[a-f0-9]{128})"').Groups[1].Value
+        $demo = & "$dest/dracula.ps1" extensions verify "$dest/demo/words.dext" $demoKey
+        if ($demo.id -cne 'org.dracula.words' -or $demo.build -ne 1) { throw 'Unexpected bundled extension.' }
+        $before = (Get-FileHash -LiteralPath "$dest/app/words.blood").Hash
+        $null = & $cli extensions embed "$dest/demo/words.dext" $demoKey "$dest/app/words.blood"
+        if ((Get-FileHash -LiteralPath "$dest/app/words.blood").Hash -ne $before) { throw 'Stale embedded demo.' }
+    }
     if ($name -eq 'updates') {
         & $cli update --project $dest
         foreach ($file in 'tools/updater/go.mod','tools/updater/main.go','tools/updates.ps1','pkg/dracula_updates/updates.c',

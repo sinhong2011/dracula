@@ -12,8 +12,8 @@ This comparison covers the source checkout. Check the [release notes](https://gi
 | Iterate on a running application | [Live refresh](bridge.md#refresh-a-running-page) keeps the process and native model alive on web edits. CSS preserves DOM identity. HTML and script remounts restore keyed inputs, focus, selection and scroll. Failed edits leave the last page running. | [NSH development](https://nsh.dev/docs/dev-server-and-debugging/) also covers other host platforms and debugging. Dracula restarts for native or contract changes. JavaScript module state and unkeyed fields can be lost on remount. |
 | Deliver an app | [Packaging and signing](signing.md) creates ZIPs, per-user Windows installers and macOS disk images. Distribution signing and Apple notarization are opt-in. | [MyGo distribution](https://github.com/egoist/mygo/blob/main/docs/distribution.md) also covers Linux packages, universal Mac apps, file associations, URL schemes and more extensive app metadata. Production credentials and clean-machine installation still need verification. |
 | Update an installed app | The [updater](updates.md) signs platform-specific feeds, checks in the background and asks before downloading and restarting. A failed startup triggers [rollback](#application-update-verification). | [MyGo updates](https://github.com/egoist/mygo/blob/main/docs/updates.md) also offer deltas, history, release notes, reminders, persistent skip preferences and hosted publishing options. Dracula uses direct feeds and full ZIPs. Key rotation and recovery from an interrupted replacement need further work. |
-| Embed a view in an existing app | Windows and macOS desktop hosts are exercised. Browser demonstrations use Blood WASM. | [NSH embeds](https://nsh.dev/docs/platforms/) also cover mobile and existing host apps. Linux WebView, mobile runners and embeddable host SDKs need independent platform builds and tests. |
-| Load optional features at runtime | Current package installation changes the sources used at build time. | [NSH extension packages](https://nsh.dev/docs/extensions/) offer a signed runtime extension model. Loading, unloading, version compatibility and rollback require separate validation. |
+| Embed a view in an existing app | Dracula owns its desktop windows and can host a WebView inside them. Browser demonstrations use Blood WASM. | [NSH embedding](https://nsh.dev/docs/embedding/) lets a host mount and resize independent child views, including an NSView on macOS and a child window on Windows. Existing-app embedding, Linux WebView and mobile runners still need implementation and platform tests. |
+| Load optional features at runtime | [Signed tools](extensions.md) for trusted WebViews support bundled defaults, local files or bytes, API compatibility, activation trials, live replacement and uninstall with a retained minimum build. [Desktop verification](#extension-verification) covers both hosts. | [NSH extensions](https://nsh.dev/docs/extensions/) can use the native component runtime, delegated signing certificates, asset namespaces, runtime profiles and update feeds. Dracula runs a single JavaScript entry per tool in a trusted WebView and pins publisher keys directly. |
 
 ## Evidence to collect for each capability
 
@@ -38,6 +38,31 @@ The [bridge test guide](bridge.md#check-the-integration) covers the first three 
 | Fill the inbox and enqueue another 32 cancellations | FIFO order preserved | FIFO order preserved |
 
 Refresh times are one local sample per edit, measured from file write through receipt of the in-page state checks. They include watcher debounce and the native round trip. The macOS host logged a sandbox extension warning for the temporary extraction path. The app completed the acknowledgement exchange and exited successfully. This exercise covers local archives. Distribution signing, notarization and installation on a clean end-user machine remain separate checks.
+
+## Extension verification
+
+From an interactive desktop run `./tools/extensions_smoke.ps1`. To test a local toolkit archive, supply `-Cli` with the path to its extracted native launcher. The [scenario](../tools/extension_scenario.blood) uses a disposable host ID and signs subsequent builds after packaging the host. The stored record and UI are checked independently. The build that fails during activation never replaces the running counter.
+
+| Exercise | Windows x64 | Mac M1 Pro |
+| --- | --- | --- |
+| Extract the toolkit, create the writing desk, embed a signed first build and launch the packaged app | WebView2 passed | WebKit passed with strict ad hoc signature verification |
+| Reject a modified package, a different key, the wrong host, a newer API minor and an ungranted capability | Passed | Passed |
+| Fail build 2 during async activation, edit the open draft and verify the original listener still updates one counter | Passed | Passed |
+| Install build 3 with over 36 KB of UTF-8 text in the same process, check draft retention and one listener, refuse build 1 | Passed | Passed |
+| Relaunch with build 3, remove it, confirm no listener remains and refuse an older install despite removal | Passed | Passed |
+| Verify the [native primitives](../tools/extension_native_tests.py) with eight competing writers and reject stale writes | Passed | Passed |
+| Compare every byte of an [embedded package](../tools/extensions_tests.ps1) after CRLF source conversion | Blood VM passed | Blood VM passed |
+
+The macOS WebView logged a sandbox extension warning for the temporary extraction path on both launches. The acknowledgements, on-disk comparisons and exit statuses passed. Separate [Chromium and WebKit tests](../tools/extension_runtime_tests.mjs) on Windows cover multiple simultaneous tools, async cancellation, malformed scripts, cleanup deadlines and page teardown. The [native tests](../pkg/dracula_web/extensions_tests.blood) also check that the loader stays out of previews. A trusted script runs in the page's JavaScript realm. It can access the same global APIs as the page. The tests do not establish isolation between independently authored tools. A local user who can rewrite the store can remove its minimum-build record.
+
+Run the following from a checkout in PowerShell 7.3 or newer with Blood 0.0.26. The file and storage tests need Python 3.10+ and Clang with the platform SDK. On Windows run them in a Visual Studio x64 developer shell. The JavaScript tests use an existing Playwright installation with Chromium and WebKit. Set `NODE_PATH` to its `node_modules` directory if necessary. The final command opens two short-lived windows and requires an interactive desktop.
+
+```powershell
+./tools/extensions_tests.ps1 -Build
+if ($IsWindows) { python tools/extension_native_tests.py } else { python3 tools/extension_native_tests.py }
+node --test tools/extension_runtime_tests.mjs
+./tools/extensions_smoke.ps1
+```
 
 ## Application update verification
 
