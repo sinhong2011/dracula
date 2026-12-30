@@ -153,6 +153,7 @@ pub fn main() -> u8 {
 | `./dracula.ps1 ui-review capture` | [擷取桌面視窗、系統選單、離屏畫面與 WebUI，並檢查動效](docs/ui-review.md)（main，英文指南）。 |
 | `./dracula.ps1 ui-review interact` | 在 Windows 與 macOS [驗證 Tray 應用程式能隱藏、還原視窗並正常離開](docs/ui-review.md#verify-tray-interactions)（main）。 |
 | `./dracula.ps1 ui-review journey` | [執行原生與 WebUI 情境測試](docs/ui-review.md#run-a-journey)，預載測試資料、重啟後檢查狀態，並逐步截圖（main）。 |
+| `./dracula.ps1 ui-review journey --config icons` | [檢查 42 個不依賴字型的圖示](docs/ui-review.md#check-for-blank-or-repeated-icons)，找出深淺色主題下的空白或重複圖案（main）。 |
 
 回到 Dracula 根目錄執行 `./dracula.ps1 sync ../MyNotes`，即可更新框架套件。同步前會檢查本機修改，保留應用程式、建置腳本與 Blood 鎖檔。
 

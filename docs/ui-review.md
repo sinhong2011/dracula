@@ -21,7 +21,7 @@ if ($IsWindows) {
 & $env:DRACULA_PYTHON -m playwright install chromium
 ```
 
-Pillow is needed for pixel comparison and Windows desktop capture. Web capture uses Playwright with installed Chrome first and Playwright Chromium as a fallback. Headless capture uses the project's Blood toolchain and the Python standard library. Only YAML scenarios require PyYAML. Normal app builds have no new Python requirements.
+Pillow is needed for pixel comparison, visual region checks and Windows desktop capture. Web capture uses Playwright with installed Chrome first and Playwright Chromium as a fallback. Headless capture uses the project's Blood toolchain and the Python standard library. Only YAML scenarios require PyYAML. Normal app builds have no new Python requirements.
 
 ```powershell
 # Capture the local WASM gallery, interactive replies and streaming states.
@@ -110,6 +110,44 @@ Select by name with `--scenario` or `--screen`. Use `--changed` or `--since REV`
 ```
 
 The default assertion timeout is 3 seconds. Text matches trimmed text content. A storage value of `null` checks for a missing key. Set `fixture.storage` to an object of string values. In `fixture.responses`, map local fetch or XHR paths to JSON data or to `{"status":503,"json":{}}`, `{"loading":true}` or `{"offline":true}`. Wrap a literal response that resembles a control object in `{"json":...}`. The browser blocks remote requests. Only the designated endpoint is stalled or disconnected for loading and offline fixtures.
+
+### Check for blank or repeated icons
+
+The [native icon gallery](https://github.com/sinhong2011/dracula/tree/main/examples/icon_demo) displays 42 outline icons drawn by Blood. No icon font or bundled image is needed. From the checkout, run `./dracula.ps1 ui-review journey --config icons` to check each symbol at 16 and 28 points in light and dark modes. See the [complete configuration](https://github.com/sinhong2011/dracula/blob/main/.ui-review/icons.json).
+
+![Native outline icons with the size and theme selectors](images/icons.png)
+
+Use `dracula.icon` in a Blood view. The optional inset adds space on each side. The example below keeps both icons centered in 24-point slots. Provide an accessible name on the enclosing control, since the icon is decorative.
+
+```blood
+dracula.icon(mut v, "settings", .Gear, 16.0, p.ink, 4.0)
+dracula.icon(mut v, "display", .Monitor, 24.0, p.accent)
+```
+
+A click can succeed even when a missing font turns several icons into the same question mark. Add `visualChecks` to a native or WebUI journey screen to test the actual rendered pixels. Use equally sized boxes that enclose different icons and leave the corners clear of nearby text and borders.
+
+```json
+{
+  "viewport": [640, 460],
+  "visualChecks": [
+    {
+      "name": "Navigation icons",
+      "at": "initial",
+      "regions": [[24, 20, 20, 20], [24, 62, 20, 20], [24, 104, 20, 20]],
+      "minContrast": 0.10,
+      "minDifference": 0.05
+    }
+  ]
+}
+```
+
+Each region is `[x, y, width, height]` from the top left. Use `"initial"` for the opening frame or a step number starting at 1. A screen-level `viewport` maps logical coordinates to screenshot pixels on high-density displays. With no screen-level viewport the regions use raw pixels.
+
+- `minContrast` defaults to 0.10. Each crop must have at least that much grayscale range on a scale of 0 to 1. Use a single region to check only contrast.
+- `minDifference` defaults to 0.05. Every pair of crops must be sufficiently different after normalizing brightness and polarity. Choose a lower threshold for similar shapes such as Refresh and Sync. Each rule accepts 1–64 regions. The gallery measures all 861 pairs in each state.
+- Visual checks measure separation and contrast. They cannot tell whether an icon has the intended meaning. For exact appearance, also use pixel comparison with an approved capture.
+
+A visual failure sets the run's exit code to 1. Later actions still run, so you can inspect how the UI changes. Open the offline report, select the flagged frame and toggle **Highlight regions** to locate the numbered crops. The JSON results in `screens[].visualChecks` include the lowest contrast, or the closest pair when the contrast check passed. Skipped frames provide no visual evidence.
 
 ## Compare a change
 

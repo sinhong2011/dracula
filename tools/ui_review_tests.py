@@ -329,6 +329,29 @@ class ReviewTests(unittest.TestCase):
         self.assertIn("data:image/png", (self.project / run["report"]).read_text(encoding="utf-8"))
         self.assertEqual(self.cli("report", code=1)["screens"], run["screens"])
 
+    def test_visual_checks_keep_action_evidence_and_fail_identical_icons(self):
+        self.page.write_text("""<style>
+            body {margin:0;background:black} i {float:left;width:16px;height:16px;position:relative}
+            i::after {content:"";position:absolute;inset:2px 6px;background:white}
+            .other::after {inset:6px 2px}
+            </style><i></i><i onclick="this.className='other'"></i>""")
+        rule = {"name": "Navigation", "regions": [[0, 0, 16, 16], [16, 0, 16, 16]]}
+        screen = {"route": "index.html", "journey": [{"click": "i:last-of-type"}, {"expect": ".other"}],
+                  "visualChecks": [dict(rule, at="initial"), dict(rule, at=1)]}
+        self.journeys({"icons": screen}, web=True)
+        run = self.cli("journey", code=1)
+        record = run["screens"][0]
+        self.assertEqual(record["status"], "failed")
+        self.assertEqual([s["status"] for s in record["steps"]], ["passed", "passed"])
+        self.assertEqual([s["status"] for s in record["visualChecks"]], ["failed", "passed"])
+        self.assertIn("0.00%", record["visualChecks"][0]["observed"])
+        self.assertEqual(self.cli("report", code=1)["screens"], [record])
+        folder = (self.project / run["report"]).parent
+        (folder / record["steps"][0]["image"]).unlink()
+        missing = self.cli("report", code=1)["screens"][0]["visualChecks"][1]
+        self.assertEqual(missing["status"], "failed")
+        self.assertIn("missing", missing["observed"])
+
     def test_mac_runner_preparation_changes_only_the_private_copy(self):
         runner = ROOT / "pkg/dracula/app.blood"
         original = runner.read_bytes()

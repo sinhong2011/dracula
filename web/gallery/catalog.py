@@ -943,6 +943,12 @@ WASM cards. YAML scenarios require PyYAML. Use synthetic fixtures. Inspect
 Each scenario has isolated state and `restart` keeps persisted data. A skipped
 step is untested. Rebuild the offline report with `ui-review report --run-id ID`.
 
+For [native outline icons and visual checks]({SITE}ui-review.md#check-for-blank-or-repeated-icons),
+use `dracula.icon(mut v, "icon", .Gear, 16.0, p.ink, 2.0)` inside a named control.
+Run `dracula ui-review journey --config icons --json` in the checkout with Pillow.
+Read `screens[].visualChecks` independently of action results. Equal-size regions
+can reveal low contrast and duplicate shapes even when navigation still works.
+
 ## Visual replies on main
 
 Use the [integration guide]({SITE}genui.md), [mixed reply prompt]({SITE}replies/prompt.txt)

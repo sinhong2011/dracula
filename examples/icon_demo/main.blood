@@ -1,0 +1,124 @@
+/// Headless gallery for the visual checks in .ui-review/icons.json.
+namespace icon_demo
+
+const WIDTH: f32 = 1016.0
+const HEIGHT: f32 = 746.0
+
+@derive(Copy)
+struct Model { size: i32 = 28, dark: bool = true }
+@derive(Copy)
+enum Msg { Size(i32), Theme(i32) }
+
+fn update(mut state: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        .Size(size) => state.size = size
+        .Theme(theme) => state.dark = theme == 1
+    }
+    move cmds
+}
+
+fn toolbar(state: Model, mut v: ui.View<Msg>, p: dracula.Palette) {
+    let spec = dracula.SegmentSpec {
+        cell: 64.0, track: p.surface, text: p.muted, thumb: p.accent, selected: p.on_accent
+    }
+    v.row("toolbar", ui.Box { h: .Fixed(48.0), align: .Center, gap: 12.0 }) { mut v =>
+        dracula.icon(mut v, "mark", .Scenes, 30.0, p.accent)
+        dracula.label(mut v, p, "title", "Outline icons", .Title)
+        dracula.badge(mut v, p, "count", "42", .Info)
+        v.spacer("gap", .Fill, .Fixed(1.0))
+        dracula.label(mut v, p, "size-label", "Size", .Muted)
+        dracula.segmented(mut v, "size", ["16 pt", "28 pt"], [16i32, 28i32], state.size, spec) { pt => .Size(pt) }
+        v.spacer("divider", .Fixed(8.0), .Fixed(1.0))
+        dracula.label(mut v, p, "theme-label", "Theme", .Muted)
+        let mode = if state.dark { 1i32 } else { 0i32 }
+        dracula.segmented(mut v, "theme", ["Light", "Dark"], [0i32, 1i32], mode, spec) { value => .Theme(value) }
+    }
+}
+
+fn draw(state: Model, mut v: ui.View<Msg>) {
+    let p = dracula.palette(state.dark)
+    let samples: [(dracula.Icon, str); 42] = [
+        (.Monitor, "Monitor"), (.Tv, "TV"), (.Expand, "Expand"), (.Rotate, "Rotate"),
+        (.Contrast, "Contrast"), (.Hdr, "HDR"), (.Text, "Text"),
+        (.Sun, "Sun"), (.Moon, "Moon"), (.Bulb, "Bulb"), (.Heat, "Heat"),
+        (.Power, "Power"), (.Plug, "Plug"), (.Digital, "Digital"),
+        (.Speaker, "Speaker"), (.Muted, "Muted"), (.Speakers, "Speakers"), (.Wave, "Wave"),
+        (.Headphones, "Headphones"), (.Mic, "Mic"), (.NoMic, "Mic off"),
+        (.Headset, "Headset"), (.Music, "Music"), (.Movie, "Movie"), (.Game, "Game"),
+        (.Scenes, "Scenes"), (.Work, "Work"), (.Star, "Star"),
+        (.Apps, "Apps"), (.Keys, "Keys"), (.Tray, "Tray"), (.Paint, "Paint"),
+        (.Gear, "Gear"), (.Clock, "Clock"), (.Link, "Link"),
+        (.Refresh, "Refresh"), (.Sync, "Sync"), (.Copy, "Copy"), (.Check, "Check"),
+        (.Up, "Up"), (.Down, "Down"), (.Pair, "Pair")
+    ]
+    let bg = v.style(ui.Style { bg: .Some(p.canvas) })
+    let panel = v.style(ui.Style { bg: .Some(p.surface), radius: 18.0 })
+    let rule = v.style(ui.Style { bg: .Some(p.line.scale_alpha(0.55)) })
+    let size = state.size.to_f32()
+    v.col("gallery", ui.Box { style: bg, h: .Fill, pad: ui.Insets.all(32.0), gap: 24.0 }) { mut v =>
+        toolbar(state, mut v, p)
+        // Keep each icon centered at (100 + 136 * column, 140 + 102 * row) in logical points.
+        v.col("grid", ui.Box { style: panel, h: .Fill }) { mut v =>
+            for row in 0u64..6 {
+                if row > 0 {
+                    v.row("line-$row", ui.Box { h: .Fixed(2.0), pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+                        v.rect("rule", ui.Box { h: .Fixed(1.0), style: rule })
+                    }
+                }
+                v.row_ix(row, ui.Box { h: .Fixed(100.0) }) { mut v =>
+                    for col in 0u64..7 {
+                        let item = samples[row * 7 + col]
+                        let cell = ui.Box { w: .Fixed(136.0), h: .Fill, align: .Center, gap: 11.0, pad: ui.Insets { top: 22.0 } }
+                        v.col_ix(col, cell) { mut v =>
+                            dracula.icon(mut v, "icon", item.0, size, p.ink, (28.0 - size) * 0.5)
+                            dracula.label(mut v, p, "name", item.1, .Muted)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn act(mut scene: ui.Scene<Msg>, mut state: Model, step: dracula.testing.Step) -> (bool, str) {
+    let arg = step.argument
+    if step.action == "click" {
+        let bar = ui.key("gallery").child("toolbar")
+        let control = match arg {
+            "small" => bar.child("size").child("set").child("c16")
+            "large" => bar.child("size").child("set").child("c28")
+            "light" => bar.child("theme").child("set").child("c0")
+            "dark" => bar.child("theme").child("set").child("c1")
+            _ => return (false, "Unknown control")
+        }
+        if !dracula.testing.click(mut scene, mut state, control, draw, update) { return (false, "Control missing") }
+    } else if step.action != "expect" { return (false, "Unknown action") }
+    let theme = if state.dark { "dark" } else { "light" }
+    let observed = "${state.size} pt $theme"
+    (step.action == "click" || arg == observed, move observed)
+}
+
+pub fn main() -> u8 needs { std.sys.Fs } {
+    let .Some(steps) = (try std.sys.Fs.read_text("steps.txt")).ok() else { return 1u8 }
+    let state = Model {}
+    provide { ui.WindowHost } {
+        let win = ui.Window.open(WIDTH, HEIGHT, "Outline icons", .Dark, .Headless {})
+        if !win.is_open() { return 2u8 }
+        defer win.close()
+        let scene = ui.Scene.open<Msg>(256, WIDTH, HEIGHT)
+        scene.prefer(.Instant)
+        if !dracula.testing.screenshot(mut scene, mut win, state, "start.png", draw) { return 3u8 }
+        for line in std.text.lines(steps) {
+            let .Some(step) = dracula.testing.Step.parse(line) else { return 4u8 }
+            let n = step.number
+            let start = std.perf.now_ns()
+            let (ok, observed) = act(mut scene, mut state, step)
+            if !dracula.testing.screenshot(mut scene, mut win, state, "$n.png", draw) { return 5u8 }
+            let ms = (std.perf.now_ns() - start) / 1000000
+            let result = dracula.testing.step_result(ok, observed, .Some(ms))
+            if !(try std.sys.Fs.write("$n.txt", std.bytes.of_str(result))).is_ok() { return 6u8 }
+            if !ok { break }
+        }
+    }
+    0u8
+}

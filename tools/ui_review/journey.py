@@ -8,6 +8,7 @@ import re
 import tempfile
 
 import native
+import regions
 
 ACTIONS = {"click", "type", "press", "scroll", "expect", "screenshot", "restart", "wait"}
 
@@ -91,11 +92,33 @@ def _parse(project, config, name, screen):
 
 
 class Evidence:
-    def __init__(self, folder, record, steps):
+    def __init__(self, folder, record, steps, screen):
         self.folder, self.screen = folder, record
         self.index = 0
+        regions.validate(screen, len(steps))
+        self.config = screen
+        if screen.get("visualChecks"):
+            if "viewport" in screen:
+                record["viewport"] = screen["viewport"]
+            record["visualChecks"] = [
+                dict(name=rule["name"], at=rule["at"], regions=rule["regions"], status="skipped")
+                for rule in screen["visualChecks"]
+            ]
         record["steps"] = [dict(action=s["action"], argument=_display(s["argument"]), status="skipped")
                            for s in steps]
+
+    def _check(self, at, png):
+        rows = [r for r in self.screen.get("visualChecks", []) if r["at"] == at]
+        if not rows:
+            return
+        # These are independent observations. Keep the rest of the journey so
+        # a visual failure doesn't hide later state or prevent a restart.
+        try:
+            for row, outcome in zip(rows, regions.check(self.config, at, png), strict=True):
+                row.update(outcome)
+        except (OSError, ValueError, RuntimeError) as exc:
+            for row in rows:
+                row.update(status="failed", observed=str(exc))
 
     def _write(self, suffix, data):
         path = self.folder / f"{self.screen['name']}.{suffix}.png"
@@ -106,6 +129,7 @@ class Evidence:
 
     def initial(self, png):
         self.screen["initial"], self.screen["initial_sha256"] = self._write("start", png)
+        self._check("initial", png)
 
     def record(self, index, png, ms=None, observed="", expected="", error=""):
         if index != self.index or "initial" not in self.screen:
@@ -113,6 +137,7 @@ class Evidence:
         step = self.screen["steps"][index]
         if png is not None:
             step["image"], step["sha256"] = self._write(f"{index + 1:02}", png)
+            self._check(index + 1, png)
         elif not error:
             error = "Missing step screenshot"
         if ms is not None:
@@ -250,7 +275,7 @@ def run(project, config, folder, selected, result):
             try:
                 fixture, seed, steps = _parse(project, config, name, screen)
                 record.update(fixture=fixture)
-                evidence = Evidence(folder, record, steps)
+                evidence = Evidence(folder, record, steps, screen)
                 if target == "native":
                     _validate_native(screen, seed, steps)
                     entry = record["entry"] = screen["entry"]
@@ -267,7 +292,7 @@ def run(project, config, folder, selected, result):
                     if driver is None:
                         driver = stack.enter_context(browser.Browser(project, config))
                     journey_web.run(driver, screen, seed, steps, evidence)
-                record["status"] = "passed" if all(s["status"] == "passed" for s in record["steps"]) else "failed"
+                record["status"] = "passed" if _passed(record) else "failed"
             except Exception as exc:
                 error = str(exc)[:2000] or type(exc).__name__
                 record.update(error=error, status="failed")
@@ -275,6 +300,11 @@ def run(project, config, folder, selected, result):
                     pending = next((s for s in record["steps"] if s["status"] == "skipped"), None)
                     if pending:
                         pending.update(status="failed", detail=error)
+
+
+def _passed(record):
+    return bool(record["steps"]) and all(item["status"] == "passed"
+                                         for item in record["steps"] + record.get("visualChecks", []))
 
 
 def verify(folder, name, record):
@@ -299,5 +329,15 @@ def verify(folder, name, record):
             step.pop("image", None)
             step.update(status="failed", detail=error)
             record["status"] = "failed"
-    if not record["steps"] or any(s["status"] != "passed" for s in record["steps"]):
+    for check in record.get("visualChecks", []):
+        at = check["at"]
+        if at == "initial":
+            missing = "initial" not in record
+        elif type(at) is int and 1 <= at <= len(record["steps"]):
+            missing = "image" not in record["steps"][at - 1]
+        else:
+            raise ValueError("Invalid visual checkpoint in saved report")
+        if missing and check["status"] != "skipped":
+            check.update(status="failed", observed=error)
+    if not _passed(record):
         record["status"] = "failed"

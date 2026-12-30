@@ -42,6 +42,28 @@ def _fields(record: dict, names: str) -> dict:
     return result
 
 
+def _visual_checks(source: dict) -> list:
+    checks = []
+    rules = source.get("visualChecks")
+    if not isinstance(rules, list):
+        return checks
+    for rule in rules[:32]:
+        if not isinstance(rule, dict):
+            continue
+        at = rule.get("at")
+        if at != "initial" and (type(at) is not int or not 1 <= at <= 100):
+            continue
+        row = _fields(rule, "name at expected observed status")
+        boxes = rule.get("regions")
+        row["regions"] = [
+            box for box in (boxes[:64] if isinstance(boxes, list) else [])
+            if isinstance(box, list) and len(box) == 4 and all(type(v) is int for v in box)
+            and min(box[:2]) >= 0 and min(box[2:]) > 0
+        ]
+        checks.append(row)
+    return checks
+
+
 def _evidence(run: Path, manifest: dict) -> str:
     images = []
     lookup = {}
@@ -72,6 +94,10 @@ def _evidence(run: Path, manifest: dict) -> str:
             item.update(_fields(source, "fixture route" if journey else "interaction"))
             if journey:
                 item["initial"] = verified(source, "initial", "initial_sha256")
+                item["visualChecks"] = _visual_checks(source)
+                view = source.get("viewport")
+                if isinstance(view, list) and len(view) == 2 and all(type(n) is int and n > 0 for n in view):
+                    item["viewport"] = view
             item["steps"] = []
             for step in source.get("steps") or []:
                 if not isinstance(step, dict):
@@ -242,6 +268,7 @@ th { position:sticky; top:0; background:var(--panel); font-weight:550 }
 }
 #trail button[aria-current=step] { color:var(--brand); background:var(--tint); border-color:var(--brand) }
 #trail small { color:var(--status,var(--soft)); font-size:12px; font-weight:700 }
+#trail .visual { padding-left:7px; border-left:1px solid var(--line); font-weight:550 }
 #outcome { padding:12px 18px 16px }
 #outcome code { white-space:pre-wrap; padding:3px 7px; background:var(--bg); border-radius:5px; font-size:13px }
 #outcome p { white-space:pre-wrap; margin-top:9px }
@@ -250,6 +277,20 @@ th { position:sticky; top:0; background:var(--panel); font-weight:550 }
 #outcome dd { margin:2px 0 0; white-space:pre-wrap; font-weight:550 }
 #outcome .failed dd { color:var(--bad) }
 #outcome .line { gap:6px 12px }
+#outcome details { padding:10px 0 0; border-top:1px solid var(--line) }
+#outcome summary { padding-inline:3px }
+#outcome summary .tag { margin-left:12px; vertical-align:middle }
+#outcome summary b { font-weight:600; color:var(--ink) }
+.marked { flex:none; margin:auto; position:relative; width:min(100%,var(--actual),var(--fit)) }
+#stage.zoom .marked { width:var(--actual) }
+.marked img { display:block; margin:0; width:100%; max-height:none }
+.region { position:absolute; pointer-events:none; outline:2px solid var(--status);
+  box-shadow:0 0 0 3px #0008; border-radius:2px }
+.region::before { content:attr(data-index); position:absolute; top:0; left:0; transform:translate(-95%,-45%);
+  background:var(--status); color:var(--panel); line-height:15px; min-width:15px; text-align:center;
+  font:700 10px/15px system-ui,sans-serif; border-radius:6px }
+.region.edge::before { left:100%; transform:translate(0,-45%) }
+#stage.plain .region { display:none }
 #journeyViews { gap:3px }
 .journeys #zoom { margin-left:auto }
 #timeline { --gutter:clamp(14px,2vw,24px); --lead:42px; overflow-wrap:anywhere }
@@ -323,6 +364,7 @@ th { position:sticky; top:0; background:var(--panel); font-weight:550 }
   .toolbar button { padding:7px 8px }
 }
 @media(max-width:540px) {
+  .region::before { min-width:11px; font-size:9px; line-height:11px }
   #journey #totals { --gutter:12px }
   .track { padding-inline:2px }
   #outcome { padding:10px 12px 14px }
@@ -393,6 +435,7 @@ th { position:sticky; top:0; background:var(--panel); font-weight:550 }
             <button data-mode="diff">Diff</button>
             <button data-mode="both">Side by side</button>
           </div>
+          <button id="regions" aria-pressed="false" hidden>Highlight regions</button>
           <button id="zoom" aria-pressed="false" title="Display each image pixel at its original size">1:1</button>
         </div>
         <div id="stage"></div>
@@ -490,9 +533,30 @@ function showImages() {
   drawImages(keys,refs,labels,s.status === 'skipped' ? s.reason || 'Capture skipped' : 'No image available')
 }
 
-function drawImages(keys, refs, labels, placeholder) {
+function markRegions(img, checks, viewport) {
+  const frame = img.parentElement
+  const [width,height] = viewport || [img.naturalWidth,img.naturalHeight]
+  frame.style.setProperty('--actual',img.naturalWidth + 'px')
+  frame.style.setProperty('--fit',65 * img.naturalWidth / img.naturalHeight + 'vh')
+  for (const check of checks) {
+    for (const [i,[x,y,w,h]] of check.regions.entries()) {
+      if (x + w > width || y + h > height) continue
+      const box = add(frame,'i',null,'region ' + status(check.status))
+      if (x / width < .02 && (x + w) / width < .9) box.classList.add('edge')
+      box.setAttribute('aria-hidden','true')
+      box.dataset.index = i + 1
+      box.style.left = 100*x/width + '%'
+      box.style.top = 100*y/height + '%'
+      box.style.width = 100*w/width + '%'
+      box.style.height = 100*h/height + '%'
+    }
+  }
+}
+
+function drawImages(keys, refs, labels, placeholder, checks = []) {
   const stage = $('stage')
   $('zoom').disabled = !keys.length
+  $('regions').hidden = !keys.includes('after') || !checks.length
   stage.replaceChildren()
   if (!keys.length) {
     add(stage, 'p', placeholder, 'placeholder muted')
@@ -508,9 +572,14 @@ function drawImages(keys, refs, labels, placeholder) {
     pane.tabIndex = 0
     pane.setAttribute('aria-label', label)
     panes.push(pane)
-    const img = add(pane, 'img')
+    const marked = key === 'after' && checks.length
+    const img = add(marked ? add(pane,'div',null,'marked') : pane, 'img')
     img.alt = (screens[active].name || 'Screen') + ' · ' + label
-    img.onerror = () => { img.remove(); add(pane, 'span', 'Cannot decode image', 'placeholder muted') }
+    if (marked) {
+      const viewport = screens[active].viewport
+      img.onload = () => markRegions(img,checks,viewport)
+    }
+    img.onerror = () => { pane.replaceChildren(); add(pane, 'span', 'Cannot decode image', 'placeholder muted') }
     img.src = 'data:image/png;base64,' + images[refs[key]]
   }
   if (panes.length === 2) panes.forEach((p,i) => {
@@ -597,12 +666,19 @@ function summary(panel,s,title) {
   }
   const durations = s.steps.filter(timed).map(step => step.ms)
   const total = durations.reduce((a,b) => a+b,0)
+  if (s.visualChecks?.length) add(heading,'span','Actions','muted')
   for (const key of ['passed','failed','skipped']) {
     const count = s.steps.filter(step => step.status === key).length
     if (!count) continue
     const tag = add(heading,'span',null,'tag ' + key)
     add(tag,'i',null,'dot')
     tag.append(num(count) + ' ' + key)
+  }
+  if (s.visualChecks?.length) {
+    const failed = s.visualChecks.filter(c => c.status === 'failed').length
+    const done = s.visualChecks.filter(c => c.status === 'passed').length
+    const message = failed ? num(failed) + ' failed' : num(done) + ' / ' + num(s.visualChecks.length) + ' passed'
+    add(heading,'span','Visual checks · ' + message,failed ? 'tag failed' : 'muted')
   }
   const complete = s.steps.every(step => step.status === 'skipped' || timed(step))
   metric(totals,complete ? 'Total time' : 'Recorded time',durations.length ? num(total) + ' ms' : '—')
@@ -646,7 +722,9 @@ function timeline(s) {
   }
 }
 
-let position = 0
+let position = 0, highlight = null
+const checksAt = (s,index) => s.visualChecks.filter(c => c.at === (index || 'initial'))
+
 function journeyImages() {
   const s = screens[active], step = s.steps[position-1]
   const before = position > 1 ? s.steps[position-2].image : position === 1 ? s.initial : null
@@ -667,7 +745,11 @@ function journeyImages() {
   const keys = mode === 'pair' ? ['before','after'] : mode === 'before' ? ['before'] : after != null ? ['after'] : []
   $('imageTools').hidden = skipped || before == null && after == null
   const missing = skipped ? 'Step skipped' : (step ? 'Step' : 'Initial') + ' screenshot missing or unverified'
-  drawImages(skipped ? [] : keys,{before,after},labels,missing)
+  const checks = checksAt(s,position).filter(c => c.status !== 'skipped' && c.regions.length)
+  const marked = highlight ?? checks.some(c => c.status === 'failed')
+  $('stage').classList.toggle('plain',!marked)
+  $('regions').setAttribute('aria-pressed',String(marked))
+  drawImages(skipped ? [] : keys,{before,after},labels,missing,checks)
 }
 
 function revealStep(rail,button) {
@@ -675,6 +757,15 @@ function revealStep(rail,button) {
   const rect = button.getBoundingClientRect(), bounds = rail.getBoundingClientRect()
   if (rect.left < bounds.left + 4 || rect.right > bounds.right - 4) {
     rail.scrollLeft += rect.left - bounds.left + (rect.width - bounds.width) / 2
+  }
+}
+
+function valuesFor(parent,result) {
+  const values = add(parent,'dl')
+  for (const key of ['expected','observed']) {
+    const field = add(values,'div',null,key === 'observed' ? status(result.status) : '')
+    add(field,'dt',key === 'expected' ? 'Expected' : 'Observed')
+    add(field,'dd',result[key] === '' ? '—' : result[key] ?? '—')
   }
 }
 
@@ -703,15 +794,18 @@ function selectStep(index, focus = false) {
     const result = add(row,'span',null,'line')
     badge(result,step.status)
     if (timed(step)) add(result,'span',num(step.ms) + ' ms','muted')
-    if (step.expected != null && step.expected !== '') {
-      const values = add(outcome,'dl')
-      for (const key of ['expected','observed']) {
-        const field = add(values,'div',null,key === 'observed' ? status(step.status) : '')
-        add(field,'dt',key === 'expected' ? 'Expected' : 'Observed')
-        add(field,'dd',step[key] === '' ? '—' : step[key] ?? '—')
-      }
-    } else if (step.observed) metric(row,'Observed',step.observed)
+    if (step.expected != null && step.expected !== '') valuesFor(outcome,step)
+    else if (step.observed) metric(row,'Observed',step.observed)
     if (step.detail) add(outcome,'p',step.detail,step.status === 'failed' ? 'reason' : 'muted')
+  }
+  for (const check of checksAt(s,index)) {
+    const details = add(outcome,'details')
+    const title = add(details,'summary')
+    add(title,'span','Visual check · ','muted')
+    add(title,'b',check.name)
+    badge(title,check.status)
+    details.open = check.status === 'failed'
+    valuesFor(details,check)
   }
   if (mode !== 'pair' || step?.image == null) mode = 'after'
   journeyImages()
@@ -726,6 +820,7 @@ function showJourney(s) {
   $('stage').replaceChildren()
   $('outcome').replaceChildren()
   if (empty) return
+  let failed = -1
   for (const [index,step] of [null,...s.steps].entries()) {
     const action = String(step?.action || 'action')
     const label = step ? action[0].toUpperCase() + action.slice(1) : 'Initial'
@@ -736,6 +831,14 @@ function showJourney(s) {
     button.append(step ? index + '. ' + label : label)
     button.title = step ? ['Step ' + index, label, step.argument, titles[result], timed(step) && num(step.ms) + ' ms']
       .filter(Boolean).join(' · ') : 'Initial state'
+    const checks = checksAt(s,index)
+    const visualFailure = checks.some(c => c.status === 'failed')
+    if (checks.length) {
+      const verdict = visualFailure ? 'failed' : checks.every(c => c.status === 'passed') ? 'passed' : 'skipped'
+      add(button,'small',visualFailure ? '× Visual' : 'Visual','visual ' + verdict)
+      button.title += ' · Visual checks' + (visualFailure ? ' failed' : '')
+    }
+    if (failed < 0 && (result === 'failed' || visualFailure)) failed = index
     button.setAttribute('aria-label',button.title)
     button.onclick = () => selectStep(index)
   }
@@ -743,9 +846,8 @@ function showJourney(s) {
     const next = {ArrowLeft:position-1,ArrowRight:position+1,Home:0,End:s.steps.length}[e.key]
     if (present(next)) { e.preventDefault(); selectStep(next,true) }
   }
-  const failed = s.steps.findIndex(step => step.status === 'failed')
   mode = 'after'
-  selectStep(failed >= 0 ? failed+1 : s.steps.length ? 1 : 0)
+  selectStep(failed >= 0 ? failed : s.steps.length ? 1 : 0)
 }
 
 function select(index, focus = false) {
@@ -814,6 +916,10 @@ if (journey) {
   $('views').hidden = $('comparison').hidden = true
   $('back').onclick = () => selectStep(position-1)
   $('forward').onclick = () => selectStep(position+1)
+  $('regions').onclick = () => {
+    highlight = !$('stage').classList.toggle('plain')
+    $('regions').setAttribute('aria-pressed',String(highlight))
+  }
   const trail = $('trail')
   window.addEventListener('resize', () => revealStep(trail,trail.children[position]))
   for (const b of $('journeyViews').children) b.onclick = () => { mode = b.dataset.mode; journeyImages() }

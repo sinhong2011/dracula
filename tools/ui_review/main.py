@@ -446,6 +446,9 @@ def show(result, project):
                 timing = f"  {step['ms']} ms" if "ms" in step else ""
                 info = step.get("detail") or step.get("observed") or step["argument"]
                 print(f"  {i:2} {step['status']:8} {step['action']:12} {info}{timing}")
+            for check in record.get("visualChecks", []):
+                at = "initial" if check["at"] == "initial" else f"step {check['at']}"
+                print(f"     {check['status']:8} {check['name']} ({at})  {check.get('observed', '')}".rstrip())
         if record.get("interaction") == "tray":
             for step in record["steps"]:
                 outcome = step.get("observed", "")
