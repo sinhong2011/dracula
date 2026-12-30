@@ -8,6 +8,8 @@
 
 [原生服务与插件 (main, EN)](https://sinhong2011.github.io/dracula/services.md) · [WebView (main, EN)](https://sinhong2011.github.io/dracula/bridge.md)
 
+[应用更新与回滚 (main, EN)](https://sinhong2011.github.io/dracula/updates.md)
+
 [安装包与代码签名 (main, EN)](https://sinhong2011.github.io/dracula/signing.md)
 
 [画面对比与动效检查 (main, EN)](https://sinhong2011.github.io/dracula/ui-review.md)

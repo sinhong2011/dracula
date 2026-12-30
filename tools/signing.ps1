@@ -64,10 +64,15 @@ function Invoke-DraculaSign {
             '/tr', $env:DRACULA_WINDOWS_TIMESTAMP_URL, '/td', 'SHA256', $item.FullName) | Out-Host
         Invoke-DraculaSigningCommand $tool @('verify', '/pa', '/tw', $item.FullName) | Out-Host
     } elseif ($IsMacOS) {
-        if ($item.PSIsContainer -and $item.Extension -eq '.app') {
+        if (($item.PSIsContainer -and $item.Extension -eq '.app') -or
+            (!$item.PSIsContainer -and $item.Name -ceq 'DraculaUpdater')) {
             $options = if ($Sign) {
                 @('--sign', $env:DRACULA_MAC_SIGN_IDENTITY, '--timestamp', '--options', 'runtime')
             } else { @('--sign', '-') }
+            if ($Identifier) {
+                if ($Identifier -cnotmatch '\A[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+\z') { throw 'Expected a reverse-DNS helper identifier.' }
+                $options += @('--identifier', $Identifier)
+            }
         } elseif (!$item.PSIsContainer -and $item.Extension -eq '.dmg') {
             if (!$Sign) { return }
             $options = @('--sign', $env:DRACULA_MAC_SIGN_IDENTITY, '--timestamp')

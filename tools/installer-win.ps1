@@ -54,6 +54,8 @@ function New-DraculaSetup {
         throw 'Expected a payload folder and a new absolute setup.exe path outside it.'
     }
     $files = @("$Name.exe",'Dracula-LICENSE.txt')
+    $updates = Test-Path -LiteralPath "$Payload/DraculaUpdater.exe"
+    if ($updates) { $files += 'DraculaUpdater.exe' }
     $web = Test-Path -LiteralPath "$Payload/WebView2Loader.dll"
     if ($web) { $files += 'WebView2Loader.dll','WebView2-LICENSE.txt','WebView2-NOTICE.txt' }
     foreach ($file in $files) {
@@ -69,6 +71,7 @@ function New-DraculaSetup {
             "!define APP ""$Name"""
             "!define ID ""$Identifier"""
             "!define VER ""$Version"""
+            "!define UPDATES $([int]$updates)"
             "!define WEB $([int]$web)"
         )
         if ($Sign) {
@@ -140,6 +143,10 @@ LangString UninstallFailed ${LANG_SIMPCHINESE} "卸载失败。请关闭 ${APP} 
     ReadRegStr $2 HKCU "${KEY}" "DraculaApp"
     ReadRegStr $3 HKCU "${KEY}" "DisplayVersion"
     ReadRegStr $4 HKCU "${KEY}" "DraculaWeb"
+    ReadRegStr $6 HKCU "${KEY}" "DraculaUpdater"
+    ReadRegStr $7 HKCU "${KEY}" "DraculaInstallerVersion"
+    StrCmp $7 "" 0 +2
+    StrCpy $7 $3
 !macroend
 
 ; Keep a backup during replacement. Never move or delete a wildcard.
@@ -169,7 +176,10 @@ LangString UninstallFailed ${LANG_SIMPCHINESE} "卸载失败。请关闭 ${APP} 
 !macro Remove F
     Delete "$INSTDIR\${F}"
 !macroend
-!macro ManagedFiles Action Web
+!macro ManagedFiles Action Web Updater
+    StrCmp "${Updater}" "1" 0 noUpdates${Action}
+    !insertmacro ${Action} "DraculaUpdater.exe"
+    noUpdates${Action}:
     !insertmacro ${Action} "${APP}.exe"
     !insertmacro ${Action} "Dracula-LICENSE.txt"
     !insertmacro ${Action} "Uninstall.exe"
@@ -191,9 +201,11 @@ Section "Install"
     IfFileExists "$SMPROGRAMS\${APP}.lnk" conflict
     Goto prepare
   upgrade:
-    !insertmacro ManagedFiles CheckFile "$4"
+    !insertmacro ManagedFiles CheckFile "$4" "$6"
     ${VersionCompare} "$3" "${VER}" $0
     StrCmp $0 1 conflict
+    StrCmp $6 "1" +2
+    IfFileExists "$INSTDIR\DraculaUpdater.exe" conflict
     StrCmp $4 "1" prepare
     IfFileExists "$INSTDIR\WebView2Loader.dll" conflict
     IfFileExists "$INSTDIR\WebView2-LICENSE.txt" conflict
@@ -205,6 +217,9 @@ Section "Install"
     SetOutPath "$PLUGINSDIR\payload"
     File "files\${APP}.exe"
     File "files\Dracula-LICENSE.txt"
+    !if ${UPDATES} == 1
+        File "files\DraculaUpdater.exe"
+    !endif
     !if ${WEB} == 1
         File "files\WebView2Loader.dll"
         File "files\WebView2-LICENSE.txt"
@@ -215,8 +230,8 @@ Section "Install"
     SetOutPath "$INSTDIR"
     CreateDirectory "$INSTDIR\.dracula-previous"
     IfErrors conflict
-    !insertmacro ManagedFiles Save "$4"
-    !insertmacro ManagedFiles Install "${WEB}"
+    !insertmacro ManagedFiles Save "$4" "$6"
+    !insertmacro ManagedFiles Install "${WEB}" "${UPDATES}"
     CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${APP}.exe"
     WriteRegStr HKCU "${KEY}" "DisplayName" "${APP}"
     WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\${APP}.exe"
@@ -228,23 +243,27 @@ Section "Install"
     WriteRegStr HKCU "${KEY}" "DraculaApp" "${APP}"
     WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VER}"
     WriteRegStr HKCU "${KEY}" "DraculaWeb" "${WEB}"
+    WriteRegStr HKCU "${KEY}" "DraculaUpdater" "${UPDATES}"
+    WriteRegStr HKCU "${KEY}" "DraculaInstallerVersion" "${VER}"
     IfErrors rollback
-    !insertmacro ManagedFiles Discard "$4"
+    !insertmacro ManagedFiles Discard "$4" "$6"
     RMDir "$INSTDIR\.dracula-previous"
     IfErrors conflict
     IfFileExists "$INSTDIR\.dracula-previous" conflict
     Goto done
   rollback:
-    !insertmacro ManagedFiles Remove "${WEB}"
+    !insertmacro ManagedFiles Remove "${WEB}" "${UPDATES}"
     StrCmp $2 "" newFailed
     WriteRegStr HKCU "${KEY}" "DisplayVersion" "$3"
     WriteRegStr HKCU "${KEY}" "DraculaWeb" "$4"
+    WriteRegStr HKCU "${KEY}" "DraculaUpdater" "$6"
+    WriteRegStr HKCU "${KEY}" "DraculaInstallerVersion" "$7"
     Goto restore
   newFailed:
     Delete "$SMPROGRAMS\${APP}.lnk"
     DeleteRegKey HKCU "${KEY}"
   restore:
-    !insertmacro ManagedFiles Restore "$4"
+    !insertmacro ManagedFiles Restore "$4" "$6"
     RMDir "$INSTDIR\.dracula-previous"
     SetOutPath "$TEMP"
     RMDir "$INSTDIR"
@@ -258,13 +277,13 @@ SectionEnd
 Section "Uninstall"
     !insertmacro Start
     StrCmp $2 "${APP}" 0 conflict
-    StrCmp $3 "${VER}" 0 conflict
-    !insertmacro ManagedFiles CheckFile "$4"
+    StrCmp $7 "${VER}" 0 conflict
+    !insertmacro ManagedFiles CheckFile "$4" "$6"
     ClearErrors
     CreateDirectory "$INSTDIR\.dracula-previous"
     IfErrors conflict
-    !insertmacro ManagedFiles Save "$4"
-    !insertmacro ManagedFiles Discard "$4"
+    !insertmacro ManagedFiles Save "$4" "$6"
+    !insertmacro ManagedFiles Discard "$4" "$6"
     RMDir "$INSTDIR\.dracula-previous"
     IfErrors conflict
     IfFileExists "$INSTDIR\.dracula-previous" conflict
@@ -274,7 +293,7 @@ Section "Uninstall"
     RMDir "$INSTDIR"
     Goto done
   restore:
-    !insertmacro ManagedFiles Restore "$4"
+    !insertmacro ManagedFiles Restore "$4" "$6"
     RMDir "$INSTDIR\.dracula-previous"
   conflict:
     MessageBox MB_ICONSTOP "$(UninstallFailed)" /SD IDOK

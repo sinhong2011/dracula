@@ -1,0 +1,161 @@
+/// Run the packaged example to check a signed feed. There is no helper in
+/// development builds. Only a user-confirmed version may trigger replacement.
+namespace updates
+
+const TITLE: str = "Dracula"
+const CHECK_ON_START: bool = true
+
+@derive(Copy, Eq)
+enum Phase { Idle, Checking, Current, Available, Installing, Blocked, Unavailable, Failed }
+
+@derive(Copy, Eq)
+enum Request { None, Check, Install }
+
+struct Model {
+    lang: dracula.Locale = .En
+    phase: Phase = .Idle
+    request: Request = .None
+    version: str = ""
+    percent: u64 = 0
+    error: str = ""
+}
+
+@derive(Copy)
+enum Msg { Check, Later, Install, Close, Theme, Language(dracula.Locale) }
+
+fn status(s: Model) -> str {
+    let l = s.lang
+    let version = s.version
+    match s.phase {
+        .Idle => dracula.tr(l, "Check for a new version", "檢查是否有新版本", "检查是否有新版本")
+        .Checking => dracula.tr(l, "Checking for updates…", "正在檢查更新…", "正在检查更新…")
+        .Current => dracula.tr(l, "You’re up to date", "已是最新版本", "已是最新版本")
+        .Available => dracula.tr(l, "Version $version is available", "可更新至 $version", "可更新至 $version")
+        .Installing => if s.percent == 100 { dracula.tr(l, "Preparing to restart…", "正在準備重新啟動…", "正在准备重新启动…") }
+            else { dracula.tr(l, "Downloading  ${s.percent}%", "下載中  ${s.percent}%", "下载中  ${s.percent}%") }
+        .Blocked => dracula.tr(l, "Version $version was skipped", "已略過版本 $version", "已跳过版本 $version")
+        .Unavailable => dracula.tr(l, "Updater unavailable", "無法啟動更新程式", "无法启动更新程序")
+        .Failed => dracula.tr(l, "Update failed", "更新失敗", "更新失败")
+    }
+}
+
+fn detail(s: Model) -> str {
+    let l = s.lang
+    match s.phase {
+        .Idle | .Checking => dracula.tr(l, "You choose when to install and restart.", "您可以選擇何時安裝更新並重新啟動。", "您可以选择何时安装更新并重新启动。")
+        .Available => dracula.tr(l, "Save your work before restarting.", "重新啟動前請先儲存工作。", "重新启动前请先保存工作。")
+        .Installing => dracula.tr(l, "The app will restart after verification.", "驗證完成後將重新啟動。", "验证完成后将重新启动。")
+        .Blocked => dracula.tr(l, "The previous version was restored. Try again after the next release.",
+            "已回復至先前版本，請等候下次更新。", "已恢复到先前版本，请等候下次更新。")
+        .Unavailable => dracula.tr(l, "Open a packaged copy with updates enabled.", "請開啟已啟用更新的安裝版本。", "请打开已启用更新的安装版本。")
+        .Failed => dracula.tr(l, "Try again later. Error code ${s.error}", "請稍後再試。錯誤碼 ${s.error}", "请稍后再试。错误码 ${s.error}")
+        .Current => dracula.tr(l, "No newer version is available.", "目前沒有可用的更新。", "当前没有可用的更新。")
+    }
+}
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(app.dark)
+    let lang = app.state.lang
+    let phase = app.state.phase
+    let surface = dracula.animated(mut v, .Control, ui.Style { bg: .Some(p.canvas) })
+    v.col("updates", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), gap: 16.0, style: surface }) { mut v =>
+        v.row("header", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+            if v.width() >= 520.0 {
+                dracula.label(mut v, p, "section", dracula.tr(lang, "Software update", "軟體更新", "软件更新"), .Heading)
+            }
+            v.rect("space", ui.Box { w: .Fill })
+            dracula.language_picker(mut v, p, "language", lang) { next => Msg.Language(next) }
+            dracula.theme_switch(mut v, p, "theme", lang, app.dark, Msg.Theme)
+        }
+        let body = dracula.animated(mut v, .Pane, ui.Style {}, true)
+        let step = match phase {
+            .Idle => "idle", .Checking => "checking", .Current => "current", .Available => "available",
+            .Installing => "installing", .Blocked => "blocked", .Unavailable => "unavailable", .Failed => "failed"
+        }
+        v.col("status-$step", ui.Box { h: .Fill, gap: 10.0, justify: .Center, style: body }) { mut v =>
+            dracula.paragraph(mut v, p, "title", status(app.state), .Title)
+            dracula.paragraph(mut v, p, "note", detail(app.state), .Muted)
+            if phase == .Installing {
+                let size = ui.Size { w: std.f32.max(0.0, v.width() - 48.0), h: 6.0 }
+                dracula.progress(mut v, "progress", "fill", size, p.line, p.accent, app.state.percent.to_f32(), 100.0)
+            }
+        }
+        v.row("actions", ui.Box { h: .Fixed(40.0), align: .Center, justify: .End, gap: 8.0 }) { mut v =>
+            if phase == .Available {
+                dracula.action(mut v, p, "later", dracula.tr(lang, "Later", "稍後", "稍后"), .Plain, Msg.Later)
+                dracula.action(mut v, p, "install", dracula.tr(lang, "Install and restart", "安裝並重新啟動", "安装并重新启动"), .Primary, Msg.Install)
+            } else if phase != .Installing {
+                dracula.action(mut v, p, "close", dracula.tr(lang, "Close", "關閉", "关闭"), .Quiet, Msg.Close)
+                if phase != .Checking {
+                    dracula.action(mut v, p, "check", dracula.tr(lang, "Check for updates", "檢查更新", "检查更新"), .Primary, Msg.Check)
+                }
+            }
+        }
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Check => if app.state.phase != .Installing && app.state.phase != .Checking { app.state.request = .Check }
+        .Install => if app.state.phase == .Available { app.state.request = .Install }
+        .Later => if app.state.phase == .Available { app.state.request = .None; app.state.phase = .Idle }
+        .Close => cmds.quit()
+        .Theme => app.dark = !app.dark
+        .Language(locale) => app.state.lang = locale
+    }
+}
+
+fn run(verify: bool) -> u8 needs { ui.WindowHost, dracula.updates.Host } {
+    let runner = ui.app.Runner.open<ui.app.Main, Msg>()
+    defer runner.close()
+    defer dracula.updates.close()
+    let window = dracula.Window { title: TITLE, width: 530.0, height: 300.0, min_width: 440.0, min_height: 280.0, idle_ms: 50 }
+    let app = dracula.App.new(Model {}, false)
+    let first = true
+    let confirmed = false
+    while dracula.next(mut runner, window, mut app, { _, mut _sh => }, draw, update) {
+        // The first successful frame marks startup as healthy. Do not acknowledge
+        // from a constructor or before the window has opened.
+        if verify && confirmed { return 0 }
+        if first {
+            first = false
+            confirmed = dracula.updates.ready()
+            if !confirmed && (CHECK_ON_START || verify) { app.state.request = .Check }
+        }
+        let changed = app.state.request != .None
+        match app.state.request {
+            .Check => app.state.phase = if dracula.updates.check() { .Checking } else { .Unavailable }
+            .Install => {
+                app.state.percent = 0
+                app.state.phase = if dracula.updates.install(app.state.version) { .Installing } else { .Unavailable }
+            }
+            .None => {}
+        }
+        app.state.request = .None
+        for _ in 0..16 {
+            let event = dracula.updates.poll()
+            if event is .None { break }
+            changed = true
+            match move event {
+                .None => {}
+                .Current => { if verify { return 3 }; app.state.phase = .Current }
+                .Available(version) => {
+                    app.state.version = move version
+                    app.state.phase = .Available
+                    if verify { app.state.request = .Install }
+                }
+                .Blocked(version) => { if verify { return 4 }; app.state.version = move version; app.state.phase = .Blocked }
+                .Progress(n) => app.state.percent = n
+                .Error(code) => { if verify { return 5 }; app.state.error = move code; app.state.phase = .Failed }
+                .Restart => return 0
+            }
+        }
+        if verify && app.state.phase == .Unavailable { return 6 }
+        if changed { runner.invalidate_all(); runner.wake_now() }
+    }
+    if verify || runner.open_error_count() != 0 { 2u8 } else { 0u8 }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, dracula.updates.Host } { run(false) }
+}

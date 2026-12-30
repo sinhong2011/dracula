@@ -10,6 +10,11 @@ on:
       - 'workspace.blood'
       - 'package.lock'
       - 'tools/blood.ps1'
+      - 'tools/package*.ps1'
+      - 'tools/installer*.ps1'
+      - 'tools/signing*.ps1'
+      - 'tools/updater/**'
+      - 'tools/updates*'
       - 'tools/bindings*'
       - 'tools/bridge_runtime_tests.mjs'
       - 'tools/assets.ps1'
@@ -27,6 +32,11 @@ on:
       - 'workspace.blood'
       - 'package.lock'
       - 'tools/blood.ps1'
+      - 'tools/package*.ps1'
+      - 'tools/installer*.ps1'
+      - 'tools/signing*.ps1'
+      - 'tools/updater/**'
+      - 'tools/updates*'
       - 'tools/bindings*'
       - 'tools/bridge_runtime_tests.mjs'
       - 'tools/assets.ps1'
@@ -61,5 +71,8 @@ jobs:
       - name: Verify the pinned compiler and run frozen checks and native tests
         shell: pwsh
         run: ./tools/ci.ps1 -TestOnly
+      - name: Check desktop updater and signed feed
+        working-directory: tools/updater
+        run: go test -count=1 ./...
       - name: Check WebView message ordering, flow control and cancellation
         run: node --unhandled-rejections=strict --test tools/bridge_runtime_tests.mjs

@@ -6,7 +6,7 @@ param(
     [switch]$GlobalCli, [switch]$Tray, [switch]$Release, [switch]$Watch,
     [string]$Template, [switch]$Run, [switch]$Offline,
     [switch]$Help, [switch]$Version,
-    [switch]$Installer, [switch]$Sign, [switch]$Notarize,
+    [switch]$Installer, [switch]$Sign, [switch]$Notarize, [switch]$Updates,
     [ValidateSet('auto','clang')][string]$Linker,
     [Alias('Profile')][switch]$BuildProfile,
     [Alias('Dry-Run')][switch]$DryRun,
@@ -28,7 +28,7 @@ if ($Command -eq 'ui-review') {
     if ($Project) { $review += @('--project', $Project) }
     if ($Json) { $review += '--json' }
     if ($Help -or !$review.Count) { $review += '--help' }
-    if ($Tray -or $Release -or $Watch -or $Template -or $Run -or $Offline -or $Linker -or $BuildProfile -or $DryRun -or $All -or $Installer -or $Sign -or $Notarize) {
+    if ($Tray -or $Release -or $Watch -or $Template -or $Run -or $Offline -or $Linker -or $BuildProfile -or $DryRun -or $All -or $Installer -or $Sign -or $Notarize -or $Updates) {
         throw 'Unknown ui-review option. Run dracula ui-review --help.'
     }
     $venv = if ($IsWindows) { "$HOME/.dracula-review/Scripts/python.exe" } else { "$HOME/.dracula-review/bin/python" }
@@ -48,6 +48,16 @@ if ($Command -eq 'ui-review') {
 }
 if ($Help -or $Command -in 'help','--help' -or $Path -eq '--help' -or '--help' -in $Options) {
     Get-Content -LiteralPath "$PSScriptRoot/CLI-HELP.txt"
+    return
+}
+if ($Command -eq 'updates') {
+    if ($Path -ne 'keygen' -or $Options.Count -ne 1 -or !$Options[0] -or $Options[0].StartsWith('-') -or
+        $Installer -or $Sign -or $Notarize -or $Updates -or $Project -or $Watch -or $Run -or $Template -or
+        $BuildProfile -or $Linker -or $Json -or $All -or $Check -or $DryRun -or $Offline -or $Release -or $Tray) {
+        throw 'Usage: dracula updates keygen <new-private-key-file>'
+    }
+    . "$PSScriptRoot/tools/updates.ps1"
+    New-DraculaUpdateKey $Options[0]
     return
 }
 if (!$Command) { $Command = 'doctor' }
@@ -70,6 +80,7 @@ for ($i=0; $i -lt $Options.Count; $i++) {
             $Linker = $Options[$i]
         }
         '--release' { $Release = $true }
+        '--updates' { $Updates = $true }
         '--installer' { $Installer = $true }
         '--sign' { $Sign = $true }
         '--notarize' { $Notarize = $true }
@@ -88,8 +99,8 @@ for ($i=0; $i -lt $Options.Count; $i++) {
 if ($Command -notin 'new','sync','adopt','doctor','check','fetch','lint','test','build','cache','preview','run','dev','gallery','package','add','update','bindings','assets') {
     throw "Unknown command '$Command'. Run dracula help."
 }
-if (($Installer -or $Sign -or $Notarize) -and $Command -ne 'package') {
-    throw 'Use --installer, --sign and --notarize with package.'
+if (($Installer -or $Sign -or $Notarize -or $Updates) -and $Command -ne 'package') {
+    throw 'Use --installer, --updates, --sign and --notarize with package.'
 }
 if ($Notarize -and (!$IsMacOS -or !$Sign)) { throw 'Use --notarize with package --sign on macOS.' }
 if ($BuildProfile -and $Command -notin 'build','dev','package') { throw 'Use --profile with build, dev or package.' }
@@ -138,7 +149,7 @@ if (!(Test-Path -LiteralPath "$workspaceRoot/workspace.blood" -PathType Leaf)) {
 if ($Command -in 'new','adopt','sync','update','add') {
     if ($generated) { throw 'Use the installed dracula command or the original framework checkout to manage packages.' }
     if ($Command -eq 'add') {
-        if ($Path -notin 'tray','i18n','web','watch') { throw 'Usage: dracula add tray|i18n|web|watch [--project DIR]' }
+        if ($Path -notin 'tray','i18n','web','watch','updates') { throw 'Usage: dracula add tray|i18n|web|watch|updates [--project DIR]' }
         & "$kit/tools/add.ps1" -Target $workspaceRoot -Feature $Path
         return
     }
@@ -162,9 +173,9 @@ if ($Command -in 'new','adopt','sync','update','add') {
         & "$kit/tools/packages.ps1" -Target $target
         return
     }
-    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; bridge='bridge'; services='services'}
+    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; bridge='bridge'; services='services'; updates='updates'}
     if ($Template) {
-        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, bridge or services." }
+        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, bridge, services or updates." }
         $example = $choices[$Template]
         $Tray = $example -in 'traydemo','services'
     }
@@ -178,12 +189,14 @@ if ($Command -in 'new','adopt','sync','update','add') {
     $null = New-Item -ItemType Directory -Path $target
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
     $withWeb = $example -in 'bridge','services'
-    & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:$withWeb -Watch:($example -eq 'services')
+    & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:$withWeb -Watch:($example -eq 'services') -Updates:($example -eq 'updates')
     foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
+    . "$kit/tools/updates.ps1"
+    Copy-DraculaUpdaterTools "$target/tools"
     & "$kit/tools/ui_review/copy.ps1" -Destination "$target/tools"
-    if ($withWeb) {
+    if ($withWeb -or $example -eq 'updates') {
         Copy-Item -LiteralPath "$kit/blood-lint.json" -Destination "$target/blood-lint.json"
     }
     if ($example -eq 'bridge') {
@@ -281,6 +294,6 @@ if ($Command -eq 'build' -and !$needsVS) {
     $shell = if ($IsWindows) { "$PSHOME/pwsh.exe" } else { "$PSHOME/pwsh" }
     & $shell -NoLogo -NoProfile -File $worker $Command $entry `
         -Workspace $workspaceRoot -Release:$Release -BuildProfile:$BuildProfile -Json:$Json -DryRun:$DryRun -All:$All -Watch:$Watch -ViaClang:$viaClang -Offline:$Offline `
-        -Installer:$Installer -Sign:$Sign -Notarize:$Notarize
+        -Installer:$Installer -Sign:$Sign -Notarize:$Notarize -Updates:$Updates
 }
 if ($LASTEXITCODE) { throw "Dracula $Command failed (exit $LASTEXITCODE)." }

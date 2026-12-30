@@ -4,7 +4,7 @@ param(
     [string]$Workspace = (Split-Path $PSScriptRoot -Parent),
     [switch]$BuildProfile, [switch]$Json, [switch]$DryRun, [switch]$All, [switch]$Watch, [switch]$ViaClang,
     [string]$PreviewBinary, [switch]$Offline,
-    [switch]$Installer, [switch]$Sign, [switch]$Notarize
+    [switch]$Installer, [switch]$Sign, [switch]$Notarize, [switch]$Updates
 )
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $Workspace
@@ -228,7 +228,7 @@ if ($Command -eq 'package') {
     try {
         Invoke-DraculaBuild
         & "$PSScriptRoot/package.ps1" -Binary $binary -Workspace $Workspace -Entry $Entry -WebView:$webView `
-            -Installer:$Installer -Sign:$Sign -Notarize:$Notarize -ExportBinary
+            -Installer:$Installer -Sign:$Sign -Notarize:$Notarize -Updates:$Updates -ExportBinary
     } finally {
         $dir = Get-Item -LiteralPath $scratch -Force
         if (!$dir.LinkType -and $dir.Parent.FullName -eq $dist.FullName -and $dir.Name -match '^release-[a-f0-9]{32}$') {

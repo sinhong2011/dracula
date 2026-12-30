@@ -75,6 +75,8 @@ On `main`, use `--template bridge` for [a native window with an interactive WebV
 
 Use `--template services` on `main` to [monitor a file](docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
 
+The `updates` template on `main` adds a [native update window](docs/update-client.md). Run the [local update test](docs/updates.md#try-it-without-publishing) to see an upgrade and an automatic rollback without publishing anything.
+
 Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](docs/adoption.en.md) for existing apps.
 
 <details>
@@ -108,6 +110,7 @@ The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a t
 | `dracula update` | Sync managed packages from your installed kit. Reinstall the CLI to get a newer kit. |
 | `dracula package` | Write a release ZIP and SHA-256 checksum under `dist/` on the current platform. |
 | `dracula package --installer` · `main` | Also build a [per-user Windows setup or macOS disk image](docs/signing.md#build-an-installer). |
+| `dracula package --updates` · `main` | Bundle the optional helper and create a [signed update feed](docs/updates.md) for the app. |
 | `dracula package --sign` · `main` | [Sign the app and any installer](docs/signing.md) with your identity. On macOS, `--notarize` also submits them to Apple. |
 
 Packages include your executable and the Dracula notice. Windows builds are unsigned. macOS builds include an ad hoc signed `.app`. Supply your own additional resources, distribution signatures and notarization.

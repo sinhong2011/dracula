@@ -1,0 +1,87 @@
+/// One update session per desktop application, owned by its UI thread.
+/// The packaged helper owns the feed URL, verification key and installation.
+namespace dracula.updates
+
+pub extern service Host {
+    fn launch(version: [u8]) -> bool = "dracula_updates_launch"
+    fn receive(mut buffer: [u8]) -> u64 = "dracula_updates_receive"
+    fn acknowledge() -> bool = "dracula_updates_acknowledge"
+    fn release() = "dracula_updates_release"
+}
+
+@derive(Eq)
+pub enum Event {
+    None
+    Current
+    Available(str)
+    Blocked(str)
+    Progress(u64)
+    Restart
+    Error(str)
+}
+
+priv fn number(token: str, limit: u64) -> Option<u64> {
+    if token.len() == 0 || token.len() > 5 || (token.len() > 1 && token.byte(0) == '0') { return .None }
+    for ch in std.bytes.of_str(token) {
+        if ch < '0' || ch > '9' { return .None }
+    }
+    let .Some(n) = (try std.num.parse_u64(token)).ok() else { return .None }
+    if n > limit { return .None }
+    .Some(n)
+}
+
+priv fn valid_version(version: str) -> bool {
+    if version.len() < 5 || version.len() > 17 { return false }
+    let parts = version.split(".")
+    parts.len() == 3 && number(parts[0], 65535) is .Some(_) &&
+        number(parts[1], 65535) is .Some(_) && number(parts[2], 65535) is .Some(_)
+}
+
+priv fn decode(line: str) -> Event {
+    if line == "current" { return .Current }
+    if line == "restart" { return .Restart }
+    if line.starts_with("available ") && valid_version(line[10..line.len()]) {
+        return .Available(line[10..line.len()].clone())
+    }
+    if line.starts_with("blocked ") && valid_version(line[8..line.len()]) {
+        return .Blocked(line[8..line.len()].clone())
+    }
+    if line.starts_with("progress ") && number(line[9..line.len()], 100) is .Some(percent) {
+        return .Progress(percent)
+    }
+    if line.starts_with("error ") && line.len() > 6 && line.len() <= 70 {
+        let code = line[6..line.len()]
+        for ch in std.bytes.of_str(code) {
+            if !std.text.is_ascii_alnum(ch) && ch != '-' && ch != '_' { return .Error("protocol") }
+        }
+        return .Error(code.clone())
+    }
+    .Error("protocol")
+}
+
+/// Return immediately. Missing helper, unsupported platform or busy session returns false.
+pub fn check() -> bool needs { Host } { Host.launch(std.bytes.of_str("")) }
+
+/// Call only after the user accepts an Available version. The helper verifies it again.
+pub fn install(version: str) -> bool needs { Host } {
+    valid_version(version) && Host.launch(std.bytes.of_str(version))
+}
+
+/// Drain on each native tick. Restart means save state and leave the app promptly.
+/// The helper replaces the installed files only after this process has exited.
+pub fn poll() -> Event needs { Host } {
+    let bytes: [u8; 128] = [0u8; 128]
+    let n = Host.receive(mut bytes)
+    if n == 0 { return .None }
+    if n > 128 { return .Error("helper") }
+    let event = decode(std.text.from_utf8_lossy(bytes[0u64..n]))
+    if !(event is .Progress(_)) { Host.release() }
+    move event
+}
+
+/// Call after the first successful window frame to confirm a healthy launch.
+/// Returns false on ordinary starts. The challenge is consumed once.
+pub fn ready() -> bool needs { Host } { Host.acknowledge() }
+
+/// Release the local event pipe at app shutdown. Never terminates the installer.
+pub fn close() needs { Host } { Host.release() }

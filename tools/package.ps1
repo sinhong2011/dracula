@@ -2,7 +2,7 @@
 # Publish only a finished archive and any requested installer. Never collect dist/.
 param(
     [Parameter(Mandatory)][string]$Binary, [Parameter(Mandatory)][string]$Workspace,
-    [string]$Entry, [switch]$WebView, [switch]$Installer, [switch]$Sign, [switch]$Notarize, [switch]$ExportBinary
+    [string]$Entry, [switch]$WebView, [switch]$Installer, [switch]$Sign, [switch]$Notarize, [switch]$Updates, [switch]$ExportBinary
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -and !$IsMacOS) { throw 'Packaging supports Windows and macOS hosts.' }
@@ -27,10 +27,15 @@ $os = if ($IsMacOS) { 'macos' } else { 'windows' }
 $stem = "$name-$version-$os-$arch"
 $slug = $name.ToLowerInvariant() -replace '[^a-z0-9-]+','-'
 $identifier = if ($env:DRACULA_BUNDLE_ID) { $env:DRACULA_BUNDLE_ID } else { "app.dracula.$slug" }
+if ($Updates) {
+    . "$PSScriptRoot/updates.ps1"
+    $settings = Get-DraculaUpdateSettings -Workspace $Workspace -Name $name -Version $version -Platform "$os-$arch" -WebView:$WebView -Sign:$Sign
+    $identifier = $settings.Identifier
+}
 if (($IsMacOS -or $Installer) -and $identifier -cnotmatch '\A[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+\z') {
     throw 'Use a reverse-DNS DRACULA_BUNDLE_ID.'
 }
-if (($Installer -or $Sign) -and !$env:DRACULA_BUNDLE_ID -and $slug -notmatch '[a-z0-9]') {
+if (($Installer -or $Sign) -and !$Updates -and !$env:DRACULA_BUNDLE_ID -and $slug -notmatch '[a-z0-9]') {
     throw 'Set DRACULA_BUNDLE_ID to a unique reverse-DNS identifier for this application.'
 }
 $notice = "$Workspace/pkg/dracula/LICENSE"
@@ -80,11 +85,21 @@ $published = $false
 try {
     $null = New-Item -ItemType Directory -Path $payload,$backup
     Copy-Item -LiteralPath $notice -Destination "$payload/Dracula-LICENSE.txt"
+    if ($Updates) {
+        $sdk = Invoke-DraculaGo @('env','GOROOT')
+        $goNotice = [IO.File]::ReadAllText((Join-Path $sdk 'LICENSE'))
+        [IO.File]::AppendAllText("$payload/Dracula-LICENSE.txt", "`n`nGo runtime and standard library`n`n$goNotice")
+    }
     if ($IsWindows) {
         $exe = "$payload/$name.exe"
         Copy-Item -LiteralPath $Binary -Destination $exe
         if ($WebView) { & "$PSScriptRoot/webview2.ps1" -Destination $payload }
         if ($Sign) { Invoke-DraculaSign -Path $exe -Sign }
+        if ($Updates) {
+            $helper = "$payload/DraculaUpdater.exe"
+            New-DraculaUpdater $settings $helper
+            if ($Sign) { Invoke-DraculaSign -Path $helper -Sign }
+        }
         [IO.Compression.ZipFile]::CreateFromDirectory($payload, $zip)
         if ($Installer) {
             . "$PSScriptRoot/installer-win.ps1"
@@ -95,7 +110,7 @@ try {
         $app = "$payload/$name.app"
         $null = New-Item -ItemType Directory -Path "$app/Contents/MacOS","$app/Contents/Resources"
         Copy-Item -LiteralPath $Binary -Destination "$app/Contents/MacOS/$name"
-        Copy-Item -LiteralPath $notice -Destination "$app/Contents/Resources/Dracula-LICENSE.txt"
+        Copy-Item -LiteralPath "$payload/Dracula-LICENSE.txt" -Destination "$app/Contents/Resources/Dracula-LICENSE.txt"
         $label = [Security.SecurityElement]::Escape($name)
     @"
 <?xml version="1.0" encoding="UTF-8"?>
@@ -110,6 +125,12 @@ try {
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 "@ | Set-Content -LiteralPath "$app/Contents/Info.plist" -Encoding utf8NoBOM
+        if ($Updates) {
+            $null = New-Item -ItemType Directory -Path "$app/Contents/Helpers"
+            $helper = "$app/Contents/Helpers/DraculaUpdater"
+            New-DraculaUpdater $settings $helper
+            Invoke-DraculaSign -Path $helper -Sign:$Sign -Identifier "$identifier.updater"
+        }
         Invoke-DraculaSign -Path $app -Sign:$Sign
         if ($Notarize) { Invoke-DraculaNotary -Path $app -Stage $stage }
         # Preserve stapled tickets and executable permissions in the portable archive.
@@ -121,6 +142,11 @@ try {
             if ($Sign) { Invoke-DraculaSign -Path $setup -Identifier "$identifier.dmg" -Sign }
             if ($Notarize) { Invoke-DraculaNotary -Path $setup -Stage $stage }
         }
+    }
+    if ($Updates) {
+        $metadata = "$stage/latest-$os-$arch.json"
+        New-DraculaUpdateManifest $settings $zip $metadata
+        $artifacts += $metadata
     }
     $files = @()
     foreach ($artifact in $artifacts) {

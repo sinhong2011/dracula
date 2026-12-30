@@ -11,7 +11,7 @@ This comparison covers the source checkout. Check the [release notes](https://gi
 | Share system integrations | [Service plugins](services.md) register in Blood with explicit capabilities, startup, cleanup and separate grants for WebView methods and events. The file monitor combines a watcher and a native-only tray. | [MyGo plugins](https://github.com/egoist/mygo/blob/main/docs/plugins.md) cover more services, including network and database access. Dracula currently supplies two adapters, samples a single path per watcher and lets the app validate plugin payloads. |
 | Iterate on a running application | [Live refresh](bridge.md#refresh-a-running-page) keeps the process and native model alive on web edits. CSS preserves DOM identity. HTML and script remounts restore keyed inputs, focus, selection and scroll. Failed edits leave the last page running. | [NSH development](https://nsh.dev/docs/dev-server-and-debugging/) also covers other host platforms and debugging. Dracula restarts for native or contract changes. JavaScript module state and unkeyed fields can be lost on remount. |
 | Deliver an app | [Packaging and signing](signing.md) creates ZIPs, per-user Windows installers and macOS disk images. Distribution signing and Apple notarization are opt-in. | [MyGo distribution](https://github.com/egoist/mygo/blob/main/docs/distribution.md) also covers Linux packages, universal Mac apps, file associations, URL schemes and more extensive app metadata. Production credentials and clean-machine installation still need verification. |
-| Update an installed app | A Windows setup upgrades an existing installation, refuses downgrades and attempts to restore files on a replacement failure. The developer CLI’s `update` command syncs vendored source packages. | [MyGo updates](https://github.com/egoist/mygo/blob/main/docs/updates.md) also use signed update data and deltas. A runtime updater needs authenticated release metadata, download verification, handover to a new version and recovery after restart. |
+| Update an installed app | The [updater](updates.md) signs platform-specific feeds, checks in the background and asks before downloading and restarting. A failed startup triggers [rollback](#application-update-verification). | [MyGo updates](https://github.com/egoist/mygo/blob/main/docs/updates.md) also offer deltas, history, release notes, reminders, persistent skip preferences and hosted publishing options. Dracula uses direct feeds and full ZIPs. Key rotation and recovery from an interrupted replacement need further work. |
 | Embed a view in an existing app | Windows and macOS desktop hosts are exercised. Browser demonstrations use Blood WASM. | [NSH embeds](https://nsh.dev/docs/platforms/) also cover mobile and existing host apps. Linux WebView, mobile runners and embeddable host SDKs need independent platform builds and tests. |
 | Load optional features at runtime | Current package installation changes the sources used at build time. | [NSH extension packages](https://nsh.dev/docs/extensions/) offer a signed runtime extension model. Loading, unloading, version compatibility and rollback require separate validation. |
 
@@ -38,6 +38,21 @@ The [bridge test guide](bridge.md#check-the-integration) covers the first three 
 | Fill the inbox and enqueue another 32 cancellations | FIFO order preserved | FIFO order preserved |
 
 Refresh times are one local sample per edit, measured from file write through receipt of the in-page state checks. They include watcher debounce and the native round trip. The macOS host logged a sandbox extension warning for the temporary extraction path. The app completed the acknowledgement exchange and exited successfully. This exercise covers local archives. Distribution signing, notarization and installation on a clean end-user machine remain separate checks.
+
+## Application update verification
+
+Run the [local update exercise](updates.md#try-it-without-publishing) on an interactive desktop. It generates a fresh Ed25519 key and builds four versions of the [native app](../examples/updates/main.blood) behind a loopback HTTP server. It uses a disposable copy with automatic acceptance and a deliberate startup failure. The actual template checks for a new version after opening its first window, then waits for user confirmation.
+
+| Exercise | Windows x64 | Mac M1 Pro |
+| --- | --- | --- |
+| Reject a target change after confirmation, an altered signed feed and a modified ZIP | Passed | Passed |
+| Start 0.1.0 from the ZIP, install 0.2.0, confirm the first frame over a private pipe | Passed | Passed |
+| Fail before opening 0.3.0, restore the exact 0.2.0 executable and helper, retain user files, suppress another 0.3.0 attempt | Passed | Passed |
+| Accept and start a later 0.4.0 build | Passed | Passed |
+
+The [desktop test](../tools/updates_smoke.py) exercises a portable installation. The [Windows setup tests](../tools/installer_win_tests.ps1) use an INI substitute for HKCU, including the changed display version after an app update. The [update feed tests](../tools/updater/feed_test.go) cover signature, target and expiry checks, redirect refusal and short downloads. [Replacement tests](../tools/updater/apply_test.go) cover rejected ZIP entries, user data, incomplete recovery and rollback. Run `go vet ./...` and `go test -count=1 ./...` in `tools/updater` on each desktop.
+
+Production HTTPS hosting, real registry integration, trusted platform signing and a power failure mid-replacement remain unverified. The test's cryptographic feed signatures are real and independent of the [platform signing tests](#distribution-verification). Update controls are native and do not add any authority to AI content.
 
 ## Distribution verification
 

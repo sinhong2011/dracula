@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-param([Parameter(Mandatory)][string]$Target,[Parameter(Mandatory)][ValidateSet('tray','web','watch','i18n')][string]$Feature)
+param([Parameter(Mandatory)][string]$Target,[Parameter(Mandatory)][ValidateSet('tray','web','watch','updates','i18n')][string]$Feature)
 $ErrorActionPreference = 'Stop'
 $Target = (Resolve-Path -LiteralPath $Target).ProviderPath
 $generated = Test-Path -LiteralPath "$Target/app/package.blood" -PathType Leaf
@@ -82,12 +82,14 @@ if (!$has) {
 }
 $snapshot = Get-Content -LiteralPath "$Target/dracula.lock" -Raw | ConvertFrom-Json
 if (!$snapshot.$featureName) {
-    & "$PSScriptRoot/packages.ps1" -Target $Target -EnableTray:($Feature -eq 'tray') -EnableWeb:($Feature -eq 'web') -EnableWatch:($Feature -eq 'watch')
+    & "$PSScriptRoot/packages.ps1" -Target $Target -EnableTray:($Feature -eq 'tray') -EnableWeb:($Feature -eq 'web') -EnableWatch:($Feature -eq 'watch') -EnableUpdates:($Feature -eq 'updates')
 }
 if ($insert) { [IO.File]::WriteAllText($members, $workspace) }
 if (!$has) { [IO.File]::WriteAllText($manifest, $content) }
 if ($Feature -eq 'tray') {
     Write-Host 'Installed dracula.tray. Your window lifecycle is unchanged. See the tray template for open, poll and close.'
+} elseif ($Feature -eq 'updates') {
+    Write-Host 'Installed dracula.updates. Call ready after the first window frame and package with --updates.'
 } elseif ($Feature -eq 'watch') {
     Write-Host 'Installed dracula.watch. Choose a file in native code and poll for changes with dracula.watch.Watch.'
 } else {

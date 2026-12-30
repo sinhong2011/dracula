@@ -20,7 +20,7 @@ try {
     $env:DRACULA_MAC_SIGN_IDENTITY = $null
     $cli = Join-Path $PSScriptRoot '../dracula.ps1'
     $package = Join-Path $PSScriptRoot 'package.ps1'
-    foreach ($flag in '--sign','--installer','--notarize') {
+    foreach ($flag in '--sign','--installer','--notarize','--updates') {
         Assert-PackageFailure { & $cli build $flag } 'with package'
     }
     Assert-PackageFailure { & $cli package --notarize } 'with package --sign'
@@ -47,6 +47,7 @@ try {
     Assert-PackageFailure { & $package @argsForPackage } 'numeric x.y.z'
     Set-Content -LiteralPath $manifest -Value '// version: "0.0.0"','version: "1.2.3"'
     Assert-PackageFailure { & $package @argsForPackage -Sign } 'DRACULA_(WINDOWS_CERT_SHA1|MAC_SIGN_IDENTITY)'
+    Assert-PackageFailure { & $package @argsForPackage -Updates } 'Configure dracula.updates.json'
     & $package @argsForPackage
     $original = (Get-FileHash -LiteralPath $zip).Hash
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)

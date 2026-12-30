@@ -1,0 +1,9 @@
+Package {
+    name: "dracula.updates"
+    version: "0.5.0"
+    caps: []
+    ffi: Ffi {
+        symbols: ["dracula_updates_*"]
+        common: Link { c_sources: ["updates.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"] }
+    }
+}

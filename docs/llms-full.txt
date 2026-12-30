@@ -1,6 +1,6 @@
 # Dracula
 
-Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. The CLI on `main` includes eight templates.
+Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. The CLI on `main` includes nine templates.
 
 The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main only`, use the source package from the repository.
 
@@ -50,6 +50,8 @@ Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--te
 On `main`, use `--template bridge` for [a native window with an interactive WebView](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md). The [counter](https://github.com/sinhong2011/dracula/blob/main/examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Try **Auto +5** and **Stop** to see [a cancellable stream](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md#stream-records-and-cancel-work). Keep AI replies in the script-disabled preview.
 
 Use `--template services` on `main` to [monitor a file](https://github.com/sinhong2011/dracula/blob/main/docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
+
+The `updates` template on `main` adds a [native update window](https://github.com/sinhong2011/dracula/blob/main/docs/update-client.md). Run the [local update test](https://github.com/sinhong2011/dracula/blob/main/docs/updates.md#try-it-without-publishing) to see an upgrade and an automatic rollback without publishing anything.
 
 Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for existing apps.
 
@@ -117,7 +119,7 @@ Dracula | Native Blood desktop apps
   dracula new MyApp --run                Open the app after creation
   dracula gallery                        Browse components and copy Blood examples
 
-  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge, services
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge, services, updates
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
@@ -125,6 +127,8 @@ Dracula | Native Blood desktop apps
   dracula build [--release] [--profile]  Build to dist/ and optionally report timings
   dracula build --watch                  Rebuild on save without launching
   dracula package                        Create a release ZIP for the current platform
+  dracula updates keygen KEYFILE        Create an Ed25519 private key and print the public key
+  dracula package --updates              Embed the update helper and sign the release manifest
   dracula package --installer            Also build a per-user Windows setup or macOS DMG
   dracula package --sign                 Sign with your Windows or Mac signing identity
   dracula package --sign --notarize      Submit to Apple and staple accepted tickets
@@ -138,6 +142,7 @@ Dracula | Native Blood desktop apps
   dracula ui-review compare [--accept]   Compare to approved images or approve a run
   dracula ui-review motion | report      Check transitions or rebuild the HTML report
   dracula add tray | i18n | web          Add a tray, translations or native WebViews
+  dracula add updates                    Add native check, install and restart controls
   dracula add watch                      Monitor changes to an app-selected file
   dracula bindings [--check]             Generate or verify Blood dispatch and the TypeScript client
   dracula assets [--check]               Embed or verify the files listed in dracula.web.json
@@ -157,6 +162,8 @@ Dracula | Native Blood desktop apps
 ## Desktop distribution on main
 
 Use `dracula package --installer` for a Windows per-user setup or a macOS disk image alongside the ZIP. See [signing and notarization](https://sinhong2011.github.io/dracula/signing.md) for prerequisites. Production signing is opt-in. The macOS `--notarize` flag sends the software to Apple.
+
+Use `--template updates` for a [native update window](https://sinhong2011.github.io/dracula/update-client.md) and `package --updates` to create a [signed update feed](https://sinhong2011.github.io/dracula/updates.md). The separate `dracula update` command synchronizes framework source files during development.
 
 ## Native services on main
 

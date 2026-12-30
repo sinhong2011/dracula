@@ -1,0 +1,63 @@
+# Signed application updates
+
+Use the [native update window](update-client.md) to check a feed in the background, show an available version and ask before installing. The app keeps handling input while a companion executable downloads and verifies the new version. On the next launch, the first successful window frame confirms that the update worked.
+
+This feature is on `main` for Windows x64 and macOS Apple silicon. The existing `dracula update` command continues to synchronize managed framework sources during development.
+
+## Try it without publishing
+
+From a checkout, install the [desktop prerequisites](../README.md#install-the-cli), PowerShell 7, Go 1.24 or newer and Python 3.10 or newer. The Windows installer test also needs [NSIS 3](signing.md#build-an-installer). Only update-enabled builds and key generation use Go. The helper uses the standard library. People running an installed application do not need Go, Python or Dracula.
+
+```powershell
+./dracula.ps1 fetch
+python tools/updates_smoke.py
+```
+
+Use `python3` on macOS if needed. Run this on an interactive desktop. The test generates a temporary key and serves only the test releases on a loopback port. It builds a disposable copy of the example that automatically accepts offers. The actual template waits for **Install and restart**. The test checks a valid upgrade, an invalid archive, a failed startup, restoration of the previous executable, suppression of the failed version and a later working update. It never launches an installer or uploads a release.
+
+## Configure an app
+
+Run the following in a checkout on your build machine. Use a trusted project and store the private key in a user-private folder outside the repository and any published directory. On Windows protect that folder with your account's ACL. Key generation refuses to overwrite an existing file.
+
+```powershell
+./dracula.ps1 new ../Notebook --template updates
+Set-Location ../Notebook
+$env:DRACULA_UPDATE_KEY_FILE = Join-Path $HOME 'notebook-updates.key'
+$public = ./dracula.ps1 updates keygen $env:DRACULA_UPDATE_KEY_FILE
+@{
+    id = 'org.example.notebook'
+    channel = 'stable'
+    feed = 'https://updates.example.org/notebook/stable/latest-{platform}.json'
+    publicKey = $public
+} | ConvertTo-Json | Set-Content -LiteralPath dracula.updates.json -Encoding utf8NoBOM
+./dracula.ps1 package --updates
+```
+
+Replace the sample ID and feed with your own. Commit the public configuration. Keep the key backed up separately. Set `DRACULA_UPDATE_KEY_FILE` to the same absolute private key path for subsequent builds. Generate a key once per trust domain. Losing it means existing installations will need a separately distributed build to trust a new one.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Stable reverse-DNS identifier. If `DRACULA_BUNDLE_ID` is also set the values must match. |
+| `channel` | Signed channel name. Use different directories for stable and preview releases. |
+| `feed` | Direct HTTPS URL. `{platform}` expands to `windows-x64` or `macos-arm64`. Redirects, queries, credentials and fragments are rejected. Local tests can use HTTP on literal `127.0.0.1` or `[::1]`. |
+| `publicKey` | Padded Base64 Ed25519 public key from the CLI. The helper carries this key and its feed settings inside its executable. |
+
+For an existing managed app, use `./dracula.ps1 add updates --project ../MyApp` from the framework checkout and [connect the native events](update-client.md#connect-the-event-loop). Call `dracula.updates.ready()` on the first successful window frame in **every** version, including the first installation. Save unsaved work before installing. Package older projects with the current kit's CLI because source updates leave local build scripts unchanged.
+
+## Prepare the next release
+
+1. Increase the numeric `x.y.z` version in `app/package.blood` or the adopted root manifest. Use three decimal integers in the range 0–65535. Keep the app name, ID, channel, key and Windows WebView dependency consistent.
+2. Run `./dracula.ps1 package --updates --installer` on each platform. Add [platform signing and notarization](signing.md) for public distribution. The Windows signing step includes the helper. The Mac package signs the helper inside the bundle first. A signed installation will reject releases that drop platform signing.
+3. Test the installer and ZIP on a separate machine. When ready to distribute, serve the versioned ZIP from the same directory as the JSON feed. Make the ZIP available first, then publish the new JSON last. Use the exact filenames in the manifest, including spaces and letter case. Keep old archives available while existing clients may be downloading them.
+
+For Notebook 1.2.3 the Windows pair is `Notebook-1.2.3-windows-x64.zip` and `latest-windows-x64.json`. The Mac pair is `Notebook-1.2.3-macos-arm64.zip` and `latest-macos-arm64.json`. The setup executable and disk image are for initial installation. The `.sha256` files help check copies. The updater verifies the signed metadata and the digest inside it.
+
+**The feed expires 30 days after packaging.** Rebuild and refresh it before expiry, even when the current release is unchanged. Serve the generated JSON bytes directly. Reformatting the file can invalidate verification. Keep system clocks synchronized. The CLI does not upload files.
+
+## What happens during a restart
+
+The [helper](../tools/updater/main.go) checks the signed target and version again after confirmation. It accepts at most 64 KiB of metadata and a 1 GiB archive. It checks the byte count and SHA-256 digest before extracting a restricted set of files. Platform checks include macOS bundle metadata and signatures, and Authenticode for signed Windows releases. The update directory must be writable. No privilege elevation is attempted.
+
+Once verification succeeds the helper asks the app to quit, waits up to 20 seconds and moves the installed files to a backup on the same volume. Windows keeps unrelated neighboring files. macOS replaces the entire app bundle. Store user data outside the bundle. The helper starts the new program and waits up to 25 seconds for a fresh acknowledgement on a dedicated pipe. If startup fails it attempts to restore and reopen the previous version. A per-user record under `Dracula/Updates` in the OS configuration directory blocks that release and earlier offers for the same installation and channel. A newer release can still install.
+
+If the OS prevents full restoration, keep the `.dracula-update-*/previous` backup beside the installation, close the app and inspect the old and staged files before recovering. Automatic recovery from an interrupted power supply is not implemented. This version uses full archives and a single pinned key. It has no delta downloads, key rotation service or signed release notes. See [verification and remaining gaps](framework-comparison.md#application-update-verification).

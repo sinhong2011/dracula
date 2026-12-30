@@ -100,6 +100,11 @@ if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/pkg/dracula_watch
 }
 & $launcher check --project "$work/Test App"
 if ($LASTEXITCODE) { throw 'Installed file watcher check failed.' }
+& $launcher new "$work/Update App" --template updates --offline
+if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Update App/tools/updater/main.go") -or
+    !(Test-Path -LiteralPath "$work/Update App/pkg/dracula_updates/updates.c")) { throw 'Missing installed updater sources.' }
+& $launcher check --project "$work/Update App"
+if ($LASTEXITCODE) { throw 'Installed update template check failed.' }
 & $launcher new "$work/Bridge App" --template bridge --offline
 if ($LASTEXITCODE) { throw 'Installed bridge template failed.' }
 & $launcher bindings --project "$work/Bridge App" --check

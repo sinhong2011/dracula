@@ -1,0 +1,31 @@
+namespace dracula.updates
+
+test "update messages decode exact terminal states and progress bounds" {
+    assert decode("current") == .Current
+    assert decode("available 1.0.24") == .Available("1.0.24")
+    assert decode("blocked 65535.3.0") == .Blocked("65535.3.0")
+    assert decode("progress 0") == .Progress(0)
+    assert decode("progress 57") == .Progress(57)
+    assert decode("progress 100") == .Progress(100)
+    assert decode("restart") == .Restart
+    assert decode("error bad_signature") == .Error("bad_signature")
+}
+
+test "update messages reject malformed versions and untrusted control text" {
+    for line in ["", "current ", "restart 2", "progress -5", "progress 01", "progress 101", "progress 1.5",
+                 "available 1.0", "available 1.2.3.4", "available 01.2.3", "available 1.2.65536", "available +1.2.3",
+                 "blocked 1..0", "error ", "error arbitrary text", "error bad\nrestart", "error 失敗"] {
+        assert decode(line) == .Error("protocol")
+    }
+}
+
+test "invalid installation requests cannot start a helper" {
+    provide { Host } {
+        for version in ["", ".", "1.2.3\n", "1.2.3 456", "1.0.01", "2.０.1", "1.2.65536", "1\u{0}.0.0"] {
+            assert !install(version)
+        }
+        assert poll() == .None
+        close()
+        close()
+    }
+}

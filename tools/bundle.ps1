@@ -35,6 +35,8 @@ try {
     }
     Copy-Item -LiteralPath "$root/tools/bindings-client.ts" -Destination "$kit/tools/bindings-client.ts"
     Copy-Item -LiteralPath "$root/tools/web-runtime.js" -Destination "$kit/tools/web-runtime.js"
+    . "$root/tools/updates.ps1"
+    Copy-DraculaUpdaterTools "$kit/tools"
     & "$root/tools/ui_review/copy.ps1" -Destination "$kit/tools"
     foreach ($folder in 'pkg','examples') {
         foreach ($member in Get-ChildItem -LiteralPath "$root/$folder" -Directory) {
@@ -50,6 +52,7 @@ try {
     foreach ($file in 'tray.c','tray_mac.m') {
         Copy-Item -LiteralPath "$root/pkg/dracula_tray/$file" -Destination "$kit/pkg/dracula_tray/$file"
     }
+    Copy-Item -LiteralPath "$root/pkg/dracula_updates/updates.c" -Destination "$kit/pkg/dracula_updates/updates.c"
     Copy-Item -LiteralPath "$root/pkg/dracula_watch/watch.c" -Destination "$kit/pkg/dracula_watch/watch.c"
     foreach ($file in 'web_win.c','web_mac.m','web_stub.c','live.c') {
         Copy-Item -LiteralPath "$root/pkg/dracula_web/$file" -Destination "$kit/pkg/dracula_web/$file"

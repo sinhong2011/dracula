@@ -73,6 +73,8 @@ dracula dev
 
 在 `main` 分支用 `--template services` 建立[檔案監看範例](docs/services.md)。原生視窗和網頁同步顯示檔案變更次數，只有原生程式能指定路徑及操作系統匣。
 
+在 `main` 分支用 `--template updates` 建立[原生更新視窗](docs/update-client.md)。[本機測試](docs/updates.md#try-it-without-publishing)會示範版本升級，並在新版本啟動失敗時自動回復舊版。
+
 請將 `dracula.lock` 與 `package.lock` 納入版本控制。產生的專案也附有 `./dracula.ps1`，可以獨立建置。已有 Blood 專案請參考[接入指南](docs/adoption.md)。
 
 <details>
@@ -106,6 +108,7 @@ Set-Location dracula
 | `dracula update` | 從已安裝的 CLI 同步框架套件。升級 CLI 請重新執行新版安裝程式。 |
 | `dracula package` | 在 `dist/` 產生目前平台的發行 ZIP 與 SHA-256 校驗碼。 |
 | `dracula package --installer` · `main` | 另建 [Windows 個人安裝程式或 macOS 磁碟映像](docs/signing.md#build-an-installer)。 |
+| `dracula package --updates` · `main` | 打包應用程式更新工具，產生[簽署過的版本清單](docs/updates.md)。 |
 | `dracula package --sign` · `main` | 使用自己的憑證[簽署應用程式與安裝包](docs/signing.md)。macOS 加上 `--notarize` 會上傳給 Apple 公證。 |
 
 打包內容包含執行檔與 Dracula 授權。Windows 版未簽署，macOS 的 `.app` 使用臨時簽章。額外資源、正式簽章與公證由發行者處理。

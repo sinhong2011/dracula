@@ -32,6 +32,7 @@ try {
     $null = New-Item -ItemType Directory -Path $payload
     Set-Content -LiteralPath "$payload/$name.exe" -Value 'first app'
     Set-Content -LiteralPath "$payload/Dracula-LICENSE.txt" -Value 'license'
+    Set-Content -LiteralPath "$payload/DraculaUpdater.exe" -Value 'update helper'
     Set-Content -LiteralPath "$payload/private.txt" -Value 'ignore'
     foreach ($file in $web) { Set-Content -LiteralPath "$payload/$file" -Value $file }
     Assert-DraculaSetupRejected 'App $INSTDIR' $id '1.0.0'
@@ -43,7 +44,7 @@ try {
     & $extractor x "-o$work/unpacked" $destination | Out-Null
     if ($LASTEXITCODE) { throw 'Could not unpack the NSIS archive.' }
     $files = Join-Path $work 'unpacked/$PLUGINSDIR/payload'
-    foreach ($file in (@("$name.exe",'Dracula-LICENSE.txt') + $web)) {
+    foreach ($file in (@("$name.exe",'Dracula-LICENSE.txt','DraculaUpdater.exe') + $web)) {
         if ((Get-FileHash -LiteralPath "$files/$file").Hash -ne (Get-FileHash -LiteralPath "$payload/$file").Hash) {
             throw "Installer changed $file."
         }
@@ -58,6 +59,8 @@ try {
     $code = $code.Replace('$LOCALAPPDATA\Programs', $work).Replace('$SMPROGRAMS', $work)
     $code = $code.Replace('ReadRegStr $2 HKCU', "ReadINIStr `$2 ""$ini""")
     $code = $code.Replace('ReadRegStr $3 HKCU', "ReadINIStr `$3 ""$ini""")
+    $code = $code.Replace('ReadRegStr $6 HKCU', "ReadINIStr `$6 ""$ini""")
+    $code = $code.Replace('ReadRegStr $7 HKCU', "ReadINIStr `$7 ""$ini""")
     $code = $code.Replace('ReadRegStr $4 HKCU', "ReadINIStr `$4 ""$ini""")
     $code = $code.Replace('WriteRegStr HKCU', "WriteINIStr ""$ini""").Replace('WriteRegDWORD HKCU', "WriteINIStr ""$ini""")
     $code = $code.Replace('DeleteRegKey HKCU "${KEY}"', "Delete ""$ini""")
@@ -165,6 +168,12 @@ function Invoke-DraculaSign([string]$Path, [switch]$Sign) {
     if ((Get-Content -LiteralPath "$target/$name.exe") -ne 'first app') { throw 'Rollback did not restore the previous version.' }
     Invoke-DraculaTestSetup $second
     Invoke-DraculaTestSetup $first -Reject
+    if (!(Test-Path -LiteralPath "$target/DraculaUpdater.exe")) { throw 'Missing update helper.' }
+    # Simulate the signed updater advancing DisplayVersion. The existing
+    # uninstaller still owns this installation across in-app updates.
+    $settings = Get-Content -LiteralPath $ini -Encoding unicode -Raw
+    if (!$settings.Contains('DisplayVersion=1.1.0')) { throw 'Missing installed version.' }
+    Set-Content -LiteralPath $ini -Encoding unicode -Value $settings.Replace('DisplayVersion=1.1.0','DisplayVersion=1.2.0')
     if ((Get-Content -LiteralPath "$target/$name.exe") -ne 'second app' -or
         (Test-Path -LiteralPath "$target/WebView2Loader.dll")) { throw 'Failed to replace files on upgrade.' }
     Invoke-DraculaTestSetup "$target/Uninstall.exe"

@@ -1,0 +1,50 @@
+namespace updates
+
+fn route(mut app: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut app, move msg, mut cmds)
+    move cmds
+}
+
+test "each locale lets the user defer or explicitly accept a version" {
+    for lang in [dracula.Locale.En, dracula.Locale.ZhHant, dracula.Locale.ZhHans] {
+        let app = dracula.App.new(Model { phase: .Available, version: "1.2.3", lang })
+        let scene = ui.Scene.open<Msg>(128, 440.0, 280.0)
+        scene.prefer(.Instant)
+        let shell = ui.FakeShell {}
+        let actions = ui.key("updates").child("actions")
+        let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+        assert app.state.request == .None && status(app.state).contains("1.2.3")
+        assert dracula.testing.click(mut scene, mut app, actions.child("later"), draw, route)
+        let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+        assert app.state.phase == .Idle && app.state.request == .None
+        assert scene.rect_of(actions.child("install")) is .None
+        assert dracula.testing.click(mut scene, mut app, actions.child("check"), draw, route)
+        assert app.state.request == .Check
+        app.state.request = .None
+        app.state.phase = .Available
+        // The real runner invalidates on each incoming helper event.
+        scene.invalidate()
+        let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+        assert dracula.testing.click(mut scene, mut app, actions.child("install"), draw, route)
+        assert app.state.request == .Install && app.state.version == "1.2.3"
+    }
+}
+
+test "progress does not offer another installation or check" {
+    let app = dracula.App.new(Model { phase: .Installing, version: "2.0.0", percent: 50 })
+    let scene = ui.Scene.open<Msg>(128, 530.0, 300.0)
+    scene.prefer(.Instant)
+    let shell = ui.FakeShell {}
+    let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+    let root = ui.key("updates")
+    assert scene.rect_of(root.child("actions").child("check")) is .None
+    assert scene.rect_of(root.child("actions").child("install")) is .None
+    assert scene.rect_of(root.child("status-installing").child("progress").child("fill")) is .Some(fill) && fill.w == 241.0
+    let cmds = ui.Cmds.new<Msg>()
+    update(mut app, .Theme, mut cmds)
+    update(mut app, .Language(.ZhHant), mut cmds)
+    update(mut app, .Install, mut cmds)
+    update(mut app, .Check, mut cmds)
+    assert !app.dark && app.state.request == .None && app.state.percent == 50
+    assert status(app.state) == "下載中  50%"
+}
