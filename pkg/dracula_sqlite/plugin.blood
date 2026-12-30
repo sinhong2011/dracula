@@ -1,0 +1,25 @@
+/// Only publish operations implemented by the native app. There is no
+/// built-in SQL or path endpoint. An empty grant keeps the DB native-only.
+namespace dracula.sqlite
+
+pub fn plugin(move methods: Vec<str> = [], move events: Vec<str> = []) -> dracula.Plugin {
+    dracula.Plugin { name: "sqlite", capabilities: ["sqlite"], methods: move methods, events: move events }
+}
+
+pub struct Service {
+    priv path: str
+    priv options: Options
+    pub database: Database = Database {}
+}
+
+pub fn Service.new(path: str, options: Options = Options {}) -> Service {
+    Service { path: path.clone(), options }
+}
+
+pub fn Service.lifecycle(mut service: Service, phase: dracula.PluginPhase) -> bool needs { Host } {
+    if phase == .Stop { return service.database.close() }
+    if service.database.is_open() { return false }
+    let .Ok(db) = Database.open(service.path, service.options) else { return false }
+    service.database = move db
+    true
+}

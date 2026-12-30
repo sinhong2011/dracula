@@ -19,13 +19,15 @@ try {
     & timeout 60 "$work/web-policy"
     if ($LASTEXITCODE) { throw "WebKitGTK test failed ($LASTEXITCODE)." }
 
-    foreach ($template in 'bridge','hybrid') {
+    foreach ($template in 'bridge','hybrid','sqlite') {
         $name = "Web $template"
         $project = "$work/$name"
         $id = "app.dracula.web-$template"
         & $Cli new $project --template $template --offline
         if ($LASTEXITCODE) { throw "Could not create $template from the installed toolkit." }
-        & $Cli package --project $project
+        $options = @()
+        if ($template -eq 'sqlite') { $options += '--installer' }
+        & $Cli package --project $project @options
         if ($LASTEXITCODE) { throw "Could not package $template." }
         & tar -xzf "$project/dist/$name-0.1.0-linux-x64.tar.gz" -C $work
         if ($LASTEXITCODE) { throw "Could not extract $template." }
@@ -34,10 +36,18 @@ try {
         if ($LASTEXITCODE -or !($deps -cmatch '\(NEEDED\).*\[libwebkitgtk-6\.0\.so\.')) {
             throw "WebKitGTK was missing from $template."
         }
+        if ($template -eq 'sqlite') {
+            $depends = & dpkg-deb --field "$project/dist/$name-0.1.0-linux-x64.deb" Depends
+            if ($LASTEXITCODE -or !($deps -cmatch '\(NEEDED\).*\[libsqlite3\.so\.') -or
+                $depends -cnotmatch '\blibsqlite3-0\b' -or $depends -cnotmatch '\blibwebkitgtk-6\.0-4\b') {
+                throw "Missing SQLite or WebKitGTK dependency in the packaged app. $depends"
+            }
+        }
         & /usr/bin/python3 -B "$PSScriptRoot/linux_web_window_test.py" "--$template" $exe --screenshots "$work/shots"
         if ($LASTEXITCODE) { throw "Failed desktop interaction in $template." }
     }
     & "$PSScriptRoot/bridge_smoke.ps1" -TypeScript $TypeScript
+    & "$PSScriptRoot/sqlite_smoke.ps1"
     & "$PSScriptRoot/web_assets_tests.ps1" -Package
     & "$PSScriptRoot/web_dev_tests.ps1"
     $complete = $true

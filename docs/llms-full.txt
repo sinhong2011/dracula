@@ -54,6 +54,8 @@ Use `--template bridge` for [a native window with an interactive WebView](https:
 
 Use `--template services` on `main` to [monitor a file](https://github.com/sinhong2011/dracula/blob/main/docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
 
+On `main`, try `dracula new Notes --template sqlite --run` for [local notes](https://github.com/sinhong2011/dracula/blob/main/docs/sqlite.md). Save a note in the native editor, archive it in the WebView and reopen the app to restore it.
+
 Use `--template extensions` on `main` for a [writing desk with a signed word counter](https://github.com/sinhong2011/dracula/blob/main/docs/extensions.md). Remove the tool, edit the draft and restore it without restarting the app.
 
 Use `--template embed` on `main` to [mount two Blood views](https://github.com/sinhong2011/dracula/blob/main/docs/embedding.md) in an existing Win32, AppKit or GTK 4 window. Resize either view, change its theme and read its events from the native toolbar.
@@ -127,9 +129,10 @@ Dracula | Native Blood desktop apps
   dracula new MyApp [--template NAME]    Create a workspace and fetch dependencies
   dracula new MyApp --run                Open the app after creation
   dracula new Replies --template hybrid  Replay offline HTML charts with native OpenUI and ChatKit actions
+  dracula new Notes --template sqlite    Store local notes with SQLite and a trusted WebView
   dracula gallery                        Browse components and copy Blood examples
 
-  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, hybrid, bridge, services, updates, extensions, embed
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, hybrid, bridge, services, sqlite, updates, extensions, embed
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
@@ -159,6 +162,7 @@ Dracula | Native Blood desktop apps
   dracula add tray | i18n | web          Add a tray, translations or native WebViews
   dracula add updates                    Add native check, install and restart controls
   dracula add watch                      Monitor changes to an app-selected file
+  dracula add sqlite                     Use the system SQLite database from Blood
   dracula bindings [--check]             Generate or verify Blood dispatch and the TypeScript client
   dracula assets [--check]               Embed or verify the files listed in dracula.web.json
   dracula update                         Sync vendored packages from the installed kit
@@ -173,6 +177,10 @@ Dracula | Native Blood desktop apps
   Use dracula ui-review --help for Python dependencies and screen selection.
   https://sinhong2011.github.io/dracula/
 ```
+
+## SQLite on main
+
+Try `dracula new Notes --template sqlite --run`. For a managed project, `dracula add sqlite` adds the native package without requiring WebUI. Use [bound parameters and transactions](https://sinhong2011.github.io/dracula/sqlite.md) in Blood. Expose only named operations to the trusted page. Generated previews have no database access.
 
 ## Advanced grid on main
 

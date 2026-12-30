@@ -1,0 +1,35 @@
+namespace dracula.sqlite
+
+test "sqlite service restricts the web adapter and restarts with a fresh connection" {
+    provide { Host } {
+        let registry = dracula.Plugins.new<Service>()
+        let spec = plugin(["count", "save"], ["changed", "internal"])
+        assert registry.install(spec, Service.new(":memory:")) is .Err(.Denied("sqlite"))
+        let grants = dracula.PluginAccess { capabilities: ["sqlite"], methods: ["count"], events: ["changed"] }
+        assert registry.install(spec, Service.new(":memory:"), move grants) is .Ok(_)
+        for _ in 0..2 {
+            let result = registry.run(Service.lifecycle, { mut running =>
+                running.visit { mut s =>
+                    assert s.database.is_open() && !s.lifecycle(.Start)
+                    assert s.database.execute("CREATE TABLE notes(id)") is .Ok(_)
+                    assert s.database.execute("INSERT INTO notes VALUES (42)") is .Ok(_)
+                }
+                for denied in ["open", "query", "save"] {
+                    assert running.invoke("sqlite", denied, { mut _s => false }) is .Err(.Denied(_))
+                }
+                assert running.event("sqlite", "internal") is .None
+                assert running.event("sqlite", "changed") is .Some("plugin.sqlite.changed")
+                let count = running.invoke("sqlite", "count", { mut s =>
+                    let .Ok(r) = s.database.query("SELECT count(*) FROM notes") else { return false }
+                    r.rows[0][0] is .Integer(1)
+                })
+                assert count is .Ok(true)
+                0u8
+            })
+            assert result is .Ok(0)
+            assert registry.invoke("sqlite", "count", { mut _s => false }) is .Err(.Inactive)
+        }
+        let broken = Service.new("")
+        assert !broken.lifecycle(.Start) && broken.lifecycle(.Stop)
+    }
+}

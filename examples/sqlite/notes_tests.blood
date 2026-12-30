@@ -1,0 +1,101 @@
+namespace sqlite
+
+test "sqlite notes page boundaries and archive state survive reloads" {
+    provide { dracula.sqlite.Host } {
+        let service = dracula.sqlite.Service.new(":memory:")
+        assert lifecycle(mut service, .Start)
+        let list = Snapshot {}
+        assert load(mut service.database, mut list, false, 0)
+        assert list.notes.is_empty() && !list.more
+        let text = "  台灣 · 简体 · O'Brien <b>literal</b>  "
+        assert insert_note(mut service.database, text)
+        for n in 1..13 { assert insert_note(mut service.database, "Entry $n") }
+        assert load(mut service.database, mut list, false, 0)
+        assert list.notes.len() == 12 && list.more && list.notes[0].id == 13
+        let first = Change { id: 1, archived: true }
+        assert !archive(mut service.database, mut list, first)
+        assert load(mut service.database, mut list, false, 1)
+        assert list.notes.len() == 1 && !list.more && list.notes[0].body == text.trim()
+        let old = list.clone()
+        assert archive(mut service.database, mut list, first)
+        assert list.page == 0 && list.notes.len() == 12 && !list.more
+        assert !archive(mut service.database, mut old, first)
+        assert load(mut service.database, mut list, true, 0)
+        assert list.notes.len() == 1 && list.notes[0].id == 1
+        assert archive(mut service.database, mut list, Change { id: 1, archived: false })
+        assert list.archived && list.notes.is_empty()
+        assert load(mut service.database, mut list, false, 1) && list.notes[0].body == text.trim()
+        assert lifecycle(mut service, .Stop)
+    }
+}
+
+test "sqlite notes reject invalid data and preserve a draft on failure" {
+    provide { dracula.sqlite.Host } {
+        let service = dracula.sqlite.Service.new(":memory:")
+        assert lifecycle(mut service, .Start)
+        let text = ""
+        for _ in 0..128 { text.push("🦇") }
+        assert insert_note(mut service.database, text)
+        for bad in ["", "  ", "two\nlines", "a\u{0}b", "${text}a"] {
+            assert !insert_note(mut service.database, bad)
+        }
+        let app = dracula.App.new(Model {})
+        assert load(mut service.database, mut app.state.list, false, 0)
+        assert app.state.list.notes.len() == 1 && app.state.list.notes[0].body == text
+        assert lifecycle(mut service, .Stop)
+        app.state.draft.set("New note")
+        app.state.pending = .Save
+        perform(mut service.database, mut app)
+        assert app.error && app.state.draft.value == "New note" && app.state.list.notes.len() == 1
+        assert app.state.pending is .None
+    }
+}
+
+fn route(mut app: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut app, move msg, mut cmds)
+    move cmds
+}
+
+test "sqlite native editor saves Chinese input and preserves language in fallback" {
+    provide { dracula.sqlite.Host } {
+        let service = dracula.sqlite.Service.new(":memory:")
+        assert lifecycle(mut service, .Start)
+        let app = dracula.App.new(Model { offline: true }, false)
+        let scene = ui.Scene.open<Msg>(192, 420.0, 340.0)
+        let sh = ui.FakeShell {}
+        scene.prefer(.Instant)
+        let top = ui.key("notes").child("top")
+        let lang = top.child("heading").child("lang").child("set")
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+        assert dracula.testing.click(mut scene, mut app, lang.child("c0"), draw, route)
+        assert app.state.lang == .ZhHant
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+        assert dracula.testing.click(mut scene, mut app, top.child("editor").child("draft"), draw, route)
+        scene.input_with(mut app, .Commit { text: "明天見", composed: true }, draw, route)
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+        scene.input_with(mut app, .Key { key: .Enter }, draw, route)
+        assert app.state.pending is .Save
+        perform(mut service.database, mut app)
+        assert app.state.list.notes.len() == 1 && app.state.list.notes[0].body == "明天見" && app.state.draft.value == ""
+        scene.invalidate()
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+        assert dracula.testing.click(mut scene, mut app, lang.child("c1"), draw, route)
+        assert app.state.lang == .ZhHans && app.state.list.notes[0].body == "明天見"
+        let wide = ""
+        for _ in 0..512 { wide.push("W") }
+        app.state.draft.set(wide)
+        scene.invalidate()
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+        let .Some(save) = scene.rect_of(top.child("editor").child("save")) else { assert false; return }
+        assert save.w > 36.0 && save.x + save.w <= 420.0
+        assert dracula.testing.click(mut scene, mut app, top.child("editor").child("save"), draw, route)
+        perform(mut service.database, mut app)
+        assert app.state.list.notes.len() == 2 && app.state.list.notes[0].body == wide
+        scene.invalidate()
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+        assert dracula.testing.click(mut scene, mut app, ui.key("notes").child("nav").child("folder"), draw, route)
+        perform(mut service.database, mut app)
+        assert app.state.list.archived && app.state.list.notes.is_empty()
+        assert lifecycle(mut service, .Stop)
+    }
+}

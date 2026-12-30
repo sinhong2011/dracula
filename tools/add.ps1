@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-param([Parameter(Mandatory)][string]$Target,[Parameter(Mandatory)][ValidateSet('tray','web','watch','updates','i18n')][string]$Feature)
+param([Parameter(Mandatory)][string]$Target,[Parameter(Mandatory)][ValidateSet('tray','web','watch','sqlite','updates','i18n')][string]$Feature)
 $ErrorActionPreference = 'Stop'
 $Target = (Resolve-Path -LiteralPath $Target).ProviderPath
 $generated = Test-Path -LiteralPath "$Target/app/package.blood" -PathType Leaf
@@ -82,7 +82,7 @@ if (!$has) {
 }
 $snapshot = Get-Content -LiteralPath "$Target/dracula.lock" -Raw | ConvertFrom-Json
 if (!$snapshot.$featureName) {
-    & "$PSScriptRoot/packages.ps1" -Target $Target -EnableTray:($Feature -eq 'tray') -EnableWeb:($Feature -eq 'web') -EnableWatch:($Feature -eq 'watch') -EnableUpdates:($Feature -eq 'updates')
+    & "$PSScriptRoot/packages.ps1" -Target $Target -EnableTray:($Feature -eq 'tray') -EnableWeb:($Feature -eq 'web') -EnableWatch:($Feature -eq 'watch') -EnableSQLite:($Feature -eq 'sqlite') -EnableUpdates:($Feature -eq 'updates')
 }
 if ($insert) { [IO.File]::WriteAllText($members, $workspace) }
 if (!$has) { [IO.File]::WriteAllText($manifest, $content) }
@@ -92,6 +92,14 @@ if ($Feature -eq 'tray') {
     Write-Host 'Installed dracula.updates. Call ready after the first window frame and package with --updates.'
 } elseif ($Feature -eq 'watch') {
     Write-Host 'Installed dracula.watch. Choose a file in native code and poll for changes with dracula.watch.Watch.'
+} elseif ($Feature -eq 'sqlite') {
+    $lint = Join-Path $Target 'blood-lint.json'
+    if (!(Get-Item -LiteralPath $lint -Force -ErrorAction SilentlyContinue)) {
+        [IO.File]::Copy("$PSScriptRoot/../blood-lint.json", $lint)
+    } else {
+        Write-Host 'Keeping blood-lint.json. Include dracula.sqlite.Database in its affine list to check connection lifetimes.'
+    }
+    Write-Host 'Installed dracula.sqlite. Provide dracula.sqlite.Host for native queries. See the sqlite template for WebUI integration.'
 } else {
     Write-Host 'Installed dracula.web. Use AppPage.trusted only for bundled application code. Use Html.parse for generated replies.'
 }

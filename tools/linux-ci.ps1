@@ -38,6 +38,12 @@ try {
     & ./tools/installer-linux_tests.ps1
     & ./tools/embed_tests.ps1
     & ./tools/scaffold_tests.ps1
+    & ./tools/sqlite_add_tests.ps1
+    Push-Location -LiteralPath $work
+    try {
+        Invoke-CheckedLinuxTool cc -std=c11 -Wall -Wextra -Werror "$root/tools/sqlite_tests.c" -lsqlite3 -pthread -o "$work/check-sqlite"
+        Invoke-CheckedLinuxTool "$work/check-sqlite"
+    } finally { Pop-Location }
     & ./tools/bundle.ps1
     Invoke-CheckedLinuxTool sh ./install.sh --version $version --archive "$root/dist/dracula-$version-linux-x64.tar.gz" --prefix "$work/Local kit" --no-path
     Invoke-CheckedLinuxTool $cli doctor

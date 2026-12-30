@@ -76,6 +76,8 @@ dracula dev
 
 在 `main` 分支用 `--template services` 创建[文件监控示例](docs/services.md)。原生窗口和网页同步显示文件变更次数，只有原生程序能指定路径和操作系统托盘。
 
+在 `main` 分支用 `dracula new Notes --template sqlite --run` 创建[本地笔记](docs/sqlite.md)。在原生输入框保存笔记，从 WebView 归档，重启应用后再恢复。
+
 在 `main` 分支用 `--template extensions` 创建[内置字数统计工具的编辑器](docs/extensions.md)。可以移除工具、修改草稿，再加载已签名的版本，整个过程都不必重启。
 
 在 `main` 分支用 `--template embed` [将两个 Blood 视图放入现有窗口](docs/embedding.md)。Win32、AppKit 或 GTK 4 宿主可以调整视图大小、分别切换主题，并在原生工具栏显示两边的合计。
@@ -111,6 +113,7 @@ Set-Location dracula
 | `dracula add i18n` | 在 `app/translations.blood` 创建翻译函数和测试。 |
 | `dracula add web` · `main` | 在受管理的项目中添加 `dracula.web` 包。 |
 | `dracula add watch` · `main` | 添加[文件监控服务](docs/services.md)，跟踪原生程序指定的本地文件。 |
+| `dracula add sqlite` · `main` | 添加 [SQLite](docs/sqlite.md) 查询和事务支持，纯原生程序也能使用。 |
 | `dracula extensions pack` · `main` | 为受信任的 WebView [签署运行时扩展包](docs/extensions.md#sign-your-own-tool)。 |
 | `dracula embed [--release]` · `main` | 为 Windows x64、Apple 芯片 Mac 或 Linux x64 构建[动态库和 C SDK](docs/embedding.md)。 |
 | `dracula bindings [--check]` · `main` | 从 Blood 数据结构和公开方法、事件列表生成 [Blood 分派代码和 TypeScript 客户端](docs/bridge.md#share-types-between-blood-and-typescript)，或检查两端是否同步。 |

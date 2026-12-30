@@ -1,0 +1,214 @@
+/// Write notes in the native editor, then archive and restore them in a
+/// trusted WebView. A native list takes its place if the WebView is absent.
+namespace sqlite
+
+const TITLE: str = "Dracula · Notes"
+const DATA_DIR: str = "DraculaNotes"
+const SLOT: u32 = 11
+
+@derive(Copy)
+enum Pending { None, Save, Show(bool, i64), Move(Change) }
+
+struct Model {
+    lang: dracula.Locale = .En
+    draft: ui.TextField = ui.TextField {}
+    list: Snapshot = Snapshot {}
+    pending: Pending = .None
+    offline: bool = false
+}
+
+enum Msg { Edit(ui.FieldChange), Save, Page(bool, i64), Move(Change), Language(dracula.Locale) }
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let lang = app.state.lang
+    let p = dracula.palette(app.dark, lang)
+    let list = app.state.list
+    let folder = list.archived
+    let canvas = v.style(ui.Style { bg: .Some(p.canvas) })
+    // On Windows the native layer draws above WebView2. Paint its siblings
+    // individually so the slot has a transparent background all the way up.
+    v.col("notes", ui.Box { h: .Fill }) { mut v =>
+        v.col("top", ui.Box { style: canvas, gap: 16.0, pad: ui.Insets.xy(24.0, 20.0) }) { mut v =>
+            v.row("heading", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+                let heading = if folder { dracula.tr(lang, "Archive", "封存", "归档") }
+                    else { dracula.tr(lang, "Notes", "筆記", "笔记") }
+                dracula.paragraph(mut v, p, "name", heading, .Title)
+                let selected = match lang { .ZhHant => 0i32, .ZhHans => 1i32, .En => 2i32 }
+                dracula.segmented(mut v, "lang", ["繁體", "简体", "EN"], [0i32, 1i32, 2i32], selected,
+                    dracula.SegmentSpec { cell: 48.0, track: p.line, text: p.ink, lang }) { i =>
+                    Msg.Language(match i { 0 => .ZhHant, 1 => .ZhHans, _ => .En })
+                }
+            }
+            if !folder {
+                v.row("editor", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                    dracula.field(mut v, p, "draft", dracula.tr(lang, "Write a note", "寫下筆記", "写下笔记"),
+                        app.state.draft, Msg.Save) { move change => Msg.Edit(move change) }
+                    dracula.action(mut v, p, "save", dracula.tr(lang, "Save", "儲存", "保存"), .Primary, Msg.Save)
+                }
+            }
+            if app.message != "" { dracula.notice(mut v, p, "error", app.message, .Error) }
+        }
+        if app.state.offline {
+            v.scroll("fallback", ui.Box { h: .Fill, style: canvas, pad: ui.Insets.xy(24.0, 8.0), gap: 12.0 }) { mut v =>
+                for i in 0u64..list.notes.len() {
+                    let note = list.notes[i]
+                    v.row_ix(i, ui.Box { align: .Center, gap: 12.0 }) { mut v =>
+                        dracula.paragraph(mut v, p, "text", note.body, .Body)
+                        let text = if folder { dracula.tr(lang, "Restore", "還原", "恢复") }
+                            else { dracula.tr(lang, "Archive", "封存", "归档") }
+                        dracula.action(mut v, p, "move", text, .Plain, Msg.Move(Change { id: note.id, archived: !folder }))
+                    }
+                }
+            }
+        } else { v.surface("list", SLOT, .Fill, .Fill) }
+        v.row("nav", ui.Box { style: canvas, pad: ui.Insets.xy(16.0, 10.0), gap: 6.0, align: .Center }) { mut v =>
+            let text = if folder { dracula.tr(lang, "Back to notes", "返回筆記", "返回笔记") }
+                else { dracula.tr(lang, "View archive", "檢視封存", "查看归档") }
+            dracula.action(mut v, p, "folder", text, .Quiet, Msg.Page(!folder, 0))
+            v.col("space", ui.Box { w: .Fill }) { mut _v => }
+            if list.page > 0 {
+                dracula.action(mut v, p, "prev", dracula.tr(lang, "Previous", "上一頁", "上一页"), .Plain, Msg.Page(folder, list.page - 1))
+            }
+            if list.more {
+                dracula.action(mut v, p, "next", dracula.tr(lang, "Next", "下一頁", "下一页"), .Plain, Msg.Page(folder, list.page + 1))
+            }
+        }
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .Edit(change) => { let _ = app.state.draft.apply_change(change) }
+        .Save => if app.state.draft.marked_line == "" {
+            app.state.pending = .Save
+            cmds.focus(ui.key("notes").child("top").child("editor").child("draft"))
+        }
+        .Page(folder, page) => app.state.pending = .Show(folder, page)
+        .Move(change) => app.state.pending = .Move(change)
+        .Language(lang) => { app.state.lang = lang; app.flash("") }
+    }
+}
+
+// Keep SQLite out of draw and update. The runner commits a pending action
+// once, then publishes a fresh snapshot to the WebView.
+fn perform(mut db: dracula.sqlite.Database, mut app: dracula.App<Model>) needs { dracula.sqlite.Host } {
+    let action = app.state.pending
+    app.state.pending = .None
+    let lang = app.state.lang
+    app.flash("")
+    let ok = match action {
+        .None => return
+        .Show(folder, page) => load(mut db, mut app.state.list, folder, page)
+        .Move(change) => archive(mut db, mut app.state.list, change)
+        .Save => {
+            if !valid_note(app.state.draft.value) {
+                app.flash(dracula.tr(lang, "Enter one line of up to 512 bytes.", "請輸入不超過 512 位元組的單行筆記。", "请输入不超过 512 字节的单行笔记。"), true)
+                return
+            }
+            if insert_note(mut db, app.state.draft.value) {
+                app.state.draft.set("")
+                load(mut db, mut app.state.list, false, 0)
+            } else { false }
+        }
+    }
+    if !ok { app.flash(dracula.tr(lang, "Could not update notes.", "無法更新筆記。", "无法更新笔记。"), true) }
+}
+
+fn reply(mut service: dracula.sqlite.Service, mut list: Snapshot, method: str, view: dracula.web.AppView,
+    call: dracula.web.Call) -> bool needs { dracula.sqlite.Host, dracula.web.AppHost } {
+    if method == "list" && call.empty_input() { return view.reply(call, list) }
+    if method == "archive" && decode_change(call) is .Some(change) {
+        if !archive(mut service.database, mut list, change) { return view.reject(call, "Cannot move note") }
+        return view.reply(call, list)
+    }
+    view.reject(call, "Invalid note request")
+}
+
+fn window(mut running: dracula.Plugins<dracula.sqlite.Service>, fragment: str, fixture: str) -> u8
+    needs { dracula.SystemFontHost, ui.WindowHost, dracula.sqlite.Host, dracula.web.Host, dracula.web.AppHost } {
+    let verify = fixture != ""
+    let app = dracula.App.new(Model {}, false)
+    running.visit { mut service => let _ = load(mut service.database, mut app.state.list, verify, 0) }
+    if app.state.list.version == 0 { return 2 }
+    // Only smoke.blood supplies a fixture. On its second launch the archive
+    // must contain the row that the WebView moved on the first launch.
+    if verify {
+        if app.state.list.notes.is_empty() {
+            app.state.draft.set(fixture)
+            app.state.pending = .Save
+            running.visit { mut service => perform(mut service.database, mut app) }
+        }
+        if app.state.list.notes.len() != 1 || app.state.list.notes[0].body != fixture { return 7 }
+        app.state.lang = if app.state.list.archived { .ZhHans } else { .ZhHant }
+    }
+    let lang = app.state.lang
+    let .Some(page) = dracula.web.AppPage.trusted(fragment, app.dark, lang) else { return 3 }
+    let runner = dracula.web.open_runner<Msg>()
+    defer dracula.web.close_runner(mut runner)
+    let view = dracula.web.AppView.new(SLOT)
+    defer view.close()
+    let options = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 544.0, height: 560.0,
+        min_width: 420.0, min_height: 340.0, idle_ms: 40 }
+    let sent = 0u64
+    while dracula.web.next(mut runner, options, mut app, draw, update) catch {
+        dracula.web.WindowFailed {} => return 4
+    } {
+        if !(app.state.pending is .None) {
+            running.visit { mut service => perform(mut service.database, mut app) }
+            runner.invalidate_all()
+            runner.wake_now()
+        }
+        if app.state.offline { continue }
+        if app.state.lang != lang {
+            lang = app.state.lang
+            let .Some(next) = dracula.web.AppPage.trusted(fragment, app.dark, lang) else { return 3 }
+            page = move next
+        }
+        let status = view.sync(mut runner, page)
+        if status == .Unavailable {
+            if verify { return 5 }
+            app.state.offline = true
+            runner.invalidate_all()
+            runner.wake_now()
+        }
+        if status != .Visible { sent = 0; continue }
+        for _ in 0..16 {
+            let .Some(call) = view.take_frame() else { break }
+            if call.is_plugin() {
+                let ok = view.dispatch_plugin(mut running, call) { mut service, method =>
+                    reply(mut service, mut app.state.list, method, view, call)
+                }
+                if !ok && verify { return 6 }
+            } else if verify && call.kind == "call" && call.name == "verify.done" {
+                if !app.state.list.notes.is_empty() || sent != app.state.list.version { return 7 }
+                return if app.state.list.archived { 12u8 } else { 0u8 }
+            } else if verify && call.name == "verify.fail" {
+                return 13
+            } else { let _ = view.reject(call, "Unknown method") }
+        }
+        if sent != app.state.list.version {
+            if view.emit_plugin(running, "sqlite", "changed", app.state.list) { sent = app.state.list.version }
+            else if verify { return 8 }
+            runner.invalidate_all()
+            runner.wake_now()
+        }
+    }
+    if verify { 9u8 } else { 0u8 }
+}
+
+fn run(path: str, fragment: str, fixture: str = "") -> u8
+    needs { dracula.SystemFontHost, ui.WindowHost, dracula.sqlite.Host, dracula.web.Host, dracula.web.AppHost } {
+    let plugins = dracula.Plugins.new<dracula.sqlite.Service>()
+    let access = dracula.PluginAccess { capabilities: ["sqlite"], methods: ["list", "archive"], events: ["changed"] }
+    let spec = dracula.sqlite.plugin(["list", "archive"], ["changed"])
+    if plugins.install(spec, dracula.sqlite.Service.new(path), move access) is .Err(_) { return 10 }
+    let result = plugins.run(lifecycle, { mut running => window(mut running, fragment, fixture) })
+    match result { .Ok { value } => value, .Err { .. } => 11u8 }
+}
+
+pub fn main() -> u8 {
+    provide { dracula.SystemFontHost, ui.WindowHost, dracula.sqlite.Host, dracula.web.Host, dracula.web.AppHost } {
+        let .Some(path) = dracula.sqlite.data_path(DATA_DIR, "notes.db") else { return 1 }
+        run(path, PAGE)
+    }
+}

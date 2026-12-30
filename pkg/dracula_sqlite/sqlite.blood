@@ -1,0 +1,153 @@
+/// Each connection belongs to one native thread. Use bound parameters for
+/// data. Choose the database and all SQL in native application code.
+namespace dracula.sqlite
+
+pub extern service Host {
+    fn path(app: [u8], file: [u8], mut dst: [u8]) -> u64 = "dracula_sqlite_path"
+    fn open(path: [u8], readonly: u32, timeout_ms: u32, mut key: [u64]) -> u32 = "dracula_sqlite_open"
+    fn close(key: u64) -> u32 = "dracula_sqlite_close"
+    fn prepare(key: u64, sql: [u8], params: u32) -> u32 = "dracula_sqlite_prepare"
+    fn bind(key: u64, index: u32, kind: u32, number: i64, real: f64, data: [u8]) -> u32 = "dracula_sqlite_bind"
+    fn step(key: u64) -> u32 = "dracula_sqlite_step"
+    fn finish(key: u64, mut change: [i64]) -> u32 = "dracula_sqlite_finish"
+    fn transaction(key: u64, op: u32) -> u32 = "dracula_sqlite_transaction"
+    fn columns(key: u64, mut count: [u64]) -> u32 = "dracula_sqlite_columns"
+    fn column(key: u64, index: u32, name: u32, mut info: [u64], mut data: [u8]) -> u32 = "dracula_sqlite_column"
+}
+
+@derive(Copy)
+pub struct Options {
+    pub read_only: bool = false
+    pub busy_timeout_ms: u32 = 0
+}
+
+/// Text must be valid UTF-8. Blobs preserve arbitrary bytes. SQLite
+/// booleans use Integer(0) and Integer(1).
+pub enum Value { Null, Integer(i64), Real(f64), Text(str), Blob(Vec<u8>) }
+
+pub struct Rows {
+    pub columns: Vec<str> = []
+    pub rows: Vec<Vec<Value>> = []
+}
+
+@derive(Copy, Eq)
+pub struct Change {
+    pub changes: i64
+    pub last_insert_id: i64
+}
+
+pub struct Statement {
+    pub sql: str
+    pub params: Vec<Value> = []
+}
+
+@derive(Copy, Eq)
+pub enum Error {
+    Closed
+    Limit
+    InvalidText
+    InvalidNumber
+    Sqlite(u32)
+}
+
+pub struct Database {
+    priv key: u64 = 0
+}
+
+/// Resolve a filename inside an application-specific user data directory.
+pub fn data_path(app: str, name: str) -> Option<str> needs { Host } {
+    let buf = [0u8; 4096]
+    let n = Host.path(std.bytes.of_str(app), std.bytes.of_str(name), mut buf)
+    if n == 0 || n >= 4096 { return .None }
+    (try std.text.from_utf8_slice(buf[0..n])).ok()
+}
+
+pub fn Database.open(path: str, options: Options = Options {}) -> Result<Database, Error> needs { Host } {
+    let key = [0u64; 1]
+    let mode = if options.read_only { 1u32 } else { 0u32 }
+    let code = Host.open(std.bytes.of_str(path), mode, options.busy_timeout_ms, mut key)
+    if code != 0 { return .Err { error: .Sqlite(code) } }
+    .Ok { value: Database { key: key[0] } }
+}
+
+pub fn Database.close(mut db: Database) -> bool needs { Host } {
+    if db.key == 0 { return true }
+    if Host.close(db.key) != 0 { return false }
+    db.key = 0
+    true
+}
+
+pub fn Database.is_open(db: Database) -> bool { db.key != 0 }
+
+priv fn bind(key: u64, index: u32, value: Value) -> u32 needs { Host } {
+    match value {
+        .Integer(n) => Host.bind(key, index, 1, n, 0.0, b"")
+        .Real(x) => Host.bind(key, index, 2, 0, x, b"")
+        .Text(s) => Host.bind(key, index, 3, 0, 0.0, std.bytes.of_str(s))
+        .Blob(data) => Host.bind(key, index, 4, 0, 0.0, data.view_of())
+        .Null => Host.bind(key, index, 5, 0, 0.0, b"")
+    }
+}
+
+fn prepare(key: u64, sql: str, params: [Value]) -> Option<Error> needs { Host } {
+    if key == 0 { return .Some(.Closed) }
+    if sql.len() > 65536 || params.len > 128 { return .Some(.Limit) }
+    let code = Host.prepare(key, std.bytes.of_str(sql), params.len.to_u32())
+    if code != 0 { return .Some(.Sqlite(code)) }
+    for i in 0u64..params.len {
+        let bound = bind(key, i.to_u32() + 1, params[i])
+        if bound != 0 {
+            let unused = [0i64; 2]
+            let _ = Host.finish(key, mut unused)
+            if bound == 20 { return .Some(.InvalidNumber) }
+            return .Some(.Sqlite(bound))
+        }
+    }
+    .None
+}
+
+/// Execute one statement, consuming any RETURNING rows without buffering.
+pub fn Database.execute(mut db: Database, sql: str, params: Vec<Value> = []) -> Result<Change, Error> needs { Host } {
+    if prepare(db.key, sql, params.view_of()) is .Some(e) { return .Err { error: e } }
+    let change = [0i64; 2]
+    let step = Host.step(db.key)
+    while step == 100 { step = Host.step(db.key) }
+    let finish = Host.finish(db.key, mut change)
+    if step != 101 { return .Err { error: .Sqlite(step) } }
+    if finish != 0 { return .Err { error: .Sqlite(finish) } }
+    .Ok { value: Change { changes: change[0], last_insert_id: change[1] } }
+}
+
+fn Database.complete(mut db: Database, commit: bool) -> Option<Error> needs { Host } {
+    let code = 0u32
+    if commit {
+        code = Host.transaction(db.key, 2)
+        if code == 0 { return .None }
+    }
+    // Never reuse a connection if the host cannot restore autocommit.
+    if Host.transaction(db.key, 3) != 0 { let _ = db.close() }
+    if code != 0 { return .Some(.Sqlite(code)) }
+    .None
+}
+
+/// Commit once or roll back the whole batch, including failed commits
+/// (for example, a deferred foreign-key constraint).
+pub fn Database.transaction(mut db: Database, statements: Vec<Statement>) -> Result<Vec<Change>, Error> needs { Host } {
+    if db.key == 0 { return .Err { error: .Closed } }
+    if statements.len() > 1024 { return .Err { error: .Limit } }
+    let result: Vec<Change> = []
+    if statements.is_empty() { return .Ok { value: move result } }
+    let code = Host.transaction(db.key, 1)
+    if code != 0 { return .Err { error: .Sqlite(code) } }
+    for item in statements.view_of() {
+        match db.execute(item.sql, item.params) {
+            .Ok(change) => result.push(change)
+            .Err(e) => {
+                let _ = db.complete(false)
+                return .Err { error: e }
+            }
+        }
+    }
+    if db.complete(true) is .Some(e) { return .Err { error: e } }
+    .Ok { value: move result }
+}

@@ -62,6 +62,17 @@ foreach ($task in $tasks) {
 & ./tools/web_assets_tests.ps1
 & ./tools/web_watch_tests.ps1
 & ./tools/watch_add_tests.ps1
+& ./tools/sqlite_add_tests.ps1
+# Use a fresh working directory for the database and lock fixtures.
+$sqliteLib = @(if ($IsWindows) { '-lwinsqlite3' } else { '-lsqlite3', '-pthread' })
+$sqliteTest = if ($IsWindows) { "$work/sqlite.exe" } else { "$work/sqlite" }
+Push-Location -LiteralPath $work
+try {
+    & clang -std=c11 -Wall -Wextra -Werror "$root/tools/sqlite_tests.c" @sqliteLib -o $sqliteTest
+    if ($LASTEXITCODE) { throw 'Failed to compile the SQLite host tests.' }
+    & $sqliteTest
+    if ($LASTEXITCODE) { throw 'SQLite host tests failed.' }
+} finally { Pop-Location }
 & ./tools/extensions_tests.ps1 -Build
 & ./tools/embed_tests.ps1
 & ./tools/signing_tests.ps1
@@ -102,6 +113,16 @@ if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/pkg/dracula_watch
 }
 & $launcher check --project "$work/Test App"
 if ($LASTEXITCODE) { throw 'Installed file watcher check failed.' }
+& $launcher add sqlite --project "$work/Test App"
+if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/pkg/dracula_sqlite/database.c" -PathType Leaf)) {
+    throw 'Installed CLI did not include SQLite.'
+}
+& $launcher new "$work/Local Notes" --template sqlite --offline
+if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Local Notes/pkg/dracula_sqlite/paths.c" -PathType Leaf)) {
+    throw 'Installed SQLite template failed.'
+}
+& $launcher check --project "$work/Local Notes"
+if ($LASTEXITCODE) { throw 'Installed SQLite template check failed.' }
 & $launcher new "$work/Update App" --template updates --offline
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Update App/tools/updater/main.go") -or
     !(Test-Path -LiteralPath "$work/Update App/pkg/dracula_updates/updates.c")) { throw 'Missing installed updater sources.' }

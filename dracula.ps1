@@ -167,7 +167,7 @@ if (!(Test-Path -LiteralPath "$workspaceRoot/workspace.blood" -PathType Leaf)) {
 if ($Command -in 'new','adopt','sync','update','add') {
     if ($generated) { throw 'Use the installed dracula command or the original framework checkout to manage packages.' }
     if ($Command -eq 'add') {
-        if ($Path -notin 'tray','i18n','web','watch','updates') { throw 'Usage: dracula add tray|i18n|web|watch|updates [--project DIR]' }
+        if ($Path -notin 'tray','i18n','web','watch','sqlite','updates') { throw 'Usage: dracula add tray|i18n|web|watch|sqlite|updates [--project DIR]' }
         & "$kit/tools/add.ps1" -Target $workspaceRoot -Feature $Path
         return
     }
@@ -191,9 +191,9 @@ if ($Command -in 'new','adopt','sync','update','add') {
         & "$kit/tools/packages.ps1" -Target $target
         return
     }
-    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; hybrid='hybrid'; bridge='bridge'; services='services'; updates='updates'; extensions='extensions'; embed='embed'}
+    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; hybrid='hybrid'; bridge='bridge'; services='services'; sqlite='sqlite'; updates='updates'; extensions='extensions'; embed='embed'}
     if ($Template) {
-        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, hybrid, bridge, services, updates, extensions or embed." }
+        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, hybrid, bridge, services, sqlite, updates, extensions or embed." }
         $example = $choices[$Template]
         $Tray = $example -in 'traydemo','services'
     }
@@ -206,8 +206,8 @@ if ($Command -in 'new','adopt','sync','update','add') {
     if (Test-Path -LiteralPath $target) { throw "Destination already exists: $target" }
     $null = New-Item -ItemType Directory -Path $target
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
-    $withWeb = $example -in 'hybrid','bridge','services','extensions'
-    & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:$withWeb -Watch:($example -eq 'services') -Updates:($example -eq 'updates')
+    $withWeb = $example -in 'hybrid','bridge','services','sqlite','extensions'
+    & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:$withWeb -Watch:($example -eq 'services') -SQLite:($example -eq 'sqlite') -Updates:($example -eq 'updates')
     foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/installer-linux.ps1','tools/linux.ps1','tools/linux-install.sh','tools/wgpu-LICENSE.txt','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js','tools/extensions.ps1','tools/embed.ps1') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
@@ -237,7 +237,21 @@ if ($Command -in 'new','adopt','sync','update','add') {
         if ($file.Name -in 'dracula_bindings.blood','dracula_assets.blood') { continue }
         $source = Get-Content -LiteralPath $file.FullName -Raw
         $source = $source.Replace("namespace $example", 'namespace app')
-        if ($file.Name -in 'preview.blood','smoke.blood','dev.blood') { $source = $source.Replace("$example.", 'app.') }
+        if ($file.Name -in 'preview.blood','smoke.blood','dev.blood') {
+            # Rename sqlite.run but keep dracula.sqlite.Host and plugin.sqlite.* intact.
+            $source = $source -creplace "(?<![\w.])$example\.", 'app.'
+        }
+        if ($example -eq 'sqlite' -and $file.Name -eq 'main.blood') {
+            # Keep the data directory stable across moves and title changes. Different
+            # names can yield the same ASCII slug, or no slug at all.
+            $slug = ($name.ToLowerInvariant() -creplace '[^a-z0-9]+','-').Trim('-')
+            $sha = [Security.Cryptography.SHA256]::Create()
+            try { $hash = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($name)) }
+            finally { $sha.Dispose() }
+            $id = [BitConverter]::ToString($hash, 0, 8).Replace('-','').ToLowerInvariant()
+            if ($slug) { $id = "$slug-$id" }
+            $source = $source.Replace('const DATA_DIR: str = "DraculaNotes"', "const DATA_DIR: str = ""DraculaNotes-$id""")
+        }
         if ($file.Name -eq 'package.blood') {
             $source = $source.Replace("name: ""$example""", 'name: "app"').Replace("""$example.main""", '"app.main"')
             $source = $source.Replace('    caps: []', "    windows: Windows { product: ""$name"", description: ""$name"" }`n    caps: []")

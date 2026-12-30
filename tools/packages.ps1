@@ -3,8 +3,8 @@
 # belong to the consumer. Compare all tracked files before writing the first one.
 param(
     [Parameter(Mandatory)][string]$Target,
-    [switch]$Initialize, [switch]$Tray, [switch]$Web, [switch]$Watch, [switch]$Updates,
-    [switch]$EnableTray, [switch]$EnableWeb, [switch]$EnableWatch, [switch]$EnableUpdates
+    [switch]$Initialize, [switch]$Tray, [switch]$Web, [switch]$Watch, [switch]$SQLite, [switch]$Updates,
+    [switch]$EnableTray, [switch]$EnableWeb, [switch]$EnableWatch, [switch]$EnableSQLite, [switch]$EnableUpdates
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -36,16 +36,19 @@ if ($Initialize) {
     $Tray = $snapshot.tray -or $EnableTray
     $Web = $snapshot.web -or $EnableWeb
     $Watch = $snapshot.watch -or $EnableWatch
+    $SQLite = $snapshot.sqlite -or $EnableSQLite
     $Updates = $snapshot.updates -or $EnableUpdates
     if ($EnableUpdates -and !$snapshot.updates) { $newPackages += 'dracula_updates' }
     if ($EnableTray -and !$snapshot.tray) { $newPackages += 'dracula_tray' }
     if ($EnableWeb -and !$snapshot.web) { $newPackages += 'dracula_web' }
     if ($EnableWatch -and !$snapshot.watch) { $newPackages += 'dracula_watch' }
+    if ($EnableSQLite -and !$snapshot.sqlite) { $newPackages += 'dracula_sqlite' }
 }
 $packages = @('dracula')
 if ($Tray) { $packages += 'dracula_tray' }
 if ($Web) { $packages += 'dracula_web' }
 if ($Watch) { $packages += 'dracula_watch' }
+if ($SQLite) { $packages += 'dracula_sqlite' }
 if ($Updates) { $packages += 'dracula_updates' }
 if ($Initialize) { $newPackages = $packages }
 foreach ($pkg in $newPackages) {
@@ -91,7 +94,7 @@ foreach ($pkg in $newPackages) {
 foreach ($key in $changes.Keys) {
     Copy-Item -LiteralPath $changes[$key] -Destination "$Target/$key"
 }
-[ordered]@{ format = 1; tray = [bool]$Tray; web = [bool]$Web; watch = [bool]$Watch; updates = [bool]$Updates; files = $files } |
+[ordered]@{ format = 1; tray = [bool]$Tray; web = [bool]$Web; watch = [bool]$Watch; sqlite = [bool]$SQLite; updates = [bool]$Updates; files = $files } |
     ConvertTo-Json | Set-Content -LiteralPath $lock
 if (!$Initialize) {
     # Sync never rewrites consumer dependencies. A newly direct package can

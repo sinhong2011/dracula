@@ -1,0 +1,14 @@
+Package {
+    name: "dracula.sqlite"
+    version: "0.5.0"
+    caps: []
+    deps: [Dep { name: "dracula", allow_ffi: true }]
+    test_caps: [.Fs, .Env]
+    ffi: Ffi {
+        symbols: ["dracula_sqlite_*"]
+        common: Link { c_sources: ["database.c", "paths.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"] }
+        windows: Link { libs: ["winsqlite3", "ole32", "shell32", "uuid"] }
+        macos: Link { libs: ["sqlite3"] }
+        linux: Link { libs: ["sqlite3"] }
+    }
+}

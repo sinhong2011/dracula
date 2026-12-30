@@ -1,0 +1,134 @@
+namespace dracula.sqlite
+
+priv fn total(mut db: Database) -> i64 needs { Host } {
+    let .Ok(r) = db.query("SELECT count(*) FROM notes") else { return -1 }
+    let .Integer(n) = r.rows[0][0] else { return -2 }
+    n
+}
+
+test "sqlite preserves integer, float, unicode, bytes and duplicate names" {
+    provide { Host } {
+        let .Ok(db) = Database.open(":memory:") else { assert false; return }
+        assert db.execute("CREATE TABLE notes(id INTEGER PRIMARY KEY, title TEXT UNIQUE)") is .Ok(change) && change.changes == 0
+        let title = "會議 🦇\u{0}'); DROP TABLE notes; --"
+        let .Ok(change) = db.execute("INSERT INTO notes(title) VALUES (?); -- note", [.Text(title.clone())]) else { assert false; return }
+        assert change.changes == 1 && change.last_insert_id == 1
+        assert db.execute("CREATE TABLE empty(a)") is .Ok(ddl) && ddl.changes == 0
+        let .Ok(data) = db.query("SELECT title AS v, ?1 AS v, ?2, ?3, ?4, ?5, ?6, ?7 FROM notes WHERE id=?8",
+            [.Integer(std.i64.MIN), .Integer(std.i64.MAX), .Real(-0.125), .Blob([0u8, 255u8]), .Null, .Text(""), .Blob([]), .Integer(1)])
+            else { assert false; return }
+        assert data.columns.len() == 8 && data.columns[0] == "v" && data.columns[1] == "v"
+        assert data.rows.len() == 1 && data.rows[0].len() == 8
+        assert data.rows[0][0] is .Text(text) && text == title
+        assert data.rows[0][1] is .Integer(low) && low == std.i64.MIN
+        assert data.rows[0][2] is .Integer(high) && high == std.i64.MAX
+        assert data.rows[0][3] is .Real(real) && real == -0.125
+        assert data.rows[0][4] is .Blob(bytes) && bytes.len() == 2 && bytes[0] == 0 && bytes[1] == 255
+        assert data.rows[0][5] is .Null && data.rows[0][6] is .Text("") && data.rows[0][7] is .Blob(b) && b.len() == 0
+        let .Ok(empty) = db.query("SELECT title FROM notes WHERE 0") else { assert false; return }
+        assert empty.columns[0] == "title" && empty.rows.len() == 0
+        assert db.close() && db.close() && !db.is_open()
+        assert db.query("SELECT 1") is .Err(.Closed)
+        assert db.execute("SELECT 1") is .Err(.Closed)
+        assert db.transaction([]) is .Err(.Closed)
+    }
+}
+
+test "sqlite requires exactly one statement and all indexed parameters" {
+    provide { Host } {
+        let .Ok(db) = Database.open(":memory:") else { assert false; return }
+        assert db.execute("CREATE TABLE notes(body)") is .Ok(_)
+        assert db.execute("INSERT INTO notes VALUES('a'); SELECT 1") is .Err(_)
+        assert db.execute("INSERT INTO notes VALUES('b'); syntax error") is .Err(_)
+        assert db.execute("INSERT INTO notes VALUES('c')\u{0};") is .Err(_)
+        assert db.execute("INSERT INTO notes VALUES(?)") is .Err(.Sqlite(25))
+        assert db.execute("INSERT INTO notes VALUES(?)", [.Null, .Null]) is .Err(.Sqlite(25))
+        for sql in ["BEGIN", "COMMIT", "SAVEPOINT abc", "ATTACH ':memory:' AS other", "PRAGMA foreign_keys=OFF"] {
+            assert db.execute(sql) is .Err(_)
+        }
+        assert total(mut db) == 0
+        assert db.execute("INSERT INTO notes VALUES(:x || :x); /* ok */", [.Text("a")]) is .Ok(_)
+        let .Ok(data) = db.query("SELECT body FROM notes WHERE body = @match", [.Text("aa")]) else { assert false; return }
+        assert data.rows.len() == 1
+        assert db.close()
+    }
+}
+
+test "sqlite rolls back batches on statement, implicit rollback and commit failures" {
+    provide { Host } {
+        let .Ok(db) = Database.open(":memory:") else { assert false; return }
+        let .Ok(changes) = db.transaction([
+            Statement { sql: "CREATE TABLE notes(id INTEGER PRIMARY KEY)" },
+            Statement { sql: "CREATE TABLE related(id REFERENCES notes(id) DEFERRABLE INITIALLY DEFERRED)" },
+            Statement { sql: "INSERT INTO notes VALUES(?)", params: [.Integer(1)] }
+        ]) else { assert false; return }
+        assert changes.len() == 3 && changes[2].changes == 1
+        for sql in ["INSERT INTO notes VALUES (1)", "INSERT OR ROLLBACK INTO notes VALUES (1)",
+                    "INSERT INTO related VALUES (88)", "INSERT INTO notes VALUES (?)", "bad sql"] {
+            assert db.transaction([
+                Statement { sql: "INSERT INTO notes VALUES (2)" },
+                Statement { sql: sql.clone() },
+                Statement { sql: "INSERT INTO notes VALUES (3)" }
+            ]) is .Err(_)
+            assert total(mut db) == 1
+        }
+        assert db.execute("INSERT INTO notes VALUES (2)") is .Ok(_)
+        assert total(mut db) == 2
+        assert db.close()
+    }
+}
+
+test "sqlite retains independent large cells and rolls back failed RETURNING decodes" {
+    provide { Host } {
+        let .Ok(db) = Database.open(":memory:") else { assert false; return }
+        assert db.execute("CREATE TABLE notes(body TEXT)") is .Ok(_)
+        let text = std.text.repeat("會議", 256)
+        let bytes = Vec.filled<u8>(4096, 203u8)
+        let .Ok(r) = db.query("INSERT INTO notes VALUES (?) RETURNING body, ?", [.Text(text.clone()), .Blob(move bytes)])
+            else { assert false; return }
+        assert db.query("INSERT INTO notes VALUES ('invalid') RETURNING CAST(x'FF' AS TEXT)") is .Err(.InvalidText)
+        assert db.query("SELECT 1e999") is .Err(.InvalidNumber)
+        assert db.query("SELECT ?", [.Real(std.f64.from_bits(0x7ff8000000000000u64))]) is .Err(.InvalidNumber)
+        assert db.query("WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM t WHERE n<16385)
+            SELECT n FROM t") is .Err(.Limit)
+        assert db.query("WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM t WHERE n<10)
+            SELECT zeroblob(900000) FROM t") is .Err(.Limit)
+        assert db.query("WITH RECURSIVE t(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM t WHERE n<15000)
+            SELECT n,n,n,n,n,n,n,n,n FROM t") is .Err(.Limit)
+        assert total(mut db) == 1
+        assert db.close()
+        assert r.rows[0][0] is .Text(t) && t == text
+        assert r.rows[0][1] is .Blob(b) && b.len() == 4096 && b[4095] == 203
+    }
+}
+
+test "sqlite reopens a unicode database and keeps read-only connections read-only" {
+    provide { Host, std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.with_prefix("dracula_sqlite")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("計畫 🦇.db")?
+        let ro = Options { read_only: true }
+        assert Database.open(path, ro) is .Err(_)
+        let .Ok(first) = Database.open(path) else { assert false; return }
+        assert first.execute("CREATE TABLE notes(id INTEGER)") is .Ok(_)
+        assert first.execute("INSERT INTO notes VALUES (1)") is .Ok(_)
+        assert first.close()
+        let .Ok(second) = Database.open(path, ro) else { assert false; return }
+        assert second.execute("DELETE FROM notes") is .Err(.Sqlite(8))
+        assert total(mut second) == 1
+        assert second.close()
+        assert Database.open(":memory:", ro) is .Err(_)
+        assert Database.open("file:fake?mode=memory") is .Err(_)
+    }
+}
+
+test "sqlite path helper rejects unsafe or ambiguous components" {
+    provide { Host } {
+        for bad in ["", ".", "a..b", "a/", "b\\a", "A:", std.text.repeat("a", 101)] {
+            assert data_path(bad, "app.db") is .None
+        }
+        for bad in ["../x.db", "nUl.db", "Lpt1.db", ":memory:", "space .db", "a.db-wal", "a.db\u{0}.db"] {
+            assert data_path("DraculaNotes", bad) is .None
+        }
+    }
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Click the Linux bridge or hybrid template in its own Xvfb and D-Bus session.
+"""Click the Linux bridge, hybrid or SQLite template in its own Xvfb and D-Bus session.
 
 Run with /usr/bin/python3, python3-xlib, xvfb and dbus-daemon. For example:
     python3 tools/linux_web_window_test.py --bridge /path/to/bridge --screenshots /tmp/shots
@@ -7,13 +7,15 @@ Run with /usr/bin/python3, python3-xlib, xvfb and dbus-daemon. For example:
 
 import argparse
 import os
+import sqlite3
 import struct
 import subprocess
 import time
 import zlib
+from contextlib import closing
 from pathlib import Path
 
-from Xlib import X, Xatom
+from Xlib import X, XK, Xatom
 from Xlib.protocol import event
 
 from linux_window_test import isolated_display, running
@@ -221,18 +223,69 @@ def hybrid(win):
     win.wait("five daily bars after switching back", lambda: chart(daily))
 
 
+def sqlite(win):
+    # Use the normal production entry point. Check writes independently
+    # through SQLite, including the database location chosen at startup.
+    root = Path(os.environ["XDG_DATA_HOME"]) / "Dracula"
+    path, = root.glob("app-DraculaNotes-*/notes.db")
+    note = "pick up oranges"
+
+    def saved(archived):
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=1)) as connection:
+            return connection.execute("SELECT body, archived FROM notes").fetchall() == [(note, archived)]
+
+    def editor():
+        win.read()
+        return win.primary(upper=True)
+
+    def visible_row(y):
+        win.read()
+        # Require ink from both the first note and its WebKit action.
+        def ink(start, end):
+            return sum((win.rgb[j * win.w + i] & 255) < 190
+                       for j in range(y - 10, y + 10) for i in range(start, end))
+        return ink(24, 170) > 50 and ink(win.w - 100, win.w - 24) > 30
+
+    save_x, save_y = win.wait("the native note editor", editor)
+    win.click(76, save_y)
+    for char in note:
+        code = win.screen.keysym_to_keycode(XK.string_to_keysym("space" if char == " " else char))
+        win.screen.xtest_fake_input(X.KeyPress, code)
+        win.screen.xtest_fake_input(X.KeyRelease, code)
+    win.screen.sync()
+    win.click(save_x, save_y)
+    win.wait("typed note in the app database", lambda: saved(0))
+    row_y = save_y + 68
+    win.wait("note and Archive in WebKit", lambda: visible_row(row_y))
+    win.save("sqlite-notes")
+    win.click(win.w - 58, row_y)
+    win.wait("archive from WebKit", lambda: saved(1))
+    win.click(65, win.h - 28)
+    # The composer and its gap disappear when the archive is open.
+    restore_y = row_y - 54
+    win.wait("archived note and Restore", lambda: not editor() and visible_row(restore_y))
+    win.save("sqlite-archive")
+    win.click(win.w - 58, restore_y)
+    win.wait("restore from WebKit", lambda: saved(0))
+    win.click(65, win.h - 28)
+    win.wait("restored note in the editor", lambda: editor() and visible_row(row_y))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--bridge", type=Path)
     mode.add_argument("--hybrid", type=Path)
+    mode.add_argument("--sqlite", type=Path)
     parser.add_argument("--screenshots", type=Path, help="Write new PNGs to this directory.")
     args = parser.parse_args()
-    binary = (args.bridge or args.hybrid).resolve(strict=True)
-    test = bridge if args.bridge else hybrid
+    binary = (args.bridge or args.hybrid or args.sqlite).resolve(strict=True)
+    test = bridge if args.bridge else hybrid if args.hybrid else sqlite
     if args.screenshots:
         args.screenshots.mkdir(parents=True, exist_ok=True)
     with isolated_display() as display:
+        if args.sqlite:
+            os.environ["XDG_DATA_HOME"] = str(Path(os.environ["XDG_RUNTIME_DIR"]) / "Private notes")
         os.environ.update(GDK_SCALE="1", GDK_DPI_SCALE="1", GSK_RENDERER="cairo", GTK_A11Y="none",
                           WEBKIT_DISABLE_DMABUF_RENDERER="1")
         with running(["dbus-daemon", "--session", "--nofork", "--print-address=1"],

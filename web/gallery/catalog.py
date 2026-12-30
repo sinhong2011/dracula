@@ -961,6 +961,7 @@ def outputs():
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Trusted WebView on main]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
 - [Advanced grid on main]({SITE}advanced-grid.md) — sort by several columns, fit widths, save layouts by ID and drag past the viewport.
+- [SQLite on main]({SITE}sqlite.md) — create a notes app, bind query parameters, roll back transactions and grant named WebView operations.
 - [Service plugins on main]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
 - [Linux x64 on main]({SITE}linux.md) — build from source, package an app and create a Debian installer.
 - [System fonts on main]({SITE}system-fonts.md) — select locale-aware system UI families for desktop controls and WebUI.
@@ -1018,6 +1019,10 @@ Choose either a vendored package or a Git dependency for the same package name.
 ```text
 {cli}
 ```
+
+## SQLite on main
+
+Try `dracula new Notes --template sqlite --run`. For a managed project, `dracula add sqlite` adds the native package without requiring WebUI. Use [bound parameters and transactions]({SITE}sqlite.md) in Blood. Expose only named operations to the trusted page. Generated previews have no database access.
 
 ## Advanced grid on main
 

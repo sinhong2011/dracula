@@ -78,6 +78,8 @@ Use `--template bridge` for [a native window with an interactive WebView](docs/b
 
 Use `--template services` on `main` to [monitor a file](docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
 
+On `main`, try `dracula new Notes --template sqlite --run` for [local notes](docs/sqlite.md). Save a note in the native editor, archive it in the WebView and reopen the app to restore it.
+
 Use `--template extensions` on `main` for a [writing desk with a signed word counter](docs/extensions.md). Remove the tool, edit the draft and restore it without restarting the app.
 
 Use `--template embed` on `main` to [mount two Blood views](docs/embedding.md) in an existing Win32, AppKit or GTK 4 window. Resize either view, change its theme and read its events from the native toolbar.
@@ -113,6 +115,7 @@ The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a t
 | `dracula add i18n` | Create a translation helper and test in `app/translations.blood`. |
 | `dracula add web` · `main` | Add the optional `dracula.web` package to a managed project. |
 | `dracula add watch` · `main` | Add the [file watcher](docs/services.md) for an app-selected local path. |
+| `dracula add sqlite` · `main` | Add [SQLite](docs/sqlite.md) for native queries and transactions. WebUI is optional. |
 | `dracula extensions pack` · `main` | Sign a [runtime extension](docs/extensions.md#sign-your-own-tool) for a trusted WebView. |
 | `dracula embed [--release]` · `main` | Build a [shared library and C SDK](docs/embedding.md) for Windows x64, Apple silicon or Linux x64. |
 | `dracula bindings [--check]` · `main` | Generate the [Blood dispatcher and TypeScript client](docs/bridge.md#share-types-between-blood-and-typescript) from Blood records and a list of public methods and events, or check both for drift. |

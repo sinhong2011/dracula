@@ -62,6 +62,9 @@ try {
     }
     Copy-Item -LiteralPath "$root/pkg/dracula_updates/updates.c" -Destination "$kit/pkg/dracula_updates/updates.c"
     Copy-Item -LiteralPath "$root/pkg/dracula_watch/watch.c" -Destination "$kit/pkg/dracula_watch/watch.c"
+    foreach ($file in 'database.c','paths.c') {
+        Copy-Item -LiteralPath "$root/pkg/dracula_sqlite/$file" -Destination "$kit/pkg/dracula_sqlite/$file"
+    }
     foreach ($file in 'web_win.c','web_mac.m','web_stub.c','web_linux.c','gtk_shell.h','live.c','extensions.c') {
         Copy-Item -LiteralPath "$root/pkg/dracula_web/$file" -Destination "$kit/pkg/dracula_web/$file"
     }

@@ -36,6 +36,6 @@ Try the [counter](../README.md#a-window-in-blood) in `main.blood` with `namespac
 
 To add the separate Windows tray package, use `blood pkg add github:sinhong2011/dracula@v0.5.0 --path=pkg/dracula_tray --name=dracula.tray --allow-ffi`. See the [tray example](../examples/traydemo/main.blood) for the required host and event polling.
 
-On `main`, `dracula.tray`, `dracula.web` and `dracula.watch` depend on the `dracula` core. For local sources, include `pkg/dracula` in the same workspace and keep all packages on the same revision. See [service plugins](services.md) for installation and a runnable example. The commands above use the v0.5.0 package layout.
+On `main`, `dracula.tray`, `dracula.web`, `dracula.watch` and [`dracula.sqlite`](sqlite.md) depend on the `dracula` core. For local sources, include `pkg/dracula` in the same workspace and keep all packages on the same revision. See [service plugins](services.md) for installation and a runnable example. The commands above use the v0.5.0 package layout.
 
 To upgrade, edit the Git tag in your manifest, run `blood pkg lock` and `blood pkg fetch`, then run your native tests. The CLI’s `sync` and `update` commands apply to vendored projects only.

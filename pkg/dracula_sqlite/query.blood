@@ -1,0 +1,99 @@
+/// Query results retain duplicate column names and the storage class of
+/// each cell. Bound result data and metadata independently of SQLite's own
+/// per-value limit. Use LIMIT and keyset pagination for long lists.
+namespace dracula.sqlite
+
+priv const MAX_BYTES: u64 = 8388608
+priv const MAX_CELLS: u64 = 131072
+priv const MAX_ROWS: u64 = 16384
+
+priv fn cell(key: u64, index: u32, name: u32, mut remaining: u64) -> Result<Value, Error> needs { Host } {
+    let info = [0u64; 2]
+    let buffer = [0u8; 256]
+    let code = Host.column(key, index, name, mut info, mut buffer)
+    if code == 20 { return .Err { error: .InvalidNumber } }
+    if code != 0 { return .Err { error: .Sqlite(code) } }
+    let kind = info[0]
+    let n = info[1]
+    if kind == 1 { return .Ok { value: .Integer(n.cast_signed()) } }
+    if kind == 2 {
+        let x = std.f64.from_bits(n)
+        if !x.is_finite() { return .Err { error: .InvalidNumber } }
+        return .Ok { value: .Real(x) }
+    }
+    if kind == 5 { return .Ok { value: .Null } }
+    if kind != 3 && kind != 4 { return .Err { error: .InvalidText } }
+    if n > remaining || n > 1048576 { return .Err { error: .Limit } }
+    remaining -= n
+    if n <= 256 {
+        if kind == 4 {
+            let bytes = std.bytes.Bytes.new()
+            bytes.push_bytes(buffer[0..n])
+            return .Ok { value: .Blob(std.bytes.Bytes.into_vec(move bytes)) }
+        }
+        let text = std.text.from_utf8_slice(buffer[0..n]) catch { std.Malformed { .. } => return .Err { error: .InvalidText } }
+        return .Ok { value: .Text(move text) }
+    }
+    let data = std.bytes.Bytes.zeroed(n)
+    let again = Host.column(key, index, name, mut info, mut data.slice_mut(0, n))
+    if again != 0 { return .Err { error: .Sqlite(again) } }
+    if info[0] != kind || info[1] != n { return .Err { error: .InvalidText } }
+    if kind == 4 { return .Ok { value: .Blob(std.bytes.Bytes.into_vec(move data)) } }
+    let text = std.bytes.Bytes.into_str(move data) catch { std.Malformed { .. } => return .Err { error: .InvalidText } }
+    .Ok { value: .Text(move text) }
+}
+
+priv fn collect(key: u64) -> Result<Rows, Error> needs { Host } {
+    // Step first. SQLite may recompile SELECT * on the first step if the
+    // schema changed between prepare and step on a different connection.
+    let step = Host.step(key)
+    if step != 100 && step != 101 { return .Err { error: .Sqlite(step) } }
+    let count = [0u64; 1]
+    let code = Host.columns(key, mut count)
+    if code != 0 { return .Err { error: .Sqlite(code) } }
+    let width = count[0]
+    let result = Rows {}
+    let remaining = MAX_BYTES
+    for i in 0u64..width {
+        match cell(key, i.to_u32(), 1, mut remaining) {
+            .Ok(.Text(s)) => result.columns.push(move s)
+            .Ok(_) => return .Err { error: .InvalidText }
+            .Err(e) => return .Err { error: e }
+        }
+    }
+    while step == 100 {
+        let n = result.rows.len()
+        if n >= MAX_ROWS || (n + 1) * width > MAX_CELLS { return .Err { error: .Limit } }
+        let row = Vec.with_capacity<Value>(width)
+        for i in 0u64..width {
+            match cell(key, i.to_u32(), 0, mut remaining) {
+                .Ok(value) => row.push(move value)
+                .Err(e) => return .Err { error: e }
+            }
+        }
+        result.rows.push(move row)
+        step = Host.step(key)
+    }
+    if step != 101 { return .Err { error: .Sqlite(step) } }
+    .Ok { value: move result }
+}
+
+priv fn select_rows(key: u64, sql: str, params: [Value]) -> Result<Rows, Error> needs { Host } {
+    if prepare(key, sql, params) is .Some(e) { return .Err { error: e } }
+    let result = collect(key)
+    let unused = [0i64; 2]
+    let finish = Host.finish(key, mut unused)
+    if finish != 0 && result.is_ok() { return .Err { error: .Sqlite(finish) } }
+    move result
+}
+
+/// The deferred transaction also covers decoding. If RETURNING fails to
+/// fit or produces malformed text, changes are rolled back before return.
+pub fn Database.query(mut db: Database, sql: str, params: Vec<Value> = []) -> Result<Rows, Error> needs { Host } {
+    if db.key == 0 { return .Err { error: .Closed } }
+    let code = Host.transaction(db.key, 4)
+    if code != 0 { return .Err { error: .Sqlite(code) } }
+    let result = select_rows(db.key, sql, params.view_of())
+    if db.complete(result.is_ok()) is .Some(e) { return .Err { error: e } }
+    move result
+}

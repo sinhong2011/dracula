@@ -61,6 +61,9 @@ if ($IsWindows) {
         & pkg-config --atleast-version=2.42 webkitgtk-6.0
         if ($LASTEXITCODE) { Write-Host '[optional] Install libwebkitgtk-6.0-dev for Linux WebUI. Otherwise previews fall back to native content.' }
         else { Write-Host '[ok] WebKitGTK 6.0 for WebUI' }
+        & pkg-config --exists sqlite3
+        if ($LASTEXITCODE) { Write-Host '[optional] Install libsqlite3-dev to build dracula.sqlite and run the full workspace tests.' }
+        else { Write-Host '[ok] SQLite 3 for dracula.sqlite' }
     }
     if (!(Get-Command patchelf -CommandType Application -ErrorAction SilentlyContinue)) {
         Write-Host '[optional] Install patchelf for relocatable packages and embed SDKs.'

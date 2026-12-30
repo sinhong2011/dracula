@@ -1,0 +1,45 @@
+/// Used only by tools/sqlite_smoke.ps1 in a fresh working directory.
+namespace sqlite.smoke
+
+fn run() -> u8 needs { dracula.SystemFontHost, ui.WindowHost, dracula.sqlite.Host, dracula.web.Host, dracula.web.AppHost } {
+    let checks = r#"<script>
+;(async () => {
+  const db = dracula.plugin('sqlite')
+  function check(ok) { if (!ok) throw Error('Verification failed') }
+  const data = await db.call('list', {})
+  const note = data.notes[0]
+  check(data.notes.length === 1 && note.body === "台灣 · 简体 · O'Brien <b>literal</b>")
+  check(document.querySelector('li span').textContent === note.body && !document.querySelector('li b'))
+  check(document.documentElement.lang === (data.archived ? 'zh-Hans' : 'zh-Hant'))
+  check(document.querySelector('li button').textContent.trim() === (data.archived ? '恢复' : '封存'))
+  const change = {id:note.id, archived:!data.archived}
+  for (const [method, payload, expected] of [
+    ['open', {path:'other.db'}, 'Plugin method not allowed'],
+    ['query', {sql:'SELECT 1'}, 'Plugin method not allowed'],
+    ['execute', {sql:'SELECT 1'}, 'Plugin method not allowed'],
+    ['list', {path:'other.db'}, 'Invalid note request'],
+    ['archive', {...change, sql:'SELECT 1'}, 'Invalid note request'],
+    ['archive', {...change, id:'1'}, 'Invalid note request'],
+    ['archive', {...change, id:note.id+1}, 'Cannot move note'],
+    ['archive', {...change, archived:data.archived}, 'Cannot move note']
+  ]) {
+    try { await db.call(method, payload); throw Error('Accepted forbidden call') }
+    catch (e) { check(e.message === expected) }
+  }
+  const changed = new Promise(resolve => {
+    const stop = db.on('changed', current => {
+      if (current.version <= data.version) return
+      stop()
+      resolve(current)
+    })
+  })
+  document.querySelector('li button').click()
+  const result = await changed
+  check(result.notes.length === 0 && !document.querySelector('li'))
+  check((await db.call('list', {})).version === result.version)
+  await dracula.call('verify.done', {})
+})().catch(() => dracula.call('verify.fail', {}))
+</script>"#
+    let page = sqlite.PAGE
+    sqlite.run("notes.db", "$page$checks", "台灣 · 简体 · O'Brien <b>literal</b>")
+}

@@ -2,6 +2,8 @@
 
 The [file monitor](../examples/services/main.blood) runs a file watcher and a tray icon in one native window. The embedded page can ask for the latest change. It cannot select a path, read the file or control the tray. Use a checkout of `main` with Blood 0.0.26 and PowerShell 7. The v0.5.0 download predates this example.
 
+For database-backed apps, try the [SQLite notes template](sqlite.md). Its WebView can list the current page and move a visible note. It cannot choose a database or run SQL. The same [native package](../pkg/dracula_sqlite/sqlite.blood) also works without a WebView.
+
 ## Run the monitor
 
 ```powershell

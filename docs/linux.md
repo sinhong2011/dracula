@@ -10,13 +10,15 @@ Use [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) for 
 sudo apt-get install build-essential git curl unzip file pkg-config clang-19 lld-19 binutils \
   libfontconfig1-dev libfreetype-dev libharfbuzz-dev libdbus-1-dev libvulkan-dev \
   libwayland-dev libxcb1-dev libxcb-randr0-dev libxkbcommon-dev libgtk-4-dev \
-  mesa-vulkan-drivers patchelf dpkg-dev desktop-file-utils
+  mesa-vulkan-drivers patchelf dpkg-dev desktop-file-utils libsqlite3-dev
 export BLOOD_CC=/usr/bin/clang-19 CC=/usr/bin/clang-19
 export BLOOD_TOOLCHAIN=local
 export BLOOD_EXE="$(command -v blood)"
 ```
 
 Make `clang` on PATH point to the selected compiler. GTK 4.14 development files are needed to compile the GTK example. A native app using `dracula.run` uses Blood's own Wayland/X11 backend. To display Chinese, install a system font with Chinese coverage, such as Ubuntu's `fonts-noto-cjk`. See [system fonts](system-fonts.md).
+
+Install `libsqlite3-dev` for the [SQLite plugin](sqlite.md) and full workspace tests. An app without the plugin needs no SQLite headers.
 
 For applications with web content, install [WebKitGTK](https://webkitgtk.org/) before compiling. The CLI checks for the GTK 4 API named `webkitgtk-6.0` and WebKitGTK version 2.42 or later.
 

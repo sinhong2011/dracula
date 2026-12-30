@@ -86,7 +86,7 @@ foreach ($item in $owned) {
 Write-Host 'Scaffolding, adoption and sync checks passed.'
 
 # Exercise the public template names through the installed CLI's argument path.
-foreach ($name in 'minimal','sidebar','dashboard','multi-window','hybrid','bridge','services','updates','extensions','embed') {
+foreach ($name in 'minimal','sidebar','dashboard','multi-window','hybrid','bridge','services','sqlite','updates','extensions','embed') {
     $dest = Join-Path $work $name
     & $cli -GlobalCli new $dest --template $name --offline
     $manifest = Get-Content -LiteralPath "$dest/app/package.blood" -Raw
@@ -164,7 +164,29 @@ foreach ($name in 'minimal','sidebar','dashboard','multi-window','hybrid','bridg
             throw 'Incorrect generated service smoke entry.'
         }
     }
-    if ($name -in 'hybrid','services') {
+    if ($name -eq 'sqlite') {
+        $before = (Get-FileHash -LiteralPath "$dest/app/main.blood").Hash
+        & $cli update --project $dest
+        $state = Get-Content -LiteralPath "$dest/dracula.lock" -Raw | ConvertFrom-Json -AsHashtable
+        if (!$state.sqlite -or !$state.web -or $state.tray -or $state.watch -or $state.updates -or
+            !$manifest.Contains('name: "dracula.sqlite"') -or !$manifest.Contains('name: "dracula.web"') -or
+            $main -cnotmatch 'const DATA_DIR: str = "DraculaNotes-sqlite-[a-f0-9]{16}"' -or
+            (Get-FileHash -LiteralPath "$dest/app/main.blood").Hash -ne $before) {
+            throw 'Incorrect database template, data directory or dependencies.'
+        }
+        foreach ($file in 'blood-lint.json','app/smoke.blood','pkg/dracula_sqlite/database.c',
+                          'pkg/dracula_sqlite/paths.c','pkg/dracula_web/plugins.blood') {
+            if (!(Test-Path -LiteralPath "$dest/$file" -PathType Leaf)) { throw "Missing database template file $file." }
+        }
+        $smoke = [IO.File]::ReadAllText("$dest/app/smoke.blood")
+        if (!$smoke.Contains('namespace app.smoke') -or !$smoke.Contains('app.run(') -or
+            $smoke.Contains('dracula.app.') -or $smoke.Contains('plugin.app.')) {
+            throw 'Incorrect generated database smoke entry.'
+        }
+    } elseif (Test-Path -LiteralPath "$dest/pkg/dracula_sqlite") {
+        throw "Unexpected database dependency for $name."
+    }
+    if ($name -in 'hybrid','services','sqlite') {
         foreach ($file in 'dracula.bridge.json','dracula.web.json','app/dracula_bindings.blood','app/dracula_assets.blood') {
             if (Test-Path -LiteralPath "$dest/$file") { throw "Unexpected bridge scaffold file $file." }
         }

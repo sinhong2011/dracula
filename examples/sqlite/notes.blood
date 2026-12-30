@@ -1,0 +1,87 @@
+/// Each window shows one page of notes. Only the host knows the file path,
+/// schema and SQL. User text and IDs cross the SQLite boundary as values.
+namespace sqlite
+
+@derive(std.Json)
+struct Note { id: i64, body: str }
+
+@derive(std.Json)
+struct Snapshot {
+    version: u64 = 0
+    archived: bool = false
+    page: i64 = 0
+    more: bool = false
+    notes: Vec<Note> = []
+}
+
+@derive(Copy, std.Json)
+struct Change { id: i64, archived: bool }
+
+fn lifecycle(mut service: dracula.sqlite.Service, phase: dracula.PluginPhase) -> bool needs { dracula.sqlite.Host } {
+    if !service.lifecycle(phase) { return false }
+    if phase == .Stop { return true }
+    let schema = dracula.sqlite.Statement { sql: "CREATE TABLE IF NOT EXISTS notes (
+        id INTEGER PRIMARY KEY, body TEXT NOT NULL, archived INTEGER NOT NULL DEFAULT 0 CHECK(archived IN (0,1)))" }
+    let index = dracula.sqlite.Statement { sql: "CREATE INDEX IF NOT EXISTS notes_folder ON notes(archived,id)" }
+    service.database.transaction([move schema, move index]) is .Ok { .. }
+}
+
+fn valid_note(text: str) -> bool {
+    if text.trim().is_empty() || text.len() > 512 { return false }
+    for byte in std.bytes.of_str(text) { if byte < 32 { return false } }
+    true
+}
+
+// One extra row tells us when to enable Next. Twelve 512-byte notes fit
+// in a bridge message even after JSON escaping. Restrict IDs to JS integers.
+fn load(mut db: dracula.sqlite.Database, mut list: Snapshot, archived: bool, page: i64) -> bool needs { dracula.sqlite.Host } {
+    if page < 0 || page > 750599937895082 { return false }
+    let flag = if archived { 1i64 } else { 0i64 }
+    let .Ok { value: result } = db.query(
+        "SELECT id,body FROM notes WHERE archived=? ORDER BY id DESC LIMIT 13 OFFSET ?",
+        [.Integer(flag), .Integer(page * 12)]) else { return false }
+    let next = Snapshot { version: list.version + 1, archived, page, more: result.rows.len() > 12 }
+    for row in result.rows.view_of() {
+        if next.notes.len() == 12 { break }
+        if row.len() != 2 { return false }
+        let .Integer(id) = row[0] else { return false }
+        let .Text(body) = row[1] else { return false }
+        if id < 1 || id > 9007199254740991 || !valid_note(body) { return false }
+        next.notes.push(Note { id, body: body.clone() })
+    }
+    list = move next
+    true
+}
+
+fn insert_note(mut db: dracula.sqlite.Database, text: str) -> bool needs { dracula.sqlite.Host } {
+    if !valid_note(text) { return false }
+    db.execute("INSERT INTO notes(body) VALUES(?)", [.Text(text.trim().clone())]) is .Ok { .. }
+}
+
+// Only the current page is exposed. Match the old state in the UPDATE too,
+// so a replay or a second window cannot move the same note twice.
+fn archive(mut db: dracula.sqlite.Database, mut list: Snapshot, change: Change) -> bool needs { dracula.sqlite.Host } {
+    if list.archived == change.archived { return false }
+    for note in list.notes.view_of() {
+        if note.id != change.id { continue }
+        let flag = if change.archived { 1i64 } else { 0i64 }
+        let .Ok { value } = db.execute("UPDATE notes SET archived=? WHERE id=? AND archived=?",
+            [.Integer(flag), .Integer(change.id), .Integer(1 - flag)]) else { return false }
+        if value.changes != 1 { return false }
+        let page = if list.notes.len() == 1 && list.page > 0 { list.page - 1 } else { list.page }
+        let folder = list.archived
+        return load(mut db, mut list, folder, page)
+    }
+    false
+}
+
+fn decode_change(call: dracula.web.Call) -> Option<Change> {
+    let spec = [dracula.web.RecordSpec { name: "Change", fields: [
+        dracula.web.FieldSpec { name: "id", kind: "i64" },
+        dracula.web.FieldSpec { name: "archived", kind: "bool" }
+    ] }]
+    if !call.matches(spec, "Change") { return .None }
+    let change = call.input<Change>() catch { std.json.Bad { .. } => return .None }
+    if change.id <= 0 { return .None }
+    .Some(change)
+}
