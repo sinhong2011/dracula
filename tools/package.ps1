@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 # Package a successful release build without collecting other files from dist/.
-param([Parameter(Mandatory)][string]$Binary,[string]$Workspace,[string]$Entry)
+param([Parameter(Mandatory)][string]$Binary,[string]$Workspace,[string]$Entry,[switch]$WebView)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -and !$IsMacOS) { throw 'Packaging supports Windows and macOS hosts.' }
 if (!(Test-Path -LiteralPath $Binary -PathType Leaf)) { throw 'Missing release executable.' }
@@ -28,6 +28,7 @@ if (!(Test-Path -LiteralPath $notice)) { throw 'Missing Dracula license. Run dra
 Copy-Item -LiteralPath $notice -Destination "$payload/Dracula-LICENSE.txt"
 if ($IsWindows) {
     Copy-Item -LiteralPath $Binary -Destination $payload
+    if ($WebView) { & "$PSScriptRoot/webview2.ps1" -Destination $payload }
     [IO.Compression.ZipFile]::CreateFromDirectory($payload, "$stage/bundle.zip")
 } else {
     $app = "$payload/$name.app"

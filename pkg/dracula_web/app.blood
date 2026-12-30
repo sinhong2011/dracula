@@ -1,0 +1,166 @@
+/// A self-contained application page with an explicit native message channel.
+/// Use Html and Preview for generated replies or any untrusted content.
+namespace dracula.web
+
+pub extern service AppHost {
+    fn sync_view(host: u64, slot: u32, html: [u8], x: f32, y: f32, w: f32, h: f32,
+        cx: f32, cy: f32, cw: f32, ch: f32) -> u32 = "dracula_web_app_sync"
+    fn send(host: u64, slot: u32, text: [u8]) -> u32 = "dracula_web_app_send"
+    fn take(host: u64, slot: u32, mut out: [u8]) -> u64 = "dracula_web_app_take"
+}
+
+pub struct AppPage { priv document: str }
+
+const APP_POLICY: str = r#"<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'; worker-src 'none'"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">"#
+
+/// The fragment must be bundled, developer-controlled code. It can execute
+/// scripts and invoke the commands explicitly handled by this application's UI.
+pub fn AppPage.trusted(fragment: str, dark: bool = false) -> Option<AppPage> {
+    if fragment.len() == 0 || fragment.len() > 524288 { return .None }
+    for b in std.bytes.of_str(fragment) { if b == 0 { return .None } }
+    let mode = if dark { "dark" } else { "light" }
+    .Some(AppPage { document: "<!doctype html><html class=\"$mode\" data-dracula-app>${APP_POLICY}<style>${THEME}</style><script>${APP_RUNTIME}</script>${fragment}" })
+}
+
+/// Each call has an opaque request ID scoped to one page. Only a successful
+/// parse produces a Call. Decode arguments into the method's own Blood type.
+pub struct Call {
+    pub name: str
+    priv id: str
+    priv body: str
+}
+
+priv fn channel(name: str) -> bool {
+    if name.len() == 0 || name.len() > 96 || !std.text.is_ascii_alpha(name.byte(0)) { return false }
+    for b in std.bytes.of_str(name) {
+        if !std.text.is_ascii_alnum(b) && b != '.' && b != '-' && b != '_' { return false }
+    }
+    true
+}
+
+priv fn parse_call(text: str) -> Option<Call> fails { std.json.Bad } {
+    let c = std.json.Cursor.new(text)
+    if c.raw()?.len != text.len() { return .None }
+    // Require exactly these five fields, including when keys use JSON escapes.
+    let fields = c
+    let names = ["v", "kind", "name", "id", "payload"]
+    let mask = 0u64
+    while fields.next_field()? is .Some(f) {
+        let bit = 0u64
+        for i in 0u64..names.len {
+            if f.key_eq(names[i]) { bit = 1u64 << i; break }
+        }
+        if bit == 0 || (mask & bit) != 0 { return .None }
+        mask = mask | bit
+    }
+    if mask != 31 || c.field("v")?.as_u64()? != 1 || c.field("kind")?.as_str()? != "call" { return .None }
+    let name = c.field("name")?.as_str()?
+    let id = c.field("id")?.as_str()?
+    if !channel(name) || id.len() != 24 { return .None }
+    for b in std.bytes.of_str(id) {
+        if !(b >= 'a' && b <= 'f') && !(b >= '0' && b <= '9') { return .None }
+    }
+    let raw = c.field("payload")?.raw()?
+    if raw.len == 0 || raw[0] != '{' { return .None }
+    .Some(Call { name: move name, id: move id, body: std.text.from_utf8_lossy(raw) })
+}
+
+pub fn Call.parse(text: str) -> Option<Call> {
+    if text.len() > 65536 || text.len() == 0 { return .None }
+    parse_call(text.trim()) catch { std.json.Bad { .. } => .None }
+}
+
+pub fn Call.input<T: std.Json>(call: Call) -> T fails { std.json.Bad } {
+    std.json.decode<T>(call.body)?
+}
+
+priv fn result_text<T: std.Json>(call: Call, output: T) -> str {
+    let body = std.json.encode(output)
+    if !body.starts_with("{") { return "" }
+    let id = call.id
+    "{\"v\":1,\"kind\":\"result\",\"id\":\"$id\",\"payload\":$body}"
+}
+
+priv fn error_text(call: Call, reason: str) -> str {
+    let msg = std.json.encode(reason)
+    let id = call.id
+    "{\"v\":1,\"kind\":\"error\",\"id\":\"$id\",\"error\":$msg}"
+}
+
+priv fn event_text<T: std.Json>(name: str, payload: T) -> str {
+    if !channel(name) { return "" }
+    let body = std.json.encode(payload)
+    if !body.starts_with("{") { return "" }
+    "{\"v\":1,\"kind\":\"event\",\"name\":\"$name\",\"payload\":$body}"
+}
+
+/// Use one owner per window slot. Defer close before closing the runner.
+pub struct AppView {
+    pub slot: u32
+    priv host: u64 = 0
+    priv ready: bool = false
+}
+
+pub fn AppView.new(slot: u32) -> AppView { AppView { slot } }
+
+pub fn AppView.close(mut view: AppView) needs { Host } {
+    if view.host != 0 { Host.close_view(view.host, view.slot) }
+    view.host = 0
+    view.ready = false
+}
+
+pub fn AppView.sync<Msg: std.Storable>(mut view: AppView, mut runner: ui.app.Runner<ui.app.Main, Msg>,
+    page: AppPage) -> Status needs { Host, AppHost } {
+    let host = runner.window_handle(ui.app.MAIN)
+    if host != view.host {
+        view.close()
+        view.host = host
+    }
+    view.ready = false
+    if host == 0 { return .Unavailable }
+    if placement(mut runner, view.slot) is .Some(s) && s.slot_id == view.slot && s.visible {
+        let r = s.rect
+        let c = ui.engine.clip_to(s.clip, r)
+        if c.w > 0.0 && c.h > 0.0 {
+            let code = AppHost.sync_view(host, view.slot, std.bytes.of_str(page.document),
+                r.x, r.y, r.w, r.h, c.x, c.y, c.w, c.h)
+            view.ready = code == 2
+            return match code { 1 => .Loading, 2 => .Visible, _ => .Unavailable }
+        }
+    }
+    let _ = AppHost.sync_view(host, view.slot, std.bytes.of_str(""), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    .Hidden
+}
+
+/// Drain a bounded number of messages per tick on the UI thread. Empty
+/// polling does not allocate a large buffer. Skip malformed envelopes.
+pub fn AppView.take(view: AppView) -> Option<Call> needs { AppHost } {
+    if !view.ready { return .None }
+    for _ in 0..32 {
+        let probe = std.bytes.Bytes.zeroed(0)
+        let size = AppHost.take(view.host, view.slot, mut probe.slice_mut(0, 0))
+        if size == 0 || size > 65536 { return .None }
+        let data = std.bytes.Bytes.zeroed(size)
+        let n = AppHost.take(view.host, view.slot, mut data.slice_mut(0, size))
+        if n != size { return .None }
+        let text = std.bytes.Bytes.into_str(move data) catch { std.Malformed { .. } => continue }
+        if Call.parse(text) is .Some(call) { return .Some(move call) }
+    }
+    .None
+}
+
+priv fn AppView.post(view: AppView, text: str) -> bool needs { AppHost } {
+    view.ready && text.len() > 0 && text.len() <= 65536 && AppHost.send(view.host, view.slot, std.bytes.of_str(text)) == 1
+}
+
+pub fn AppView.reply<T: std.Json>(view: AppView, call: Call, output: T) -> bool needs { AppHost } {
+    view.post(result_text(call, output))
+}
+
+pub fn AppView.reject(view: AppView, call: Call, reason: str) -> bool needs { AppHost } {
+    view.post(error_text(call, reason))
+}
+
+pub fn AppView.emit<T: std.Json>(view: AppView, name: str, payload: T) -> bool needs { AppHost } {
+    view.post(event_text(name, payload))
+}

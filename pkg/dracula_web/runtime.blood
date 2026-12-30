@@ -1,0 +1,77 @@
+namespace dracula.web
+
+// Only AppPage embeds this script. Send strings on both platforms, so there
+// is a single JSON decoder and native messages never become JavaScript source.
+const APP_RUNTIME: str = r#"(() => {
+  'use strict'
+  const edge = window.chrome?.webview
+  const kit = window.webkit?.messageHandlers?.dracula
+  const waiting = new Map(), events = new Map()
+  const valid = name => typeof name === 'string' && /^[A-Za-z][A-Za-z0-9_.-]{0,95}$/.test(name)
+  const record = value => !!value && typeof value === 'object' && !Array.isArray(value)
+  function receive(raw) {
+    if (typeof raw !== 'string' || raw.length > 65536) return
+    let msg
+    try { msg = JSON.parse(raw) } catch { return }
+    if (!record(msg) || msg.v !== 1) return
+    if (msg.kind === 'event' && valid(msg.name) && record(msg.payload)) {
+      for (const fn of [...(events.get(msg.name) || [])]) {
+        try { fn(msg.payload) } catch (error) { console.error(error) }
+      }
+      return
+    }
+    const task = waiting.get(msg.id)
+    if (!task) return
+    if (msg.kind === 'result' && record(msg.payload)) task.resolve(msg.payload)
+    else if (msg.kind === 'error' && typeof msg.error === 'string') task.reject(new Error(msg.error))
+    else return
+    clearTimeout(task.timer)
+    waiting.delete(msg.id)
+  }
+  function on(name, fn) {
+    if (!valid(name) || typeof fn !== 'function') throw new TypeError('Invalid event')
+    if (!events.has(name)) events.set(name, new Set())
+    const group = events.get(name)
+    group.add(fn)
+    return () => {
+      if (group.delete(fn) && !group.size) events.delete(name)
+    }
+  }
+  async function call(name, payload = {}) {
+    if (!valid(name) || !record(payload)) throw new TypeError('Expected a method name and an object')
+    if (waiting.size >= 32) throw new Error('Too many pending calls')
+    // A replacement document cannot consume an old document's delayed reply.
+    const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2,'0')).join('')
+    const raw = JSON.stringify({v:1, kind:'call', id, name, payload})
+    if (new TextEncoder().encode(raw).length > 65536) throw new RangeError('Request exceeds 64 KiB')
+    if (!record(JSON.parse(raw).payload)) throw new TypeError('Expected an object payload')
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        waiting.delete(id)
+        reject(new Error('Native call timed out'))
+      }, 30000)
+      waiting.set(id, {resolve, reject, timer})
+      try {
+        if (edge) edge.postMessage(raw)
+        else if (kit) kit.postMessage(raw)
+        else throw new Error('Native bridge unavailable')
+      } catch (error) {
+        clearTimeout(timer)
+        waiting.delete(id)
+        reject(error)
+      }
+    })
+  }
+  if (edge) edge.addEventListener('message', e => receive(e.data))
+  if (kit) Object.defineProperty(window, '__draculaReceive', {value:receive})
+  // Keep file selection in native, app-authorized controls. The application
+  // document is trusted code. This convenience guard is not a sandbox.
+  for (const name of ['showOpenFilePicker','showSaveFilePicker','showDirectoryPicker']) {
+    if (Object.getOwnPropertyDescriptor(window, name)?.configurable)
+      Object.defineProperty(window, name, {value:undefined})
+  }
+  document.addEventListener('click', e => {
+    if (e.target?.matches?.('input[type=file]')) e.preventDefault()
+  }, true)
+  Object.defineProperty(window, 'dracula', {value:Object.freeze({call, on})})
+})()"#

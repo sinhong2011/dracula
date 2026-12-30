@@ -27,10 +27,10 @@ $kit = Join-Path $stage 'dracula'
 $null = New-Item -ItemType Directory -Path "$kit/bin","$kit/tools"
 try {
     # Only the files used by the installed CLI. Never archive the checkout.
-    foreach ($file in 'VERSION','CLI-HELP.txt','.gitignore','LICENSE','dracula.ps1','workspace.blood','package.lock') {
+    foreach ($file in 'VERSION','CLI-HELP.txt','.gitignore','LICENSE','dracula.ps1','workspace.blood','package.lock','blood-lint.json') {
         Copy-Item -LiteralPath "$root/$file" -Destination "$kit/$file"
     }
-    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package') {
+    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','bindings','webview2') {
         Copy-Item -LiteralPath "$root/tools/$tool.ps1" -Destination "$kit/tools/$tool.ps1"
     }
     & "$root/tools/ui_review/copy.ps1" -Destination "$kit/tools"
@@ -48,6 +48,10 @@ try {
     foreach ($file in 'tray.c','tray_mac.m') {
         Copy-Item -LiteralPath "$root/pkg/dracula_tray/$file" -Destination "$kit/pkg/dracula_tray/$file"
     }
+    foreach ($file in 'web_win.c','web_mac.m','web_stub.c') {
+        Copy-Item -LiteralPath "$root/pkg/dracula_web/$file" -Destination "$kit/pkg/dracula_web/$file"
+    }
+    Copy-Item -LiteralPath "$root/examples/bridge/dracula.bridge.json" -Destination "$kit/examples/bridge/dracula.bridge.json"
 
     Push-Location -LiteralPath "$root/cli"
     try {

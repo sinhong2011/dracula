@@ -82,13 +82,20 @@ foreach ($item in $owned) {
 Write-Host 'Scaffolding, adoption and sync checks passed.'
 
 # Exercise the public template names through the installed CLI's argument path.
-foreach ($name in 'minimal','sidebar','dashboard','multi-window') {
+foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge') {
     $dest = Join-Path $work $name
     & $cli -GlobalCli new $dest --template $name --offline
     $manifest = Get-Content -LiteralPath "$dest/app/package.blood" -Raw
     $main = Get-Content -LiteralPath "$dest/app/main.blood" -Raw
     if ($manifest -notmatch 'entry: "app.main"' -or $main -notmatch '(?m)^namespace app\s*$' -or
         !$main.Contains("const TITLE: str = ""$name""")) { throw "Incorrect generated entry for $name." }
+    if ($name -eq 'bridge') {
+        & $cli bindings --project $dest --check
+        & "$dest/dracula.ps1" bindings --check
+        foreach ($file in 'web_win.c','web_mac.m','web_stub.c','app.blood','runtime.blood') {
+            if (!(Test-Path -LiteralPath "$dest/pkg/dracula_web/$file")) { throw "Missing WebView source $file." }
+        }
+    }
     if ($name -eq 'minimal') {
         $before = (Get-FileHash -LiteralPath "$dest/app/main.blood").Hash
         & $cli add i18n --project $dest

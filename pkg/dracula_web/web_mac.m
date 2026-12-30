@@ -39,6 +39,38 @@ static uint32_t prepareRules(void) {
 }
 @end
 
+enum { MaxMessageBytes = 65536, MaxMessages = 32 };
+
+// Blood's event loop consumes application-defined events as wakeups. Do not
+// call into the app while WebKit is dispatching a script message.
+static void wakeHost(void) {
+    NSEvent *event = [NSEvent otherEventWithType:NSEventTypeApplicationDefined
+        location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0
+        context:nil subtype:0 data1:0 data2:0];
+    if (event) [NSApp postEvent:event atStart:NO];
+}
+
+// WKUserContentController retains its message handler. Keep only a weak
+// reference back to the web view so closing the host releases the entire pane.
+@interface DraculaInbox : NSObject <WKScriptMessageHandler>
+@property(nonatomic, weak) WKWebView *sender;
+@property(nonatomic, strong) NSMutableArray<NSData *> *messages;
+@end
+
+@implementation DraculaInbox
+- (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
+    if (!NSThread.isMainThread || !_sender || message.webView != _sender ||
+            !message.frameInfo.mainFrame || ![message.name isEqualToString:@"dracula"] ||
+            ![message.body isKindOfClass:NSString.class] || _messages.count >= MaxMessages) return;
+    NSString *text = message.body;
+    if (text.length == 0 || text.length > MaxMessageBytes) return;
+    NSData *data = [text dataUsingEncoding:NSUTF8StringEncoding];
+    if (!data.length || data.length > MaxMessageBytes || memchr(data.bytes, 0, data.length)) return;
+    [_messages addObject:data];
+    if (_messages.count == 1) wakeHost();
+}
+@end
+
 @interface DraculaWebPane : NSView <WKNavigationDelegate, WKUIDelegate>
 @property(nonatomic) uint32_t slot;
 @property(nonatomic) uint32_t status;
@@ -46,22 +78,29 @@ static uint32_t prepareRules(void) {
 @property(nonatomic, strong) NSData *document;
 @property(nonatomic, strong) WKNavigation *pending;
 @property(nonatomic) BOOL initialLoad;
+@property(nonatomic, readonly) DraculaInbox *inbox;
 @end
 
 @implementation DraculaWebPane
-- (instancetype)initWithFrame:(NSRect)frame {
+- (instancetype)initWithFrame:(NSRect)frame trusted:(BOOL)trusted {
     self = [super initWithFrame:frame];
     if (!self) return nil;
     WKWebViewConfiguration *config = [WKWebViewConfiguration new];
-    if (@available(macOS 11.0, *)) config.defaultWebpagePreferences.allowsContentJavaScript = NO;
+    if (@available(macOS 11.0, *)) config.defaultWebpagePreferences.allowsContentJavaScript = trusted;
     else return nil;
     config.preferences.javaScriptCanOpenWindowsAutomatically = NO;
     config.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore;
     config.allowsAirPlayForMediaPlayback = NO;
     [config.userContentController addContentRuleList:offlineRules];
+    if (trusted) {
+        _inbox = [DraculaInbox new];
+        _inbox.messages = [NSMutableArray array];
+        [config.userContentController addScriptMessageHandler:_inbox name:@"dracula"];
+    }
     self.wantsLayer = YES;
     self.layer.masksToBounds = YES;
     _web = [[DraculaPreview alloc] initWithFrame:self.bounds configuration:config];
+    _inbox.sender = _web;
     _web.navigationDelegate = self;
     _web.UIDelegate = self;
     _web.allowsLinkPreview = NO;
@@ -70,8 +109,21 @@ static uint32_t prepareRules(void) {
     return self;
 }
 
+- (void)close {
+    _inbox.sender = nil;
+    [_inbox.messages removeAllObjects];
+    if (_inbox) [_web.configuration.userContentController removeScriptMessageHandlerForName:@"dracula"];
+    _web.navigationDelegate = nil;
+    _web.UIDelegate = nil;
+    [_web stopLoading];
+    [self removeFromSuperview];
+}
+
+- (BOOL)matches:(const uint8_t *)bytes length:(NSUInteger)length {
+    return _document && _document.length == length && !memcmp(_document.bytes, bytes, length);
+}
+
 - (void)showHTML:(const uint8_t *)bytes length:(NSUInteger)length {
-    if (_document && _document.length == length && !memcmp(_document.bytes, bytes, length)) return;
     _document = [NSData dataWithBytes:bytes length:length];
     NSString *html = [[NSString alloc] initWithData:_document encoding:NSUTF8StringEncoding];
     if (html) {
@@ -118,6 +170,7 @@ static uint32_t prepareRules(void) {
     _pending = nil;
     _status = 2;
     _web.hidden = NO;
+    if (_inbox) wakeHost();
 }
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
@@ -125,6 +178,8 @@ static uint32_t prepareRules(void) {
     _pending = nil;
     _status = 0;
     _web.hidden = YES;
+    _inbox.sender = nil;
+    [_inbox.messages removeAllObjects];
 }
 
 - (void)webView:(WKWebView *)webView didFailNavigation:(WKNavigation *)navigation withError:(NSError *)error {
@@ -164,7 +219,7 @@ static DraculaWebPane *findPane(NSView *root, uint32_t slot) {
     return nil;
 }
 
-uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uint64_t len,
+static uint32_t syncPane(BOOL trusted, uint64_t host, uint32_t slot, const uint8_t *html, uint64_t len,
         float x, float y, float w, float h, float cx, float cy, float cw, float ch) {
     if (!NSThread.isMainThread) return 0;
     @autoreleasepool {
@@ -172,13 +227,24 @@ uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uin
         NSView *root = window.contentView;
         if (!root) return 0;
         DraculaWebPane *pane = findPane(root, slot);
+        if (pane && (pane.inbox != nil) != trusted) {
+            [pane close];
+            pane = nil;
+        }
         if (w <= 0 || h <= 0 || cw <= 0 || ch <= 0) {
             pane.hidden = YES;
             return pane.status;
         }
-        if (!html || !len || !isfinite(x + y + w + h + cx + cy + cw + ch)) {
-            pane.hidden = YES;
+        if (!html || !len || len > 1048576 || memchr(html, 0, len) ||
+                !isfinite(x + y + w + h + cx + cy + cw + ch)) {
+            [pane close];
             return 0;
+        }
+        // Never reuse a trusted execution context or inbox for another page.
+        BOOL changed = ![pane matches:html length:len];
+        if (pane && changed && trusted) {
+            [pane close];
+            pane = nil;
         }
         uint32_t ready = prepareRules();
         if (ready != 2) return ready;
@@ -187,16 +253,67 @@ uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uin
         NSRect clip = NSMakeRect(cx, NSMaxY(root.bounds) - cy - ch, cw, ch);
         NSRect content = NSMakeRect(x - cx, cy + ch - y - h, w, h);
         if (!pane) {
-            pane = [[DraculaWebPane alloc] initWithFrame:clip];
+            pane = [[DraculaWebPane alloc] initWithFrame:clip trusted:trusted];
             if (!pane) return 0;
             pane.slot = slot;
             [root addSubview:pane];
         }
         if (!NSEqualRects(pane.frame, clip)) pane.frame = clip;
         if (!NSEqualRects(pane.web.frame, content)) pane.web.frame = content;
-        [pane showHTML:html length:len];
+        if (changed) [pane showHTML:html length:len];
         pane.hidden = pane.status == 0;
         return pane.status;
+    }
+}
+
+uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uint64_t len,
+        float x, float y, float w, float h, float cx, float cy, float cw, float ch) {
+    return syncPane(NO, host, slot, html, len, x, y, w, h, cx, cy, cw, ch);
+}
+
+uint32_t dracula_web_app_sync(uint64_t host, uint32_t slot, const uint8_t *html, uint64_t len,
+        float x, float y, float w, float h, float cx, float cy, float cw, float ch) {
+    return syncPane(YES, host, slot, html, len, x, y, w, h, cx, cy, cw, ch);
+}
+
+static DraculaWebPane *readyApp(uint64_t host, uint32_t slot) {
+    NSWindow *window = (__bridge NSWindow *)blood_mac_nswindow(host);
+    DraculaWebPane *pane = findPane(window.contentView, slot);
+    return pane.inbox && pane.status == 2 ? pane : nil;
+}
+
+uint32_t dracula_web_app_send(uint64_t host, uint32_t slot, const uint8_t *bytes, uint64_t len) {
+    if (!NSThread.isMainThread || !bytes || !len || len > MaxMessageBytes || memchr(bytes, 0, len)) return 0;
+    @autoreleasepool {
+        DraculaWebPane *pane = readyApp(host, slot);
+        if (!pane) return 0;
+        NSString *text = [[NSString alloc] initWithBytes:bytes length:len encoding:NSUTF8StringEncoding];
+        if (!text) return 0;
+        // Foundation can consume a leading BOM. It is data in a message.
+        if (len >= 3 && !memcmp(bytes, "\xef\xbb\xbf", 3) &&
+                [text lengthOfBytesUsingEncoding:NSUTF8StringEncoding] < len)
+            text = [@"\uFEFF" stringByAppendingString:text];
+        if (@available(macOS 11.0, *)) {
+            [pane.web callAsyncJavaScript:@"window.__draculaReceive(message)"
+                arguments:@{@"message": text} inFrame:nil inContentWorld:WKContentWorld.pageWorld
+                completionHandler:nil];
+            return 1;
+        }
+        return 0;
+    }
+}
+
+uint64_t dracula_web_app_take(uint64_t host, uint32_t slot, uint8_t *out, uint64_t cap) {
+    if (!NSThread.isMainThread) return 0;
+    @autoreleasepool {
+        NSMutableArray<NSData *> *messages = readyApp(host, slot).inbox.messages;
+        NSData *first = messages.firstObject;
+        NSUInteger size = first.length;
+        if (size && out && cap >= size) {
+            memcpy(out, first.bytes, size);
+            [messages removeObjectAtIndex:0];
+        }
+        return size;
     }
 }
 
@@ -204,8 +321,6 @@ void dracula_web_close(uint64_t host, uint32_t slot) {
     if (!NSThread.isMainThread) return;
     @autoreleasepool {
         NSWindow *window = (__bridge NSWindow *)blood_mac_nswindow(host);
-        DraculaWebPane *pane = findPane(window.contentView, slot);
-        [pane.web stopLoading];
-        [pane removeFromSuperview];
+        [findPane(window.contentView, slot) close];
     }
 }

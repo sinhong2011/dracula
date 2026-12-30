@@ -248,7 +248,7 @@ Dracula embeds a small set of [Ashlar UI design tokens](https://github.com/ashla
 
 For an AI prompt, request a single self-contained HTML fragment with inline CSS. Ask for `--foreground`, `--muted-foreground`, `--background`, `--border` and `--chart-1` through `--chart-6`. Use `details` and `summary` for disclosure. Put application commands in a separate structured reply. Route the content type explicitly and wait for a complete block before parsing.
 
-The [browser adapter](https://github.com/sinhong2011/dracula/blob/main/docs/live/blood/html.js) renders a restricted set of HTML and SVG elements in a sandboxed iframe. It removes links, form controls, scripts and embedded pages. Use `await htmlReply(fragment, title, dark)` to get a frame, then append it to the message container. The [desktop adapter](https://github.com/sinhong2011/dracula/tree/main/pkg/dracula_web) uses a local WebView with scripting and external navigation disabled. It has no JavaScript bridge or file access API.
+The [browser adapter](https://github.com/sinhong2011/dracula/blob/main/docs/live/blood/html.js) renders a restricted set of HTML and SVG elements in a sandboxed iframe. It removes links, form controls, scripts and embedded pages. Use `await htmlReply(fragment, title, dark)` to get a frame, then append it to the message container. The [desktop reply preview](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula_web/web.blood) uses a local WebView with scripting and external navigation disabled. It has no JavaScript bridge or file access API. Use the separate [application bridge](bridge.md) only for code you bundle and control.
 
 ## Supported input
 

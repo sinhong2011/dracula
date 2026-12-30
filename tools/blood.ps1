@@ -3,7 +3,7 @@ param(
     [string]$Command, [string]$Entry, [switch]$Release,
     [string]$Workspace = (Split-Path $PSScriptRoot -Parent),
     [switch]$BuildProfile, [switch]$Json, [switch]$DryRun, [switch]$All, [switch]$Watch, [switch]$ViaClang,
-    [string]$PreviewBinary
+    [string]$PreviewBinary, [switch]$Offline
 )
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $Workspace
@@ -62,6 +62,20 @@ $report = Join-Path $PWD "dist/$name.profile.json"
 if ($IsWindows) { $name += '.exe' }
 $null = [IO.Directory]::CreateDirectory((Join-Path $PWD 'dist'))
 $binary = Join-Path $PWD "dist/$name"
+# An app that explicitly depends on dracula.web needs the SDK at compile
+# time and its signed loader next to the executable. A plain Blood build
+# without the SDK still uses the portable native-only fallback.
+$webView = $false
+if ($IsWindows -and $Command -in 'build','run','dev','package') {
+    $appManifest = if (Test-Path -LiteralPath "$Workspace/app/package.blood") { "$Workspace/app/package.blood" }
+        elseif (Test-Path -LiteralPath "$Workspace/package.blood") { "$Workspace/package.blood" }
+        else { "$Workspace/examples/$Entry/package.blood" }
+    if ((Test-Path -LiteralPath $appManifest) -and
+        ((Get-Content -Raw -LiteralPath $appManifest) -replace '(?m)//[^\r\n]*','') -match 'Dep\s*\{[^{}]*\bname:\s*"dracula\.web"') {
+        & "$PSScriptRoot/webview2.ps1" -Destination (Split-Path -Parent $binary) -Offline:$Offline
+        $webView = $true
+    }
+}
 function Invoke-DraculaBuild {
     $buildArgs = @('build', "$Entry.main", '--frozen', $mode, '-o', $binary)
     if ($BuildProfile) {
@@ -140,7 +154,7 @@ if ($Watch) {
 }
 Invoke-DraculaBuild
 if ($Command -eq 'package') {
-    & "$PSScriptRoot/package.ps1" -Binary $binary -Workspace $Workspace -Entry $Entry
+    & "$PSScriptRoot/package.ps1" -Binary $binary -Workspace $Workspace -Entry $Entry -WebView:$webView
     return
 }
 if ($Command -eq 'preview') { Set-Location -LiteralPath dist }

@@ -1,11 +1,17 @@
 #Requires -Version 7.0
-param([Parameter(Mandatory)][string]$Target,[ValidateSet('tray','i18n')][string]$Feature)
+param([Parameter(Mandatory)][string]$Target,[Parameter(Mandatory)][ValidateSet('tray','web','i18n')][string]$Feature)
 $ErrorActionPreference = 'Stop'
-$manifest = "$Target/app/package.blood"
-if (!(Test-Path -LiteralPath "$Target/dracula.lock") -or !(Test-Path -LiteralPath $manifest -PathType Leaf)) {
+$Target = (Resolve-Path -LiteralPath $Target).ProviderPath
+$generated = Test-Path -LiteralPath "$Target/app/package.blood" -PathType Leaf
+$app = if ($generated) { "$Target/app" } else { $Target }
+$manifest = "$app/package.blood"
+$members = "$Target/workspace.blood"
+if (!(Test-Path -LiteralPath "$Target/dracula.lock" -PathType Leaf) -or
+    !(Test-Path -LiteralPath $manifest -PathType Leaf) -or !(Test-Path -LiteralPath $members -PathType Leaf) -or
+    (!$generated -and $Feature -eq 'i18n')) {
     throw 'Use add in a dracula new project. For custom layouts follow docs/adoption.en.md.'
 }
-foreach ($path in "$Target/app", $manifest, "$Target/dracula.lock") {
+foreach ($path in $app, $manifest, $members, "$Target/dracula.lock") {
     if ((Get-Item -LiteralPath $path).LinkType) { throw "Cannot edit a link at $path" }
 }
 if ($Feature -eq 'i18n') {
@@ -30,21 +36,58 @@ test "greeting preserves the name" {
     Write-Host 'Added app/translations.blood. Call localized_greeting(.En, "Ada") from your view.'
     return
 }
-$content = [IO.File]::ReadAllText($manifest)
-if ($content -notmatch 'name:\s*"app"' -or $content -notmatch 'name:\s*"dracula"') {
-    throw 'Expected a generated app manifest with a dracula dependency.'
+# Ignore commented-out dependencies and members. Spaces preserve the offsets
+# into the original text, including when a quoted string contains a URL.
+function Get-ManifestCode([string]$Text) {
+    [regex]::Replace($Text, '"(?:\\.|[^"\\])*"|//[^\r\n]*', {
+        param($Token)
+        if ($Token.Value.StartsWith('//')) { ' ' * $Token.Length } else { $Token.Value }
+    })
 }
-$workspace = [IO.File]::ReadAllText("$Target/workspace.blood")
-if ($workspace -notmatch '"pkg/(\*|dracula_tray)"') { throw 'Include "pkg/dracula_tray" in your workspace members first.' }
-$has = $content -match 'name:\s*"dracula\.tray"'
+$featureName = $Feature.ToLowerInvariant()
+$package = "dracula.$featureName"
+$directory = "pkg/dracula_$featureName"
+$content = [IO.File]::ReadAllText($manifest)
+$code = Get-ManifestCode $content
+if (($generated -and $code -notmatch 'name:\s*"app"') -or $code -notmatch 'Dep\s*\{[^{}]*\bname:\s*"dracula"') {
+    throw 'Expected an app manifest with a dracula dependency.'
+}
+$workspace = [IO.File]::ReadAllText($members)
+$list = [regex]'\bmembers:\s*\[([^\]]*)\]'
+$memberLists = $list.Matches((Get-ManifestCode $workspace))
+if ($memberLists.Count -ne 1) { throw "Could not locate a unique members list. Include `"$directory`" manually." }
+$paths = $memberLists[0].Groups[1]
+$insert = $paths.Value -notmatch ('"(' + [regex]::Escape($directory) + '|pkg/\*)"')
+if ($insert) {
+    # Adopted workspaces often list pkg/dracula explicitly. Match that form
+    # without broadening the workspace to include unrelated packages.
+    $base = [regex]::Matches($paths.Value, '"pkg/dracula"')
+    if ($base.Count -ne 1) { throw "Include `"$directory`" in your workspace members first." }
+    $workspace = $workspace.Insert($paths.Index + $base[0].Index + $base[0].Length, ", `"$directory`"")
+}
+$deps = [regex]::Matches($code, ('Dep\s*\{[^{}]*\bname:\s*"' + [regex]::Escape($package) + '"[^{}]*\}'))
+$has = $deps.Count -ne 0
+if ($deps.Count -gt 1 -or ($has -and $deps[0].Value -notmatch '\ballow_ffi:\s*true\b')) {
+    throw "Expected one $package dependency with allow_ffi: true. Review $manifest."
+}
 if (!$has) {
-    $pattern = [regex]'(?m)^([ \t]*)deps:\s*\['
-    if ($pattern.Matches($content).Count -ne 1) { throw 'Could not locate a unique deps list. Add dracula.tray manually.' }
+    $lists = [regex]::Matches($code, '([ \t]*)\bdeps:\s*\[')
+    if ($lists.Count -ne 1) { throw "Could not locate a unique deps list. Add $package manually." }
     $newline = if ($content.Contains("`r`n")) { "`r`n" } else { "`n" }
-    $content = $pattern.Replace($content,('$0' + $newline + '$1    Dep { name: "dracula.tray", allow_ffi: true }'),1)
+    $at = $lists[0].Index + $lists[0].Length
+    $indent = $lists[0].Groups[1].Value + '    '
+    $dep = "$newline${indent}Dep { name: `"$package`", allow_ffi: true }"
+    if (!$content.Substring($at).StartsWith($newline)) { $dep += "$newline$indent" }
+    $content = $content.Insert($at, $dep)
 }
 $snapshot = Get-Content -LiteralPath "$Target/dracula.lock" -Raw | ConvertFrom-Json
-if (!$snapshot.tray -and (Test-Path -LiteralPath "$Target/pkg/dracula_tray")) { throw 'Existing unmanaged tray package. Review before adding.' }
-if (!$snapshot.tray) { & "$PSScriptRoot/packages.ps1" -Target $Target -EnableTray }
+if (!$snapshot.$featureName) {
+    & "$PSScriptRoot/packages.ps1" -Target $Target -EnableTray:($Feature -eq 'tray') -EnableWeb:($Feature -eq 'web')
+}
+if ($insert) { [IO.File]::WriteAllText($members, $workspace) }
 if (!$has) { [IO.File]::WriteAllText($manifest, $content) }
-Write-Host 'Installed dracula.tray. Your window lifecycle is unchanged. See the tray template for open, poll and close.'
+if ($Feature -eq 'tray') {
+    Write-Host 'Installed dracula.tray. Your window lifecycle is unchanged. See the tray template for open, poll and close.'
+} else {
+    Write-Host 'Installed dracula.web. Use AppPage.trusted only for bundled application code. Use Html.parse for generated replies.'
+}

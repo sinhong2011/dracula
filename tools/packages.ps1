@@ -1,11 +1,16 @@
 #Requires -Version 7.0
 # Only framework source files are managed here. App code and Blood dependencies
 # belong to the consumer. Compare all tracked files before writing the first one.
-param([Parameter(Mandatory)][string]$Target, [switch]$Initialize, [switch]$Tray, [switch]$EnableTray)
+param(
+    [Parameter(Mandatory)][string]$Target,
+    [switch]$Initialize, [switch]$Tray, [switch]$Web,
+    [switch]$EnableTray, [switch]$EnableWeb
+)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $lock = Join-Path $Target 'dracula.lock'
 $previous = @{}
+$newPackages = @()
 # Git can change line endings between a Windows checkout and another machine.
 # Hash canonical UTF-8 so that those changes don't look like local edits.
 function Get-SourceDigest([string]$Path) {
@@ -28,21 +33,27 @@ if ($Initialize) {
     if ($snapshot.format -ne 1 -or !$snapshot.files.Count) { throw 'Invalid dracula.lock' }
     $previous = $snapshot.files
     $Tray = $snapshot.tray -or $EnableTray
+    # Format 1 locks written before web support have no 'web' property.
+    $Web = $snapshot.web -or $EnableWeb
+    if ($EnableTray -and !$snapshot.tray) { $newPackages += 'dracula_tray' }
+    if ($EnableWeb -and !$snapshot.web) { $newPackages += 'dracula_web' }
 }
 $packages = @('dracula')
 if ($Tray) { $packages += 'dracula_tray' }
-if ($Initialize) {
-    foreach ($pkg in $packages) {
-        if (Test-Path -LiteralPath "$Target/pkg/$pkg") { throw "Existing package: $pkg" }
+if ($Web) { $packages += 'dracula_web' }
+if ($Initialize) { $newPackages = $packages }
+foreach ($pkg in $newPackages) {
+    if (Test-Path -LiteralPath "$Target/pkg/$pkg") {
+        if ($Initialize) { throw "Existing package: $pkg" }
+        throw "Existing unmanaged $($pkg -replace '^dracula_', '') package. Review before adding."
     }
 }
 $files = [ordered]@{}
 $changes = [ordered]@{}
 foreach ($pkg in $packages) {
     $dir = "pkg/$pkg"
-    if ($Initialize) { $null = New-Item -ItemType Directory -Path "$Target/$dir" }
     foreach ($path in "$Target/pkg","$Target/$dir") {
-        if ($EnableTray -and $pkg -eq 'dracula_tray' -and $path -eq "$Target/$dir" -and !(Test-Path -LiteralPath $path)) { continue }
+        if ($pkg -in $newPackages -and $path -eq "$Target/$dir") { continue }
         if ((Get-Item -LiteralPath $path).LinkType) { throw "Linked folder: $path" }
     }
     $sources = @(Get-ChildItem -LiteralPath "$root/$dir" -File | Where-Object Extension -In '.blood','.c','.h','.m')
@@ -68,13 +79,13 @@ foreach ($key in $previous.Keys) {
     if (!$files.Contains($key)) { throw "Upstream removed $key. Review the upgrade manually." }
 }
 if (!$Initialize -and (Get-Item -LiteralPath $lock).LinkType) { throw "Linked file: $lock" }
-if ($EnableTray -and !(Test-Path -LiteralPath "$Target/pkg/dracula_tray")) {
-    $null = New-Item -ItemType Directory -Path "$Target/pkg/dracula_tray"
+foreach ($pkg in $newPackages) {
+    $null = New-Item -ItemType Directory -Path "$Target/pkg/$pkg"
 }
 foreach ($key in $changes.Keys) {
     Copy-Item -LiteralPath $changes[$key] -Destination "$Target/$key"
 }
-[ordered]@{ format = 1; tray = [bool]$Tray; files = $files } |
+[ordered]@{ format = 1; tray = [bool]$Tray; web = [bool]$Web; files = $files } |
     ConvertTo-Json | Set-Content -LiteralPath $lock
 if (!$Initialize) {
     # Sync never rewrites consumer dependencies. A newly direct package can

@@ -71,6 +71,8 @@ Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--te
 
 [minimal](examples/minimal/main.blood) · [starter](examples/starter/main.blood) · [sidebar](examples/sidebar/main.blood) · [dashboard](examples/dashboard/main.blood) · [multi-window](examples/multi_window/main.blood) · [tray](examples/traydemo/main.blood)
 
+On `main`, use `--template bridge` for [a native window with an interactive WebView](docs/bridge.md). The [counter example](examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Keep AI replies in the script-disabled preview.
+
 Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](docs/adoption.en.md) for existing apps.
 
 <details>
@@ -96,6 +98,8 @@ The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a t
 | --- | --- |
 | `dracula gallery` | Open the [gallery](examples/gallery) and copy editable examples. |
 | `dracula add i18n` | Create a translation helper and test in `app/translations.blood`. |
+| `dracula add web` · `main` | Add the optional `dracula.web` package to a managed project. |
+| `dracula bindings [--check]` · `main` | Generate `web/dracula.ts` from `dracula.bridge.json`, or check for drift. |
 | `dracula add tray` | Install the tray package for Windows or the macOS menu bar (macOS requires main). Connect it to your event loop as in the [tray example](examples/traydemo/main.blood). |
 | `dracula update` | Sync managed packages from your installed kit. Reinstall the CLI to get a newer kit. |
 | `dracula package` | Write a release ZIP and SHA-256 checksum under `dist/` on the current platform. |
@@ -189,6 +193,7 @@ Run these in the Dracula checkout. The preview renders the starter offscreen to 
 [Integration guide](docs/adoption.en.md) · [繁體中文開發指南](docs/guide.zh-Hant.md) · [Core package](pkg/dracula) · [Tray plugin](pkg/dracula_tray)
 
 Dracula’s desktop API and CLI draw inspiration from [MyGo](https://github.com/egoist/mygo) and [Native Shell](https://github.com/longbridge/nsh).
+See the [capability comparison and test coverage](docs/framework-comparison.md).
 
 ## License
 

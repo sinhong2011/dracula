@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "calls": {
+    "counter.add": {
+      "input": { "delta": "number" },
+      "output": { "count": "number" }
+    }
+  },
+  "events": {
+    "counter.changed": { "count": "number" }
+  }
+}

@@ -1,0 +1,127 @@
+/// Native and web controls share one Blood model. Bundle only application
+/// code in AppPage. Model-generated HTML belongs in dracula.web.Preview.
+namespace bridge
+
+const TITLE: str = "Dracula · Shared counter"
+const SLOT: u32 = 42
+const PAGE: str = r#"<style>
+body{margin:0;padding:18px 24px;background:var(--background);color:var(--foreground);font:14px var(--font-sans);border-block:1px solid var(--border)}
+main{display:flex;align-items:center;gap:16px;min-height:56px}
+output{flex:1;font-weight:500;font-variant-numeric:tabular-nums}
+button{color:inherit;background:var(--fill-hover);padding:9px 14px;border:1px solid var(--border);border-radius:var(--radius-md);font:inherit;cursor:pointer;transition:background var(--duration-quick) var(--ease-ash)}
+button:hover{background:var(--fill-active)}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style><main><output>Web</output><button>+1 from web</button></main>
+<script>
+const render = ({count}) => document.querySelector('output').textContent = 'Web  ·  ' + count
+dracula.on('counter.changed', render)
+async function add(delta) {
+  try { render(await dracula.call('counter.add', {delta})) }
+  catch (error) { document.querySelector('output').textContent = error.message }
+}
+document.querySelector('button').onclick = () => add(1)
+add(0)
+</script>"#
+
+@derive(Copy, std.Json)
+struct Change { delta: i64 }
+
+@derive(Copy, std.Json)
+struct Count { count: i64 }
+
+@derive(Copy)
+struct Model {
+    count: i64 = 0
+    offline: bool = false
+}
+
+@derive(Copy)
+enum Msg { Add, Reset }
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(false)
+    let count = app.state.count
+    let surface = v.style(ui.Style { bg: .Some(p.canvas) })
+    v.col("counter", ui.Box { h: .Fill }) { mut v =>
+        v.row("native", ui.Box { h: .Fixed(90.0), style: surface, align: .Center, gap: 12.0,
+            pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+            dracula.paragraph(mut v, p, "value", "Blood  ·  $count", .Heading)
+            dracula.action(mut v, p, "add", "+1 from Blood", .Primary, Msg.Add)
+        }
+        if app.state.offline {
+            v.col("fallback", ui.Box { h: .Fixed(94.0), style: surface, justify: .Center, pad: ui.Insets.all(24.0) }) { mut v =>
+                dracula.notice(mut v, p, "notice", "WebView unavailable. The native counter still works.", .Info)
+            }
+        } else { v.surface("app", SLOT, .Fill, .Fixed(94.0)) }
+        v.row("footer", ui.Box { h: .Fill, style: surface, align: .Center, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+            dracula.action(mut v, p, "reset", "Reset", .Plain, Msg.Reset)
+        }
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Add => if app.state.count < 1000000 { app.state.count += 1 }
+        .Reset => app.state.count = 0
+    }
+}
+
+// The only web-callable method in this example. Validate both the input
+// record and its domain before changing the model.
+fn handle(mut model: Model, view: dracula.web.AppView, call: dracula.web.Call) -> bool needs { dracula.web.AppHost } {
+    if call.name != "counter.add" { return view.reject(call, "Unknown method") }
+    let change = call.input<Change>() catch { std.json.Bad { .. } => return view.reject(call, "Invalid input") }
+    if change.delta < 0 || change.delta > 1 || model.count + change.delta > 1000000 {
+        return view.reject(call, "Invalid delta")
+    }
+    model.count += change.delta
+    view.reply(call, Count { count: model.count })
+}
+
+fn run(fragment: str, verify: bool) -> u8 needs { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
+    let .Some(page) = dracula.web.AppPage.trusted(fragment) else { return 1 }
+    let runner = ui.app.Runner.open<ui.app.Main, Msg>()
+    defer runner.close()
+    let view = dracula.web.AppView.new(SLOT)
+    defer view.close()
+    let options = dracula.Window { title: TITLE, width: 460.0, height: 260.0,
+        min_width: 410.0, min_height: 252.0, idle_ms: 40 }
+    let app = dracula.App.new(Model {}, false)
+    let sent = 0i64
+    let ticks = 0u64
+    while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
+        if verify {
+            ticks += 1
+            if ticks > 1500 { return 6 }
+        }
+        let status = view.sync(mut runner, page)
+        if status == .Unavailable {
+            if verify { return 2 }
+            if !app.state.offline {
+                app.state.offline = true
+                runner.invalidate_all()
+                runner.wake_now()
+            }
+        }
+        if status != .Visible { continue }
+        for _ in 0..32 {
+            let .Some(call) = view.take() else { break }
+            if verify && call.name == "verify.done" {
+                let ack = call.input<Count>() catch { std.json.Bad { .. } => return 7 }
+                return if app.state.count == 1 && ack.count == 1 && sent == 1 { 0u8 } else { 8u8 }
+            }
+            if !handle(mut app.state, view, call) && verify { return 3 }
+        }
+        if sent != app.state.count {
+            if view.emit("counter.changed", Count { count: app.state.count }) { sent = app.state.count }
+            else if verify { return 4 }
+            runner.invalidate_all()
+            runner.wake_now()
+        }
+    }
+    if runner.open_error_count() != 0 || verify { 5u8 } else { 0u8 }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } { run(PAGE, false) }
+}

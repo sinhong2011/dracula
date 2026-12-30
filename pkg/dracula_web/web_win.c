@@ -1,4 +1,5 @@
-// Blood owns the STA, message pump and HWND. No JavaScript bridge or remote URL API.
+// Blood owns the STA, message pump and HWND. Only application-owned local
+// documents receive a string channel. Reply previews never enable scripting.
 #include <stdint.h>
 #if defined(_WIN32) && __has_include(<WebView2.h>)
 #ifndef _WIN32_WINNT
@@ -19,13 +20,21 @@
 extern void *blood_win_hwnd_for_host(uint64_t);
 extern void blood_win_wake_ui(void);
 
+enum { MESSAGE_LIMIT = 65536, INBOX_LIMIT = 32 };
+typedef struct Message {
+    uint8_t *bytes;
+    uint32_t len;
+} Message;
+
 typedef struct Panel {
     struct Panel *next;
     uint64_t id, host, navigation;
     uint32_t slot, state;
     HWND parent, child;
     RECT bounds, clip;
-    BOOL shown, wanted, pending, dirty;
+    BOOL shown, wanted, pending, dirty, app;
+    Message inbox[INBOX_LIMIT];
+    uint32_t head, count;
     uint8_t *html;
     WCHAR *expected;
     int len;
@@ -36,8 +45,8 @@ typedef struct Panel {
 
 // Handlers keep an identity, never a pointer. Asynchronous completions after
 // close or replacement cannot touch a new panel using the same host/slot.
-static Panel *panels;
-static uint64_t next_id;
+static _Thread_local Panel *panels;
+static _Thread_local uint64_t next_id;
 
 static Panel *lookup(uint64_t id) {
     for (Panel *p = panels; p; p = p->next) if (p->id == id) return p;
@@ -217,6 +226,52 @@ EVENT(ProcessFailed, L"79e0aea4-990b-42d9-aa1d-0fcc2e5bc7f1") {
     return S_OK;
 }
 
+// The SDK's decoded LPWSTR cannot distinguish an embedded NUL from its
+// terminator. Check the original JSON string as well, skipping escaped
+// backslashes so a literal "\u0000" in the message round-trips unchanged.
+static BOOL valid_string(const WCHAR *json) {
+    if (!json || *json != L'"') return FALSE;
+    size_t limit = MESSAGE_LIMIT * 6 + 2;
+    for (size_t i = 1; i < limit && json[i]; ++i) {
+        if (json[i] == L'"') return json[i+1] == 0;
+        if (json[i] == L'\\') {
+            if (!json[++i] || wcsncmp(json+i, L"u0000", 5) == 0) return FALSE;
+        }
+    }
+    return FALSE;
+}
+
+// ICoreWebView2 receives top-level posts. No frame handler is registered.
+// Allow startup scripts to post before NavigationCompleted, but only expose
+// the inbox to Blood after the exact host-issued navigation succeeds.
+EVENT(WebMessageReceived, L"57213f19-00e6-49fa-8e07-898ea01ecbd2") {
+    (void)sender;
+    if (!p || !p->app || !p->navigation || !p->state || p->count == INBOX_LIMIT) return S_OK;
+    LPWSTR source = NULL, json = NULL, text = NULL;
+    if (SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_get_Source(args, &source)) &&
+        source && !wcscmp(source, L"about:blank") &&
+        SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_get_WebMessageAsJson(args, &json)) &&
+        valid_string(json) &&
+        SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_TryGetWebMessageAsString(args, &text)) && text) {
+        int n = (int)wcsnlen(text, MESSAGE_LIMIT + 1);
+        int len = n > 0 && n <= MESSAGE_LIMIT ? WideCharToMultiByte(CP_UTF8,
+            WC_ERR_INVALID_CHARS, text, n, NULL, 0, NULL, NULL) : 0;
+        if (len > 0 && len <= MESSAGE_LIMIT) {
+            uint8_t *bytes = malloc((size_t)len);
+            if (bytes && WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
+                    text, n, (char *)bytes, len, NULL, NULL) == len) {
+                p->inbox[(p->head + p->count) % INBOX_LIMIT] = (Message){bytes, (uint32_t)len};
+                ++p->count;
+                blood_win_wake_ui();
+            } else free(bytes);
+        }
+    }
+    CoTaskMemFree(text);
+    CoTaskMemFree(json);
+    CoTaskMemFree(source);
+    return S_OK;
+}
+
 static BOOL configure(Panel *p) {
     GUID iid;
     ICoreWebView2 *core = NULL;
@@ -227,22 +282,30 @@ static BOOL configure(Panel *p) {
     if (!ok) return FALSE;
 
     ICoreWebView2Settings *base = NULL;
-    ICoreWebView2Settings3 *settings = NULL;
+    ICoreWebView2Settings4 *settings = NULL;
     if (FAILED(ICoreWebView2_18_get_Settings(p->view, &base))) return FALSE;
-    ok = SUCCEEDED(CLSIDFromString(L"{fdb5ab74-af33-4854-84f0-0a631deb5eba}", &iid)) &&
+    ok = SUCCEEDED(CLSIDFromString(L"{cb56846c-4168-4d53-b04f-03b6d6796ff2}", &iid)) &&
          SUCCEEDED(ICoreWebView2Settings_QueryInterface(base, &iid, (void **)&settings));
     ICoreWebView2Settings_Release(base);
     if (!ok) return FALSE;
-    ok = SUCCEEDED(ICoreWebView2Settings3_put_IsScriptEnabled(settings, FALSE)) &&
-         SUCCEEDED(ICoreWebView2Settings3_put_IsWebMessageEnabled(settings, FALSE)) &&
-         SUCCEEDED(ICoreWebView2Settings3_put_AreHostObjectsAllowed(settings, FALSE)) &&
-         SUCCEEDED(ICoreWebView2Settings3_put_AreDefaultScriptDialogsEnabled(settings, FALSE)) &&
-         SUCCEEDED(ICoreWebView2Settings3_put_AreBrowserAcceleratorKeysEnabled(settings, FALSE)) &&
-         SUCCEEDED(ICoreWebView2Settings3_put_AreDefaultContextMenusEnabled(settings, FALSE)) &&
-         SUCCEEDED(ICoreWebView2Settings3_put_AreDevToolsEnabled(settings, FALSE)) &&
-         SUCCEEDED(ICoreWebView2Settings3_put_IsStatusBarEnabled(settings, FALSE)) &&
-         SUCCEEDED(ICoreWebView2Settings3_put_IsZoomControlEnabled(settings, FALSE));
-    ICoreWebView2Settings3_Release(settings);
+    ok = SUCCEEDED(ICoreWebView2Settings4_put_IsScriptEnabled(settings, p->app)) &&
+         SUCCEEDED(ICoreWebView2Settings4_put_IsWebMessageEnabled(settings, p->app)) &&
+         SUCCEEDED(ICoreWebView2Settings4_put_AreHostObjectsAllowed(settings, FALSE)) &&
+         SUCCEEDED(ICoreWebView2Settings4_put_AreDefaultScriptDialogsEnabled(settings, FALSE)) &&
+         SUCCEEDED(ICoreWebView2Settings4_put_AreBrowserAcceleratorKeysEnabled(settings, FALSE)) &&
+         SUCCEEDED(ICoreWebView2Settings4_put_AreDefaultContextMenusEnabled(settings, FALSE)) &&
+         SUCCEEDED(ICoreWebView2Settings4_put_AreDevToolsEnabled(settings, FALSE)) &&
+         SUCCEEDED(ICoreWebView2Settings4_put_IsStatusBarEnabled(settings, FALSE)) &&
+         SUCCEEDED(ICoreWebView2Settings4_put_IsPasswordAutosaveEnabled(settings, FALSE)) &&
+         SUCCEEDED(ICoreWebView2Settings4_put_IsGeneralAutofillEnabled(settings, FALSE)) &&
+         SUCCEEDED(ICoreWebView2Settings4_put_IsZoomControlEnabled(settings, FALSE));
+    ICoreWebView2Settings4_Release(settings);
+    if (!ok) return FALSE;
+    ICoreWebView2Controller4 *controller = NULL;
+    if (FAILED(CLSIDFromString(L"{97d418d5-a426-4e49-a151-e1a10f327d9e}", &iid)) ||
+        FAILED(ICoreWebView2Controller_QueryInterface(p->controller, &iid, (void **)&controller))) return FALSE;
+    ok = SUCCEEDED(ICoreWebView2Controller4_put_AllowExternalDrop(controller, FALSE));
+    ICoreWebView2Controller4_Release(controller);
     if (!ok) return FALSE;
 
     EventRegistrationToken token;
@@ -263,6 +326,7 @@ static BOOL configure(Panel *p) {
     SUBSCRIBE(LaunchingExternalUriScheme);
     SUBSCRIBE(WebResourceRequested);
     SUBSCRIBE(ProcessFailed);
+    if (p->app) SUBSCRIBE(WebMessageReceived);
 #undef SUBSCRIBE
 #undef WATCH
     const WCHAR *blocked[] = {L"http://*", L"https://*", L"file://*"};
@@ -369,7 +433,8 @@ static BOOL start(Panel *p) {
     WCHAR profile[32768];
     PWSTR local = NULL;
     if (FAILED(SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_CREATE, NULL, &local))) return FALSE;
-    int n = swprintf_s(profile, ARRAYSIZE(profile), L"%s\\Dracula\\WebPreview", local);
+    int n = swprintf_s(profile, ARRAYSIZE(profile), L"%s\\Dracula\\%s", local,
+                       p->app ? L"WebApp" : L"WebPreview");
     CoTaskMemFree(local);
     if (n <= 0) return FALSE;
     int status = SHCreateDirectoryExW(NULL, profile, NULL);
@@ -397,6 +462,7 @@ void dracula_web_close(uint64_t host, uint32_t slot) {
         if (p->view) ICoreWebView2_18_Release(p->view);
         if (p->env) ICoreWebView2Environment_Release(p->env);
         if (p->child && GetParent(p->child) == p->parent) DestroyWindow(p->child);
+        for (size_t i = 0; i < INBOX_LIMIT; ++i) free(p->inbox[i].bytes);
         free(p->expected);
         free(p->html);
         free(p);
@@ -410,12 +476,17 @@ static BOOL pixel_rect(float x, float y, float w, float h, double scale, RECT *r
     return !IsRectEmpty(r);
 }
 
-uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uint64_t len,
-                         float x, float y, float w, float h, float cx, float cy, float cw, float ch) {
+static Panel *find_panel(uint64_t host, uint32_t slot) {
     Panel *p = panels;
     while (p && (p->host != host || p->slot != slot)) p = p->next;
+    return p;
+}
+
+static uint32_t sync_panel(BOOL app, uint64_t host, uint32_t slot, const uint8_t *html, uint64_t len,
+                           float x, float y, float w, float h, float cx, float cy, float cw, float ch) {
+    Panel *p = find_panel(host, slot);
     HWND parent = blood_win_hwnd_for_host(host);
-    if (p && p->parent != parent) { dracula_web_close(host, slot); p = NULL; }
+    if (p && (p->parent != parent || p->app != app)) { dracula_web_close(host, slot); p = NULL; }
     if (!parent || GetWindowThreadProcessId(parent, NULL) != GetCurrentThreadId()) return 0;
     RECT bounds, visible, clip;
     double scale = GetDpiForWindow(parent) / 96.0;
@@ -428,11 +499,16 @@ uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uin
         dracula_web_close(host, slot);
         return 0;
     }
+    // Never reuse an app's script environment, event handlers or queued
+    // messages for another document, even when its slot is unchanged.
+    BOOL replace = !p || p->len != (int)len || memcmp(p->html, html, (size_t)len);
+    if (p && app && replace) { dracula_web_close(host, slot); p = NULL; }
     BOOL fresh = !p;
     if (fresh) {
         p = calloc(1, sizeof(*p));
         if (!p) return 0;
         p->host = host; p->slot = slot; p->parent = parent;
+        p->app = app;
         p->id = ++next_id;
         p->next = panels; panels = p;
         p->state = 1;
@@ -440,7 +516,7 @@ uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uin
     if (!p->state) return 0;
     BOOL changed = !p->shown || !EqualRect(&p->bounds, &bounds) || !EqualRect(&p->clip, &clip);
     p->bounds = bounds; p->clip = clip; p->wanted = TRUE;
-    if (p->len != (int)len || memcmp(p->html, html, (size_t)len)) {
+    if (replace) {
         uint8_t *source = malloc((size_t)len);
         if (!source) { fail(p); return 0; }
         memcpy(source, html, (size_t)len);
@@ -455,6 +531,55 @@ uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uin
     return p->state;
 }
 
+uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uint64_t len,
+                         float x, float y, float w, float h, float cx, float cy, float cw, float ch) {
+    return sync_panel(FALSE, host, slot, html, len, x, y, w, h, cx, cy, cw, ch);
+}
+
+uint32_t dracula_web_app_sync(uint64_t host, uint32_t slot, const uint8_t *html, uint64_t len,
+                             float x, float y, float w, float h, float cx, float cy, float cw, float ch) {
+    return sync_panel(TRUE, host, slot, html, len, x, y, w, h, cx, cy, cw, ch);
+}
+
+static Panel *app_ready(uint64_t host, uint32_t slot) {
+    Panel *p = find_panel(host, slot);
+    if (!p || !p->app || p->state != 2 || p->parent != blood_win_hwnd_for_host(host) ||
+        GetWindowThreadProcessId(p->parent, NULL) != GetCurrentThreadId()) return NULL;
+    return p;
+}
+
+uint32_t dracula_web_app_send(uint64_t host, uint32_t slot, const uint8_t *bytes, uint64_t len) {
+    Panel *p = app_ready(host, slot);
+    if (!p || !bytes || !len || len > MESSAGE_LIMIT || memchr(bytes, 0, (size_t)len)) return 0;
+    LPWSTR source = NULL;
+    BOOL local = SUCCEEDED(ICoreWebView2_18_get_Source(p->view, &source)) &&
+                 source && !wcscmp(source, L"about:blank");
+    CoTaskMemFree(source);
+    if (!local) return 0;
+    WCHAR *text = calloc((size_t)len + 1, sizeof(*text));
+    if (!text) return 0;
+    BOOL ok = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, (const char *)bytes,
+                                  (int)len, text, (int)len) > 0 &&
+              SUCCEEDED(ICoreWebView2_18_PostWebMessageAsString(p->view, text));
+    free(text);
+    return ok ? 1 : 0;
+}
+
+uint64_t dracula_web_app_take(uint64_t host, uint32_t slot, uint8_t *out, uint64_t cap) {
+    Panel *p = app_ready(host, slot);
+    if (!p || !p->count) return 0;
+    Message *m = &p->inbox[p->head];
+    uint32_t n = m->len;
+    if (out && cap >= n) {
+        memcpy(out, m->bytes, n);
+        free(m->bytes);
+        *m = (Message){0};
+        p->head = (p->head + 1) % INBOX_LIMIT;
+        --p->count;
+    }
+    return n;
+}
+
 #else
 // A plain Blood build does not require the optional Windows SDK.
 uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uint64_t len,
@@ -464,4 +589,16 @@ uint32_t dracula_web_sync(uint64_t host, uint32_t slot, const uint8_t *html, uin
     return 0;
 }
 void dracula_web_close(uint64_t host, uint32_t slot) { (void)host; (void)slot; }
+uint32_t dracula_web_app_sync(uint64_t host, uint32_t slot, const uint8_t *html, uint64_t len,
+                             float x, float y, float w, float h, float cx, float cy, float cw, float ch) {
+    return dracula_web_sync(host, slot, html, len, x, y, w, h, cx, cy, cw, ch);
+}
+uint32_t dracula_web_app_send(uint64_t host, uint32_t slot, const uint8_t *bytes, uint64_t len) {
+    (void)host; (void)slot; (void)bytes; (void)len;
+    return 0;
+}
+uint64_t dracula_web_app_take(uint64_t host, uint32_t slot, uint8_t *out, uint64_t cap) {
+    (void)host; (void)slot; (void)out; (void)cap;
+    return 0;
+}
 #endif

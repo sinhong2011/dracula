@@ -59,6 +59,8 @@ if ($TestOnly) { return }
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "dist/release-$platform" }
 $drop = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
 & ./tools/scaffold_tests.ps1
+& ./tools/web_add_tests.ps1
+& ./dracula.ps1 bindings --project ./examples/bridge --check
 Push-Location -LiteralPath ./cli
 try {
     & $env:BLOOD_EXE test --engine native --frozen
@@ -83,6 +85,13 @@ $reported = & $launcher --version
 if ($LASTEXITCODE -or $reported -cne "Dracula $version") { throw "Unexpected installed version: $reported" }
 & $launcher new "$work/Test App" --template minimal --offline
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/app/main.blood")) { throw 'Installed CLI smoke test failed.' }
+& $launcher new "$work/Bridge App" --template bridge --offline
+if ($LASTEXITCODE) { throw 'Installed bridge template failed.' }
+& $launcher bindings --project "$work/Bridge App" --check
+if ($LASTEXITCODE) { throw 'Installed binding check failed.' }
+foreach ($file in 'web_win.c','web_mac.m','web_stub.c','app.blood','runtime.blood') {
+    if (!(Test-Path -LiteralPath "$work/Bridge App/pkg/dracula_web/$file")) { throw "Missing WebView source $file." }
+}
 foreach ($file in 'main.py','browser.py','native.py','compare.py','report.py','journey.py','journey_web.py','regions.py',
                   'desktop.py','desktop_windows.py','desktop_macos.py','desktop_macos.m',
                   'tray_windows.py','tray_macos.py','tray_macos.m') {

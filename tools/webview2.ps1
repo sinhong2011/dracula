@@ -2,7 +2,7 @@
 # Run in the same x64 developer shell as Blood BEFORE building dracula.web.
 # Supply -Destination to stage the signed loader alongside the executable.
 [CmdletBinding()]
-param([string]$Destination)
+param([string]$Destination, [switch]$Offline)
 
 & {
     $ErrorActionPreference = 'Stop'
@@ -26,7 +26,10 @@ param([string]$Destination)
         $null = [IO.Directory]::CreateDirectory($cache)
         $zip = Join-Path $cache "$version.zip"
         $uri = "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$version/microsoft.web.webview2.$version.nupkg"
-        if (!(Test-Path -LiteralPath $zip)) { Invoke-WebRequest -Uri $uri -OutFile $zip -TimeoutSec 90 }
+        if (!(Test-Path -LiteralPath $zip)) {
+            if ($Offline) { throw 'WebView2 SDK is not cached. Build the project once online before using --offline.' }
+            Invoke-WebRequest -Uri $uri -OutFile $zip -TimeoutSec 90
+        }
         if ((Get-FileHash -LiteralPath $zip).Hash -ne 'CE932A5FC2E49A050839434EEC3D31F8FF0B7CB8E2FFCC79CB541B256F4B1F2B') {
             throw "Unexpected WebView2 SDK archive hash. Check $zip before retrying."
         }
@@ -44,8 +47,16 @@ param([string]$Destination)
     if ($Destination) {
         $Destination = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
         $null = [IO.Directory]::CreateDirectory($Destination)
-        Copy-Item -LiteralPath $loader -Destination $Destination -Force
-        Copy-Item -LiteralPath $license -Destination (Join-Path $Destination 'WebView2-LICENSE.txt') -Force
-        Copy-Item -LiteralPath $notice -Destination (Join-Path $Destination 'WebView2-NOTICE.txt') -Force
+        $assets = @{ $loader='WebView2Loader.dll'; $license='WebView2-LICENSE.txt'; $notice='WebView2-NOTICE.txt' }
+        foreach ($asset in $assets.GetEnumerator()) {
+            $target = Join-Path $Destination $asset.Value
+            if (Test-Path -LiteralPath $target) {
+                $item = Get-Item -Force -LiteralPath $target
+                if ($item.LinkType -or $item.PSIsContainer) { throw "Expected a regular file at $target." }
+                # A running dev preview can still have the verified DLL open.
+                if ((Get-FileHash -LiteralPath $target).Hash -eq $expected[$asset.Key]) { continue }
+            }
+            Copy-Item -LiteralPath $asset.Key -Destination $target -Force
+        }
     }
 }

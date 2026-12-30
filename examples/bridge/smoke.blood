@@ -1,0 +1,20 @@
+/// Opens the real native WebView, exercises both directions and closes on
+/// acknowledgement. This entry is separate from the interactive application.
+namespace bridge.smoke
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
+        bridge.run(r#"<script>
+    ;(async () => {
+      const changed = new Promise(resolve => dracula.on('counter.changed', resolve))
+      for (const [name, input, expected] of [['unregistered', {}, 'Unknown method'], ['counter.add', {delta:9}, 'Invalid delta']]) {
+        try { await dracula.call(name, input); return }
+        catch (e) { if (e.message !== expected) return }
+      }
+      const result = await dracula.call('counter.add', {delta:1})
+      const event = await changed
+      if (result.count === 1 && event.count === 1) await dracula.call('verify.done', event)
+    })()
+    </script>"#, true)
+    }
+}

@@ -1,0 +1,48 @@
+namespace dracula.web
+
+@derive(Copy, std.Json)
+priv struct ExampleDelta { delta: i64 }
+
+test "trusted app policy and methods never enter generated previews" {
+    let source = "<p>Hello</p>"
+    let .Some(page) = AppPage.trusted(source, true) else { assert false; return }
+    let .Some(reply) = Html.parse(source, true) else { assert false; return }
+    assert page.document.contains(APP_POLICY) && page.document.contains(APP_RUNTIME)
+    assert page.document.contains("connect-src 'none'") && page.document.contains("frame-src 'none'")
+    assert reply.document.contains("script-src 'none'") && !reply.document.contains(APP_RUNTIME)
+    assert AppPage.trusted("") is .None && AppPage.trusted(std.text.repeat("a", 524289)) is .None
+}
+
+test "bridge accepts a typed request and quotes errors as data" {
+    let text = r#"{"v":1,"kind":"call","id":"0123456789abcdef01234567","name":"counter.add","payload":{"delta":-2}}"#
+    let .Some(call) = Call.parse(text) else { assert false; return }
+    assert call.name == "counter.add"
+    let input = call.input<ExampleDelta>() catch { std.json.Bad { .. } => { assert false; return } }
+    assert input.delta == -2
+    assert result_text(call, input) == r#"{"v":1,"kind":"result","id":"0123456789abcdef01234567","payload":{"delta":-2}}"#
+    let reason = "拒絕\n\"</script>\""
+    let message = error_text(call, reason)
+    let c = std.json.Cursor.new(message)
+    let part = c.field("error") catch { std.json.Bad { .. } => { assert false; return } }
+    let quoted = (try part.as_str()).ok()
+    assert quoted == .Some(reason)
+    assert event_text("counter.changed", input) == r#"{"v":1,"kind":"event","name":"counter.changed","payload":{"delta":-2}}"#
+    assert event_text("invalid name", input) == "" && result_text(call, 7u64) == ""
+}
+
+test "bridge drops malformed, oversized and ambiguous requests" {
+    let prefix = r#"{"v":1,"kind":"call","id":"0123456789abcdef01234567","name":"x","#
+    for suffix in [
+        r#""payload":null}"#, r#""payload":[1]}"#, r#""payload":{},"extra":1}"#,
+        r#""\u006eame":"y","payload":{}}"#, r#""payload":{},"id":"x"}"#,
+        r#""payload":{}}{}"#, r#""payload":{"#,
+    ] {
+        assert Call.parse("$prefix$suffix") is .None
+    }
+    assert Call.parse(r#"{"v":1,"kind":"call","id":"x","name":"ok","payload":{}}"#) is .None
+    assert Call.parse(r#"{"v":2,"kind":"call","id":"0123456789abcdef01234567","name":"x","payload":{}}"#) is .None
+    assert Call.parse(r#"{"v":1,"kind":"event","id":"0123456789abcdef01234567","name":"x","payload":{}}"#) is .None
+    assert Call.parse(std.text.repeat(" ", 65537)) is .None
+    assert !channel("42") && !channel("") && !channel("中文") && !channel(std.text.repeat("x", 97))
+    assert channel("files.open-v2_now") && channel(std.text.repeat("x", 96))
+}

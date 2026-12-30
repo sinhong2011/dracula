@@ -69,6 +69,8 @@ dracula dev
 
 [minimal](examples/minimal/main.blood) · [starter](examples/starter/main.blood) · [sidebar](examples/sidebar/main.blood) · [dashboard](examples/dashboard/main.blood) · [multi-window](examples/multi_window/main.blood) · [tray](examples/traydemo/main.blood)
 
+在 `main` 分支用 `--template bridge` 建立[原生視窗與互動式 WebView](docs/bridge.md)。[計數器範例](examples/bridge/main.blood)示範內建網頁呼叫 Blood，以及原生按鈕將狀態傳回網頁。AI 回覆繼續使用停用腳本的預覽。
+
 請將 `dracula.lock` 與 `package.lock` 納入版本控制。產生的專案也附有 `./dracula.ps1`，可以獨立建置。已有 Blood 專案請參考[接入指南](docs/adoption.md)。
 
 <details>
@@ -94,6 +96,8 @@ Set-Location dracula
 | --- | --- |
 | `dracula gallery` | 開啟[元件庫](examples/gallery)，試用元件並複製範例。 |
 | `dracula add i18n` | 在 `app/translations.blood` 建立翻譯函式與測試。 |
+| `dracula add web` · `main` | 在受管理的專案加入 `dracula.web` 套件。 |
+| `dracula bindings [--check]` · `main` | 從 `dracula.bridge.json` 產生 `web/dracula.ts`，或檢查檔案是否同步。 |
 | `dracula add tray` | 安裝 Windows 系統匣與 macOS 選單列套件（macOS 需用 main），依[範例](examples/traydemo/main.blood)接上事件迴圈。 |
 | `dracula update` | 從已安裝的 CLI 同步框架套件。升級 CLI 請重新執行新版安裝程式。 |
 | `dracula package` | 在 `dist/` 產生目前平台的發行 ZIP 與 SHA-256 校驗碼。 |
@@ -187,6 +191,7 @@ pub fn main() -> u8 {
 [開發指南](docs/guide.zh-Hant.md) · [既有專案接入指南](docs/adoption.md) · [核心套件](pkg/dracula) · [系統匣與選單列外掛](pkg/dracula_tray)
 
 Dracula 的桌面 API 與 CLI 設計參考了 [MyGo](https://github.com/egoist/mygo) 和 [Native Shell](https://github.com/longbridge/nsh)。
+詳見[功能對照與測試範圍](docs/framework-comparison.md)。
 
 ## 授權
 
