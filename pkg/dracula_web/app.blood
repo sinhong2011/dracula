@@ -7,6 +7,8 @@ pub extern service AppHost {
         cx: f32, cy: f32, cw: f32, ch: f32) -> u32 = "dracula_web_app_sync"
     fn send(host: u64, slot: u32, text: [u8]) -> u32 = "dracula_web_app_send"
     fn take(host: u64, slot: u32, mut out: [u8]) -> u64 = "dracula_web_app_take"
+    fn dev_read(mut out: [u8]) -> u64 = "dracula_web_dev_read"
+    fn dev_report(state: u32) -> u32 = "dracula_web_dev_report"
 }
 
 pub struct AppPage { priv document: str }
@@ -16,10 +18,14 @@ const APP_POLICY: str = r#"<meta charset="utf-8"><meta http-equiv="Content-Secur
 /// The fragment must be bundled, developer-controlled code. It can execute
 /// scripts and invoke the commands explicitly handled by this application's UI.
 pub fn AppPage.trusted(fragment: str, dark: bool = false) -> Option<AppPage> {
+    application_document(fragment, dark, "")
+}
+
+priv fn application_document(fragment: str, dark: bool, bootstrap: str) -> Option<AppPage> {
     if fragment.len() == 0 || fragment.len() > 524288 { return .None }
     for b in std.bytes.of_str(fragment) { if b == 0 { return .None } }
     let mode = if dark { "dark" } else { "light" }
-    .Some(AppPage { document: "<!doctype html><html class=\"$mode\" data-dracula-app>${APP_POLICY}<style>${THEME}</style><script>${APP_RUNTIME}</script>${fragment}" })
+    .Some(AppPage { document: "<!doctype html><html class=\"$mode\" data-dracula-app>${APP_POLICY}<style>${THEME}</style><script>${APP_RUNTIME}</script>${bootstrap}${fragment}" })
 }
 
 /// Each call has an opaque request ID scoped to one page. Only a successful

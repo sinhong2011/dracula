@@ -4,40 +4,6 @@ namespace bridge
 
 const TITLE: str = "Dracula · Shared counter"
 const SLOT: u32 = 42
-const PAGE: str = r#"<style>
-body{margin:0;padding:18px 24px;background:var(--background);color:var(--foreground);font:14px var(--font-sans);border-block:1px solid var(--border)}
-main{display:flex;align-items:center;gap:16px;min-height:56px}
-output{flex:1;font-weight:500;font-variant-numeric:tabular-nums}
-button{color:inherit;background:var(--fill-hover);padding:9px 14px;border:1px solid var(--border);border-radius:var(--radius-md);font:inherit;cursor:pointer;transition:background var(--duration-quick) var(--ease-ash)}
-button:hover{background:var(--fill-active)}
-@media(prefers-reduced-motion:reduce){button{transition:none}}
-</style><main><output>Web</output><button>+1 from web</button><button id="run">Auto +5</button></main>
-<script>
-const render = ({count}) => document.querySelector('output').textContent = 'Web  ·  ' + count
-dracula.on('counter.changed', render)
-async function add(delta) {
-  try { render(await dracula.call('counter.add', {delta})) }
-  catch (error) { document.querySelector('output').textContent = error.message }
-}
-document.querySelector('button').onclick = () => add(1)
-const run = document.querySelector('#run')
-let current
-run.onclick = async () => {
-  if (current) { current.cancel(); return }
-  try {
-    current = dracula.stream('counter.run', {steps:5, delay_ms:500})
-    run.textContent = 'Stop'
-    for await (const value of current) render(value)
-    render(await current.result)
-  } catch (error) {
-    if (error.name !== 'AbortError') document.querySelector('output').textContent = error.message
-  } finally {
-    current = undefined
-    run.textContent = 'Auto +5'
-  }
-}
-add(0)
-</script>"#
 
 @derive(Copy)
 struct Model {
@@ -96,8 +62,14 @@ fn count_up(mut model: Model, move sequence: Sequence, ctx: dracula.web.StreamCo
     .Send(Count { count: model.count })
 }
 
-fn run(fragment: str, verify: bool) -> u8 needs { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
-    let .Some(page) = dracula.web.AppPage.trusted(fragment) else { return 1 }
+@derive(Copy, Eq)
+enum Mode { App, Verify, Development }
+
+fn run(fragment: str, mode: Mode) -> u8 needs { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
+    let verify = mode == .Verify
+    let development = mode == .Development
+    let initial = if development { dracula.web.AppPage.development(fragment) } else { dracula.web.AppPage.trusted(fragment) }
+    let .Some(page) = move initial else { return 1 }
     let runner = ui.app.Runner.open<ui.app.Main, Msg>()
     defer runner.close()
     let view = dracula.web.AppView.new(SLOT)
@@ -123,9 +95,11 @@ fn run(fragment: str, verify: bool) -> u8 needs { ui.WindowHost, dracula.web.Hos
             }
         }
         if status != .Visible { continue }
+        if development { view.poll_development() }
         let now = runner.now_ns()
         for _ in 0..64 {
             let .Some(call) = view.take_frame() else { break }
+            if development && view.development_receipt(call) { continue }
             if verify && call.kind == "call" && call.name == "verify.done" {
                 let ack = call.input<Count>() catch { std.json.Bad { .. } => return 7 }
                 return if app.state.count == ack.count && ack.count > 0 && sent == ack.count && view.stream_count() == 0 { 0u8 } else { 8u8 }
@@ -144,5 +118,5 @@ fn run(fragment: str, verify: bool) -> u8 needs { ui.WindowHost, dracula.web.Hos
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } { run(PAGE, false) }
+    provide { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } { run(PAGE, .App) }
 }

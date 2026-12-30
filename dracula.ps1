@@ -81,7 +81,7 @@ for ($i=0; $i -lt $Options.Count; $i++) {
         default { throw "Unknown argument: $($Options[$i])" }
     }
 }
-if ($Command -notin 'new','sync','adopt','doctor','check','fetch','lint','test','build','cache','preview','run','dev','gallery','package','add','update','bindings') {
+if ($Command -notin 'new','sync','adopt','doctor','check','fetch','lint','test','build','cache','preview','run','dev','gallery','package','add','update','bindings','assets') {
     throw "Unknown command '$Command'. Run dracula help."
 }
 if ($BuildProfile -and $Command -notin 'build','dev','package') { throw 'Use --profile with build, dev or package.' }
@@ -89,8 +89,8 @@ if ($Watch -and $Command -ne 'build') { throw 'Use --watch with build.' }
 if ($Linker -and $Command -notin 'build','dev','package') { throw 'Use --linker with build, dev or package.' }
 if ($Json -and $Command -ne 'cache' -and !($BuildProfile -and $Command -eq 'build')) { throw 'Use --json with cache or build --profile.' }
 if (($All -or $DryRun) -and ($Command -ne 'cache' -or $Path -ne 'clean')) { throw 'Use --all and --dry-run only with cache clean.' }
-if ($Project -and $Command -notin 'add','build','dev','package','cache','update','run','fetch','check','lint','test','bindings') { throw 'This command does not accept --project.' }
-if ($Check -and $Command -ne 'bindings') { throw 'Use --check with bindings.' }
+if ($Project -and $Command -notin 'add','build','dev','package','cache','update','run','fetch','check','lint','test','bindings','assets') { throw 'This command does not accept --project.' }
+if ($Check -and $Command -notin 'bindings','assets') { throw 'Use --check with bindings or assets.' }
 if ($Project -and $Tray) { throw 'Use -Tray only with a framework example.' }
 if ($Tray -and $Command -notin 'new','adopt','run','build','dev','package') { throw 'Unexpected -Tray.' }
 if (($Template -or $Run) -and $Command -ne 'new') { throw 'Use --template and --run with new.' }
@@ -112,6 +112,11 @@ if ($Command -eq 'gallery') {
     while ($dir -and !(Test-Path -LiteralPath "$($dir.FullName)/workspace.blood" -PathType Leaf)) { $dir = $dir.Parent }
     if (!$dir) { throw 'No workspace.blood here or above. Use dracula new MyApp or --project DIR.' }
     $workspaceRoot = $dir.FullName
+}
+if ($Command -eq 'assets') {
+    if ($Path -or $Release) { throw 'Usage: dracula assets [--check] [--project DIR]' }
+    & "$kit/tools/assets.ps1" -Root $workspaceRoot -Check:$Check
+    return
 }
 if ($Command -eq 'bindings') {
     if ($Path -or $Release) { throw 'Usage: dracula bindings [--check] [--project DIR]' }
@@ -165,21 +170,25 @@ if ($Command -in 'new','adopt','sync','update','add') {
     $null = New-Item -ItemType Directory -Path $target
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
     & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:($example -eq 'bridge')
-    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts') {
+    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
     & "$kit/tools/ui_review/copy.ps1" -Destination "$target/tools"
     if ($example -eq 'bridge') {
         Copy-Item -LiteralPath "$kit/blood-lint.json" -Destination "$target/blood-lint.json"
         Copy-Item -LiteralPath "$templateDir/dracula.bridge.json" -Destination "$target/dracula.bridge.json"
+        $null = New-Item -ItemType Directory -Path "$target/web"
+        foreach ($source in 'dracula.web.json','web/index.html','web/style.css','web/counter.js') {
+            Copy-Item -LiteralPath "$templateDir/$source" -Destination "$target/$source"
+        }
     }
     $workspace = (Get-Content -Raw -LiteralPath "$kit/workspace.blood").Replace('"examples/*"', '"app"')
     Set-Content -LiteralPath "$target/workspace.blood" -Value $workspace -NoNewline
     foreach ($file in Get-ChildItem -LiteralPath $templateDir -Filter '*.blood' -File) {
-        if ($file.Name -eq 'dracula_bindings.blood') { continue }
+        if ($file.Name -in 'dracula_bindings.blood','dracula_assets.blood') { continue }
         $source = Get-Content -LiteralPath $file.FullName -Raw
         $source = $source.Replace("namespace $example", 'namespace app')
-        if ($file.Name -in 'preview.blood','smoke.blood') { $source = $source.Replace("$example.", 'app.') }
+        if ($file.Name -in 'preview.blood','smoke.blood','dev.blood') { $source = $source.Replace("$example.", 'app.') }
         if ($file.Name -eq 'package.blood') {
             $source = $source.Replace("name: ""$example""", 'name: "app"').Replace("""$example.main""", '"app.main"')
             $source = $source.Replace('    caps: []', "    windows: Windows { product: ""$name"", description: ""$name"" }`n    caps: []")
@@ -189,6 +198,7 @@ if ($Command -in 'new','adopt','sync','update','add') {
     }
     if ($example -eq 'bridge') {
         & "$kit/tools/bindings.ps1" -Schema "$target/dracula.bridge.json" -OutFile "$target/web/dracula.ts"
+        & "$kit/tools/assets.ps1" -Root $target
     }
     Write-Host "Created $target"
     $invocation = if ($GlobalCli) { 'dracula' } else { './dracula.ps1' }

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "html": "web/index.html",
+  "styles": ["web/style.css"],
+  "scripts": ["web/counter.js"]
+}

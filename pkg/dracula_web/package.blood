@@ -5,14 +5,14 @@ Package {
     ffi: Ffi {
         symbols: ["dracula_web_*"]
         windows: Link {
-            c_sources: ["web_win.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"]
+            c_sources: ["web_win.c", "live.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"]
             libs: ["ole32", "user32", "shell32", "uuid", "gdi32", "crypt32"]
         }
         macos: Link {
-            c_sources: ["web_mac.m"], c_flags: ["-std=c23", "-fobjc-arc"]
+            c_sources: ["web_mac.m", "live.c"], c_flags: ["-std=c23", "-fobjc-arc"]
             frameworks: ["AppKit", "WebKit"]
         }
-        linux: Link { c_sources: ["web_stub.c"] }
+        linux: Link { c_sources: ["web_stub.c", "live.c"] }
     }
     deps: [
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }

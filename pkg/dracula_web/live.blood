@@ -1,0 +1,67 @@
+/// Private development transport for multi-file application pages. No
+/// listener, file path or network connection is installed by AppPage.trusted.
+namespace dracula.web
+
+const LIVE_BOOT: str = r#"<script>
+window.__draculaLive = apply => {
+  let buffered = ''
+  const report = status => window.dracula.call('dracula.dev.' + status, {}).catch(() => {})
+  const decode = data => new TextDecoder('utf-8', { fatal: true }).decode(
+    Uint8Array.from(atob(data), c => c.charCodeAt(0)))
+  window.dracula.on('dracula.dev.frame', ({data}) => {
+    if (typeof data !== 'string') return
+    buffered += data
+    let end
+    while ((end = buffered.indexOf('\n')) !== -1) {
+      const parts = buffered.slice(0, end).split('.')
+      buffered = buffered.slice(end + 1)
+      try {
+        if (parts.length !== 3 || end > 700000) throw new Error('Invalid WebUI frame')
+        apply({html:decode(parts[0]), css:decode(parts[1]), js:decode(parts[2])})
+        report('applied')
+      } catch (error) { console.error(error); report('failed') }
+    }
+    if (buffered.length > 700000) { buffered = ''; report('failed') }
+  })
+  report('ready')
+}
+</script>"#
+
+pub fn AppPage.development(fragment: str, dark: bool = false) -> Option<AppPage> {
+    application_document(fragment, dark, LIVE_BOOT)
+}
+
+@derive(std.Json)
+priv struct DevFrame { data: str }
+
+/// Read only bytes already available. Cap the work per tick and keep every
+/// message below the regular bridge limit. CLI frames are ASCII base64.
+pub fn AppView.poll_development(view: AppView) needs { AppHost } {
+    if !view.ready { return }
+    for _ in 0..8 {
+        let probe = std.bytes.Bytes.zeroed(0)
+        let n = std.num.min(32768u64, AppHost.dev_read(mut probe.slice_mut(0, 0)))
+        if n == 0 { return }
+        let bytes = std.bytes.Bytes.zeroed(n)
+        let got = AppHost.dev_read(mut bytes.slice_mut(0, n))
+        if got == 0 || got > n { return }
+        let data = std.text.from_utf8_lossy(bytes.view_of()[0u64..got])
+        if !view.emit("dracula.dev.frame", DevFrame { data: move data }) { return }
+    }
+}
+
+@derive(Copy, std.Json)
+priv struct DevReceipt { ok: bool }
+
+pub fn AppView.development_receipt(view: AppView, call: Call) -> bool needs { AppHost } {
+    if call.kind != "call" { return false }
+    let state = match call.name {
+        "dracula.dev.ready" => 0u32
+        "dracula.dev.applied" => 1u32
+        "dracula.dev.failed" => 2u32
+        _ => return false
+    }
+    let _ = AppHost.dev_report(state)
+    let _ = view.reply(call, DevReceipt { ok: true })
+    true
+}

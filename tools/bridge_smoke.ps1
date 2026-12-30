@@ -175,7 +175,7 @@ verifyBridge().catch(() => dracula.call('verify.done', {count: -1}))
     if (!$js -or $js -match '</script|"#') { throw 'Cannot embed this JavaScript as a Blood raw string.' }
     $main = "$project/app/main.blood"
     $code = [IO.File]::ReadAllText($main)
-    if (!$code.Contains('run(PAGE, false)')) { throw 'Unexpected bridge template entry point.' }
+    if (!$code.Contains('run(PAGE, .App)')) { throw 'Unexpected bridge template entry point.' }
     # Instrument only this private project. Check the job count in Blood
     # after replacing the same slot and after closing another live stream.
     $anchor = 'if verify && call.kind == "call" && call.name == "verify.done" {'
@@ -212,8 +212,8 @@ if verify && call.kind == "call" && call.name == "verify.idle" {
             }
 '@
     $code = $code.Replace($anchor, $lifecycle + [Environment]::NewLine + '            ' + $anchor)
-    $entry = 'run(r#"<script type="module">' + $js + '</script>"#, true)'
-    [IO.File]::WriteAllText($main, $code.Replace('run(PAGE, false)', $entry))
+    $entry = 'run(r#"<script type="module">' + $js + '</script>"#, .Verify)'
+    [IO.File]::WriteAllText($main, $code.Replace('run(PAGE, .App)', $entry))
     & "$project/dracula.ps1" package
 
     # Exercise the archive, including its loader and notices, away from dist.

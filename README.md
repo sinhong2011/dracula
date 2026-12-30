@@ -100,6 +100,7 @@ The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a t
 | `dracula add i18n` | Create a translation helper and test in `app/translations.blood`. |
 | `dracula add web` · `main` | Add the optional `dracula.web` package to a managed project. |
 | `dracula bindings [--check]` · `main` | Generate the [Blood dispatcher and TypeScript client](docs/bridge.md#share-types-between-blood-and-typescript) from Blood records and a list of public methods and events, or check both for drift. |
+| `dracula assets [--check]` · `main` | Embed [HTML, CSS, scripts and images](docs/bridge.md#bundle-web-files) for offline use. In the bridge template, `dracula dev` refreshes the page without restarting Blood. |
 | `dracula add tray` | Install the tray package for Windows or the macOS menu bar (macOS requires main). Connect it to your event loop as in the [tray example](examples/traydemo/main.blood). |
 | `dracula update` | Sync managed packages from your installed kit. Reinstall the CLI to get a newer kit. |
 | `dracula package` | Write a release ZIP and SHA-256 checksum under `dist/` on the current platform. |

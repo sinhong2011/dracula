@@ -92,7 +92,9 @@ foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge') {
     if ($name -eq 'bridge') {
         & $cli bindings --project $dest --check
         & "$dest/dracula.ps1" bindings --check
-        foreach ($file in 'web_win.c','web_mac.m','web_stub.c','app.blood','runtime.blood','contract.blood','streams.blood') {
+        & $cli assets --project $dest --check
+        & "$dest/dracula.ps1" assets --check
+        foreach ($file in 'web_win.c','web_mac.m','web_stub.c','live.c','app.blood','runtime.blood','contract.blood','streams.blood','live.blood') {
             if (!(Test-Path -LiteralPath "$dest/pkg/dracula_web/$file")) { throw "Missing WebView source $file." }
         }
     }

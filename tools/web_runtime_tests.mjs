@@ -1,0 +1,169 @@
+// node --test tools/web_runtime_tests.mjs with an existing Playwright install.
+// NODE_PATH may point at a local node_modules. No server or network is needed.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { test } from 'node:test'
+
+const playwright = createRequire(import.meta.url)('playwright')
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
+const runtime = read('web-runtime.js')
+const policy = /const APP_POLICY: str = r#"(.+)"#/.exec(read('../pkg/dracula_web/app.blood'))[1]
+const bridge = /const APP_RUNTIME: str = r#"([\s\S]+)"#/.exec(read('../pkg/dracula_web/runtime.blood'))[1]
+const html = `<section data-key=list><input id=title><input type=password id=secret>
+<input type=checkbox id=flag><select data-dracula-key=colors multiple>
+<option value="a">a</option><option value="b">b</option></select>
+<textarea data-key=body></textarea><button id=click>Test</button>
+<div style="height:600px"></div></section><div style="height:1600px"></div>`
+const css = 'section{height:150px;overflow:auto}button{color:red}'
+const js = `
+window.mounts++
+window.current = {root, signal, dracula}
+dracula.on('counter.changed', () => window.events++)
+root.querySelector('button').onclick = () => window.clicks++
+return () => window.cleanups++`
+
+async function fixture(browser, {live=true, source=js} = {}) {
+  const page = await browser.newPage({viewport:{width:720,height:540}})
+  await page.setContent(`<!doctype html>${policy}<script>
+  window.mounts = window.events = window.cleanups = window.clicks = window.hooks = 0
+  window.sent = []
+  window.chrome ??= {}
+  window.chrome.webview = {
+    postMessage(raw) { sent.push(JSON.parse(raw)) },
+    addEventListener(name, receive) { window.deliver = data => receive({data:JSON.stringify(data)}) }
+  }
+  window.fire = () => deliver({v:1, kind:'event', name:'counter.changed', payload:{count:1}})
+  ${live ? 'window.__draculaLive = apply => { window.hooks++; window.update = apply }' : ''}
+  </script><script>${bridge}</script>
+  <style id="dracula-style">${css}</style><div id="dracula-root">${html}</div>
+  <script id="dracula-script" type="text/plain">${source}</script>
+  <script>${runtime}</script>`)
+  return page
+}
+
+for (const name of ['chromium', 'webkit']) {
+  test(name + ' trusted WebUI under the AppPage CSP', async t => {
+    const browser = await playwright[name].launch({
+      executablePath: process.env['DRACULA_' + name.toUpperCase()]
+    })
+    t.after(() => browser.close())
+    await t.test('production mount and disposal without the development hook', async () => {
+      const page = await fixture(browser, {live:false})
+      assert.deepEqual(await page.evaluate(() => {
+        fire()
+        window.dispatchEvent(new Event('pagehide'))
+        fire()
+        return [mounts, hooks, typeof window.update, cleanups, current.signal.aborted, events]
+      }), [1,0,'undefined',1,true,1])
+    })
+
+    await t.test('style refresh keeps DOM and live tasks, then remount retains keyed state', async () => {
+      const page = await fixture(browser)
+      const next = {html, css:css + 'button{color:blue}', js}
+      assert.deepEqual(await page.evaluate(snapshot => {
+        const prev = window.previous = current
+        window.input = document.querySelector('#title')
+        input.value = '早安 Dracula'
+        input.focus()
+        input.setSelectionRange(2, 6, 'backward')
+        document.querySelector('#secret').value = 'leave behind'
+        document.querySelector('#flag').checked = true
+        document.querySelector('select').options[1].selected = true
+        document.querySelector('textarea').value = 'draft'
+        document.querySelector('section').scrollTop = 85
+        scrollTo(0, 213)
+        window.caller = new AbortController()
+        prev.dracula.stream('samples', {}, {signal: caller.signal})
+        prev.dracula.call('sample', {}).catch(e => {window.canceled = e.name})
+        update(snapshot)
+        fire()
+        const button = document.querySelector('#click')
+        button.click()
+        return [hooks, mounts, cleanups, input === document.activeElement, prev === current,
+          events, clicks, sent.length, getComputedStyle(button).color]
+      }, next), [1,1,0,true,true,1,1,2,'rgb(0, 0, 255)'])
+      assert.deepEqual(await page.evaluate(snapshot => {
+        update(snapshot)
+        fire()
+        const field = document.querySelector('#title')
+        return [mounts, cleanups, events, previous.signal.aborted, caller.signal.aborted,
+          current.root !== previous.root, field === document.activeElement, field.value,
+          field.selectionStart, field.selectionEnd, field.selectionDirection,
+          document.querySelector('#flag').checked, document.querySelector('#secret').value,
+          document.querySelector('select').value, document.querySelector('textarea').value,
+          document.querySelector('section').scrollTop, window.scrollY,
+          sent.filter(m => m.kind === 'cancel').length]
+      }, {...next, html:'<p>New</p>' + html}), [
+        2,1,2,true,false,true,true,'早安 Dracula',2,6,'backward',true,'','b','draft',85,213,2
+      ])
+      assert.equal(await page.evaluate(() => window.canceled), 'AbortError')
+      assert.deepEqual(await page.evaluate(snapshot => {
+        update(snapshot)
+        document.querySelector('#click').click()
+        fire()
+        return [mounts, cleanups, events, clicks, document.querySelector('#title').value]
+      }, {...next, html:'<p>New</p>' + html, js:js.replace('clicks++','clicks += 3')}), [3,2,3,4,'早安 Dracula'])
+    })
+
+    await t.test('malformed and throwing scripts preserve the last working mount', async () => {
+      const page = await fixture(browser)
+      assert.deepEqual(await page.evaluate(snapshot => {
+        const old = current, title = document.querySelector('#title')
+        title.value = 'keep'
+        title.focus()
+        const errors = []
+        for (const change of [null, {...snapshot, js:'const broken ='},
+          {...snapshot, js:`dracula.on('counter.changed', () => window.events += 99)
+            dracula.stream('broken', {})
+            throw Error("broken mount")`}]) {
+          try { update(change) } catch (error) { errors.push(error.name) }
+        }
+        fire()
+        const button = document.querySelector('#click')
+        button.click()
+        return [errors, title === document.activeElement, title.value, old.signal.aborted,
+          old.root.isConnected, clicks, events, cleanups, getComputedStyle(button).color,
+          sent.map(m => m.kind)]
+      }, {html:'<p>Broken</p>',css:'button{color:blue}'}), [
+        ['TypeError','SyntaxError','Error'], true, 'keep', false, true, 1, 1, 0, 'rgb(255, 0, 0)', ['open','cancel']
+      ])
+    })
+
+    await t.test('broken initial script can be repaired by a new snapshot', async () => {
+      const page = await fixture(browser, {source:'throw Error("retry")'})
+      assert.deepEqual(await page.evaluate(snapshot => {
+        update(snapshot)
+        fire()
+        return [hooks, mounts, events, cleanups]
+      }, {html,css,js}), [1,1,1,0])
+    })
+
+    await t.test('caller and mount cancellation also work without AbortSignal.any', async () => {
+      const page = await fixture(browser)
+      assert.deepEqual(await page.evaluate(async snapshot => {
+        Object.defineProperty(AbortSignal, 'any', {value: undefined})
+        const controller = new AbortController()
+        const {signal} = controller
+        const active = new Set()
+        const add = signal.addEventListener.bind(signal)
+        const remove = signal.removeEventListener.bind(signal)
+        signal.addEventListener = (event, fn, options) => { active.add(fn); add(event, fn, options) }
+        signal.removeEventListener = (event, fn) => { active.delete(fn); remove(event, fn) }
+        const request = current.dracula.call('get', {}, {signal})
+        deliver({v:1, kind:'result', id:sent[0].id, payload:{}})
+        await request
+        const completed = active.size
+        const stream = current.dracula.stream('samples', {}, {signal})
+        controller.abort('stop')
+        const reason = await stream.result.catch(e => e)
+        const other = new AbortController()
+        const pending = current.dracula.call('get', {}, {signal:other.signal}).catch(e => e.name)
+        current.root.className = 'stale'
+        update(snapshot)
+        return [completed, active.size, reason, await pending, other.signal.aborted,
+          current.root.className, sent.map(m => m.kind)]
+      }, {html,css,js:js + '\n// change'}), [0,0,'stop','AbortError',false,'',['call','open','cancel','call','cancel']])
+    })
+  })
+}

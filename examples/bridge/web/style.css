@@ -1,0 +1,6 @@
+body{margin:0;padding:18px 24px;background:var(--background);color:var(--foreground);font:14px var(--font-sans);border-block:1px solid var(--border)}
+main{display:flex;align-items:center;gap:10px;min-height:56px}
+output{flex:1;font-weight:500;font-variant-numeric:tabular-nums}
+button{color:inherit;background:var(--fill-hover);padding:9px 14px;border:1px solid var(--border);border-radius:var(--radius-md);font:inherit;cursor:pointer;transition:background var(--duration-quick) var(--ease-ash)}
+button:hover{background:var(--fill-active)}
+@media(prefers-reduced-motion:reduce){button{transition:none}}

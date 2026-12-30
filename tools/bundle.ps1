@@ -30,10 +30,11 @@ try {
     foreach ($file in 'VERSION','CLI-HELP.txt','.gitignore','LICENSE','dracula.ps1','workspace.blood','package.lock','blood-lint.json') {
         Copy-Item -LiteralPath "$root/$file" -Destination "$kit/$file"
     }
-    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','bindings','webview2','bindings-native','bindings-contract') {
+    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','bindings','webview2','bindings-native','bindings-contract','assets','web-pack') {
         Copy-Item -LiteralPath "$root/tools/$tool.ps1" -Destination "$kit/tools/$tool.ps1"
     }
     Copy-Item -LiteralPath "$root/tools/bindings-client.ts" -Destination "$kit/tools/bindings-client.ts"
+    Copy-Item -LiteralPath "$root/tools/web-runtime.js" -Destination "$kit/tools/web-runtime.js"
     & "$root/tools/ui_review/copy.ps1" -Destination "$kit/tools"
     foreach ($folder in 'pkg','examples') {
         foreach ($member in Get-ChildItem -LiteralPath "$root/$folder" -Directory) {
@@ -49,10 +50,14 @@ try {
     foreach ($file in 'tray.c','tray_mac.m') {
         Copy-Item -LiteralPath "$root/pkg/dracula_tray/$file" -Destination "$kit/pkg/dracula_tray/$file"
     }
-    foreach ($file in 'web_win.c','web_mac.m','web_stub.c') {
+    foreach ($file in 'web_win.c','web_mac.m','web_stub.c','live.c') {
         Copy-Item -LiteralPath "$root/pkg/dracula_web/$file" -Destination "$kit/pkg/dracula_web/$file"
     }
     Copy-Item -LiteralPath "$root/examples/bridge/dracula.bridge.json" -Destination "$kit/examples/bridge/dracula.bridge.json"
+    $null = New-Item -ItemType Directory -Path "$kit/examples/bridge/web"
+    foreach ($source in 'dracula.web.json','web/index.html','web/style.css','web/counter.js') {
+        Copy-Item -LiteralPath "$root/examples/bridge/$source" -Destination "$kit/examples/bridge/$source"
+    }
 
     Push-Location -LiteralPath "$root/cli"
     try {

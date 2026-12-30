@@ -37,6 +37,6 @@ pub fn main() -> u8 {
     })()
     </script>"#
         let page = bridge.PAGE
-        bridge.run("$page$checks", true)
+        bridge.run("$page$checks", .Verify)
     }
 }

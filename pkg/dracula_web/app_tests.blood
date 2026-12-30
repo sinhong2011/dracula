@@ -6,8 +6,11 @@ priv struct ExampleDelta { delta: i64 }
 test "trusted app policy and methods never enter generated previews" {
     let source = "<p>Hello</p>"
     let .Some(page) = AppPage.trusted(source, true) else { assert false; return }
+    let .Some(dev) = AppPage.development(source, true) else { assert false; return }
     let .Some(reply) = Html.parse(source, true) else { assert false; return }
     assert page.document.contains(APP_POLICY) && page.document.contains(APP_RUNTIME)
+    assert dev.document.contains(APP_POLICY) && dev.document.contains(LIVE_BOOT)
+    assert !page.document.contains(LIVE_BOOT) && !reply.document.contains(LIVE_BOOT)
     assert page.document.contains("connect-src 'none'") && page.document.contains("frame-src 'none'")
     assert reply.document.contains("script-src 'none'") && !reply.document.contains(APP_RUNTIME)
     assert AppPage.trusted("") is .None && AppPage.trusted(std.text.repeat("a", 524289)) is .None

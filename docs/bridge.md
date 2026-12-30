@@ -18,6 +18,60 @@ On Windows x64 the CLI prepares a pinned WebView2 SDK, verifies its hashes, and 
 
 From a framework checkout, use `./dracula.ps1 add web --project <directory>` to add the dependency to an existing managed project. This leaves application code alone. Use the current checkout's CLI to build older workspaces that lack the WebView2 helper. If building with Blood directly on Windows, [stage the SDK](../tools/webview2.ps1) in the developer shell before compiling. A Windows build without the SDK uses the fallback.
 
+## Bundle web files
+
+The bridge template keeps the page in [`web/index.html`](../examples/bridge/web/index.html), [`web/style.css`](../examples/bridge/web/style.css) and [`web/counter.js`](../examples/bridge/web/counter.js). Edit those files and list them in [`dracula.web.json`](../examples/bridge/dracula.web.json). This example adds an optional local image.
+
+```json
+{
+  "version": 1,
+  "html": "web/index.html",
+  "styles": ["web/style.css"],
+  "scripts": ["web/counter.js"],
+  "assets": { "icon": "web/icon.svg" }
+}
+```
+
+Use an HTML fragment with a placeholder such as `<img src="{{asset:icon}}" alt="">`. In CSS, use `url("{{asset:icon}}")`. The packer embeds PNG, JPEG, WebP, GIF, AVIF and SVG images as data URLs. Put script and style content in the separate files. Keep asset paths relative to the project and under `web/`. The reader rejects links, duplicate paths and directory traversal. The limits are 128 source files and 512 KiB each for the combined source and the final UTF-8 fragment, including the injected web runtime and expanded images.
+
+Styles and scripts run in manifest order. Each script shares a single function body with the other scripts. The runtime passes `root`, a scoped `dracula` API and an `AbortSignal` named `signal`. For example, an app can own a timer for the lifetime of its current page.
+
+```js
+const output = root.querySelector('output')
+const render = ({ count }) => { output.textContent = String(count) }
+dracula.on('counter.changed', render)
+const timer = setInterval(() => {
+  dracula.call('counter.add', { delta: 0 }).then(render).catch(console.error)
+}, 5000)
+return () => clearInterval(timer)
+```
+
+PowerShell 7 generates `app/dracula_assets.blood` with a `PAGE` constant. Commit the generated file for direct Blood builds. The project CLI regenerates it for `build`, `run`, `dev` and `package`. Use `assets --check` in CI for a read-only comparison. `check`, `lint` and `test` also detect stale assets.
+
+```powershell
+./dracula.ps1 assets
+./dracula.ps1 assets --check
+./dracula.ps1 dev --offline
+```
+
+The packer handles plain JavaScript. For TypeScript, imports, JSX or a framework, run your own bundler in watch mode and point `scripts` at its self-contained browser output, for example `web/dist/app.js`. Keep the generated `web/dracula.ts` as a build input. The CLI never runs a frontend command from a manifest.
+
+## Refresh a running page
+
+Try changing a button label in `web/index.html` while the counter is running. The native count remains in the same process. The dedicated [development entry](../examples/bridge/dev.blood) receives changes through a private pipe to the CLI. It uses the same content policy as the packaged app. A production launch uses `AppPage.trusted` without the development subscriber. Web previews of generated replies have neither scripts nor a message bridge.
+
+| Saved change | Behaviour in `dracula dev` |
+| --- | --- |
+| CSS only | Update the stylesheet in place. Existing DOM nodes, subscriptions and local JavaScript state survive. |
+| Markup or script | Mount the new page and restore matching input values, selections, focus, carets and scroll positions. Use stable `id`, `data-key` or `data-dracula-key` attributes. Password, file and hidden input values are excluded. |
+| Invalid manifest or unsafe closing tag | Reject the save and keep the last valid generated file. |
+| JavaScript syntax error or synchronous mount failure | Keep the previous view running and report the error. Correct the source and save again. The packer itself does not validate JavaScript syntax. |
+| Blood, bindings or a mix of frontend and native edits | Recompile and restart the preview after a successful build. |
+
+Remounting aborts requests and streams started through the scoped `dracula` parameter, unsubscribes its listeners and calls the previous mount's optional cleanup function. Use `signal` with DOM listeners. Direct `window.dracula` calls, external effects and application globals need their own cleanup. A failed mount cannot undo changes already sent to Blood.
+
+The bridge preview builds as `dist/<name>-web-dev` with a platform extension where applicable. `build --watch` always publishes a fresh native executable for web edits. To add live updates to an existing project, follow the template's `dev.blood` entry and its [frame loop](../examples/bridge/main.blood). Without that entry, `dev` rebuilds on web saves.
+
 ## Choose the content boundary
 
 | Content | Page and view | Behaviour |
@@ -198,6 +252,10 @@ From the framework root with a populated Blood cache, PowerShell 7, Node and the
 
 ```powershell
 ./tools/web_add_tests.ps1 -Build
+./tools/web_pack_tests.ps1
+./tools/web_assets_tests.ps1 -Package
+./tools/web_watch_tests.ps1
+./tools/web_dev_tests.ps1
 ./tools/bindings_tests.ps1
 ./tools/bindings_contract_tests.ps1
 ./tools/bindings_client_tests.ps1
@@ -222,3 +280,5 @@ if ($LASTEXITCODE) { throw "Button check failed ($LASTEXITCODE)" }
 ```
 
 The [Windows](../tools/web_win_test.c) and [macOS](../tools/web_mac_test.m) harnesses cover host isolation, startup messages, size limits, queue order and view replacement. Their build commands are at the top of each file.
+
+For an independent browser check, run `node --unhandled-rejections=strict --test tools/web_runtime_tests.mjs` with Playwright, Chromium and WebKit installed. It runs the page runtime under the same content policy and checks mount failures, remounts, keyed fields and disposal. The desktop tests above exercise the actual native transport.

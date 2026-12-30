@@ -58,6 +58,10 @@ foreach ($task in $tasks) {
 & ./tools/bindings_contract_tests.ps1
 & ./tools/bindings_native_tests.ps1 -Build
 & ./dracula.ps1 bindings --project ./examples/bridge --check
+& ./tools/web_pack_tests.ps1
+& ./tools/web_assets_tests.ps1
+& ./tools/web_watch_tests.ps1
+& ./dracula.ps1 assets --project ./examples/bridge --check
 if ($TestOnly) { return }
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "dist/release-$platform" }
 $drop = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
@@ -91,7 +95,9 @@ if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/app/main.blood"))
 if ($LASTEXITCODE) { throw 'Installed bridge template failed.' }
 & $launcher bindings --project "$work/Bridge App" --check
 if ($LASTEXITCODE) { throw 'Installed binding check failed.' }
-foreach ($file in 'web_win.c','web_mac.m','web_stub.c','app.blood','runtime.blood','contract.blood','streams.blood') {
+& $launcher assets --project "$work/Bridge App" --check
+if ($LASTEXITCODE) { throw 'Installed WebUI asset check failed.' }
+foreach ($file in 'web_win.c','web_mac.m','web_stub.c','live.c','app.blood','runtime.blood','contract.blood','streams.blood','live.blood') {
     if (!(Test-Path -LiteralPath "$work/Bridge App/pkg/dracula_web/$file")) { throw "Missing WebView source $file." }
 }
 foreach ($file in 'main.py','browser.py','native.py','compare.py','report.py','journey.py','journey_web.py','regions.py',

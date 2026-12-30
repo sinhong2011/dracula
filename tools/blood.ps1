@@ -54,7 +54,17 @@ function Sync-DraculaContract {
         & "$PSScriptRoot/bindings.ps1" -Managed -Check:(!$Watch) 6>$null
     }
 }
-if ($Command -in 'check','lint','test') { Sync-DraculaContract }
+$assets = Test-Path -LiteralPath "$Workspace/dracula.web.json" -PathType Leaf
+$appDir = if (Test-Path -LiteralPath "$Workspace/app/package.blood") { "$Workspace/app" } else { $Workspace }
+function Sync-DraculaAssets([switch]$Check, [switch]$PassThru) {
+    if ($assets -or (Test-Path -LiteralPath "$appDir/dracula_assets.blood")) {
+        & "$PSScriptRoot/assets.ps1" -Root $Workspace -Managed -Check:$Check -PassThru:$PassThru
+    }
+}
+if ($Command -in 'check','lint','test') {
+    Sync-DraculaContract
+    Sync-DraculaAssets -Check
+}
 switch ($Command) {
     'check' { & $compiler check --frozen; exit $LASTEXITCODE }
     'lint'  { & $compiler lint --frozen; exit $LASTEXITCODE }
@@ -67,6 +77,10 @@ switch ($Command) {
     'preview' { $Entry = 'starter.preview' }
 }
 $name = if ($Entry -eq 'app') { Split-Path (Get-Location).Path -Leaf } else { $Entry }
+$live = $assets -and $Command -eq 'dev' -and (Test-Path -LiteralPath "$appDir/dev.blood" -PathType Leaf) -and
+    ((Get-Content -LiteralPath "$appDir/dev.blood" -Raw) -cmatch ('(?m)^namespace\s+' + [regex]::Escape($Entry) + '\.dev\s*$'))
+# A simultaneous package must never pick up a development entry point.
+if ($live) { $name += '-web-dev' }
 $report = Join-Path $PWD "dist/$name.profile.json"
 if ($IsWindows) { $name += '.exe' }
 $null = [IO.Directory]::CreateDirectory((Join-Path $PWD 'dist'))
@@ -85,9 +99,12 @@ if ($IsWindows -and $Command -in 'build','run','dev','package') {
         $webView = $true
     }
 }
-function Invoke-DraculaBuild {
+function Invoke-DraculaBuild([hashtable]$Preview) {
     Sync-DraculaContract
-    $buildArgs = @('build', "$Entry.main", '--frozen', $mode, '-o', $binary)
+    if ($live) { $Preview.pack = (Sync-DraculaAssets -PassThru).Pack }
+    else { Sync-DraculaAssets }
+    $target = if ($live) { "$Entry.dev.main" } else { "$Entry.main" }
+    $buildArgs = @('build', $target, '--frozen', $mode, '-o', $binary)
     if ($BuildProfile) {
         # The profile shares stderr with compiler and linker diagnostics.
         $raw = $null
@@ -125,6 +142,30 @@ function Invoke-DraculaBuild {
         Write-Host "Profile saved to $report"
     }
 }
+function Send-DraculaAssets([hashtable]$Session) {
+    $snapshot = Sync-DraculaAssets -PassThru
+    # A parallel build may already have updated dracula_assets.blood. Only
+    # this child knows which complete snapshot it received most recently.
+    $same = $true
+    foreach ($field in 'Html','Css','Js') {
+        if (![string]::Equals($Session.pack.$field, $snapshot.Pack.$field, [StringComparison]::Ordinal)) { $same = $false }
+    }
+    if ($same) { return }
+    # Dot and newline are outside the base64 alphabet. Limit each write
+    # to one bounded snapshot, even if this app stops pumping messages.
+    $parts = foreach ($field in 'Html','Css','Js') {
+        [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($snapshot.Pack.$field))
+    }
+    $packet = [Text.Encoding]::ASCII.GetBytes(($parts -join '.') + [char]10)
+    $pipe = $Session.process.StandardInput.BaseStream
+    $write = $pipe.WriteAsync($packet, 0, $packet.Length)
+    if (!$write.Wait(10000)) {
+        $Session.rebuild = $true
+        throw 'WebUI is not consuming updates. The next save will restart the preview.'
+    }
+    $pipe.Flush()
+    $Session.pack = $snapshot.Pack
+}
 function Stop-DraculaPreview([hashtable]$Session) {
     $child = $Session.process
     if ($child) {
@@ -142,8 +183,14 @@ function Stop-DraculaPreview([hashtable]$Session) {
 if ($Watch) {
     $session = @{}
     try {
-        & "$PSScriptRoot/watch.ps1" -ManagedBindings:(Test-Path -LiteralPath "$Workspace/dracula.bridge.json" -PathType Leaf) -Build {
-            Invoke-DraculaBuild
+        & "$PSScriptRoot/watch.ps1" -WebAssets:$assets -ManagedBindings:(Test-Path -LiteralPath "$Workspace/dracula.bridge.json" -PathType Leaf) -Build {
+            param([bool]$WebOnly)
+            if ($WebOnly -and $live -and !$session.rebuild -and $session.process -and !$session.process.HasExited) {
+                Send-DraculaAssets $session
+                return
+            }
+            $session.rebuild = $true
+            Invoke-DraculaBuild $session
             if ($Command -eq 'dev') {
                 # Do not lock the compiler's target on Windows. A failed build
                 # leaves the previous, still working instance alone.
@@ -155,8 +202,10 @@ if ($Watch) {
                 $start = [Diagnostics.ProcessStartInfo]::new($runPath)
                 $start.UseShellExecute = $false
                 $start.WorkingDirectory = $Workspace
+                $start.RedirectStandardInput = $live
                 $session.process = [Diagnostics.Process]::Start($start)
                 [Console]::Error.WriteLine("Started $name (pid $($session.process.Id)).")
+                $session.rebuild = $false
             }
         }
     } finally { Stop-DraculaPreview $session }

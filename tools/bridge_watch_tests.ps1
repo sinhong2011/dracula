@@ -114,6 +114,19 @@ try {
     Assert-BridgeFailure $schema ($first.Replace('"Change"', '"MissingRecord"')) 'Unknown contract record'
     [IO.File]::WriteAllText($schema, $original.Replace('counter.add', 'counter.watch_recovered_329'))
     Assert-BridgeBuild 'counter.watch_recovered_329'
+    # build --watch publishes a fresh executable for frontend-only saves.
+    $style = "$project/web/style.css"
+    $marker = 'dracula_web_rebuilt_442'
+    [IO.File]::AppendAllText($style, "/* $marker */")
+    Wait-BridgeBuild profile
+    foreach ($path in "$project/app/dracula_assets.blood",$binary) {
+        if (![Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($path)).Contains($marker)) {
+            throw "Missing asset change in $path."
+        }
+    }
+    & $cli assets --check --project $project
+    Wait-BridgeBuild quiet -TimeoutMs 3000
+    Write-Host 'Embedded the CSS edit in a fresh binary exactly once.'
     Write-Host 'Bridge stale check, native and JSON edits, failed builds and recovery passed.'
 } finally {
     if ($watcher) {
