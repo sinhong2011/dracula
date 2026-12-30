@@ -1,1 +1,0 @@
-var e={description:`选择邮件更新、推送通知，或同时开启两者。`,toc:[{depth:2,id:`draculacheckbox`,text:`dracula.checkbox`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

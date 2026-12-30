@@ -1,1 +1,0 @@
-var e={description:`Go back to a parent folder, then reset the path to Photos.`,toc:[{depth:2,id:`draculabreadcrumb`,text:`dracula.breadcrumb`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

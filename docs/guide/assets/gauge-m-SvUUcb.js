@@ -1,0 +1,1 @@
+var e={description:`调整存储空间用量，观察半圆仪表的变化。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculagauge`,text:`dracula.gauge`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

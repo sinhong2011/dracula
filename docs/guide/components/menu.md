@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#menu) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -21,13 +23,15 @@ pub fn menu<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) Options in display order. Keep the same order when translating them.
-- `state` (`MenuState`) Tracks the selected index and whether the menu is open.
-- `spec` (`MenuSpec`) Position and width in points. By default the trigger is centered horizontally.
-- `send` (`|MenuChange| -> Msg`) Wrap each MenuChange in an app message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | Options in display order. Keep the same order when translating them. |
+| `state` | `MenuState` | Tracks the selected index and whether the menu is open. |
+| `spec` | `MenuSpec` | Position and width in points. By default the trigger is centered horizontally. |
+| `send` | `\|MenuChange\| -> Msg` | Wrap each MenuChange in an app message. |
 
 ## Usage
 

@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#progress) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.progress
@@ -13,15 +15,17 @@ pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size
     track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0, live: bool = false)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 整条轨道的标识符。
-- `fill_key` (`str`) 填充区域的子标识符，可在测试中测量宽度。
-- `size` (`ui.Size`) 进度条的总宽和厚度，单位为点。
-- `track` (`ui.Color`) 未填充部分的颜色。
-- `ink` (`ui.Color`) 已完成部分的颜色。
-- `value` (`f32`) 完成量，单位与 total 相同。
-- `total` (`f32`) 总量默认为 1.0。使用百分比时传入 100.0。
-- `live` (`bool`) 在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 整条轨道的标识符。 |
+| `fill_key` | `str` | 填充区域的子标识符，可在测试中测量宽度。 |
+| `size` | `ui.Size` | 进度条的总宽和厚度，单位为点。 |
+| `track` | `ui.Color` | 未填充部分的颜色。 |
+| `ink` | `ui.Color` | 已完成部分的颜色。 |
+| `value` | `f32` | 完成量，单位与 total 相同。 |
+| `total` | `f32` | 总量默认为 1.0。使用百分比时传入 100.0。 |
+| `live` | `bool` | 在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。 |
 
 ## 用法
 

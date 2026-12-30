@@ -1,0 +1,1 @@
+var e={description:`在加载中的骨架屏和完整个人资料之间切换。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculaskeleton`,text:`dracula.skeleton`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

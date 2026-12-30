@@ -1,1 +1,0 @@
-var e={description:`Zoom out, reset the scale or zoom in with three connected buttons.`,toc:[{depth:2,id:`draculabuttongroup`,text:`dracula.button_group`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

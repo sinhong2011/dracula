@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#stat-card) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L77)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -18,10 +20,12 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn stat_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, spec: StatSpec)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `spec` (`StatSpec`) StatSpec requires title and value. Set change to show a badge and tone for its color. The default tone is .Info.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `spec` | `StatSpec` | StatSpec requires title and value. Set change to show a badge and tone for its color. The default tone is .Info. |
 
 ## Usage
 

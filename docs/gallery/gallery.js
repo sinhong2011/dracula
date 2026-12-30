@@ -329,7 +329,9 @@ function detail() {
   output.setAttribute('role', item.id === 'tabs' ? 'tabpanel' : 'status')
   output.removeAttribute('aria-labelledby')
   $('#heading').textContent = name(current)
+  $('#code-view code').replaceChildren(highlight(item.code))
   if (embedded) {
+    mode('preview')
     preview()
     return
   }
@@ -337,7 +339,6 @@ function detail() {
   $('#summary').textContent = item.summary[lang]
   $('#hint').textContent = item.hint[lang]
   $('#snippet').replaceChildren(highlight(item.code))
-  $('#code-view code').replaceChildren(highlight(item.code))
   $('#function').textContent = item.fn
   $('#source').href = item.source
   const directory = lang === 0 ? '' : locales[lang] + '/'

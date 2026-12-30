@@ -1,0 +1,1 @@
+var e={description:`Compare time spent on focus work, meetings and admin.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculabreakdownchart`,text:`dracula.breakdown_chart`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

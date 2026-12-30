@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#navigation) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.animated
@@ -12,10 +14,12 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Navigation rises 4 points with a 250 ms spring.
-- `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
-- `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `effect` | `Effect` | .Navigation rises 4 points with a 250 ms spring. |
+| `base` | `ui.Style` | Style to animate. Defaults to an empty ui.Style. |
+| `immediate_input` | `bool` | Set true to skip the fade and allow input on the first frame. |
 
 ## Usage
 

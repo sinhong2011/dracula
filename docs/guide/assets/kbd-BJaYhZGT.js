@@ -1,0 +1,1 @@
+var e={description:`Switch between Windows and macOS shortcut labels.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculakbd`,text:`dracula.kbd`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

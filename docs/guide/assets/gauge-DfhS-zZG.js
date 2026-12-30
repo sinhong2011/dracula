@@ -1,1 +1,0 @@
-var e={description:`調整儲存空間用量，觀察半圓儀表的變化。`,toc:[{depth:2,id:`draculagauge`,text:`dracula.gauge`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

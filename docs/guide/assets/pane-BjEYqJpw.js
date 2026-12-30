@@ -1,1 +1,0 @@
-var e={description:`重播內容面板向上滑動並淡入的效果。`,toc:[{depth:2,id:`draculaanimated`,text:`dracula.animated`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#toast) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L39)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.App.flash
@@ -12,10 +14,12 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn App.flash<S>(mut app: App<S>, text: str, error: bool = false, ms: u64 = 2400)
 ```
 
-- `app` (`App<S>`) App instance that owns the message.
-- `text` (`str`) Message to display. An empty string clears it.
-- `error` (`bool`) Set true to mark the message as an error.
-- `ms` (`u64`) Duration in milliseconds. The default is 2400. Zero keeps it visible.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `app` | `App<S>` | App instance that owns the message. |
+| `text` | `str` | Message to display. An empty string clears it. |
+| `error` | `bool` | Set true to mark the message as an error. |
+| `ms` | `u64` | Duration in milliseconds. The default is 2400. Zero keeps it visible. |
 
 ## Usage
 

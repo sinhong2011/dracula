@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#banner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L163)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -18,13 +20,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn banner<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone, lang: Locale, move close: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `text` (`str`) Announcement text.
-- `tone` (`NoticeTone`) NoticeTone for the icon and colors.
-- `lang` (`Locale`) Locale for the dismiss button.
-- `close` (`Msg`) Message sent when the banner is dismissed.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `text` | `str` | Announcement text. |
+| `tone` | `NoticeTone` | NoticeTone for the icon and colors. |
+| `lang` | `Locale` | Locale for the dismiss button. |
+| `close` | `Msg` | Message sent when the banner is dismissed. |
 
 ## Usage
 

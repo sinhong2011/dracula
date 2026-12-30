@@ -1,1 +1,0 @@
-var e={description:`试按保存、取消和删除，比较三种按钮样式。`,toc:[{depth:2,id:`draculaaction`,text:`dracula.action`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

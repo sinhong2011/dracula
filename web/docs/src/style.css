@@ -1,10 +1,264 @@
+@import "../../../docs/gallery/palette.css";
+
+/* Use the same surfaces as the Blood gallery. Keep QuartzDocs' accent picker. */
+html:root {
+  --docs-frame: 95rem;
+  --docs-pad: clamp(18px, 2.15vw, 42px);
+  --background: var(--dr-page);
+  --card: var(--dr-panel);
+  --popover: var(--dr-panel);
+  --foreground: var(--dr-ink);
+  --popover-foreground: var(--dr-ink);
+  --card-foreground: var(--dr-ink);
+  --muted-foreground: var(--dr-text);
+  --secondary: var(--dr-soft);
+  --border: var(--dr-line);
+  --shell: var(--dr-panel);
+  --focus-border: var(--primary-text);
+  --focus-highlight: var(--primary-subtle);
+  --body-text: color-mix(in srgb, var(--dr-ink) 76%, var(--dr-text));
+  --code-name: #245ea1;
+  --code-number: #a54819;
+}
+html:root.dark { --code-name: #91caff; --code-number: #ffc19c }
+html:root:is([data-accent="violet"], :not([data-accent])) {
+  --primary-text: var(--dr-violet);
+  --primary-subtle: var(--dr-tint);
+  --selection: color-mix(in srgb, var(--dr-violet) 22%, transparent);
+}
+html:root :is(a, button, summary) { -webkit-tap-highlight-color: transparent }
+
+/* Brand, section navigation and global search */
+[data-site-header] { box-shadow: inset 0 -1px var(--border) }
+[data-site-header] > div { padding-inline: var(--docs-pad); gap: 12px }
+[data-site-header] > div > a:first-child { font-size: 17px; font-weight: 680; letter-spacing: -.04em }
+[data-site-header] > div > a:first-child > span:first-child { width: 28px; height: 28px }
+[data-site-header] nav { gap: 3px; margin-inline-start: 6px }
+[data-site-header] nav a { color: var(--body-text); font-size: 13px }
+[data-site-header] nav a:is([aria-current], :hover) { color: var(--primary-text) }
+[data-site-header] nav [aria-current] { position: relative; font-weight: 610 }
+[data-site-header] nav [aria-current]::after {
+  content: ""; position: absolute; bottom: -12px; inset-inline: 10px;
+  height: 2px; background: currentColor; border-radius: 2px;
+}
+[data-site-header] button { color: var(--body-text) }
+[data-site-header] button:hover { color: var(--foreground) }
+[data-slot="command-dialog-backdrop"] { background: #17112830; backdrop-filter: blur(3px) }
+[data-slot="command-highlight"] { background: var(--primary-subtle) }
+[data-slot="command-item"][aria-selected="true"] { color: var(--primary-text) }
+.repo-link { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px }
+@media (min-width: 960px) {
+  [data-site-header] [data-slot="search-button"] {
+    margin-right: 10px; color: var(--muted-foreground); background: var(--card);
+    font-size: 13px; border: 1px solid var(--border); transition: border-color .16s, color .16s;
+  }
+  [data-site-header] [data-slot="search-button"]:is(:hover, :focus-visible) {
+    border-color: var(--primary-text); color: var(--foreground);
+  }
+  [data-site-header] [data-slot="kbd"] {
+    font: 11px var(--font-sans); border: 1px solid var(--border);
+    background: var(--background); box-shadow: none; padding-inline: 5px;
+  }
+  html:not([data-apple]) [data-site-header] kbd { font-size: 0 }
+  html:not([data-apple]) [data-site-header] kbd::before { content: "Ctrl K"; font-size: 11px }
+}
+/* The preset applies important square-icon utilities to its search field. */
+@layer base {
+  @media (min-width: 960px) {
+    [data-site-header] [data-slot="search-button"] {
+      width: clamp(200px, 19vw, 284px) !important; padding-inline: 11px 6px !important;
+      border-radius: 10px !important;
+    }
+    [data-site-header] [data-slot="search-button"] > span { display: block !important }
+  }
+}
+
 .languages { position: relative; font-size: 13px; font-weight: 550 }
-.languages summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; padding: 6px 8px; border-radius: 8px }
+.languages summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; padding: 6px 8px; border-radius: 9px }
 .languages summary::-webkit-details-marker { display: none }
-.languages > div { position: absolute; top: calc(100% + 8px); right: 0; width: 144px; background: var(--background); border: 1px solid var(--border); box-shadow: 0 10px 36px #0e0a211c; padding: 4px; border-radius: 12px; z-index: 50 }
+.languages[open] summary svg:last-child { transform: rotate(180deg) }
+.languages > div {
+  position: absolute; top: calc(100% + 8px); right: 0; width: 150px; padding: 5px; z-index: 50;
+  background: var(--card); border: 1px solid var(--border); border-radius: 13px;
+  box-shadow: 0 12px 36px #0e0a2124, 0 2px 6px #0e0a210a;
+}
 .languages a { display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; border-radius: 8px }
+.languages [aria-current] { background: var(--primary-subtle); color: var(--primary-text) }
 .languages [aria-current]::after { content: "✓" }
-.languages summary:hover, .languages[open] summary, .languages a:hover, .languages a:focus-visible { background: color-mix(in srgb, currentColor 8%, transparent) }
-.preview { display: block; width: 100%; border: 0; background: transparent; margin-block: 1.2rem }
-article img { max-width: 100%; border-radius: 12px }
-@media (max-width: 440px) { .languages summary svg { display: none } }
+.repo-link:hover, .languages summary:hover, .languages[open] summary,
+.languages a:not([aria-current]):is(:hover, :focus-visible) { background: var(--secondary) }
+
+/* Keep the header and both navigation columns on the gallery grid. */
+[data-docs-layout] > header + div { border: none }
+[data-docs-layout] > header + div > span[aria-hidden] { display: none }
+[data-docs-sidebar] { padding: 14px 0 0 calc(var(--docs-pad) - 12px); width: clamp(244px, 19vw, 288px) }
+[data-docs-sidebar] label:has(input) {
+  height: 35px; margin-block: 0 4px; padding-inline: 5px;
+  border-bottom: 1px solid var(--border); border-radius: 0; font-size: 13px;
+}
+[data-docs-sidebar] label:has(input):is(:hover, :focus-within) { color: var(--primary-text); background: none; border-color: currentColor }
+[data-slot="collapsible-trigger"] { font-size: 13px; gap: 9px }
+[data-slot="collapsible-trigger"] > svg:first-child { color: var(--primary-text) }
+[data-slot="collapsible-trigger"] > span:nth-child(3) {
+  border: 1px solid var(--border); border-radius: 5px; background: transparent;
+  font-size: 10.5px; font-weight: 500; padding-inline: 4px; line-height: 15px;
+}
+nav [data-slot="collapsible-panel"] ul { margin-inline-start: 15px; padding-inline-start: 9px; gap: 1px }
+nav [data-slot="collapsible-panel"] a {
+  padding-inline: 10px 6px; font-size: 13px; font-weight: 420; height: 31px;
+}
+nav [data-slot="collapsible-panel"] a:hover { background: var(--secondary) }
+nav [data-slot="collapsible-panel"] a[aria-current] {
+  color: var(--primary-text); background: var(--primary-subtle); font-weight: 600;
+}
+nav [data-slot="collapsible-panel"] li > span[aria-hidden] { background: var(--primary-text); inset-inline-start: -11px }
+[data-slot="outline"] { font-size: 13px; line-height: 1.5 }
+[data-slot="outline"] p { font-weight: 630 }
+[data-slot="outline-list"] a:is([aria-current="location"], :hover) { color: var(--primary-text) }
+[data-slot="outline-list"] a[aria-current="location"] { font-weight: 570 }
+[data-slot="outline-indicator"] { stroke: var(--primary-text) }
+
+@media (min-width: 768px) {
+  [data-docs-main] > .grid { padding-block-start: 18px; padding-inline-start: clamp(20px, 2.1vw, 36px) }
+}
+@media (min-width: 1280px) {
+  [data-docs-main] > .grid { grid-template-columns: minmax(0,1fr) 12rem; gap: clamp(40px, 4vw, 66px); padding-inline-end: var(--docs-pad) }
+  [data-docs-main] aside > div { top: 86px }
+}
+[data-docs-main] article { gap: 30px }
+[data-docs-intro] { gap: 10px }
+[data-docs-intro] :is([data-slot="breadcrumb-text"], [data-slot="breadcrumb-page"]) { font-size: 12.5px }
+[data-slot="breadcrumb-item"]:first-child [data-slot="breadcrumb-text"] { color: var(--primary-text); font-weight: 550 }
+[data-docs-intro] button { font-size: 13px; font-weight: 520 }
+[data-docs-intro] h1 {
+  font-size: clamp(2rem, 2.8vw, 2.625rem); line-height: 1.18;
+  font-weight: 670; letter-spacing: -.036em; text-wrap: balance;
+}
+[data-docs-intro] > p { font-size: clamp(1rem, 1.25vw, 1.125rem); line-height: 1.6; max-width: 68ch; text-wrap: balance }
+[data-docs-intro]:lang(zh) h1 { letter-spacing: -.02em }
+
+/* Component previews and the accompanying Blood version / source links */
+.preview { display: block; width: 100%; border: 0; background: transparent; border-radius: 16px; margin: 0 }
+.typeset .preview + p {
+  margin: 12px 0 0; color: var(--muted-foreground); font-size: 13px;
+  font-variant-numeric: tabular-nums; line-height: 1.8; word-spacing: .05em;
+}
+.typeset .preview + p a { font-weight: 500; white-space: nowrap }
+.typeset .preview + p a::after {
+  content: ""; display: inline-block; width: .65em; height: .65em; margin-left: .35em;
+  background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1 9 9 1 M2 1h7v7' stroke='black' stroke-width='1.5' fill='none'/%3E%3C/svg%3E") center / contain;
+}
+
+.typeset {
+  --typeset-size: 15.5px; --typeset-leading: 1.75; --typeset-flow: 1.05em; --typeset-flow-block: 1.1em;
+  color: var(--body-text); font-size: var(--typeset-size);
+}
+.typeset :is(h2, h3, h4) { color: var(--foreground); letter-spacing: -.028em; font-weight: 640; scroll-margin-top: 84px }
+.typeset h2 { font-size: 21px; margin-block: 2rem 1rem }
+.typeset > h2:first-child { margin-top: 0 }
+.typeset :is(strong, b) { color: var(--foreground); font-weight: 610 }
+.typeset a:not(.heading-anchor) {
+  color: var(--primary-text); text-decoration: underline solid transparent;
+  text-underline-offset: .23em; font-weight: 530;
+}
+.typeset a:not(.heading-anchor):is(:hover, :focus-visible) { text-decoration-color: currentColor }
+.typeset :not(pre) > code {
+  font-size: .87em; background: var(--secondary); border-radius: 5px;
+  color: var(--foreground); padding: .1em .32em; font-weight: 470;
+}
+.typeset li::marker { color: var(--primary-text) }
+.typeset img { max-width: 100%; border-radius: 12px }
+article > nav a { border: 1px solid var(--border); border-radius: 14px }
+article > nav a:hover { border-color: var(--primary-border); background: var(--primary-subtle) }
+article > nav a > span:nth-child(2) { color: var(--primary-text); font-weight: 580 }
+
+/* Preserve the signature and its description together on phone widths. */
+.typeset .table-fit { container-type: inline-size; border-top: 1px solid var(--border) }
+.typeset .table-fit > table { width: 100%; margin: 0; font-size: 14px; line-height: 1.65 }
+.typeset .table-fit :is(th, td) { text-align: left; padding: 12px; vertical-align: top }
+.typeset .table-fit th { font-size: 13px; font-weight: 580; color: var(--foreground) }
+.typeset .table-fit tr { border-color: var(--border) }
+.typeset .table-fit td code { background: none; padding: 0; font-size: 13px; white-space: normal }
+.typeset .table-fit td:first-child code { color: var(--primary-text); font-weight: 550 }
+.typeset .table-fit td:nth-child(2) { width: 30% }
+.typeset .table-fit td:last-child { color: var(--body-text) }
+@container (width < 580px) {
+  .typeset .table-fit thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  .typeset .table-fit tr { display: flex; gap: 4px 10px; padding-block: 12px; flex-wrap: wrap }
+  .typeset .table-fit td { padding: 0; border: none }
+  .typeset .table-fit td:nth-child(2) { width: auto }
+  .typeset .table-fit td:last-child { width: 100% }
+}
+
+/* Show the language and copy action outside the horizontally scrolling code. */
+.typeset figure[data-slot="code-block"] {
+  background: var(--secondary); border-radius: 15px; border: 1px solid var(--border);
+  padding: 3px; margin-block: 1.1rem;
+}
+figure[data-slot="code-block"]:has(pre[data-language])::before {
+  display: block; padding: 8px 14px 10px; font: 560 12px/18px var(--font-sans);
+  color: var(--body-text); content: "Blood";
+}
+figure[data-slot="code-block"]:has(pre[data-language="sh"])::before { content: "Shell" }
+figure[data-slot="code-block"]:has(pre[data-language="powershell"])::before { content: "PowerShell" }
+figure[data-slot="code-block"] > div {
+  opacity: 1; background: none; top: 5px; right: 7px; backdrop-filter: none;
+}
+figure [data-slot="code-copy-button"] { box-shadow: none; border-radius: 8px; height: 30px; width: 30px }
+figure [data-slot="code-copy-button"]:is(:hover, [data-copied]) { background: var(--card); color: var(--primary-text) }
+figure[data-slot="code-block"] pre.shiki[data-language] {
+  margin: 0; padding: 16px 18px; border-radius: 11px; tab-size: 4;
+  font: 13px/1.75 var(--font-mono); background-color: var(--card) !important; color: var(--foreground);
+  scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+}
+pre.shiki[data-language] > code { padding: 0; width: max-content }
+pre.shiki[data-language] .tok-keyword { color: var(--dr-violet) }
+pre.shiki[data-language] .tok-string { color: var(--dr-string) }
+pre.shiki[data-language] .tok-name { color: var(--code-name) }
+pre.shiki[data-language] .tok-comment { color: var(--muted-foreground) }
+pre.shiki[data-language] .tok-number { color: var(--code-number) }
+
+/* Only the guide entrance carries the illustrated masthead. */
+.guide-mark { display: none }
+.guide-mark + p { margin-top: 0 }
+article:has(.guide-mark) [data-docs-intro] {
+  padding: 0 0 26px;
+  background: url("./dusk.svg") right bottom / min(30%, 232px) auto no-repeat;
+  border-bottom: 1px solid var(--border);
+}
+article:has(.guide-mark) [data-docs-intro] > :is(h1, p) { max-width: 68% }
+
+@media (max-width: 767px) {
+  [data-site-header] > div { padding-inline: 16px 10px; gap: 4px }
+  [data-docs-main] article { gap: 22px }
+  [data-docs-main] > .grid { padding-inline: clamp(16px, 4.5vw, 24px); padding-top: 19px }
+  .typeset h2 { margin-block: 1.7rem .85rem }
+  .typeset .preview + p { font-size: 12px }
+  .repo-link { display: none }
+  article:has(.guide-mark) [data-docs-intro] { padding-bottom: 18px }
+  pre.shiki[data-language] > code { width: auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere }
+}
+@media (max-width: 440px) {
+  .languages summary svg:last-child { display: none }
+  [data-site-header] > div > a:first-child { gap: 6px; font-size: 16px }
+  [data-site-header] > div > a:first-child > span:first-child { width: 25px; height: 25px }
+  .preview { border-radius: 14px }
+}
+@media (max-width: 360px) {
+  .languages summary svg { display: none }
+  article:has(.guide-mark) [data-docs-intro] { background: none }
+  article:has(.guide-mark) [data-docs-intro] > :is(h1, p) { max-width: none }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .languages[open] > div { animation: dracula-reveal .16s var(--ease-ash) both }
+  [data-docs-intro] h1, [data-docs-intro] > p, .preview { animation: dracula-reveal .23s var(--ease-ash) both }
+  .repo-link, .languages :is(a, summary), .typeset a, article > nav a {
+    transition: color .14s, background-color .14s, text-decoration-color .14s, border-color .14s;
+  }
+  .languages summary svg:last-child { transition: transform .16s }
+}
+@keyframes dracula-reveal {
+  from { opacity: 0; translate: 0 4px }
+  to { opacity: 1; translate: 0 0 }
+}

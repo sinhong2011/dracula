@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#time-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L90)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -18,12 +20,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn time_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: u64, lang: Locale, pick: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `minutes` (`u64`) Minutes since midnight, wrapped to a 24-hour day.
-- `lang` (`Locale`) Locale for the four button names.
-- `pick` (`|u64| -> Msg`) Map the new time in minutes to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `minutes` | `u64` | Minutes since midnight, wrapped to a 24-hour day. |
+| `lang` | `Locale` | Locale for the four button names. |
+| `pick` | `\|u64\| -> Msg` | Map the new time in minutes to a message. |
 
 ## Usage
 

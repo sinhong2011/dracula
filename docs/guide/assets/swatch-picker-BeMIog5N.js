@@ -1,1 +1,0 @@
-var e={description:`Pick a color with a click or the arrow keys and read its hex value.`,toc:[{depth:2,id:`draculaswatchpicker`,text:`dracula.swatch_picker`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

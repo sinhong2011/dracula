@@ -1,0 +1,1 @@
+var e={description:`Compare information, success and error messages in place.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculanotice`,text:`dracula.notice`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

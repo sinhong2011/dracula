@@ -1,0 +1,1 @@
+var e={description:`切換人物，查看圓形頭像中的姓名縮寫。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaavatar`,text:`dracula.avatar`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

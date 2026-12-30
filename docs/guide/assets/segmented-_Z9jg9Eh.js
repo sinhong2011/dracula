@@ -1,0 +1,1 @@
+var e={description:`Switch between day, week and month.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculasegmented`,text:`dracula.segmented`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

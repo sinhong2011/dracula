@@ -1,1 +1,0 @@
-var e={description:`Switch between a loading placeholder and the finished profile.`,toc:[{depth:2,id:`draculaskeleton`,text:`dracula.skeleton`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

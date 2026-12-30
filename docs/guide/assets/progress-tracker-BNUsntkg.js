@@ -1,1 +1,0 @@
-var e={description:`Follow account setup from the first step to completion, then reset it.`,toc:[{depth:2,id:`draculaprogresstracker`,text:`dracula.progress_tracker`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

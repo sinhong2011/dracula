@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L194)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -18,13 +20,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn pagination<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, page: u64, total: u64, lang: Locale, pick: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `page` (`u64`) Current page, starting at 1.
-- `total` (`u64`) Number of pages.
-- `lang` (`Locale`) Locale for the page controls.
-- `pick` (`|u64| -> Msg`) Map the requested page number to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `page` | `u64` | Current page, starting at 1. |
+| `total` | `u64` | Number of pages. |
+| `lang` | `Locale` | Locale for the page controls. |
+| `pick` | `\|u64\| -> Msg` | Map the requested page number to a message. |
 
 ## Usage
 

@@ -1,1 +1,0 @@
-var e={description:`Show a save confirmation that clears after 2.4 seconds.`,toc:[{depth:2,id:`draculaappflash`,text:`dracula.App.flash`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

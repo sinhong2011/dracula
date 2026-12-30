@@ -1,0 +1,1 @@
+var e={description:`展開頭像群組，查看其餘成員的姓名縮寫。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaavatargroup`,text:`dracula.avatar_group`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

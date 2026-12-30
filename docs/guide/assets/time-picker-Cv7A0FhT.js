@@ -1,1 +1,0 @@
-var e={description:`Adjust the hour and minute of a daily reminder independently.`,toc:[{depth:2,id:`draculatimepicker`,text:`dracula.time_picker`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

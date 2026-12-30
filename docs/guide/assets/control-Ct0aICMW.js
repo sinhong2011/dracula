@@ -1,1 +1,0 @@
-var e={description:`切换同一控件的颜色与圆角半径。`,toc:[{depth:2,id:`draculaanimated`,text:`dracula.animated`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

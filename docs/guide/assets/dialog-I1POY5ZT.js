@@ -1,0 +1,1 @@
+var e={description:`Open the dialog and confirm or cancel the action.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculafloatingpanel`,text:`dracula.floating_panel`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

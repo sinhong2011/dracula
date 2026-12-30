@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L113)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.action
@@ -12,12 +14,14 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn action<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: ActionTone, move msg: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `text` (`str`) Label shown on the button.
-- `tone` (`ActionTone`) Choose .Primary, .Plain, .Quiet or .Danger.
-- `msg` (`Msg`) Message sent on activation.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `text` | `str` | Label shown on the button. |
+| `tone` | `ActionTone` | Choose .Primary, .Plain, .Quiet or .Danger. |
+| `msg` | `Msg` | Message sent on activation. |
 
 ## Usage
 

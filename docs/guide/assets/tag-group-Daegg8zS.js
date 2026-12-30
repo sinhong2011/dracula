@@ -1,1 +1,0 @@
-var e={description:`同時選取多個標籤，也能逐一取消。`,toc:[{depth:2,id:`draculataggroup`,text:`dracula.tag_group`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

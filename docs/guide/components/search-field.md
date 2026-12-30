@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#search-field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L98)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -21,15 +23,17 @@ pub fn search_field<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `hint` (`str`) Placeholder and accessible name.
-- `model` (`ui.TextField`) Search text, selection and IME composition.
-- `lang` (`Locale`) Locale for the clear button.
-- `submit` (`Msg`) Message for Enter after composition finishes.
-- `clear` (`|ui.Id| -> Msg`) Wrap the input's focus ID in a clear message.
-- `edit` (`|move ui.FieldChange| -> Msg`) Convert each field change into a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `hint` | `str` | Placeholder and accessible name. |
+| `model` | `ui.TextField` | Search text, selection and IME composition. |
+| `lang` | `Locale` | Locale for the clear button. |
+| `submit` | `Msg` | Message for Enter after composition finishes. |
+| `clear` | `\|ui.Id\| -> Msg` | Wrap the input's focus ID in a clear message. |
+| `edit` | `\|move ui.FieldChange\| -> Msg` | Convert each field change into a message. |
 
 ## Usage
 

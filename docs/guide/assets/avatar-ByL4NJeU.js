@@ -1,0 +1,1 @@
+var e={description:`Switch people to see their initials in a circular avatar.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaavatar`,text:`dracula.avatar`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

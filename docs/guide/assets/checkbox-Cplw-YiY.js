@@ -1,1 +1,0 @@
-var e={description:`選擇電子郵件更新、推播通知，或同時開啟兩者。`,toc:[{depth:2,id:`draculacheckbox`,text:`dracula.checkbox`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

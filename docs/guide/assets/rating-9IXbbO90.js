@@ -1,0 +1,1 @@
+var e={description:`點選星星或使用方向鍵評分。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`dracularating`,text:`dracula.rating`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

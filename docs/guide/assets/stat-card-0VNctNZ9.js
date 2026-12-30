@@ -1,0 +1,1 @@
+var e={description:`切换两周的活跃用户人数，查看每周的变化幅度。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculastatcard`,text:`dracula.stat_card`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

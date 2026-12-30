@@ -1,1 +1,0 @@
-var e={description:`Compare monthly user counts this year and last year.`,toc:[{depth:2,id:`draculaareachart`,text:`dracula.area_chart`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

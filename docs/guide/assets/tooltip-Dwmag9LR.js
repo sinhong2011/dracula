@@ -1,1 +1,0 @@
-var e={description:`Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.`,toc:[{depth:2,id:`draculatooltip`,text:`dracula.tooltip`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

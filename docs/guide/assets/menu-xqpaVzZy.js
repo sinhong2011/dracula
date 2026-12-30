@@ -1,1 +1,0 @@
-var e={description:`試著在選單中切換語言。這只會改變範例中的選項，文件語言會保持不變。`,toc:[{depth:2,id:`draculamenu`,text:`dracula.menu`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#slider) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
 
+## 安裝方式
+
 透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.percent_slider
@@ -13,13 +15,15 @@ pub fn percent_slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: i32
     live: bool, spec: PercentSpec, change: |PercentChange| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
-- `key` (`str`) 在父層中保持不變的識別碼。
-- `label` (`str`) 供輔助技術讀取的滑桿名稱。
-- `value` (`i32`) 整數百分比，限制在 0 到 100 之間。
-- `live` (`bool`) 拖曳時為 true，放開或取消時設為 false。
-- `spec` (`PercentSpec`) 寬度、顏色，以及選用的刻度與滾輪輸入。
-- `change` (`|PercentChange| -> Msg`) 將 .Set、.Drag 或 .Wheel 轉換成訊息。
+| 參數 | 型別 | 說明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 傳入 draw 的目前檢視。 |
+| `key` | `str` | 在父層中保持不變的識別碼。 |
+| `label` | `str` | 供輔助技術讀取的滑桿名稱。 |
+| `value` | `i32` | 整數百分比，限制在 0 到 100 之間。 |
+| `live` | `bool` | 拖曳時為 true，放開或取消時設為 false。 |
+| `spec` | `PercentSpec` | 寬度、顏色，以及選用的刻度與滾輪輸入。 |
+| `change` | `\|PercentChange\| -> Msg` | 將 .Set、.Drag 或 .Wheel 轉換成訊息。 |
 
 ## 用法
 

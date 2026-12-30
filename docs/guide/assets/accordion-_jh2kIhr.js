@@ -1,0 +1,1 @@
+var e={description:`Open a question to read its answer. Select it again to collapse it.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaaccordion`,text:`dracula.accordion`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

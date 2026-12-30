@@ -1,1 +1,0 @@
-var e={description:`Jump to a page or move one page at a time with the arrows.`,toc:[{depth:2,id:`draculapagination`,text:`dracula.pagination`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

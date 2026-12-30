@@ -1,1 +1,0 @@
-var e={description:`Dismiss an update announcement and show it again.`,toc:[{depth:2,id:`draculabanner`,text:`dracula.banner`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

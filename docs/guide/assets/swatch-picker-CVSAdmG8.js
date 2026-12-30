@@ -1,1 +1,0 @@
-var e={description:`点击色板或使用方向键选色，查看对应的十六进制色值。`,toc:[{depth:2,id:`draculaswatchpicker`,text:`dracula.swatch_picker`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

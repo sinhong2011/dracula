@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#dialog) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.floating_panel
@@ -15,13 +17,15 @@ pub fn floating_panel<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `layer` (`str`) 浮层和背景遮罩的标识符。
-- `key` (`str`) 浮层中 position 节点下的面板标识符。
-- `box` (`ui.Box`) 面板的尺寸、间距和样式。
-- `spec` (`PanelSpec`) 位置、滚动、遮罩和阴影。默认居中。
-- `backdrop` (`Backdrop<Msg>`) 使用 .Dialog 拦截面板后方的点击。
-- `body` (`|mut ui.View<Msg>| -> ()`) 在此绘制对话框内容和操作按钮。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `layer` | `str` | 浮层和背景遮罩的标识符。 |
+| `key` | `str` | 浮层中 position 节点下的面板标识符。 |
+| `box` | `ui.Box` | 面板的尺寸、间距和样式。 |
+| `spec` | `PanelSpec` | 位置、滚动、遮罩和阴影。默认居中。 |
+| `backdrop` | `Backdrop<Msg>` | 使用 .Dialog 拦截面板后方的点击。 |
+| `body` | `\|mut ui.View<Msg>\| -> ()` | 在此绘制对话框内容和操作按钮。 |
 
 ## 用法
 

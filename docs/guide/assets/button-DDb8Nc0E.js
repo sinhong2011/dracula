@@ -1,0 +1,1 @@
+var e={description:`Try Save, Cancel and Delete to compare button styles.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaaction`,text:`dracula.action`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

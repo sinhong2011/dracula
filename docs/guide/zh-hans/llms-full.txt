@@ -317,6 +317,8 @@ $after = ./dracula.ps1 ui-review capture --screen mixed-return --json | ConvertF
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#button) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L113)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.action
@@ -325,12 +327,14 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn action<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: ActionTone, move msg: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `text` (`str`) 按钮上的文字。
-- `tone` (`ActionTone`) 可选 .Primary、.Plain、.Quiet 或 .Danger。
-- `msg` (`Msg`) 激活按钮时发送的消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `text` | `str` | 按钮上的文字。 |
+| `tone` | `ActionTone` | 可选 .Primary、.Plain、.Quiet 或 .Danger。 |
+| `msg` | `Msg` | 激活按钮时发送的消息。 |
 
 ## 用法
 
@@ -355,6 +359,8 @@ dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#button-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -369,11 +375,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn button_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], press: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `labels` (`[str]`) 按显示顺序排列的命令名称。
-- `press` (`|u64| -> Msg`) 将从 0 开始的命令索引转为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `labels` | `[str]` | 按显示顺序排列的命令名称。 |
+| `press` | `\|u64\| -> Msg` | 将从 0 开始的命令索引转为消息。 |
 
 ## 用法
 
@@ -398,6 +406,8 @@ dracula.button_group(mut v, p, "zoom", ["Zoom out", "Reset", "Zoom in"]) {
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#switch) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.toggle
@@ -409,12 +419,14 @@ pub fn toggle<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `label` (`str`) 供辅助技术读取的开关名称。
-- `checked` (`bool`) 当前的开关状态。
-- `action` (`Msg`) 用于切换模型中布尔值的消息。
-- `spec` (`ToggleSpec`) 轨道颜色、滑块、尺寸、点击区高度和禁用状态。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `label` | `str` | 供辅助技术读取的开关名称。 |
+| `checked` | `bool` | 当前的开关状态。 |
+| `action` | `Msg` | 用于切换模型中布尔值的消息。 |
+| `spec` | `ToggleSpec` | 轨道颜色、滑块、尺寸、点击区高度和禁用状态。 |
 
 ## 用法
 
@@ -439,6 +451,8 @@ dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#checkbox) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -453,12 +467,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn checkbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str, checked: bool, move msg: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `label` (`str`) 界面和屏幕阅读器共用的标签。
-- `checked` (`bool`) 设为 true 时显示对勾。
-- `msg` (`Msg`) 切换选项时发送的消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `label` | `str` | 界面和屏幕阅读器共用的标签。 |
+| `checked` | `bool` | 设为 true 时显示对勾。 |
+| `msg` | `Msg` | 切换选项时发送的消息。 |
 
 ## 用法
 
@@ -484,6 +500,8 @@ v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#radio-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -498,12 +516,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn radio_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `labels` (`[str]`) 按显示顺序排列的选项。
-- `selected` (`u64`) 选中项的索引，从 0 开始。
-- `pick` (`|RadioPick| -> Msg`) 将索引和焦点标识符转为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `labels` | `[str]` | 按显示顺序排列的选项。 |
+| `selected` | `u64` | 选中项的索引，从 0 开始。 |
+| `pick` | `\|RadioPick\| -> Msg` | 将索引和焦点标识符转为消息。 |
 
 ## 用法
 
@@ -527,6 +547,8 @@ dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#segmented) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L125)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.segmented
@@ -536,13 +558,15 @@ pub fn segmented<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], values: [i32
     selected: i32, spec: SegmentSpec, pick: |i32| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `labels` (`[str]`) 按显示顺序排列的选项文字。
-- `values` (`[i32]`) 按相同顺序为每个选项指定整数。
-- `selected` (`i32`) 要突出显示的值。找不到时不选中任何项。
-- `spec` (`SegmentSpec`) 各段宽度、颜色和字体。
-- `pick` (`|i32| -> Msg`) 将选中的值转换为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `labels` | `[str]` | 按显示顺序排列的选项文字。 |
+| `values` | `[i32]` | 按相同顺序为每个选项指定整数。 |
+| `selected` | `i32` | 要突出显示的值。找不到时不选中任何项。 |
+| `spec` | `SegmentSpec` | 各段宽度、颜色和字体。 |
+| `pick` | `\|i32\| -> Msg` | 将选中的值转换为消息。 |
 
 ## 用法
 
@@ -567,6 +591,8 @@ dracula.segmented(mut v, "range", ["Day", "Week", "Month"], [0i32, 1i32, 2i32],
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#slider) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.percent_slider
@@ -576,13 +602,15 @@ pub fn percent_slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: i32
     live: bool, spec: PercentSpec, change: |PercentChange| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `label` (`str`) 供辅助技术读取的滑块名称。
-- `value` (`i32`) 整数百分比，限制在 0 到 100 之间。
-- `live` (`bool`) 拖动时为 true，松开或取消时设为 false。
-- `spec` (`PercentSpec`) 宽度、颜色，以及可选的刻度与滚轮输入。
-- `change` (`|PercentChange| -> Msg`) 将 .Set、.Drag 或 .Wheel 转换为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `label` | `str` | 供辅助技术读取的滑块名称。 |
+| `value` | `i32` | 整数百分比，限制在 0 到 100 之间。 |
+| `live` | `bool` | 拖动时为 true，松开或取消时设为 false。 |
+| `spec` | `PercentSpec` | 宽度、颜色，以及可选的刻度与滚轮输入。 |
+| `change` | `\|PercentChange\| -> Msg` | 将 .Set、.Drag 或 .Wheel 转换为消息。 |
 
 ## 用法
 
@@ -608,6 +636,8 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#field) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L154)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.field
@@ -619,13 +649,15 @@ pub fn field<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 输入框本身的标识符，可用于请求焦点。
-- `hint` (`str`) 输入框为空时显示的提示文字。
-- `model` (`ui.TextField`) 文本、选区和输入法组字状态。
-- `submit` (`Msg`) 完成组字后按 Enter 发送的消息。
-- `edit` (`|move ui.FieldChange| -> Msg`) 将每次编辑包装成应用消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 输入框本身的标识符，可用于请求焦点。 |
+| `hint` | `str` | 输入框为空时显示的提示文字。 |
+| `model` | `ui.TextField` | 文本、选区和输入法组字状态。 |
+| `submit` | `Msg` | 完成组字后按 Enter 发送的消息。 |
+| `edit` | `\|move ui.FieldChange\| -> Msg` | 将每次编辑包装成应用消息。 |
 
 ## 用法
 
@@ -650,6 +682,8 @@ dracula.field(mut v, p, "text", "Type a message", s.draft, Msg.Submit) { move ch
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#menu) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -667,13 +701,15 @@ pub fn menu<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `labels` (`[str]`) 按显示顺序排列的选项。翻译时请保留原顺序。
-- `state` (`MenuState`) 记录选中项的索引和菜单打开状态。
-- `spec` (`MenuSpec`) 位置和宽度，单位为点。触发按钮默认水平居中。
-- `send` (`|MenuChange| -> Msg`) 将每次 MenuChange 转为应用消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `labels` | `[str]` | 按显示顺序排列的选项。翻译时请保留原顺序。 |
+| `state` | `MenuState` | 记录选中项的索引和菜单打开状态。 |
+| `spec` | `MenuSpec` | 位置和宽度，单位为点。触发按钮默认水平居中。 |
+| `send` | `\|MenuChange\| -> Msg` | 将每次 MenuChange 转为应用消息。 |
 
 ## 用法
 
@@ -699,6 +735,8 @@ v.stack("picker", ui.Box.fixed(220.0, 166.0)) { mut v =>
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#stepper) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -716,14 +754,16 @@ pub fn stepper<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `value` (`i32`) 当前的整数值。
-- `min` (`i32`) 允许的最小值。
-- `max` (`i32`) 允许的最大值。
-- `lang` (`Locale`) 减少和增加按钮的语言。
-- `change` (`|i32| -> Msg`) 将新数值转为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `value` | `i32` | 当前的整数值。 |
+| `min` | `i32` | 允许的最小值。 |
+| `max` | `i32` | 允许的最大值。 |
+| `lang` | `Locale` | 减少和增加按钮的语言。 |
+| `change` | `\|i32\| -> Msg` | 将新数值转为消息。 |
 
 ## 用法
 
@@ -748,6 +788,8 @@ dracula.stepper(mut v, p, "quantity", s.quantity, 1, 9, s.lang) { value =>
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#rating) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -762,12 +804,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn rating<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, value: u64, lang: Locale, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `value` (`u64`) 填充的星星数量，范围为 0 到 5。
-- `lang` (`Locale`) 供屏幕阅读器朗读的星级标签语言。
-- `pick` (`|RadioPick| -> Msg`) 索引代表 1 到 5 的分数，标识符指向要聚焦的星星。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `value` | `u64` | 填充的星星数量，范围为 0 到 5。 |
+| `lang` | `Locale` | 供屏幕阅读器朗读的星级标签语言。 |
+| `pick` | `\|RadioPick\| -> Msg` | 索引代表 1 到 5 的分数，标识符指向要聚焦的星星。 |
 
 ## 用法
 
@@ -792,6 +836,8 @@ dracula.rating(mut v, p, "stars", s.stars, s.lang) { choice =>
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#search-field) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L98)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -809,15 +855,17 @@ pub fn search_field<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `hint` (`str`) 占位文字和无障碍名称。
-- `model` (`ui.TextField`) 搜索文本、选区和输入法组字状态。
-- `lang` (`Locale`) 清除按钮的语言。
-- `submit` (`Msg`) 完成组字后按 Enter 发送的消息。
-- `clear` (`|ui.Id| -> Msg`) 将输入框的焦点标识符封装为清除消息。
-- `edit` (`|move ui.FieldChange| -> Msg`) 将每次文本更改转为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `hint` | `str` | 占位文字和无障碍名称。 |
+| `model` | `ui.TextField` | 搜索文本、选区和输入法组字状态。 |
+| `lang` | `Locale` | 清除按钮的语言。 |
+| `submit` | `Msg` | 完成组字后按 Enter 发送的消息。 |
+| `clear` | `\|ui.Id\| -> Msg` | 将输入框的焦点标识符封装为清除消息。 |
+| `edit` | `\|move ui.FieldChange\| -> Msg` | 将每次文本更改转为消息。 |
 
 ## 用法
 
@@ -843,6 +891,8 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tag-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L138)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -857,12 +907,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn tag_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: [bool], pick: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `labels` (`[str]`) 按显示顺序排列的标签简称。
-- `selected` (`[bool]`) 每个标签的选中状态。
-- `pick` (`|u64| -> Msg`) 将从 0 开始的标签索引转为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `labels` | `[str]` | 按显示顺序排列的标签简称。 |
+| `selected` | `[bool]` | 每个标签的选中状态。 |
+| `pick` | `\|u64\| -> Msg` | 将从 0 开始的标签索引转为消息。 |
 
 ## 用法
 
@@ -886,6 +938,8 @@ dracula.tag_group(mut v, p, "tags", ["Design", "Code", "Docs"],
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#swatch-picker) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -900,13 +954,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn swatch_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, colors: [ui.Color], labels: [str], selected: u64, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `colors` (`[ui.Color]`) 按显示顺序排列的颜色。
-- `labels` (`[str]`) 每种颜色的无障碍名称。
-- `selected` (`u64`) 所选颜色的索引，从 0 开始。
-- `pick` (`|RadioPick| -> Msg`) 将选择结果转为带有 RadioPick 的消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `colors` | `[ui.Color]` | 按显示顺序排列的颜色。 |
+| `labels` | `[str]` | 每种颜色的无障碍名称。 |
+| `selected` | `u64` | 所选颜色的索引，从 0 开始。 |
+| `pick` | `\|RadioPick\| -> Msg` | 将选择结果转为带有 RadioPick 的消息。 |
 
 ## 用法
 
@@ -932,6 +988,8 @@ dracula.swatch_picker(mut v, p, "colors",
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#listbox) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L30)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -946,12 +1004,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn listbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `labels` (`[str]`) 每个选项的名称。
-- `selected` (`u64`) 选项索引，从 0 开始。
-- `pick` (`|RadioPick| -> Msg`) 将 RadioPick 转为选择消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `labels` | `[str]` | 每个选项的名称。 |
+| `selected` | `u64` | 选项索引，从 0 开始。 |
+| `pick` | `\|RadioPick\| -> Msg` | 将 RadioPick 转为选择消息。 |
 
 ## 用法
 
@@ -975,6 +1035,8 @@ dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#time-picker) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L90)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -989,12 +1051,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn time_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: u64, lang: Locale, pick: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `minutes` (`u64`) 从午夜起算的分钟数，以 24 小时循环。
-- `lang` (`Locale`) 四个按钮名称的语言。
-- `pick` (`|u64| -> Msg`) 将新时间的分钟数转为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `minutes` | `u64` | 从午夜起算的分钟数，以 24 小时循环。 |
+| `lang` | `Locale` | 四个按钮名称的语言。 |
+| `pick` | `\|u64\| -> Msg` | 将新时间的分钟数转为消息。 |
 
 ## 用法
 
@@ -1019,6 +1083,8 @@ dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes =>
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#badge) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1033,11 +1099,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn badge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `text` (`str`) 状态文字。
-- `tone` (`NoticeTone`) 可选 .Info、.Success、.Warning 或 .Error。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `text` | `str` | 状态文字。 |
+| `tone` | `NoticeTone` | 可选 .Info、.Success、.Warning 或 .Error。 |
 
 ## 用法
 
@@ -1062,6 +1130,8 @@ dracula.badge(mut v, p, "published", "Published", .Success)
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#avatar) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1076,12 +1146,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn avatar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, initials: str, name: str, size: f32)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `initials` (`str`) 圆形内的简短文字。
-- `name` (`str`) 供辅助技术读取的全名。
-- `size` (`f32`) 直径，单位为点。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `initials` | `str` | 圆形内的简短文字。 |
+| `name` | `str` | 供辅助技术读取的全名。 |
+| `size` | `f32` | 直径，单位为点。 |
 
 ## 用法
 
@@ -1105,6 +1177,8 @@ dracula.label(mut v, p, "name", "Ada Chen", .Body)
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#avatar-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L136)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1119,11 +1193,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn avatar_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, names: [str], limit: u64)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `names` (`[str]`) 按优先顺序排列的成员姓名。
-- `limit` (`u64`) 显示剩余人数前，最多显示几个头像。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `names` | `[str]` | 按优先顺序排列的成员姓名。 |
+| `limit` | `u64` | 显示剩余人数前，最多显示几个头像。 |
 
 ## 用法
 
@@ -1147,6 +1223,8 @@ dracula.avatar_group(mut v, p, "team",
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#accordion) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L176)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1164,13 +1242,15 @@ pub fn accordion<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `titles` (`[str]`) 按显示顺序排列的区段标题。
-- `details` (`[str]`) 各标题对应的正文。
-- `open` (`Option<u64>`) 用 .Some(index) 指定从 0 开始的索引，或用 .None 全部收起。
-- `pick` (`|Option<u64>| -> Msg`) 将新的展开状态转为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `titles` | `[str]` | 按显示顺序排列的区段标题。 |
+| `details` | `[str]` | 各标题对应的正文。 |
+| `open` | `Option<u64>` | 用 .Some(index) 指定从 0 开始的索引，或用 .None 全部收起。 |
+| `pick` | `\|Option<u64>\| -> Msg` | 将新的展开状态转为消息。 |
 
 ## 用法
 
@@ -1195,6 +1275,8 @@ dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#collapsible) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L203)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1209,13 +1291,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn collapsible<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str, open: bool, move toggle: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `title` (`str`) 始终可见的标题。
-- `detail` (`str`) 展开时显示的内容。
-- `open` (`bool`) 是否显示内容。
-- `toggle` (`Msg`) 触发标题时发送的消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `title` | `str` | 始终可见的标题。 |
+| `detail` | `str` | 展开时显示的内容。 |
+| `open` | `bool` | 是否显示内容。 |
+| `toggle` | `Msg` | 触发标题时发送的消息。 |
 
 ## 用法
 
@@ -1239,6 +1323,8 @@ dracula.collapsible(mut v, p, "file", "File details", "Notes.txt · 24 KB",
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#kbd) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1253,10 +1339,12 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn kbd<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, keys: [str])
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `keys` (`[str]`) 按阅读顺序排列的按键名称，每个键帽一个。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `keys` | `[str]` | 按阅读顺序排列的按键名称，每个键帽一个。 |
 
 ## 用法
 
@@ -1279,6 +1367,8 @@ dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#stat-card) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L77)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1293,10 +1383,12 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn stat_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, spec: StatSpec)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `spec` (`StatSpec`) StatSpec 必须提供 title 和 value。设置 change 即可显示徽章，tone 控制颜色，默认为 .Info。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `spec` | `StatSpec` | StatSpec 必须提供 title 和 value。设置 change 即可显示徽章，tone 控制颜色，默认为 .Info。 |
 
 ## 用法
 
@@ -1321,6 +1413,8 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#empty-state) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L92)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1335,11 +1429,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn empty_state<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `title` (`str`) 简要说明当前缺少什么。
-- `detail` (`str`) 建议的下一步操作。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `title` | `str` | 简要说明当前缺少什么。 |
+| `detail` | `str` | 建议的下一步操作。 |
 
 ## 用法
 
@@ -1362,6 +1458,8 @@ dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get starte
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#breadcrumb) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L167)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1376,12 +1474,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn breadcrumb<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64, pick: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `labels` (`[str]`) 从根目录开始的各层名称。
-- `current` (`u64`) 当前位置的索引，从 0 开始。
-- `pick` (`|u64| -> Msg`) 将目标位置索引转为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `labels` | `[str]` | 从根目录开始的各层名称。 |
+| `current` | `u64` | 当前位置的索引，从 0 开始。 |
+| `pick` | `\|u64\| -> Msg` | 将目标位置索引转为消息。 |
 
 ## 用法
 
@@ -1405,6 +1505,8 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#pagination) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L194)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1419,13 +1521,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn pagination<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, page: u64, total: u64, lang: Locale, pick: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `page` (`u64`) 当前页码，从 1 开始。
-- `total` (`u64`) 总页数。
-- `lang` (`Locale`) 分页控件使用的语言。
-- `pick` (`|u64| -> Msg`) 将目标页码转为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `page` | `u64` | 当前页码，从 1 开始。 |
+| `total` | `u64` | 总页数。 |
+| `lang` | `Locale` | 分页控件使用的语言。 |
+| `pick` | `\|u64\| -> Msg` | 将目标页码转为消息。 |
 
 ## 用法
 
@@ -1450,6 +1554,8 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L209)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1464,12 +1570,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `labels` (`[str]`) 每个面板的标签。
-- `selected` (`u64`) 当前选项卡的索引，从 0 开始。
-- `pick` (`|RadioPick| -> Msg`) 将新索引和焦点标识符转为消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `labels` | `[str]` | 每个面板的标签。 |
+| `selected` | `u64` | 当前选项卡的索引，从 0 开始。 |
+| `pick` | `\|RadioPick\| -> Msg` | 将新索引和焦点标识符转为消息。 |
 
 ## 用法
 
@@ -1497,6 +1605,8 @@ v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#sparkline) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.sparkline
@@ -1505,12 +1615,14 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size, samples: [u64], color: ui.Color, count: u64)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 图表的宽度和高度，单位为点。
-- `samples` (`[u64]`) 按绘制顺序排列的数值，以峰值决定比例。
-- `color` (`ui.Color`) 折线与下方渐变使用的颜色。
-- `count` (`u64`) 预期样本数，请使用 2 到 65 个点。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 图表的宽度和高度，单位为点。 |
+| `samples` | `[u64]` | 按绘制顺序排列的数值，以峰值决定比例。 |
+| `color` | `ui.Color` | 折线与下方渐变使用的颜色。 |
+| `count` | `u64` | 预期样本数，请使用 2 到 65 个点。 |
 
 ## 用法
 
@@ -1535,6 +1647,8 @@ dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#bars) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.mirrored_bars
@@ -1544,14 +1658,16 @@ pub fn mirrored_bars<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size,
     upper: [u64], lower: [u64], colors: BarColors, count: u64, active: bool = true)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 图表的宽度和高度，单位为点。
-- `upper` (`[u64]`) 从中轴向上延伸的数值。
-- `lower` (`[u64]`) 从中轴向下延伸的数值。
-- `colors` (`BarColors`) 两组柱子、底轨和中轴的颜色。
-- `count` (`u64`) 每组数据的预期长度。
-- `active` (`bool`) 默认为 true。设为 false 时只显示网格。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 图表的宽度和高度，单位为点。 |
+| `upper` | `[u64]` | 从中轴向上延伸的数值。 |
+| `lower` | `[u64]` | 从中轴向下延伸的数值。 |
+| `colors` | `BarColors` | 两组柱子、底轨和中轴的颜色。 |
+| `count` | `u64` | 每组数据的预期长度。 |
+| `active` | `bool` | 默认为 true。设为 false 时只显示网格。 |
 
 ## 用法
 
@@ -1580,6 +1696,8 @@ dracula.mirrored_bars(mut v, "traffic", ui.Size { w: 280.0, h: 96.0 },
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#ring) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.progress_ring
@@ -1591,15 +1709,17 @@ pub fn progress_ring<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 画布尺寸，单位为点。
-- `track` (`ui.Color`) 未填充部分的颜色。
-- `ink` (`ui.Color`) 已完成部分的颜色。
-- `value` (`f32`) 完成量，单位与 total 相同。
-- `total` (`f32`) 总量默认为 1.0。使用百分比时传入 100.0。
-- `width` (`f32`) 线宽默认为 3.0 点。
-- `live` (`bool`) 在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 画布尺寸，单位为点。 |
+| `track` | `ui.Color` | 未填充部分的颜色。 |
+| `ink` | `ui.Color` | 已完成部分的颜色。 |
+| `value` | `f32` | 完成量，单位与 total 相同。 |
+| `total` | `f32` | 总量默认为 1.0。使用百分比时传入 100.0。 |
+| `width` | `f32` | 线宽默认为 3.0 点。 |
+| `live` | `bool` | 在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。 |
 
 ## 用法
 
@@ -1623,6 +1743,8 @@ dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#progress) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.progress
@@ -1632,15 +1754,17 @@ pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size
     track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0, live: bool = false)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 整条轨道的标识符。
-- `fill_key` (`str`) 填充区域的子标识符，可在测试中测量宽度。
-- `size` (`ui.Size`) 进度条的总宽和厚度，单位为点。
-- `track` (`ui.Color`) 未填充部分的颜色。
-- `ink` (`ui.Color`) 已完成部分的颜色。
-- `value` (`f32`) 完成量，单位与 total 相同。
-- `total` (`f32`) 总量默认为 1.0。使用百分比时传入 100.0。
-- `live` (`bool`) 在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 整条轨道的标识符。 |
+| `fill_key` | `str` | 填充区域的子标识符，可在测试中测量宽度。 |
+| `size` | `ui.Size` | 进度条的总宽和厚度，单位为点。 |
+| `track` | `ui.Color` | 未填充部分的颜色。 |
+| `ink` | `ui.Color` | 已完成部分的颜色。 |
+| `value` | `f32` | 完成量，单位与 total 相同。 |
+| `total` | `f32` | 总量默认为 1.0。使用百分比时传入 100.0。 |
+| `live` | `bool` | 在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。 |
 
 ## 用法
 
@@ -1664,6 +1788,8 @@ dracula.progress(mut v, "bar", "filled", ui.Size { w: 280.0, h: 8.0 },
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#bar-chart) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1678,11 +1804,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn bar_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 绘图尺寸，宽高至少各 12 点。
-- `values` (`[u64]`) 按显示顺序传入最多 64 条数据，以最大值确定比例。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 绘图尺寸，宽高至少各 12 点。 |
+| `values` | `[u64]` | 按显示顺序传入最多 64 条数据，以最大值确定比例。 |
 
 ## 用法
 
@@ -1706,6 +1834,8 @@ dracula.bar_chart(mut v, p, "tasks", ui.Size { w: 240.0, h: 92.0 },
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#area-chart) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1720,11 +1850,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn area_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 绘图尺寸，宽高至少各 12 点。
-- `values` (`[u64]`) 按显示顺序传入最多 64 条数据，以最大值确定比例。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 绘图尺寸，宽高至少各 12 点。 |
+| `values` | `[u64]` | 按显示顺序传入最多 64 条数据，以最大值确定比例。 |
 
 ## 用法
 
@@ -1748,6 +1880,8 @@ dracula.area_chart(mut v, p, "users", ui.Size { w: 240.0, h: 92.0 },
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#donut-chart) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1762,11 +1896,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn donut_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 绘图尺寸，宽高至少各 12 点。
-- `values` (`[u64]`) 最多 64 个权重，依次循环使用强调、成功、警告和危险色。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 绘图尺寸，宽高至少各 12 点。 |
+| `values` | `[u64]` | 最多 64 个权重，依次循环使用强调、成功、警告和危险色。 |
 
 ## 用法
 
@@ -1790,6 +1926,8 @@ dracula.donut_chart(mut v, p, "files", ui.Size { w: 92.0, h: 92.0 },
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#heatmap) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1804,12 +1942,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn heatmap<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64], columns: u64)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 绘图尺寸，宽高至少各 12 点。
-- `values` (`[u64]`) 按显示顺序传入最多 64 条数据，以最大值确定比例。
-- `columns` (`u64`) 每行的格数，设为 0 时不绘制。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 绘图尺寸，宽高至少各 12 点。 |
+| `values` | `[u64]` | 按显示顺序传入最多 64 条数据，以最大值确定比例。 |
+| `columns` | `u64` | 每行的格数，设为 0 时不绘制。 |
 
 ## 用法
 
@@ -1836,6 +1976,8 @@ dracula.heatmap(mut v, p, "activity", ui.Size { w: 240.0, h: 92.0 },
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#gauge) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1850,12 +1992,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn gauge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, value: f32, total: f32)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 绘图尺寸，宽高至少各 12 点。
-- `value` (`f32`) 当前数值，单位与 total 相同。
-- `total` (`f32`) 刻度上限。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 绘图尺寸，宽高至少各 12 点。 |
+| `value` | `f32` | 当前数值，单位与 total 相同。 |
+| `total` | `f32` | 刻度上限。 |
 
 ## 用法
 
@@ -1879,6 +2023,8 @@ dracula.gauge(mut v, p, "storage", ui.Size { w: 152.0, h: 92.0 },
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#breakdown-chart) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1893,11 +2039,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn breakdown_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 绘图尺寸，宽高至少各 12 点。
-- `values` (`[u64]`) 最多 64 个权重，依次循环使用强调、成功、警告和危险色。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 绘图尺寸，宽高至少各 12 点。 |
+| `values` | `[u64]` | 最多 64 个权重，依次循环使用强调、成功、警告和危险色。 |
 
 ## 用法
 
@@ -1921,6 +2069,8 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#notice) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L188)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.notice
@@ -1929,11 +2079,13 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn notice<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `text` (`str`) 按可用宽度自动换行的消息。
-- `tone` (`NoticeTone`) 可选 .Info、.Success、.Warning 或 .Error。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `text` | `str` | 按可用宽度自动换行的消息。 |
+| `tone` | `NoticeTone` | 可选 .Info、.Success、.Warning 或 .Error。 |
 
 ## 用法
 
@@ -1958,6 +2110,8 @@ dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#banner) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L163)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -1972,13 +2126,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn banner<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone, lang: Locale, move close: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `text` (`str`) 公告内容。
-- `tone` (`NoticeTone`) 用 NoticeTone 指定图标和颜色。
-- `lang` (`Locale`) 关闭按钮的语言。
-- `close` (`Msg`) 关闭横幅时发送的消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `text` | `str` | 公告内容。 |
+| `tone` | `NoticeTone` | 用 NoticeTone 指定图标和颜色。 |
+| `lang` | `Locale` | 关闭按钮的语言。 |
+| `close` | `Msg` | 关闭横幅时发送的消息。 |
 
 ## 用法
 
@@ -2003,6 +2159,8 @@ if s.banner {
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#toast) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L39)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.App.flash
@@ -2011,10 +2169,12 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn App.flash<S>(mut app: App<S>, text: str, error: bool = false, ms: u64 = 2400)
 ```
 
-- `app` (`App<S>`) 存储这条消息的应用实例。
-- `text` (`str`) 要显示的消息。传入空字符串即可清除。
-- `error` (`bool`) 设为 true 可将消息标为错误。
-- `ms` (`u64`) 显示时间默认为 2400 毫秒。设为零会持续显示。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `app` | `App<S>` | 存储这条消息的应用实例。 |
+| `text` | `str` | 要显示的消息。传入空字符串即可清除。 |
+| `error` | `bool` | 设为 true 可将消息标为错误。 |
+| `ms` | `u64` | 显示时间默认为 2400 毫秒。设为零会持续显示。 |
 
 ## 用法
 
@@ -2037,6 +2197,8 @@ app.flash("Your changes are saved")
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#dialog) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.floating_panel
@@ -2048,13 +2210,15 @@ pub fn floating_panel<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `layer` (`str`) 浮层和背景遮罩的标识符。
-- `key` (`str`) 浮层中 position 节点下的面板标识符。
-- `box` (`ui.Box`) 面板的尺寸、间距和样式。
-- `spec` (`PanelSpec`) 位置、滚动、遮罩和阴影。默认居中。
-- `backdrop` (`Backdrop<Msg>`) 使用 .Dialog 拦截面板后方的点击。
-- `body` (`|mut ui.View<Msg>| -> ()`) 在此绘制对话框内容和操作按钮。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `layer` | `str` | 浮层和背景遮罩的标识符。 |
+| `key` | `str` | 浮层中 position 节点下的面板标识符。 |
+| `box` | `ui.Box` | 面板的尺寸、间距和样式。 |
+| `spec` | `PanelSpec` | 位置、滚动、遮罩和阴影。默认居中。 |
+| `backdrop` | `Backdrop<Msg>` | 使用 .Dialog 拦截面板后方的点击。 |
+| `body` | `\|mut ui.View<Msg>\| -> ()` | 在此绘制对话框内容和操作按钮。 |
 
 ## 用法
 
@@ -2082,6 +2246,8 @@ dracula.floating_panel(mut v, "layer", "panel",
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tooltip) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -2099,13 +2265,15 @@ pub fn tooltip<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `text` (`str`) 简短说明控件的用途。传入空字符串可停用提示。
-- `state` (`TooltipState`) 可为 Hidden、Visible 或 Dismissed。按 Esc 后，在按钮内移动鼠标不会再次打开提示。
-- `send` (`|TooltipState| -> Msg`) 将提示状态的变化转为应用消息。
-- `trigger` (`|mut ui.View<Msg>| -> ()`) 绘制一个可聚焦的按钮。保留原本操作，或让帮助按钮发送 .Visible。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `text` | `str` | 简短说明控件的用途。传入空字符串可停用提示。 |
+| `state` | `TooltipState` | 可为 Hidden、Visible 或 Dismissed。按 Esc 后，在按钮内移动鼠标不会再次打开提示。 |
+| `send` | `\|TooltipState\| -> Msg` | 将提示状态的变化转为应用消息。 |
+| `trigger` | `\|mut ui.View<Msg>\| -> ()` | 绘制一个可聚焦的按钮。保留原本操作，或让帮助按钮发送 .Visible。 |
 
 ## 用法
 
@@ -2131,6 +2299,8 @@ dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#skeleton) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L118)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -2145,10 +2315,12 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn skeleton<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, lines: u64)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `lines` (`u64`) 头像旁的占位行数。设为 0 时隐藏骨架屏。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `lines` | `u64` | 头像旁的占位行数。设为 0 时隐藏骨架屏。 |
 
 ## 用法
 
@@ -2171,6 +2343,8 @@ dracula.skeleton(mut v, p, "placeholder", 3u64)
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#progress-tracker) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L139)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -2185,11 +2359,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn progress_tracker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `labels` (`[str]`) 按完成顺序排列的步骤名称。
-- `current` (`u64`) 当前步骤的索引，从 0 开始。之前的步骤会标记为完成。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `labels` | `[str]` | 按完成顺序排列的步骤名称。 |
+| `current` | `u64` | 当前步骤的索引，从 0 开始。之前的步骤会标记为完成。 |
 
 ## 用法
 
@@ -2213,6 +2389,8 @@ dracula.progress_tracker(mut v, p, "setup",
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#navigation) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.animated
@@ -2221,10 +2399,12 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `effect` (`Effect`) .Navigation 使用 250 毫秒的弹簧动画向上移动 4 点。
-- `base` (`ui.Style`) 要应用动效的样式，默认为空的 ui.Style。
-- `immediate_input` (`bool`) 设为 true 可跳过淡入，第一帧就能接受输入。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `effect` | `Effect` | .Navigation 使用 250 毫秒的弹簧动画向上移动 4 点。 |
+| `base` | `ui.Style` | 要应用动效的样式，默认为空的 ui.Style。 |
+| `immediate_input` | `bool` | 设为 true 可跳过淡入，第一帧就能接受输入。 |
 
 ## 用法
 
@@ -2248,6 +2428,8 @@ v.rect("navigation", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#pane) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.animated
@@ -2256,10 +2438,12 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `effect` (`Effect`) .Pane 使用 300 毫秒的弹簧动画向上移动 10 点。
-- `base` (`ui.Style`) 要应用动效的样式，默认为空的 ui.Style。
-- `immediate_input` (`bool`) 设为 true 可跳过淡入，第一帧就能接受输入。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `effect` | `Effect` | .Pane 使用 300 毫秒的弹簧动画向上移动 10 点。 |
+| `base` | `ui.Style` | 要应用动效的样式，默认为空的 ui.Style。 |
+| `immediate_input` | `bool` | 设为 true 可跳过淡入，第一帧就能接受输入。 |
 
 ## 用法
 
@@ -2283,6 +2467,8 @@ v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#popup) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.animated
@@ -2291,10 +2477,12 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `effect` (`Effect`) .Popup 使用 210 毫秒的弹簧动画向下移动 6 点。
-- `base` (`ui.Style`) 要应用动效的样式，默认为空的 ui.Style。
-- `immediate_input` (`bool`) 设为 true 可跳过淡入，第一帧就能接受输入。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `effect` | `Effect` | .Popup 使用 210 毫秒的弹簧动画向下移动 6 点。 |
+| `base` | `ui.Style` | 要应用动效的样式，默认为空的 ui.Style。 |
+| `immediate_input` | `bool` | 设为 true 可跳过淡入，第一帧就能接受输入。 |
 
 ## 用法
 
@@ -2318,6 +2506,8 @@ v.rect("popup", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#control) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.animated
@@ -2326,10 +2516,12 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `effect` (`Effect`) .Control 使用 180 毫秒的弹簧动画切换样式，入场时没有位移。
-- `base` (`ui.Style`) 用 bg 和 radius 指定目标颜色和圆角半径。
-- `immediate_input` (`bool`) 此预设本身就会跳过入场淡入。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `effect` | `Effect` | .Control 使用 180 毫秒的弹簧动画切换样式，入场时没有位移。 |
+| `base` | `ui.Style` | 用 bg 和 radius 指定目标颜色和圆角半径。 |
+| `immediate_input` | `bool` | 此预设本身就会跳过入场淡入。 |
 
 ## 用法
 

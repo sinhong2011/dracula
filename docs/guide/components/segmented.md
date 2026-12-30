@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#segmented) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L125)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.segmented
@@ -13,13 +15,15 @@ pub fn segmented<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], values: [i32
     selected: i32, spec: SegmentSpec, pick: |i32| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) Visible options in display order.
-- `values` (`[i32]`) One integer per label in the same order.
-- `selected` (`i32`) Value to highlight. An unknown value leaves all options clear.
-- `spec` (`SegmentSpec`) Cell width, colors and font.
-- `pick` (`|i32| -> Msg`) Maps the chosen value to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | Visible options in display order. |
+| `values` | `[i32]` | One integer per label in the same order. |
+| `selected` | `i32` | Value to highlight. An unknown value leaves all options clear. |
+| `spec` | `SegmentSpec` | Cell width, colors and font. |
+| `pick` | `\|i32\| -> Msg` | Maps the chosen value to a message. |
 
 ## Usage
 

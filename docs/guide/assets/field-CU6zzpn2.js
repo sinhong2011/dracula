@@ -1,1 +1,0 @@
-var e={description:`Type a message and press Enter to submit it.`,toc:[{depth:2,id:`draculafield`,text:`dracula.field`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#bars) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73)
 
+## 安裝方式
+
 透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.mirrored_bars
@@ -13,14 +15,16 @@ pub fn mirrored_bars<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size,
     upper: [u64], lower: [u64], colors: BarColors, count: u64, active: bool = true)
 ```
 
-- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
-- `key` (`str`) 在父層中保持不變的識別碼。
-- `size` (`ui.Size`) 圖表的寬度與高度，單位為點。
-- `upper` (`[u64]`) 從中軸向上延伸的數值。
-- `lower` (`[u64]`) 從中軸向下延伸的數值。
-- `colors` (`BarColors`) 兩組長條、底軌與中軸的顏色。
-- `count` (`u64`) 每組資料的預期長度。
-- `active` (`bool`) 預設為 true。設為 false 時只顯示格線。
+| 參數 | 型別 | 說明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 傳入 draw 的目前檢視。 |
+| `key` | `str` | 在父層中保持不變的識別碼。 |
+| `size` | `ui.Size` | 圖表的寬度與高度，單位為點。 |
+| `upper` | `[u64]` | 從中軸向上延伸的數值。 |
+| `lower` | `[u64]` | 從中軸向下延伸的數值。 |
+| `colors` | `BarColors` | 兩組長條、底軌與中軸的顏色。 |
+| `count` | `u64` | 每組資料的預期長度。 |
+| `active` | `bool` | 預設為 true。設為 false 時只顯示格線。 |
 
 ## 用法
 

@@ -1,1 +1,0 @@
-var e={description:`Choose a language for this preview. The documentation stays in your current language.`,toc:[{depth:2,id:`draculamenu`,text:`dracula.menu`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

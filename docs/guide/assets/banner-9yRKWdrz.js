@@ -1,1 +1,0 @@
-var e={description:`關閉更新公告，再次顯示橫幅。`,toc:[{depth:2,id:`draculabanner`,text:`dracula.banner`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

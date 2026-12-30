@@ -1,7 +1,9 @@
+@import "./palette.css";
+
 * { box-sizing: border-box }
 :root {
-  --page: #fafafa; --panel: #fff; --ink: #17171b; --text: #65656d; --line: #e5e5e9;
-  --soft: #f0f0f2; --dot: #e7e6eb; --accent: #6344bf; --tint: #f0ebff; --str: #067561;
+  --page: var(--dr-page); --panel: var(--dr-panel); --ink: var(--dr-ink); --text: var(--dr-text); --line: var(--dr-line);
+  --soft: var(--dr-soft); --dot: var(--dr-dot); --accent: var(--dr-violet); --tint: var(--dr-tint); --str: var(--dr-string);
   --gutter: clamp(18px, 2.15vw, 42px); --top: 56px;
   color-scheme: light;
   font: 14px/1.55 Inter, 'SF Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
@@ -9,8 +11,6 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #141417; --panel: #1d1d22; --ink: #f7f7f9; --text: #aaaab4; --line: #32323b;
-  --soft: #27272e; --dot: #303039; --accent: #c4abff; --tint: #342949; --str: #79dcc3;
 }
 body, p, h1, h2, pre { margin: 0 }
 [hidden], .mobile { display: none !important }
@@ -102,7 +102,7 @@ section + section { margin-top: 40px }
 #playback [aria-pressed=true] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px #0002 }
 #sizes button { width: 34px; padding: 0 }
 #frame { background: var(--soft); border-radius: 16px; overflow: hidden }
-.embed-title, #reset-preview, #open-preview { display: none }
+#reset-preview, #open-preview { display: none }
 .stage { background-image: radial-gradient(var(--dot) .85px,transparent 1px); background-size: 18px 18px; margin: auto; width: 100%; transition: width .23s ease }
 #surface { width: min(100%, 790px); min-width: 0; height: 308px; touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow: hidden }
 #surface input { color: var(--ink); caret-color: var(--accent) }
@@ -193,24 +193,41 @@ th { font-weight: 600 }
   #nav-toggle { margin-right: 4px }
   #lang { gap: 4px; padding-inline: 5px }
 }
-/* QuartzDocs owns the navigation, page title, example code and theme. */
+/* QuartzDocs owns the navigation, page title and theme. */
 :root[data-embed] {
   --top: 0px; scrollbar-gutter: auto; overflow: hidden; background: transparent;
 }
-[data-embed] :is(header, #side, #outline, #overview, #modes, .toolbar [data-copy]),
+[data-embed] :is(header, #side, #outline, #overview),
 [data-embed] #detail > :not(#preview) { display: none }
 [data-embed] .layout, [data-embed] main { display: block; padding: 0 }
 [data-embed] #preview { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel) }
 [data-embed] .toolbar { padding: 10px 12px; gap: 6px; margin: 0; border-bottom: 1px solid var(--line) }
-[data-embed] .embed-title { display: inline-flex; align-items: center; gap: 7px; padding-left: 4px; font-weight: 550 }
-[data-embed] #playback { margin-left: auto }
+[data-embed] .toolbar [data-copy], [data-embed] .toolbar:has([data-mode=code][aria-pressed=true]) #reset-preview { display: none }
+[data-embed] .toolbar:has([data-mode=code][aria-pressed=true]) [data-copy],
 [data-embed] :is(#reset-preview, #open-preview) { display: flex }
-[data-embed] #frame, [data-embed] .stage { border: none; border-radius: 0 }
+[data-embed] #modes [aria-pressed=true] { background: var(--tint); color: var(--accent); box-shadow: 0 1px 3px #0001 }
+[data-embed] #modes { background: transparent; padding: 0; gap: 2px }
+[data-embed] #modes button { height: 30px; border-radius: 9px }
+[data-embed] :is(#frame, .stage, #code-view) { border: none; border-radius: 0 }
+[data-embed] #code-view { overflow: auto; min-height: 308px }
+[data-embed] .stage {
+  background-image: radial-gradient(var(--dot) .85px, transparent 1px),
+    radial-gradient(ellipse at center, color-mix(in srgb, var(--accent) 5%, transparent), transparent 76%);
+  background-size: 18px 18px, cover;
+}
 [data-embed] .stage:has(#error:not([hidden])) #surface { visibility: hidden }
 [data-embed] #sizes:not([hidden]) { margin-left: 4px }
-@media (max-width: 389px) {
-  [data-embed] .embed-title { display: none }
-  [data-embed] #playback { margin: 0 auto 0 0 }
+@media (max-width: 670px) {
+  [data-embed] #modes span { display: none }
+  [data-embed] #modes button { width: 31px; padding: 0 }
+}
+@media (max-width: 380px) {
+  [data-embed] .toolbar { padding-inline: 6px; gap: 3px }
+  [data-embed] #open-preview { display: none }
+  [data-embed] #playback button { padding-inline: 5px }
+}
+@media (max-width: 600px) {
+  [data-embed] #code-view { min-height: 282px; white-space: pre-wrap; overflow-wrap: anywhere }
 }
 /* Enter in place so a moving preview never shifts the pointer targets. */
 @media (prefers-reduced-motion: no-preference) {

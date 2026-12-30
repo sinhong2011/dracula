@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#bar-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -18,11 +20,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn bar_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
-- `values` (`[u64]`) Up to 64 samples in display order. The largest sets the scale.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Plot size in points, at least 12 on each axis. |
+| `values` | `[u64]` | Up to 64 samples in display order. The largest sets the scale. |
 
 ## Usage
 

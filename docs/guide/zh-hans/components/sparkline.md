@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#sparkline) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.sparkline
@@ -12,12 +14,14 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size, samples: [u64], color: ui.Color, count: u64)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 图表的宽度和高度，单位为点。
-- `samples` (`[u64]`) 按绘制顺序排列的数值，以峰值决定比例。
-- `color` (`ui.Color`) 折线与下方渐变使用的颜色。
-- `count` (`u64`) 预期样本数，请使用 2 到 65 个点。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 图表的宽度和高度，单位为点。 |
+| `samples` | `[u64]` | 按绘制顺序排列的数值，以峰值决定比例。 |
+| `color` | `ui.Color` | 折线与下方渐变使用的颜色。 |
+| `count` | `u64` | 预期样本数，请使用 2 到 65 个点。 |
 
 ## 用法
 

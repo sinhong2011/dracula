@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#dialog) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.floating_panel
@@ -15,13 +17,15 @@ pub fn floating_panel<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `layer` (`str`) Key for the overlay and its backdrop.
-- `key` (`str`) Panel ID under the layer’s position node.
-- `box` (`ui.Box`) Panel dimensions, spacing and style.
-- `spec` (`PanelSpec`) Position, scrolling, scrim and shadow. Centers by default.
-- `backdrop` (`Backdrop<Msg>`) Use .Dialog to block clicks behind the panel.
-- `body` (`|mut ui.View<Msg>| -> ()`) Draw the dialog contents and actions here.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `layer` | `str` | Key for the overlay and its backdrop. |
+| `key` | `str` | Panel ID under the layer’s position node. |
+| `box` | `ui.Box` | Panel dimensions, spacing and style. |
+| `spec` | `PanelSpec` | Position, scrolling, scrim and shadow. Centers by default. |
+| `backdrop` | `Backdrop<Msg>` | Use .Dialog to block clicks behind the panel. |
+| `body` | `\|mut ui.View<Msg>\| -> ()` | Draw the dialog contents and actions here. |
 
 ## Usage
 

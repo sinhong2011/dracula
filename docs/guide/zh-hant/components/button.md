@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#button) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L113)
 
+## 安裝方式
+
 透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.action
@@ -12,12 +14,14 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn action<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: ActionTone, move msg: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
-- `key` (`str`) 在父層中保持不變的識別碼。
-- `text` (`str`) 按鈕上的文字。
-- `tone` (`ActionTone`) 可選 .Primary、.Plain、.Quiet 或 .Danger。
-- `msg` (`Msg`) 啟用按鈕時送出的訊息。
+| 參數 | 型別 | 說明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 傳入 draw 的目前檢視。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 取得的主題色。 |
+| `key` | `str` | 在父層中保持不變的識別碼。 |
+| `text` | `str` | 按鈕上的文字。 |
+| `tone` | `ActionTone` | 可選 .Primary、.Plain、.Quiet 或 .Danger。 |
+| `msg` | `Msg` | 啟用按鈕時送出的訊息。 |
 
 ## 用法
 

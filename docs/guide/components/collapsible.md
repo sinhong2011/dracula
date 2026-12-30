@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L203)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -18,13 +20,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn collapsible<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str, open: bool, move toggle: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `title` (`str`) Heading that stays visible.
-- `detail` (`str`) Content shown while expanded.
-- `open` (`bool`) Whether the content is visible.
-- `toggle` (`Msg`) Message sent on header activation.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `title` | `str` | Heading that stays visible. |
+| `detail` | `str` | Content shown while expanded. |
+| `open` | `bool` | Whether the content is visible. |
+| `toggle` | `Msg` | Message sent on header activation. |
 
 ## Usage
 

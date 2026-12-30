@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#toast) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L39)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.App.flash
@@ -12,10 +14,12 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn App.flash<S>(mut app: App<S>, text: str, error: bool = false, ms: u64 = 2400)
 ```
 
-- `app` (`App<S>`) 存储这条消息的应用实例。
-- `text` (`str`) 要显示的消息。传入空字符串即可清除。
-- `error` (`bool`) 设为 true 可将消息标为错误。
-- `ms` (`u64`) 显示时间默认为 2400 毫秒。设为零会持续显示。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `app` | `App<S>` | 存储这条消息的应用实例。 |
+| `text` | `str` | 要显示的消息。传入空字符串即可清除。 |
+| `error` | `bool` | 设为 true 可将消息标为错误。 |
+| `ms` | `u64` | 显示时间默认为 2400 毫秒。设为零会持续显示。 |
 
 ## 用法
 

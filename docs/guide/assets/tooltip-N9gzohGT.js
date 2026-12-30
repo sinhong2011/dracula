@@ -1,1 +1,0 @@
-var e={description:`将鼠标移到“存储空间”、按 Tab 聚焦或轻触按钮，即可查看用量。按 Esc 关闭提示。`,toc:[{depth:2,id:`draculatooltip`,text:`dracula.tooltip`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

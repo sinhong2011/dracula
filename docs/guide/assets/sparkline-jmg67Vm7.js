@@ -1,1 +1,0 @@
-var e={description:`Switch time ranges to compare peaks across 17 samples.`,toc:[{depth:2,id:`draculasparkline`,text:`dracula.sparkline`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

@@ -1,1 +1,0 @@
-var e={description:`切換時間範圍，比較 17 筆樣本的高峰。`,toc:[{depth:2,id:`draculasparkline`,text:`dracula.sparkline`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

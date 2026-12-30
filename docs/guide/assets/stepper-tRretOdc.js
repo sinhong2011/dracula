@@ -1,0 +1,1 @@
+var e={description:`Adjust the quantity from 1 to 9. Each end disables its own button.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculastepper`,text:`dracula.stepper`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

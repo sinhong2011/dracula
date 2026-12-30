@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#progress-tracker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L139)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -18,11 +20,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn progress_tracker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) Step names in completion order.
-- `current` (`u64`) Zero-based active step. Earlier steps are complete.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | Step names in completion order. |
+| `current` | `u64` | Zero-based active step. Earlier steps are complete. |
 
 ## Usage
 

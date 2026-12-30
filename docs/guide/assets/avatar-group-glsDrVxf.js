@@ -1,0 +1,1 @@
+var e={description:`Expand a group of initials to reveal the remaining members.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaavatargroup`,text:`dracula.avatar_group`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

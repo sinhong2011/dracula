@@ -317,6 +317,8 @@ Open the second report to inspect the highlighted pixels. The comparison leaves 
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L113)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.action
@@ -325,12 +327,14 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn action<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: ActionTone, move msg: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `text` (`str`) Label shown on the button.
-- `tone` (`ActionTone`) Choose .Primary, .Plain, .Quiet or .Danger.
-- `msg` (`Msg`) Message sent on activation.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `text` | `str` | Label shown on the button. |
+| `tone` | `ActionTone` | Choose .Primary, .Plain, .Quiet or .Danger. |
+| `msg` | `Msg` | Message sent on activation. |
 
 ## Usage
 
@@ -355,6 +359,8 @@ dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -369,11 +375,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn button_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], press: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) Command names in display order.
-- `press` (`|u64| -> Msg`) Map the zero-based command index to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | Command names in display order. |
+| `press` | `\|u64\| -> Msg` | Map the zero-based command index to a message. |
 
 ## Usage
 
@@ -398,6 +406,8 @@ dracula.button_group(mut v, p, "zoom", ["Zoom out", "Reset", "Zoom in"]) {
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#switch) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.toggle
@@ -409,12 +419,14 @@ pub fn toggle<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `label` (`str`) Accessible name for the switch.
-- `checked` (`bool`) Current on or off state.
-- `action` (`Msg`) Message to toggle the value in your model.
-- `spec` (`ToggleSpec`) Track colors, thumb, size, hit height and disabled state.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `label` | `str` | Accessible name for the switch. |
+| `checked` | `bool` | Current on or off state. |
+| `action` | `Msg` | Message to toggle the value in your model. |
+| `spec` | `ToggleSpec` | Track colors, thumb, size, hit height and disabled state. |
 
 ## Usage
 
@@ -439,6 +451,8 @@ dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#checkbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -453,12 +467,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn checkbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str, checked: bool, move msg: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `label` (`str`) Visible and accessible label.
-- `checked` (`bool`) True draws the check mark.
-- `msg` (`Msg`) Message sent when the choice is toggled.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `label` | `str` | Visible and accessible label. |
+| `checked` | `bool` | True draws the check mark. |
+| `msg` | `Msg` | Message sent when the choice is toggled. |
 
 ## Usage
 
@@ -484,6 +500,8 @@ v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#radio-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -498,12 +516,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn radio_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) Options in display order.
-- `selected` (`u64`) Zero-based index of the selected option.
-- `pick` (`|RadioPick| -> Msg`) Wrap the index and focus ID in an app message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | Options in display order. |
+| `selected` | `u64` | Zero-based index of the selected option. |
+| `pick` | `\|RadioPick\| -> Msg` | Wrap the index and focus ID in an app message. |
 
 ## Usage
 
@@ -527,6 +547,8 @@ dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#segmented) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L125)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.segmented
@@ -536,13 +558,15 @@ pub fn segmented<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], values: [i32
     selected: i32, spec: SegmentSpec, pick: |i32| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) Visible options in display order.
-- `values` (`[i32]`) One integer per label in the same order.
-- `selected` (`i32`) Value to highlight. An unknown value leaves all options clear.
-- `spec` (`SegmentSpec`) Cell width, colors and font.
-- `pick` (`|i32| -> Msg`) Maps the chosen value to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | Visible options in display order. |
+| `values` | `[i32]` | One integer per label in the same order. |
+| `selected` | `i32` | Value to highlight. An unknown value leaves all options clear. |
+| `spec` | `SegmentSpec` | Cell width, colors and font. |
+| `pick` | `\|i32\| -> Msg` | Maps the chosen value to a message. |
 
 ## Usage
 
@@ -567,6 +591,8 @@ dracula.segmented(mut v, "range", ["Day", "Week", "Month"], [0i32, 1i32, 2i32],
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#slider) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.percent_slider
@@ -576,13 +602,15 @@ pub fn percent_slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: i32
     live: bool, spec: PercentSpec, change: |PercentChange| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `label` (`str`) Accessible name for the slider.
-- `value` (`i32`) Integer percentage clamped to 0–100.
-- `live` (`bool`) True during a drag. Clear on release or cancel.
-- `spec` (`PercentSpec`) Width, colors, optional ticks and wheel input.
-- `change` (`|PercentChange| -> Msg`) Converts .Set, .Drag or .Wheel into a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `label` | `str` | Accessible name for the slider. |
+| `value` | `i32` | Integer percentage clamped to 0–100. |
+| `live` | `bool` | True during a drag. Clear on release or cancel. |
+| `spec` | `PercentSpec` | Width, colors, optional ticks and wheel input. |
+| `change` | `\|PercentChange\| -> Msg` | Converts .Set, .Drag or .Wheel into a message. |
 
 ## Usage
 
@@ -608,6 +636,8 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L154)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.field
@@ -619,13 +649,15 @@ pub fn field<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) ID of the input itself. Use it to request focus.
-- `hint` (`str`) Placeholder shown when the field is empty.
-- `model` (`ui.TextField`) Text, selection and IME composition state.
-- `submit` (`Msg`) Message for Enter after composition finishes.
-- `edit` (`|move ui.FieldChange| -> Msg`) Wraps each edit in an app message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | ID of the input itself. Use it to request focus. |
+| `hint` | `str` | Placeholder shown when the field is empty. |
+| `model` | `ui.TextField` | Text, selection and IME composition state. |
+| `submit` | `Msg` | Message for Enter after composition finishes. |
+| `edit` | `\|move ui.FieldChange\| -> Msg` | Wraps each edit in an app message. |
 
 ## Usage
 
@@ -650,6 +682,8 @@ dracula.field(mut v, p, "text", "Type a message", s.draft, Msg.Submit) { move ch
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#menu) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -667,13 +701,15 @@ pub fn menu<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) Options in display order. Keep the same order when translating them.
-- `state` (`MenuState`) Tracks the selected index and whether the menu is open.
-- `spec` (`MenuSpec`) Position and width in points. By default the trigger is centered horizontally.
-- `send` (`|MenuChange| -> Msg`) Wrap each MenuChange in an app message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | Options in display order. Keep the same order when translating them. |
+| `state` | `MenuState` | Tracks the selected index and whether the menu is open. |
+| `spec` | `MenuSpec` | Position and width in points. By default the trigger is centered horizontally. |
+| `send` | `\|MenuChange\| -> Msg` | Wrap each MenuChange in an app message. |
 
 ## Usage
 
@@ -699,6 +735,8 @@ v.stack("picker", ui.Box.fixed(220.0, 166.0)) { mut v =>
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#stepper) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -716,14 +754,16 @@ pub fn stepper<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `value` (`i32`) Current integer value.
-- `min` (`i32`) Lowest allowed value, inclusive.
-- `max` (`i32`) Highest allowed value, inclusive.
-- `lang` (`Locale`) Locale for the decrease and increase buttons.
-- `change` (`|i32| -> Msg`) Map the next value to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `value` | `i32` | Current integer value. |
+| `min` | `i32` | Lowest allowed value, inclusive. |
+| `max` | `i32` | Highest allowed value, inclusive. |
+| `lang` | `Locale` | Locale for the decrease and increase buttons. |
+| `change` | `\|i32\| -> Msg` | Map the next value to a message. |
 
 ## Usage
 
@@ -748,6 +788,8 @@ dracula.stepper(mut v, p, "quantity", s.quantity, 1, 9, s.lang) { value =>
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#rating) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -762,12 +804,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn rating<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, value: u64, lang: Locale, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `value` (`u64`) Number of filled stars, from 0 to 5.
-- `lang` (`Locale`) Locale for accessible star labels.
-- `pick` (`|RadioPick| -> Msg`) The index is the score from 1 to 5. The ID identifies the star to focus.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `value` | `u64` | Number of filled stars, from 0 to 5. |
+| `lang` | `Locale` | Locale for accessible star labels. |
+| `pick` | `\|RadioPick\| -> Msg` | The index is the score from 1 to 5. The ID identifies the star to focus. |
 
 ## Usage
 
@@ -792,6 +836,8 @@ dracula.rating(mut v, p, "stars", s.stars, s.lang) { choice =>
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#search-field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L98)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -809,15 +855,17 @@ pub fn search_field<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `hint` (`str`) Placeholder and accessible name.
-- `model` (`ui.TextField`) Search text, selection and IME composition.
-- `lang` (`Locale`) Locale for the clear button.
-- `submit` (`Msg`) Message for Enter after composition finishes.
-- `clear` (`|ui.Id| -> Msg`) Wrap the input's focus ID in a clear message.
-- `edit` (`|move ui.FieldChange| -> Msg`) Convert each field change into a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `hint` | `str` | Placeholder and accessible name. |
+| `model` | `ui.TextField` | Search text, selection and IME composition. |
+| `lang` | `Locale` | Locale for the clear button. |
+| `submit` | `Msg` | Message for Enter after composition finishes. |
+| `clear` | `\|ui.Id\| -> Msg` | Wrap the input's focus ID in a clear message. |
+| `edit` | `\|move ui.FieldChange\| -> Msg` | Convert each field change into a message. |
 
 ## Usage
 
@@ -843,6 +891,8 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L138)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -857,12 +907,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn tag_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: [bool], pick: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) Short tag names in display order.
-- `selected` (`[bool]`) One selection flag for each tag.
-- `pick` (`|u64| -> Msg`) Map a zero-based tag index to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | Short tag names in display order. |
+| `selected` | `[bool]` | One selection flag for each tag. |
+| `pick` | `\|u64\| -> Msg` | Map a zero-based tag index to a message. |
 
 ## Usage
 
@@ -886,6 +938,8 @@ dracula.tag_group(mut v, p, "tags", ["Design", "Code", "Docs"],
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#swatch-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -900,13 +954,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn swatch_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, colors: [ui.Color], labels: [str], selected: u64, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `colors` (`[ui.Color]`) Swatch colors in display order.
-- `labels` (`[str]`) An accessible name for each color.
-- `selected` (`u64`) Zero-based index of the chosen color.
-- `pick` (`|RadioPick| -> Msg`) Map the selection to a message carrying RadioPick.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `colors` | `[ui.Color]` | Swatch colors in display order. |
+| `labels` | `[str]` | An accessible name for each color. |
+| `selected` | `u64` | Zero-based index of the chosen color. |
+| `pick` | `\|RadioPick\| -> Msg` | Map the selection to a message carrying RadioPick. |
 
 ## Usage
 
@@ -932,6 +988,8 @@ dracula.swatch_picker(mut v, p, "colors",
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#listbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L30)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -946,12 +1004,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn listbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) One name per option.
-- `selected` (`u64`) Zero-based index of the active option.
-- `pick` (`|RadioPick| -> Msg`) Map a RadioPick to a selection message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | One name per option. |
+| `selected` | `u64` | Zero-based index of the active option. |
+| `pick` | `\|RadioPick\| -> Msg` | Map a RadioPick to a selection message. |
 
 ## Usage
 
@@ -975,6 +1035,8 @@ dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#time-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L90)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -989,12 +1051,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn time_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: u64, lang: Locale, pick: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `minutes` (`u64`) Minutes since midnight, wrapped to a 24-hour day.
-- `lang` (`Locale`) Locale for the four button names.
-- `pick` (`|u64| -> Msg`) Map the new time in minutes to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `minutes` | `u64` | Minutes since midnight, wrapped to a 24-hour day. |
+| `lang` | `Locale` | Locale for the four button names. |
+| `pick` | `\|u64\| -> Msg` | Map the new time in minutes to a message. |
 
 ## Usage
 
@@ -1019,6 +1083,8 @@ dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes =>
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#badge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1033,11 +1099,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn badge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `text` (`str`) Status label.
-- `tone` (`NoticeTone`) Choose .Info, .Success, .Warning or .Error.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `text` | `str` | Status label. |
+| `tone` | `NoticeTone` | Choose .Info, .Success, .Warning or .Error. |
 
 ## Usage
 
@@ -1062,6 +1130,8 @@ dracula.badge(mut v, p, "published", "Published", .Success)
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#avatar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1076,12 +1146,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn avatar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, initials: str, name: str, size: f32)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `initials` (`str`) Short text inside the circle.
-- `name` (`str`) Full name for assistive technology.
-- `size` (`f32`) Diameter in points.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `initials` | `str` | Short text inside the circle. |
+| `name` | `str` | Full name for assistive technology. |
+| `size` | `f32` | Diameter in points. |
 
 ## Usage
 
@@ -1105,6 +1177,8 @@ dracula.label(mut v, p, "name", "Ada Chen", .Body)
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#avatar-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L136)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1119,11 +1193,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn avatar_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, names: [str], limit: u64)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `names` (`[str]`) Member names in priority order.
-- `limit` (`u64`) Maximum avatars before the overflow count.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `names` | `[str]` | Member names in priority order. |
+| `limit` | `u64` | Maximum avatars before the overflow count. |
 
 ## Usage
 
@@ -1147,6 +1223,8 @@ dracula.avatar_group(mut v, p, "team",
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L176)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1164,13 +1242,15 @@ pub fn accordion<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `titles` (`[str]`) Section headings in display order.
-- `details` (`[str]`) Body text paired with each heading.
-- `open` (`Option<u64>`) Use .Some(index) for a zero-based index or .None to collapse all.
-- `pick` (`|Option<u64>| -> Msg`) Map the next open state to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `titles` | `[str]` | Section headings in display order. |
+| `details` | `[str]` | Body text paired with each heading. |
+| `open` | `Option<u64>` | Use .Some(index) for a zero-based index or .None to collapse all. |
+| `pick` | `\|Option<u64>\| -> Msg` | Map the next open state to a message. |
 
 ## Usage
 
@@ -1195,6 +1275,8 @@ dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L203)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1209,13 +1291,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn collapsible<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str, open: bool, move toggle: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `title` (`str`) Heading that stays visible.
-- `detail` (`str`) Content shown while expanded.
-- `open` (`bool`) Whether the content is visible.
-- `toggle` (`Msg`) Message sent on header activation.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `title` | `str` | Heading that stays visible. |
+| `detail` | `str` | Content shown while expanded. |
+| `open` | `bool` | Whether the content is visible. |
+| `toggle` | `Msg` | Message sent on header activation. |
 
 ## Usage
 
@@ -1239,6 +1323,8 @@ dracula.collapsible(mut v, p, "file", "File details", "Notes.txt · 24 KB",
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#kbd) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1253,10 +1339,12 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn kbd<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, keys: [str])
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `keys` (`[str]`) Key names in reading order, one per keycap.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `keys` | `[str]` | Key names in reading order, one per keycap. |
 
 ## Usage
 
@@ -1279,6 +1367,8 @@ dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#stat-card) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L77)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1293,10 +1383,12 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn stat_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, spec: StatSpec)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `spec` (`StatSpec`) StatSpec requires title and value. Set change to show a badge and tone for its color. The default tone is .Info.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `spec` | `StatSpec` | StatSpec requires title and value. Set change to show a badge and tone for its color. The default tone is .Info. |
 
 ## Usage
 
@@ -1321,6 +1413,8 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#empty-state) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L92)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1335,11 +1429,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn empty_state<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `title` (`str`) Short heading explaining what is missing.
-- `detail` (`str`) A suggested next action.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `title` | `str` | Short heading explaining what is missing. |
+| `detail` | `str` | A suggested next action. |
 
 ## Usage
 
@@ -1362,6 +1458,8 @@ dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get starte
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#breadcrumb) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L167)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1376,12 +1474,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn breadcrumb<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64, pick: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) Path components, starting with the root.
-- `current` (`u64`) Zero-based index of the current location.
-- `pick` (`|u64| -> Msg`) Map a destination index to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | Path components, starting with the root. |
+| `current` | `u64` | Zero-based index of the current location. |
+| `pick` | `\|u64\| -> Msg` | Map a destination index to a message. |
 
 ## Usage
 
@@ -1405,6 +1505,8 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L194)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1419,13 +1521,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn pagination<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, page: u64, total: u64, lang: Locale, pick: |u64| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `page` (`u64`) Current page, starting at 1.
-- `total` (`u64`) Number of pages.
-- `lang` (`Locale`) Locale for the page controls.
-- `pick` (`|u64| -> Msg`) Map the requested page number to a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `page` | `u64` | Current page, starting at 1. |
+| `total` | `u64` | Number of pages. |
+| `lang` | `Locale` | Locale for the page controls. |
+| `pick` | `\|u64\| -> Msg` | Map the requested page number to a message. |
 
 ## Usage
 
@@ -1450,6 +1554,8 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L209)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1464,12 +1570,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) One label per panel.
-- `selected` (`u64`) Zero-based index of the active tab.
-- `pick` (`|RadioPick| -> Msg`) Wrap the new index and focus ID in a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | One label per panel. |
+| `selected` | `u64` | Zero-based index of the active tab. |
+| `pick` | `\|RadioPick\| -> Msg` | Wrap the new index and focus ID in a message. |
 
 ## Usage
 
@@ -1497,6 +1605,8 @@ v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#sparkline) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.sparkline
@@ -1505,12 +1615,14 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size, samples: [u64], color: ui.Color, count: u64)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Width and height of the chart in points.
-- `samples` (`[u64]`) Values in drawing order, scaled to the peak.
-- `color` (`ui.Color`) Line color and tint for the area below it.
-- `count` (`u64`) Expected sample count. Use 2 to 65 points.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Width and height of the chart in points. |
+| `samples` | `[u64]` | Values in drawing order, scaled to the peak. |
+| `color` | `ui.Color` | Line color and tint for the area below it. |
+| `count` | `u64` | Expected sample count. Use 2 to 65 points. |
 
 ## Usage
 
@@ -1535,6 +1647,8 @@ dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#bars) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.mirrored_bars
@@ -1544,14 +1658,16 @@ pub fn mirrored_bars<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size,
     upper: [u64], lower: [u64], colors: BarColors, count: u64, active: bool = true)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Chart width and height in points.
-- `upper` (`[u64]`) Values that extend above the axis.
-- `lower` (`[u64]`) Values that extend below the axis.
-- `colors` (`BarColors`) Colors for both series, the tracks and the axis.
-- `count` (`u64`) Expected length of each series.
-- `active` (`bool`) Defaults to true. Set false to show only the grid.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Chart width and height in points. |
+| `upper` | `[u64]` | Values that extend above the axis. |
+| `lower` | `[u64]` | Values that extend below the axis. |
+| `colors` | `BarColors` | Colors for both series, the tracks and the axis. |
+| `count` | `u64` | Expected length of each series. |
+| `active` | `bool` | Defaults to true. Set false to show only the grid. |
 
 ## Usage
 
@@ -1580,6 +1696,8 @@ dracula.mirrored_bars(mut v, "traffic", ui.Size { w: 280.0, h: 96.0 },
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#ring) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.progress_ring
@@ -1591,15 +1709,17 @@ pub fn progress_ring<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Canvas dimensions in points.
-- `track` (`ui.Color`) Color of the empty track.
-- `ink` (`ui.Color`) Color of the completed portion.
-- `value` (`f32`) Completed amount in the same units as total.
-- `total` (`f32`) Full amount. Defaults to 1.0. Use 100.0 for percentages.
-- `width` (`f32`) Stroke width in points. Defaults to 3.0.
-- `live` (`bool`) On main, pass true during direct dragging or when the value already animates. Defaults to false.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Canvas dimensions in points. |
+| `track` | `ui.Color` | Color of the empty track. |
+| `ink` | `ui.Color` | Color of the completed portion. |
+| `value` | `f32` | Completed amount in the same units as total. |
+| `total` | `f32` | Full amount. Defaults to 1.0. Use 100.0 for percentages. |
+| `width` | `f32` | Stroke width in points. Defaults to 3.0. |
+| `live` | `bool` | On main, pass true during direct dragging or when the value already animates. Defaults to false. |
 
 ## Usage
 
@@ -1623,6 +1743,8 @@ dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#progress) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.progress
@@ -1632,15 +1754,17 @@ pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size
     track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0, live: bool = false)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) ID of the full track.
-- `fill_key` (`str`) Child ID for measuring the fill in tests.
-- `size` (`ui.Size`) Full width and thickness of the bar in points.
-- `track` (`ui.Color`) Color of the empty track.
-- `ink` (`ui.Color`) Color of the completed portion.
-- `value` (`f32`) Completed amount in the same units as total.
-- `total` (`f32`) Full amount. Defaults to 1.0. Use 100.0 for percentages.
-- `live` (`bool`) On main, pass true during direct dragging or when the value already animates. Defaults to false.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | ID of the full track. |
+| `fill_key` | `str` | Child ID for measuring the fill in tests. |
+| `size` | `ui.Size` | Full width and thickness of the bar in points. |
+| `track` | `ui.Color` | Color of the empty track. |
+| `ink` | `ui.Color` | Color of the completed portion. |
+| `value` | `f32` | Completed amount in the same units as total. |
+| `total` | `f32` | Full amount. Defaults to 1.0. Use 100.0 for percentages. |
+| `live` | `bool` | On main, pass true during direct dragging or when the value already animates. Defaults to false. |
 
 ## Usage
 
@@ -1664,6 +1788,8 @@ dracula.progress(mut v, "bar", "filled", ui.Size { w: 280.0, h: 8.0 },
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#bar-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1678,11 +1804,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn bar_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
-- `values` (`[u64]`) Up to 64 samples in display order. The largest sets the scale.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Plot size in points, at least 12 on each axis. |
+| `values` | `[u64]` | Up to 64 samples in display order. The largest sets the scale. |
 
 ## Usage
 
@@ -1706,6 +1834,8 @@ dracula.bar_chart(mut v, p, "tasks", ui.Size { w: 240.0, h: 92.0 },
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#area-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1720,11 +1850,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn area_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
-- `values` (`[u64]`) Up to 64 samples in display order. The largest sets the scale.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Plot size in points, at least 12 on each axis. |
+| `values` | `[u64]` | Up to 64 samples in display order. The largest sets the scale. |
 
 ## Usage
 
@@ -1748,6 +1880,8 @@ dracula.area_chart(mut v, p, "users", ui.Size { w: 240.0, h: 92.0 },
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#donut-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1762,11 +1896,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn donut_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
-- `values` (`[u64]`) Up to 64 weights. Colors cycle through accent, success, warning and danger in order.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Plot size in points, at least 12 on each axis. |
+| `values` | `[u64]` | Up to 64 weights. Colors cycle through accent, success, warning and danger in order. |
 
 ## Usage
 
@@ -1790,6 +1926,8 @@ dracula.donut_chart(mut v, p, "files", ui.Size { w: 92.0, h: 92.0 },
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#heatmap) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1804,12 +1942,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn heatmap<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64], columns: u64)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
-- `values` (`[u64]`) Up to 64 samples in display order. The largest sets the scale.
-- `columns` (`u64`) Cells per row. Zero leaves the plot blank.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Plot size in points, at least 12 on each axis. |
+| `values` | `[u64]` | Up to 64 samples in display order. The largest sets the scale. |
+| `columns` | `u64` | Cells per row. Zero leaves the plot blank. |
 
 ## Usage
 
@@ -1836,6 +1976,8 @@ dracula.heatmap(mut v, p, "activity", ui.Size { w: 240.0, h: 92.0 },
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#gauge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1850,12 +1992,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn gauge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, value: f32, total: f32)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
-- `value` (`f32`) Current reading in the same units as total.
-- `total` (`f32`) Reading at the end of the scale.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Plot size in points, at least 12 on each axis. |
+| `value` | `f32` | Current reading in the same units as total. |
+| `total` | `f32` | Reading at the end of the scale. |
 
 ## Usage
 
@@ -1879,6 +2023,8 @@ dracula.gauge(mut v, p, "storage", ui.Size { w: 152.0, h: 92.0 },
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#breakdown-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1893,11 +2039,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn breakdown_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Plot size in points, at least 12 on each axis.
-- `values` (`[u64]`) Up to 64 weights. Colors cycle through accent, success, warning and danger in order.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Plot size in points, at least 12 on each axis. |
+| `values` | `[u64]` | Up to 64 weights. Colors cycle through accent, success, warning and danger in order. |
 
 ## Usage
 
@@ -1921,6 +2069,8 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L188)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.notice
@@ -1929,11 +2079,13 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn notice<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `text` (`str`) Message that wraps to the available width.
-- `tone` (`NoticeTone`) Choose .Info, .Success, .Warning or .Error.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `text` | `str` | Message that wraps to the available width. |
+| `tone` | `NoticeTone` | Choose .Info, .Success, .Warning or .Error. |
 
 ## Usage
 
@@ -1958,6 +2110,8 @@ dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#banner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L163)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -1972,13 +2126,15 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn banner<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone, lang: Locale, move close: Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `text` (`str`) Announcement text.
-- `tone` (`NoticeTone`) NoticeTone for the icon and colors.
-- `lang` (`Locale`) Locale for the dismiss button.
-- `close` (`Msg`) Message sent when the banner is dismissed.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `text` | `str` | Announcement text. |
+| `tone` | `NoticeTone` | NoticeTone for the icon and colors. |
+| `lang` | `Locale` | Locale for the dismiss button. |
+| `close` | `Msg` | Message sent when the banner is dismissed. |
 
 ## Usage
 
@@ -2003,6 +2159,8 @@ if s.banner {
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#toast) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L39)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.App.flash
@@ -2011,10 +2169,12 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn App.flash<S>(mut app: App<S>, text: str, error: bool = false, ms: u64 = 2400)
 ```
 
-- `app` (`App<S>`) App instance that owns the message.
-- `text` (`str`) Message to display. An empty string clears it.
-- `error` (`bool`) Set true to mark the message as an error.
-- `ms` (`u64`) Duration in milliseconds. The default is 2400. Zero keeps it visible.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `app` | `App<S>` | App instance that owns the message. |
+| `text` | `str` | Message to display. An empty string clears it. |
+| `error` | `bool` | Set true to mark the message as an error. |
+| `ms` | `u64` | Duration in milliseconds. The default is 2400. Zero keeps it visible. |
 
 ## Usage
 
@@ -2037,6 +2197,8 @@ app.flash("Your changes are saved")
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#dialog) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.floating_panel
@@ -2048,13 +2210,15 @@ pub fn floating_panel<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `layer` (`str`) Key for the overlay and its backdrop.
-- `key` (`str`) Panel ID under the layer’s position node.
-- `box` (`ui.Box`) Panel dimensions, spacing and style.
-- `spec` (`PanelSpec`) Position, scrolling, scrim and shadow. Centers by default.
-- `backdrop` (`Backdrop<Msg>`) Use .Dialog to block clicks behind the panel.
-- `body` (`|mut ui.View<Msg>| -> ()`) Draw the dialog contents and actions here.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `layer` | `str` | Key for the overlay and its backdrop. |
+| `key` | `str` | Panel ID under the layer’s position node. |
+| `box` | `ui.Box` | Panel dimensions, spacing and style. |
+| `spec` | `PanelSpec` | Position, scrolling, scrim and shadow. Centers by default. |
+| `backdrop` | `Backdrop<Msg>` | Use .Dialog to block clicks behind the panel. |
+| `body` | `\|mut ui.View<Msg>\| -> ()` | Draw the dialog contents and actions here. |
 
 ## Usage
 
@@ -2082,6 +2246,8 @@ dracula.floating_panel(mut v, "layer", "panel",
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tooltip) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -2099,13 +2265,15 @@ pub fn tooltip<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `text` (`str`) Short explanation of the control. An empty string disables the hint.
-- `state` (`TooltipState`) Hidden, Visible or Dismissed. After Escape, moving within the button keeps the hint closed.
-- `send` (`|TooltipState| -> Msg`) Convert a tooltip state change into an app message.
-- `trigger` (`|mut ui.View<Msg>| -> ()`) Draw one focusable button. Keep its action or send .Visible for a help button.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `text` | `str` | Short explanation of the control. An empty string disables the hint. |
+| `state` | `TooltipState` | Hidden, Visible or Dismissed. After Escape, moving within the button keeps the hint closed. |
+| `send` | `\|TooltipState\| -> Msg` | Convert a tooltip state change into an app message. |
+| `trigger` | `\|mut ui.View<Msg>\| -> ()` | Draw one focusable button. Keep its action or send .Visible for a help button. |
 
 ## Usage
 
@@ -2131,6 +2299,8 @@ dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#skeleton) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L118)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -2145,10 +2315,12 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn skeleton<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, lines: u64)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `lines` (`u64`) Number of placeholder lines beside the avatar. Zero hides the skeleton.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `lines` | `u64` | Number of placeholder lines beside the avatar. Zero hides the skeleton. |
 
 ## Usage
 
@@ -2171,6 +2343,8 @@ dracula.skeleton(mut v, p, "placeholder", 3u64)
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#progress-tracker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L139)
 
+## Installation
+
 Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
@@ -2185,11 +2359,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn progress_tracker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) Stable ID within the parent.
-- `labels` (`[str]`) Step names in completion order.
-- `current` (`u64`) Zero-based active step. Earlier steps are complete.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | Stable ID within the parent. |
+| `labels` | `[str]` | Step names in completion order. |
+| `current` | `u64` | Zero-based active step. Earlier steps are complete. |
 
 ## Usage
 
@@ -2213,6 +2389,8 @@ dracula.progress_tracker(mut v, p, "setup",
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#navigation) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.animated
@@ -2221,10 +2399,12 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Navigation rises 4 points with a 250 ms spring.
-- `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
-- `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `effect` | `Effect` | .Navigation rises 4 points with a 250 ms spring. |
+| `base` | `ui.Style` | Style to animate. Defaults to an empty ui.Style. |
+| `immediate_input` | `bool` | Set true to skip the fade and allow input on the first frame. |
 
 ## Usage
 
@@ -2248,6 +2428,8 @@ v.rect("navigation", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#pane) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.animated
@@ -2256,10 +2438,12 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Pane rises 10 points with a 300 ms spring.
-- `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
-- `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `effect` | `Effect` | .Pane rises 10 points with a 300 ms spring. |
+| `base` | `ui.Style` | Style to animate. Defaults to an empty ui.Style. |
+| `immediate_input` | `bool` | Set true to skip the fade and allow input on the first frame. |
 
 ## Usage
 
@@ -2283,6 +2467,8 @@ v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#popup) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.animated
@@ -2291,10 +2477,12 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Popup drops 6 points with a 210 ms spring.
-- `base` (`ui.Style`) Style to animate. Defaults to an empty ui.Style.
-- `immediate_input` (`bool`) Set true to skip the fade and allow input on the first frame.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `effect` | `Effect` | .Popup drops 6 points with a 210 ms spring. |
+| `base` | `ui.Style` | Style to animate. Defaults to an empty ui.Style. |
+| `immediate_input` | `bool` | Set true to skip the fade and allow input on the first frame. |
 
 ## Usage
 
@@ -2318,6 +2506,8 @@ v.rect("popup", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#control) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.animated
@@ -2326,10 +2516,12 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Control uses a 180 ms spring for style changes without an entrance offset.
-- `base` (`ui.Style`) Set bg and radius to the target color and corner radius.
-- `immediate_input` (`bool`) This preset already skips the entrance fade.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `effect` | `Effect` | .Control uses a 180 ms spring for style changes without an entrance offset. |
+| `base` | `ui.Style` | Set bg and radius to the target color and corner radius. |
+| `immediate_input` | `bool` | This preset already skips the entrance fade. |
 
 ## Usage
 

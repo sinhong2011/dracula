@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#progress-tracker) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L139)
 
+## 安装方式
+
 此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
 
 ```sh
@@ -18,11 +20,13 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn progress_tracker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64)
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `labels` (`[str]`) 按完成顺序排列的步骤名称。
-- `current` (`u64`) 当前步骤的索引，从 0 开始。之前的步骤会标记为完成。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `labels` | `[str]` | 按完成顺序排列的步骤名称。 |
+| `current` | `u64` | 当前步骤的索引，从 0 开始。之前的步骤会标记为完成。 |
 
 ## 用法
 

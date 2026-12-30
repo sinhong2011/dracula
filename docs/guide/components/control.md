@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#control) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.animated
@@ -12,10 +14,12 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `effect` (`Effect`) .Control uses a 180 ms spring for style changes without an entrance offset.
-- `base` (`ui.Style`) Set bg and radius to the target color and corner radius.
-- `immediate_input` (`bool`) This preset already skips the entrance fade.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `effect` | `Effect` | .Control uses a 180 ms spring for style changes without an entrance offset. |
+| `base` | `ui.Style` | Set bg and radius to the target color and corner radius. |
+| `immediate_input` | `bool` | This preset already skips the entrance fade. |
 
 ## Usage
 

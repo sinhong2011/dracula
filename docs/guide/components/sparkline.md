@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#sparkline) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.sparkline
@@ -12,12 +14,14 @@ Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide
 pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size, samples: [u64], color: ui.Color, count: u64)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Width and height of the chart in points.
-- `samples` (`[u64]`) Values in drawing order, scaled to the peak.
-- `color` (`ui.Color`) Line color and tint for the area below it.
-- `count` (`u64`) Expected sample count. Use 2 to 65 points.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Width and height of the chart in points. |
+| `samples` | `[u64]` | Values in drawing order, scaled to the peak. |
+| `color` | `ui.Color` | Line color and tint for the area below it. |
+| `count` | `u64` | Expected sample count. Use 2 to 65 points. |
 
 ## Usage
 

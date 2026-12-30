@@ -1,1 +1,0 @@
-var e={description:`切換 Windows 和 macOS 的快捷鍵標示。`,toc:[{depth:2,id:`draculakbd`,text:`dracula.kbd`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

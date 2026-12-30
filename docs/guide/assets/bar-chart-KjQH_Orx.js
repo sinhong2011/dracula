@@ -1,1 +1,0 @@
-var e={description:`切換兩週的資料，比較每天的任務數。`,toc:[{depth:2,id:`draculabarchart`,text:`dracula.bar_chart`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process"
 import { createRequire } from "node:module"
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
+import { text as galleryText } from "../../docs/gallery/ui.js"
 
 process.chdir(import.meta.dirname)
 const read = path => readFileSync(path, "utf8").replaceAll("\r\n", "\n")
@@ -14,6 +15,18 @@ const routes = resolve("src/routes")
 const requested = process.argv[2]
 if (requested && !languages.includes(requested)) throw new Error("Unknown language " + requested)
 const guides = readdirSync("content/en").filter(name => name.endsWith(".mdx"))
+
+// The plain reference uses a list. Render its parameter block with the same
+// column labels and values as the gallery, escaping pipes in callback types.
+function parameters(item, index) {
+  const row = cells => "| " + cells.map(value => value.replaceAll("|", "\\|")).join(" | ") + " |"
+  const inline = value => "`" + value + "`"
+  return [
+    row([galleryText.param[index], galleryText.type[index], galleryText.description[index]]),
+    "| --- | --- | --- |",
+    ...item.params.map(p => row([inline(p.name), inline(p.type), p.description[index]])),
+  ].join("\n")
+}
 
 function generate(lang) {
   const { path, groups } = locales[lang]
@@ -39,7 +52,9 @@ function generate(lang) {
     for (const id of ids) {
       const item = catalog.items.find(entry => entry.id === id)
       const reference = read(join(docs, "reference", lang === "en" ? "" : lang, id + ".md"))
-      const body = reference.split("\n\n").slice(2).join("\n\n")
+      const [, , links, ...instructions] = reference.split("\n\n")
+      const body = [links, "## " + locales[lang].install, ...instructions]
+        .map(block => /^- `[^`]+` \(`/.test(block) ? parameters(item, index) : block).join("\n\n")
         .replace("/dracula/gallery/#", "/dracula/gallery/?lang=en#")
         .replace("https://sinhong2011.github.io/dracula/#install", path + "/installation")
         .replace("https://github.com/sinhong2011/dracula/blob/main/docs/package.md", path + "/package")
@@ -88,8 +103,8 @@ function build(lang) {
     if (!existsSync(md) || !index.includes(base + slug + ".md)") || !html.includes('href="/dracula/" rel="external"')) {
       throw new Error("Incomplete page " + page)
     }
-    if (slug.startsWith("/components/") && !html.includes("#" + slug.split("/").pop() + '"')) {
-      throw new Error("Missing preview on " + page)
+    if (slug.startsWith("/components/") && (!html.includes("#" + slug.split("/").pop() + '"') || !html.includes("<table"))) {
+      throw new Error("Missing preview or API table on " + page)
     }
     writeFileSync(md, absoluteLinks(read(md)))
   }

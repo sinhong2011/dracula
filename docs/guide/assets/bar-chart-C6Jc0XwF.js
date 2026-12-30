@@ -1,0 +1,1 @@
+var e={description:`切换两周的数据，比较每天的任务数。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculabarchart`,text:`dracula.bar_chart`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

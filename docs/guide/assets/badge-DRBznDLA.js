@@ -1,0 +1,1 @@
+var e={description:`Move a draft through review to publication and watch its status change.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculabadge`,text:`dracula.badge`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

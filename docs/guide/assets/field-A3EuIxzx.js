@@ -1,1 +1,0 @@
-var e={description:`输入消息后按 Enter 提交。`,toc:[{depth:2,id:`draculafield`,text:`dracula.field`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

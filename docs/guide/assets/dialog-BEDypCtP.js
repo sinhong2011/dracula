@@ -1,0 +1,1 @@
+var e={description:`打开对话框，选择确认或取消。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculafloatingpanel`,text:`dracula.floating_panel`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

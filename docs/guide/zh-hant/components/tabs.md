@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L209)
 
+## 安裝方式
+
 此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
 
 ```sh
@@ -18,12 +20,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
-- `key` (`str`) 在父層中保持不變的識別碼。
-- `labels` (`[str]`) 每個面板的標籤。
-- `selected` (`u64`) 目前標籤的索引，從 0 開始。
-- `pick` (`|RadioPick| -> Msg`) 將新索引和焦點識別碼轉成訊息。
+| 參數 | 型別 | 說明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 傳入 draw 的目前檢視。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 取得的主題色。 |
+| `key` | `str` | 在父層中保持不變的識別碼。 |
+| `labels` | `[str]` | 每個面板的標籤。 |
+| `selected` | `u64` | 目前標籤的索引，從 0 開始。 |
+| `pick` | `\|RadioPick\| -> Msg` | 將新索引和焦點識別碼轉成訊息。 |
 
 ## 用法
 

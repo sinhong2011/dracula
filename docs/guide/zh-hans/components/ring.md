@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#ring) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.progress_ring
@@ -15,15 +17,17 @@ pub fn progress_ring<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `size` (`ui.Size`) 画布尺寸，单位为点。
-- `track` (`ui.Color`) 未填充部分的颜色。
-- `ink` (`ui.Color`) 已完成部分的颜色。
-- `value` (`f32`) 完成量，单位与 total 相同。
-- `total` (`f32`) 总量默认为 1.0。使用百分比时传入 100.0。
-- `width` (`f32`) 线宽默认为 3.0 点。
-- `live` (`bool`) 在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `size` | `ui.Size` | 画布尺寸，单位为点。 |
+| `track` | `ui.Color` | 未填充部分的颜色。 |
+| `ink` | `ui.Color` | 已完成部分的颜色。 |
+| `value` | `f32` | 完成量，单位与 total 相同。 |
+| `total` | `f32` | 总量默认为 1.0。使用百分比时传入 100.0。 |
+| `width` | `f32` | 线宽默认为 3.0 点。 |
+| `live` | `bool` | 在 main 分支上，拖动期间或数值已有动画时传入 true。默认为 false。 |
 
 ## 用法
 

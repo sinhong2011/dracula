@@ -1,0 +1,1 @@
+var e={description:`Choose a star rating with the pointer or arrow keys.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`dracularating`,text:`dracula.rating`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

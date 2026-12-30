@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#switch) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.toggle
@@ -15,12 +17,14 @@ pub fn toggle<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `key` (`str`) 在父级中保持不变的标识符。
-- `label` (`str`) 供辅助技术读取的开关名称。
-- `checked` (`bool`) 当前的开关状态。
-- `action` (`Msg`) 用于切换模型中布尔值的消息。
-- `spec` (`ToggleSpec`) 轨道颜色、滑块、尺寸、点击区高度和禁用状态。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `label` | `str` | 供辅助技术读取的开关名称。 |
+| `checked` | `bool` | 当前的开关状态。 |
+| `action` | `Msg` | 用于切换模型中布尔值的消息。 |
+| `spec` | `ToggleSpec` | 轨道颜色、滑块、尺寸、点击区高度和禁用状态。 |
 
 ## 用法
 

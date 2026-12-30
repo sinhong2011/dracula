@@ -1,1 +1,0 @@
-var e={description:`將數量調整為 1 到 9，達到上下限時對應的按鈕會停用。`,toc:[{depth:2,id:`draculastepper`,text:`dracula.stepper`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

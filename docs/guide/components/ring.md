@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#ring) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.progress_ring
@@ -15,15 +17,17 @@ pub fn progress_ring<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Canvas dimensions in points.
-- `track` (`ui.Color`) Color of the empty track.
-- `ink` (`ui.Color`) Color of the completed portion.
-- `value` (`f32`) Completed amount in the same units as total.
-- `total` (`f32`) Full amount. Defaults to 1.0. Use 100.0 for percentages.
-- `width` (`f32`) Stroke width in points. Defaults to 3.0.
-- `live` (`bool`) On main, pass true during direct dragging or when the value already animates. Defaults to false.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Canvas dimensions in points. |
+| `track` | `ui.Color` | Color of the empty track. |
+| `ink` | `ui.Color` | Color of the completed portion. |
+| `value` | `f32` | Completed amount in the same units as total. |
+| `total` | `f32` | Full amount. Defaults to 1.0. Use 100.0 for percentages. |
+| `width` | `f32` | Stroke width in points. Defaults to 3.0. |
+| `live` | `bool` | On main, pass true during direct dragging or when the value already animates. Defaults to false. |
 
 ## Usage
 

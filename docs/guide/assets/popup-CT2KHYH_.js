@@ -1,1 +1,0 @@
-var e={description:`Replay a popup settling into place from above.`,toc:[{depth:2,id:`draculaanimated`,text:`dracula.animated`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

@@ -1,1 +1,0 @@
-var e={description:`點選色票或用方向鍵選色，查看對應的十六進位色碼。`,toc:[{depth:2,id:`draculaswatchpicker`,text:`dracula.swatch_picker`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#control) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
+## 安裝方式
+
 透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.animated
@@ -12,10 +14,12 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
 ```
 
-- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
-- `effect` (`Effect`) .Control 使用 180 毫秒的彈簧動畫切換樣式，進場時沒有位移。
-- `base` (`ui.Style`) 用 bg 和 radius 指定目標顏色與圓角半徑。
-- `immediate_input` (`bool`) 此預設本身就會略過進場淡入。
+| 參數 | 型別 | 說明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 傳入 draw 的目前檢視。 |
+| `effect` | `Effect` | .Control 使用 180 毫秒的彈簧動畫切換樣式，進場時沒有位移。 |
+| `base` | `ui.Style` | 用 bg 和 radius 指定目標顏色與圓角半徑。 |
+| `immediate_input` | `bool` | 此預設本身就會略過進場淡入。 |
 
 ## 用法
 

@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tooltip) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
 
+## 安裝方式
+
 此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
 
 ```sh
@@ -21,13 +23,15 @@ pub fn tooltip<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
-- `key` (`str`) 在父層中保持不變的識別碼。
-- `text` (`str`) 簡短說明控制項的用途。傳入空字串可停用提示。
-- `state` (`TooltipState`) 可為 Hidden、Visible 或 Dismissed。按 Esc 後，在按鈕內移動游標不會再次開啟提示。
-- `send` (`|TooltipState| -> Msg`) 將提示狀態的變更轉成應用程式訊息。
-- `trigger` (`|mut ui.View<Msg>| -> ()`) 繪製一個可聚焦的按鈕。保留原本操作，或讓說明按鈕送出 .Visible。
+| 參數 | 型別 | 說明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 傳入 draw 的目前檢視。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 取得的主題色。 |
+| `key` | `str` | 在父層中保持不變的識別碼。 |
+| `text` | `str` | 簡短說明控制項的用途。傳入空字串可停用提示。 |
+| `state` | `TooltipState` | 可為 Hidden、Visible 或 Dismissed。按 Esc 後，在按鈕內移動游標不會再次開啟提示。 |
+| `send` | `\|TooltipState\| -> Msg` | 將提示狀態的變更轉成應用程式訊息。 |
+| `trigger` | `\|mut ui.View<Msg>\| -> ()` | 繪製一個可聚焦的按鈕。保留原本操作，或讓說明按鈕送出 .Visible。 |
 
 ## 用法
 

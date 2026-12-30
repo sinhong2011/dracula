@@ -1,0 +1,1 @@
+var e={description:`Add a sample file and remove it to return to the empty view.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaemptystate`,text:`dracula.empty_state`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

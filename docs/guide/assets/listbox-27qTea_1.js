@@ -1,1 +1,0 @@
-var e={description:`Choose a text size with a click, the arrow keys, Home or End.`,toc:[{depth:2,id:`draculalistbox`,text:`dracula.listbox`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

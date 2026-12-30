@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L98)
 
+## 安裝方式
+
 此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
 
 ```sh
@@ -21,15 +23,17 @@ pub fn search_field<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
-- `key` (`str`) 在父層中保持不變的識別碼。
-- `hint` (`str`) 預留文字與無障礙名稱。
-- `model` (`ui.TextField`) 搜尋文字、選取範圍與輸入法組字狀態。
-- `lang` (`Locale`) 清除按鈕的語言。
-- `submit` (`Msg`) 完成組字後按 Enter 送出的訊息。
-- `clear` (`|ui.Id| -> Msg`) 將輸入框的焦點識別碼包裝成清除訊息。
-- `edit` (`|move ui.FieldChange| -> Msg`) 將每次文字變更轉成訊息。
+| 參數 | 型別 | 說明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 傳入 draw 的目前檢視。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 取得的主題色。 |
+| `key` | `str` | 在父層中保持不變的識別碼。 |
+| `hint` | `str` | 預留文字與無障礙名稱。 |
+| `model` | `ui.TextField` | 搜尋文字、選取範圍與輸入法組字狀態。 |
+| `lang` | `Locale` | 清除按鈕的語言。 |
+| `submit` | `Msg` | 完成組字後按 Enter 送出的訊息。 |
+| `clear` | `\|ui.Id\| -> Msg` | 將輸入框的焦點識別碼包裝成清除訊息。 |
+| `edit` | `\|move ui.FieldChange\| -> Msg` | 將每次文字變更轉成訊息。 |
 
 ## 用法
 

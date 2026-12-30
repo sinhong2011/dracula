@@ -1,1 +1,0 @@
-var e={description:`Choose email updates, push notifications or both.`,toc:[{depth:2,id:`draculacheckbox`,text:`dracula.checkbox`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

@@ -1,0 +1,1 @@
+var e={description:`輸入訊息後按 Enter 送出。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculafield`,text:`dracula.field`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

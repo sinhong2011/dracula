@@ -1,0 +1,1 @@
+var e={description:`按 +10 讓圓弧順時針延伸，按 −10 縮短圓弧。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaprogressring`,text:`dracula.progress_ring`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

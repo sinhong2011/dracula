@@ -1,1 +1,0 @@
-var e={description:`输入文字筛选文件。按 Enter 选择第一条结果，按 Esc 清空搜索框。`,toc:[{depth:2,id:`draculasearchfield`,text:`dracula.search_field`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

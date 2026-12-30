@@ -1,0 +1,1 @@
+var e={description:`将草稿送审再发布，观察状态徽章的变化。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculabadge`,text:`dracula.badge`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { quartzdocs, type GroupIcon } from "quartzdocs/vite"
 import { defineConfig } from "vite-plus"
 import locales from "./site.json"
+import { draculaSyntax } from "./syntax.mjs"
 
 const lang = (process.env.DOCS_LANG || "en") as keyof typeof locales
 const { path, description, links, groups } = locales[lang]
@@ -49,7 +50,7 @@ export default defineConfig({
       layout: "centered",
       // GitHub Pages has no server actions. Omit their per-build request ID
       // so an unchanged rebuild keeps the same entry chunk and HTML.
-      ashlar: { deploy: "static", solid: { serverFunctions: false } },
+      ashlar: { deploy: "static", solid: { serverFunctions: false }, mdx: draculaSyntax },
     }),
   ],
 })

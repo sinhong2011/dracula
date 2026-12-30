@@ -1,0 +1,1 @@
+var e={description:`Drag the thumb or use the arrow keys to adjust the percentage.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculapercentslider`,text:`dracula.percent_slider`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

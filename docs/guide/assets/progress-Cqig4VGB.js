@@ -1,0 +1,1 @@
+var e={description:`Adjust the percentage with −10 and +10 to see the bar fill.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaprogress`,text:`dracula.progress`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

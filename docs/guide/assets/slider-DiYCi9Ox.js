@@ -1,0 +1,1 @@
+var e={description:`拖动滑块或用方向键调整百分比。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculapercentslider`,text:`dracula.percent_slider`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

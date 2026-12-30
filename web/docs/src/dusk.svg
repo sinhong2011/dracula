@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 124" fill="none">
+  <defs>
+    <radialGradient id="sky">
+      <stop stop-color="#9c79ed" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#9c79ed" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="moon" x1="0" y1="0" x2=".6" y2="1">
+      <stop stop-color="#e5d9ff"/>
+      <stop offset="1" stop-color="#a588ed"/>
+    </linearGradient>
+    <path id="bat" d="m-15-5 9 4 2-6 4 4 4-4 2 6 9-4-3 9-5 1-1 4-4-1-2 7-2-7-4 1-1-4-5-1z"/>
+    <path id="star" d="M0-6Q.7-.7 5 0 .7.7 0 6-.7.7-5 0-.7-.7 0-6" fill="#aa8ded"/>
+  </defs>
+  <ellipse cx="149" cy="93" rx="113" ry="92" fill="url(#sky)"/>
+  <g stroke="#aa8ded" stroke-opacity=".32">
+    <circle cx="149" cy="91" r="69"/>
+    <circle cx="149" cy="91" r="85" stroke-dasharray="2 6"/>
+  </g>
+  <circle cx="149" cy="91" r="54" fill="url(#moon)"/>
+  <use href="#bat" fill="#302348" transform="translate(151 77) rotate(-9) scale(2.25)"/>
+  <path d="m137 79 9 1-1 4zm27-4-9 4 2 3z" fill="#f3ecff"/>
+  <use href="#bat" fill="#9573d6" transform="translate(73 83) rotate(16) scale(.8)"/>
+  <use href="#bat" fill="#9471d3" transform="translate(218 44) rotate(-18) scale(.52)"/>
+  <use href="#star" x="49" y="49"/>
+  <use href="#star" x="94" y="27"/>
+  <use href="#star" x="229" y="94"/>
+  <use href="#star" transform="translate(191 15) scale(.6)"/>
+  <use href="#star" transform="translate(26 103) scale(.7)"/>
+</svg>

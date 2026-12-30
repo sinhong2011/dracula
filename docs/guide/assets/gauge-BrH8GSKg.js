@@ -1,1 +1,0 @@
-var e={description:`Change storage usage to move the semicircular meter.`,toc:[{depth:2,id:`draculagauge`,text:`dracula.gauge`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

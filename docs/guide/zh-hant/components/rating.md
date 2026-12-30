@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#rating) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
 
+## 安裝方式
+
 此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
 
 ```sh
@@ -18,12 +20,14 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 pub fn rating<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, value: u64, lang: Locale, pick: |RadioPick| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
-- `key` (`str`) 在父層中保持不變的識別碼。
-- `value` (`u64`) 填滿的星星數量，範圍為 0 到 5。
-- `lang` (`Locale`) 供螢幕閱讀器朗讀的星級標籤語言。
-- `pick` (`|RadioPick| -> Msg`) 索引代表 1 到 5 的分數，識別碼指向要聚焦的星星。
+| 參數 | 型別 | 說明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 傳入 draw 的目前檢視。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 取得的主題色。 |
+| `key` | `str` | 在父層中保持不變的識別碼。 |
+| `value` | `u64` | 填滿的星星數量，範圍為 0 到 5。 |
+| `lang` | `Locale` | 供螢幕閱讀器朗讀的星級標籤語言。 |
+| `pick` | `\|RadioPick\| -> Msg` | 索引代表 1 到 5 的分數，識別碼指向要聚焦的星星。 |
 
 ## 用法
 

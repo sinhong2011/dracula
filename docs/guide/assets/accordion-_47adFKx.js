@@ -1,0 +1,1 @@
+var e={description:`点击问题展开答案，再点一次即可收起。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculaaccordion`,text:`dracula.accordion`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

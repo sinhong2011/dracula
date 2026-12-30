@@ -1,0 +1,25 @@
+/* Shared by the Gallery and the QuartzDocs theme. */
+:root {
+  --dr-page: #fafafa;
+  --dr-panel: #fff;
+  --dr-ink: #17171b;
+  --dr-text: #65656d;
+  --dr-line: #e5e5e9;
+  --dr-soft: #f0f0f2;
+  --dr-dot: #e7e6eb;
+  --dr-violet: #6344bf;
+  --dr-tint: #f0ebff;
+  --dr-string: #067561;
+}
+:root:is(.dark, [data-theme="dark"]) {
+  --dr-page: #141417;
+  --dr-panel: #1d1d22;
+  --dr-ink: #f7f7f9;
+  --dr-text: #aaaab4;
+  --dr-line: #32323b;
+  --dr-soft: #27272e;
+  --dr-dot: #303039;
+  --dr-violet: #c4abff;
+  --dr-tint: #342949;
+  --dr-string: #79dcc3;
+}

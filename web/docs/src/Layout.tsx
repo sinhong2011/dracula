@@ -23,6 +23,9 @@ export default function Guide(props: ParentProps) {
       <For each={Object.entries(locales)}>
         {([lang, { path }]) => <Link rel="alternate" hreflang={lang} href={url(path) + "/"} />}
       </For>
+      <Show when={!slug()}>
+        <span class="guide-mark" aria-hidden="true" />
+      </Show>
       <Show when={component()} keyed>
         {id => (
           <iframe class="preview" height="376" width="100%" loading="lazy"

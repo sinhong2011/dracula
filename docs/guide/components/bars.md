@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#bars) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.mirrored_bars
@@ -13,14 +15,16 @@ pub fn mirrored_bars<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size,
     upper: [u64], lower: [u64], colors: BarColors, count: u64, active: bool = true)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `size` (`ui.Size`) Chart width and height in points.
-- `upper` (`[u64]`) Values that extend above the axis.
-- `lower` (`[u64]`) Values that extend below the axis.
-- `colors` (`BarColors`) Colors for both series, the tracks and the axis.
-- `count` (`u64`) Expected length of each series.
-- `active` (`bool`) Defaults to true. Set false to show only the grid.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `size` | `ui.Size` | Chart width and height in points. |
+| `upper` | `[u64]` | Values that extend above the axis. |
+| `lower` | `[u64]` | Values that extend below the axis. |
+| `colors` | `BarColors` | Colors for both series, the tracks and the axis. |
+| `count` | `u64` | Expected length of each series. |
+| `active` | `bool` | Defaults to true. Set false to show only the grid. |
 
 ## Usage
 

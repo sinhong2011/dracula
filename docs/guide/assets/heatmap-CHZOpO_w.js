@@ -1,0 +1,1 @@
+var e={description:`查看兩個專案在 48 天內的提交活動。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaheatmap`,text:`dracula.heatmap`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

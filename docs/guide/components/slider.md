@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#slider) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.percent_slider
@@ -13,13 +15,15 @@ pub fn percent_slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: i32
     live: bool, spec: PercentSpec, change: |PercentChange| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `label` (`str`) Accessible name for the slider.
-- `value` (`i32`) Integer percentage clamped to 0–100.
-- `live` (`bool`) True during a drag. Clear on release or cancel.
-- `spec` (`PercentSpec`) Width, colors, optional ticks and wheel input.
-- `change` (`|PercentChange| -> Msg`) Converts .Set, .Drag or .Wheel into a message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `label` | `str` | Accessible name for the slider. |
+| `value` | `i32` | Integer percentage clamped to 0–100. |
+| `live` | `bool` | True during a drag. Clear on release or cancel. |
+| `spec` | `PercentSpec` | Width, colors, optional ticks and wheel input. |
+| `change` | `\|PercentChange\| -> Msg` | Converts .Set, .Drag or .Wheel into a message. |
 
 ## Usage
 

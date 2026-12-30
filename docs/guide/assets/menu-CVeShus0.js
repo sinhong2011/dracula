@@ -1,1 +1,0 @@
-var e={description:`试着在菜单中切换语言。这里只会改变示例中的选项，文档语言保持不变。`,toc:[{depth:2,id:`draculamenu`,text:`dracula.menu`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

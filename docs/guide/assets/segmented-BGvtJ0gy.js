@@ -1,0 +1,1 @@
+var e={description:`切換日、週、月三種範圍。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculasegmented`,text:`dracula.segmented`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

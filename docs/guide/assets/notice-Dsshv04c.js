@@ -1,0 +1,1 @@
+var e={description:`比較一般、成功與錯誤提示在頁面中的樣式。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculanotice`,text:`dracula.notice`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

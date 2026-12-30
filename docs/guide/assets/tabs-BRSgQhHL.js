@@ -1,0 +1,1 @@
+var e={description:`点击选项卡或使用方向键切换邮箱。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculatabs`,text:`dracula.tabs`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

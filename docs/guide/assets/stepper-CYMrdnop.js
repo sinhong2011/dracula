@@ -1,0 +1,1 @@
+var e={description:`将数量调整为 1 到 9，达到上下限时对应的按钮会禁用。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculastepper`,text:`dracula.stepper`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

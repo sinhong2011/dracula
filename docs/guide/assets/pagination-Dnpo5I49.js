@@ -1,1 +1,0 @@
-var e={description:`点击页码直接跳页，或用箭头逐页浏览。`,toc:[{depth:2,id:`draculapagination`,text:`dracula.pagination`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

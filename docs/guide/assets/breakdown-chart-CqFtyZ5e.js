@@ -1,1 +1,0 @@
-var e={description:`比较专注工作、会议和行政事务各占多少时间。`,toc:[{depth:2,id:`draculabreakdownchart`,text:`dracula.breakdown_chart`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

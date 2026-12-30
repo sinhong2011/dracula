@@ -1,0 +1,1 @@
+var e={description:`用 −10 和 +10 調整百分比，觀察進度條的長度。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaprogress`,text:`dracula.progress`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#field) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L154)
 
+## 安装方式
+
 通过 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 运行 `dracula gallery`，或[添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## dracula.field
@@ -15,13 +17,15 @@ pub fn field<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
-- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
-- `key` (`str`) 输入框本身的标识符，可用于请求焦点。
-- `hint` (`str`) 输入框为空时显示的提示文字。
-- `model` (`ui.TextField`) 文本、选区和输入法组字状态。
-- `submit` (`Msg`) 完成组字后按 Enter 发送的消息。
-- `edit` (`|move ui.FieldChange| -> Msg`) 将每次编辑包装成应用消息。
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
+| `key` | `str` | 输入框本身的标识符，可用于请求焦点。 |
+| `hint` | `str` | 输入框为空时显示的提示文字。 |
+| `model` | `ui.TextField` | 文本、选区和输入法组字状态。 |
+| `submit` | `Msg` | 完成组字后按 Enter 发送的消息。 |
+| `edit` | `\|move ui.FieldChange\| -> Msg` | 将每次编辑包装成应用消息。 |
 
 ## 用法
 

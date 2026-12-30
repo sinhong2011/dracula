@@ -1,1 +1,0 @@
-var e={description:`Switch mailboxes with a click or the arrow keys.`,toc:[{depth:2,id:`draculatabs`,text:`dracula.tabs`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

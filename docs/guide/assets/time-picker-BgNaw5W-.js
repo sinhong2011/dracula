@@ -1,1 +1,0 @@
-var e={description:`分別調整每日提醒的小時和分鐘。`,toc:[{depth:2,id:`draculatimepicker`,text:`dracula.time_picker`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

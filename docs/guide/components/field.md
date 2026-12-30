@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L154)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.field
@@ -15,13 +17,15 @@ pub fn field<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
-- `key` (`str`) ID of the input itself. Use it to request focus.
-- `hint` (`str`) Placeholder shown when the field is empty.
-- `model` (`ui.TextField`) Text, selection and IME composition state.
-- `submit` (`Msg`) Message for Enter after composition finishes.
-- `edit` (`|move ui.FieldChange| -> Msg`) Wraps each edit in an app message.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `p` | `Palette` | Theme colors from dracula.palette(app.dark). |
+| `key` | `str` | ID of the input itself. Use it to request focus. |
+| `hint` | `str` | Placeholder shown when the field is empty. |
+| `model` | `ui.TextField` | Text, selection and IME composition state. |
+| `submit` | `Msg` | Message for Enter after composition finishes. |
+| `edit` | `\|move ui.FieldChange\| -> Msg` | Wraps each edit in an app message. |
 
 ## Usage
 

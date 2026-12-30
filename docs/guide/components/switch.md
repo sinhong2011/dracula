@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#switch) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39)
 
+## Installation
+
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.toggle
@@ -15,12 +17,14 @@ pub fn toggle<Msg>(
 )
 ```
 
-- `v` (`ui.View<Msg>`) Current view passed to draw.
-- `key` (`str`) Stable ID within the parent.
-- `label` (`str`) Accessible name for the switch.
-- `checked` (`bool`) Current on or off state.
-- `action` (`Msg`) Message to toggle the value in your model.
-- `spec` (`ToggleSpec`) Track colors, thumb, size, hit height and disabled state.
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | Current view passed to draw. |
+| `key` | `str` | Stable ID within the parent. |
+| `label` | `str` | Accessible name for the switch. |
+| `checked` | `bool` | Current on or off state. |
+| `action` | `Msg` | Message to toggle the value in your model. |
+| `spec` | `ToggleSpec` | Track colors, thumb, size, hit height and disabled state. |
 
 ## Usage
 

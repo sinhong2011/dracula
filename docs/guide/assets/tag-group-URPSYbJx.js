@@ -1,0 +1,1 @@
+var e={description:`同时选择多个标签，也能逐一取消。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculataggroup`,text:`dracula.tag_group`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

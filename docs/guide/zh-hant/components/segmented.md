@@ -4,6 +4,8 @@
 
 Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#segmented) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L125)
 
+## 安裝方式
+
 透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.segmented
@@ -13,13 +15,15 @@ pub fn segmented<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], values: [i32
     selected: i32, spec: SegmentSpec, pick: |i32| -> Msg)
 ```
 
-- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
-- `key` (`str`) 在父層中保持不變的識別碼。
-- `labels` (`[str]`) 依顯示順序排列的選項文字。
-- `values` (`[i32]`) 依相同順序為每個選項指定整數。
-- `selected` (`i32`) 要標示的值。找不到時不選取任何項目。
-- `spec` (`SegmentSpec`) 各段寬度、顏色與字型。
-- `pick` (`|i32| -> Msg`) 將選定的值轉換成訊息。
+| 參數 | 型別 | 說明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 傳入 draw 的目前檢視。 |
+| `key` | `str` | 在父層中保持不變的識別碼。 |
+| `labels` | `[str]` | 依顯示順序排列的選項文字。 |
+| `values` | `[i32]` | 依相同順序為每個選項指定整數。 |
+| `selected` | `i32` | 要標示的值。找不到時不選取任何項目。 |
+| `spec` | `SegmentSpec` | 各段寬度、顏色與字型。 |
+| `pick` | `\|i32\| -> Msg` | 將選定的值轉換成訊息。 |
 
 ## 用法
 

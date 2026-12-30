@@ -1,1 +1,0 @@
-var e={description:`Pick a delivery frequency with a click or the arrow keys.`,toc:[{depth:2,id:`dracularadiogroup`,text:`dracula.radio_group`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};
