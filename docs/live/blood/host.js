@@ -319,6 +319,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
   const containers = accessOverlay ? [access, accessOverlay] : [access]
   const nodes = new Map()
   const gridRows = []
+  let gridBody = null
   let gridFocus = 0n
   let downloadFocus = 0n
   const pendingMoves = new Map()
@@ -549,11 +550,12 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       return
     }
     const role = e.target.getAttribute?.('role')
-    const choice = ['radio', 'tab', 'option', 'gridcell', 'columnheader'].includes(role) && !['PageUp', 'PageDown'].includes(e.key)
     const component = access.parentNode?.dataset?.component
+    const choice = ['radio', 'tab', 'option', 'gridcell', 'columnheader'].includes(role) &&
+      (component === 'advanced-grid' || !['PageUp', 'PageDown'].includes(e.key))
     const menu = component === 'menu' && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
     const clock = component === 'time-picker' && ['ArrowUp', 'ArrowDown'].includes(e.key)
-    if ((role === 'slider' || menu || choice || clock) && navigationKeys.has(e.key) && !e.shiftKey) {
+    if ((role === 'slider' || role === 'scrollbar' || menu || choice || clock) && navigationKeys.has(e.key) && !e.shiftKey) {
       e.preventDefault()
       setClass('pointer-focus', false)
       send(ev.key, 0, navigationKeys.get(e.key))
@@ -588,8 +590,25 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
     const component = surfaceEl?.dataset?.component
     const menu = component === 'menu'
     const tabs = component === 'tabs'
-    const grid = component === 'data-grid'
-    gridFocus = grid ? nextFocus || gridFocus || frame.controls[0]?.id : 0n
+    // The advanced example also contains a toolbar, checkboxes, percentage
+    // handles and a pager. Only the actual cells share a roving tab stop.
+    const advanced = component === 'advanced-grid'
+    const header = advanced && frame.controls.find(c => c.role === ROLE.switch)?.rect
+    const isCell = c => component === 'data-grid' || (advanced && c.role === ROLE.button &&
+      ((c.flags & A11Y_FLAG.selectable) || (c.rect[1] === header?.[1] && !/^\d+$/.test(c.value))))
+    if (!advanced && component !== 'data-grid') gridFocus = 0n
+    else if (frame.controls.some(c => c.id === nextFocus && isCell(c))) gridFocus = nextFocus
+    else if (!frame.controls.some(c => c.id === gridFocus && isCell(c))) gridFocus = frame.controls.find(isCell)?.id ?? 0n
+    if (advanced !== !!gridBody) {
+      while (gridRows.length) gridRows.pop().remove()
+      gridBody?.remove()
+      gridBody = advanced ? document.createElement('div') : null
+      if (gridBody) {
+        gridBody.id = 'example-grid'
+        gridBody.setAttribute('role', 'grid')
+        gridBody.setAttribute('aria-labelledby', surfaceEl.getAttribute('aria-labelledby'))
+      }
+    }
     const disclosure = component === 'accordion' || component === 'collapsible'
     const output = component && document.getElementById('example-output')
     const isSurfaceOwned = node => !!node && (inAccess(node) || (surfaceEl != null && node === surfaceEl))
@@ -616,27 +635,35 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       let baseIx = 0, ovIx = 0
       let rowCount = 0, rowY, column = 0
       for (const c of frame.controls) {
+        // The wheel target spans the entire body. It isn't a separate button.
+        if (advanced && c.role === ROLE.group) continue
         live.add(c.id)
         const isOverlay = !!(c.flags & CTRL_OVERLAY)
         let host = (isOverlay && accessOverlay) ? accessOverlay : access
-        let idx = host === accessOverlay ? ovIx++ : baseIx++
+        let idx
+        const grid = isCell(c)
         // Blood emits the gallery grid in display order. Group cells by
         // their shared top edge so sorting keeps real rows in the mirror.
         if (grid) {
+          if (gridBody && !rowCount) {
+            const ref = access.children[baseIx++] ?? null
+            if (ref !== gridBody) access.insertBefore(gridBody, ref)
+          }
           if (rowY !== c.rect[1]) {
             rowY = c.rect[1]
             column = 0
             if (!gridRows[rowCount]) {
               const row = document.createElement('div')
               row.setAttribute('role', 'row')
-              access.append(row)
+              const parent = gridBody ?? access
+              parent.append(row)
               gridRows.push(row)
             }
             rowCount++
           }
           host = gridRows[rowCount - 1]
           idx = column++
-        }
+        } else idx = host === accessOverlay ? ovIx++ : baseIx++
         const input = c.role === ROLE.textField
         let b = nodes.get(c.id)
         if (b && input !== isInputElement(b)) { dropNode(c.id, b); b = null }
@@ -702,7 +729,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
             b.setAttribute('aria-controls', output.id)
             if (selected) output.setAttribute('aria-labelledby', b.id)
           }
-        } else if (input && component === 'search-field') {
+        } else if (input && (component === 'search-field' || advanced)) {
           b.setAttribute('role', 'searchbox')
         } else if (c.role === ROLE.radio) {
           const selected = !!(c.flags & A11Y_FLAG.checked)
@@ -714,7 +741,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           b.setAttribute('role', 'menuitemradio')
           b.setAttribute('aria-checked', String(!!(c.flags & A11Y_FLAG.selected)))
         } else if (c.role === ROLE.switch) {
-          const wantRole = isMixedSwitch || component === 'checkbox' ? 'checkbox' : 'switch'
+          const wantRole = isMixedSwitch || advanced || component === 'checkbox' ? 'checkbox' : 'switch'
           const checked = isMixedSwitch ? 'mixed' : String(!!(c.flags & A11Y_FLAG.checked))
           if (b.role !== wantRole) b.role = wantRole
           if (b.ariaChecked !== checked) b.ariaChecked = checked
@@ -727,9 +754,11 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           b.setAttribute('aria-expanded', 'false')
         } else b.removeAttribute('aria-haspopup')
         const desc = !grid && !input && c.value && c.value !== c.name && !isMixedSwitch ? c.value : ''
-        // ui.web v2 represents this demo's slider as a button with a numeric value.
+        // ui.web v2 represents percentage ranges as buttons with numeric values.
         if (isPlainButton && /^\d{1,3}$/.test(desc)) {
-          b.setAttribute('role', 'slider')
+          const scroll = advanced && y !== header?.[1]
+          b.setAttribute('role', scroll ? 'scrollbar' : 'slider')
+          if (scroll) b.setAttribute('aria-controls', gridBody.id)
           b.setAttribute('aria-valuemin', '0')
           b.setAttribute('aria-valuemax', '100')
           b.setAttribute('aria-valuenow', desc)
@@ -754,6 +783,12 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         }
       }
       while (gridRows.length > rowCount) gridRows.pop().remove()
+      if (output && advanced) {
+        // Read the empty state and pager. Cells already have accessible names.
+        const fromY = rowCount === 1 && header ? header[1] + header[3] : frame.controls.at(-1)?.rect[1]
+        const label = frame.runs.filter(r => r.y >= fromY).map(r => r.text).join(' ')
+        if (output.textContent !== label) output.textContent = label
+      }
       if (output && component === 'loading-button') {
         const busy = frame.controls.find(c => c.id === downloadFocus && (c.flags & A11Y_FLAG.disabled))
         const label = busy?.name ?? ''

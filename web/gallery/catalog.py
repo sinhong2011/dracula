@@ -17,7 +17,7 @@ LOCALES = ["en", "zh-Hant", "zh-Hans"]
 GROUPS = {
     "controls": ["button", "button-group", "switch", "checkbox", "radio-group", "segmented", "slider", "field", "menu"],
     "forms": ["stepper", "rating", "search-field", "tag-group", "swatch-picker", "listbox", "time-picker"],
-    "display": ["badge", "avatar", "avatar-group", "accordion", "collapsible", "kbd", "stat-card", "data-grid", "empty-state"],
+    "display": ["badge", "avatar", "avatar-group", "accordion", "collapsible", "kbd", "stat-card", "data-grid", "advanced-grid", "empty-state"],
     "navigation": ["breadcrumb", "pagination", "tabs"],
     "charts": ["sparkline", "bars", "ring", "progress", "bar-chart", "area-chart", "donut-chart",
                "heatmap", "gauge", "breakdown-chart"],
@@ -30,10 +30,11 @@ MAIN_ONLY = {
     "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker",
     "button-group", "listbox", "time-picker", "avatar-group", "banner", "collapsible",
     "bar-chart", "area-chart", "donut-chart", "heatmap", "gauge", "breakdown-chart",
-    "data-grid", "loading-button", "spinner",
+    "data-grid", "loading-button", "spinner", "advanced-grid",
 }
 SEARCH_ALIASES = {
     "data-grid": ["dracula.table", "datagrid", "data table", "資料網格", "数据网格"],
+    "advanced-grid": ["dracula.update_grid", "GridModel", "GridSpec", "virtualized table", "虛擬化表格", "虚拟化表格"],
     "loading-button": ["dracula.loading_state", "busy", "下載", "下载"],
     "spinner": ["indeterminate progress", "loading indicator"],
 }
@@ -728,6 +729,24 @@ ENTRIES = [
         {
             "label": ("Visible description of the task. Use an empty string if nearby text already describes it.",
                       "說明目前工作的文字。若旁邊已有說明，可傳入空字串。", "说明当前任务的文字。若旁边已有说明，可传入空字符串。"),
+        },
+    ),
+    (
+        "AdvancedGrid", "advanced-grid", "advanced_grid", "advanced_grid",
+        ("Only visible rows are rendered. Use the arrow keys to move between cells, Page Up or Page Down to move by a screen and Space to select a file.",
+         "表格只繪製可見的列。用方向鍵在儲存格之間移動，按 Page Up 或 Page Down 捲動一個畫面，按空白鍵選取檔案。",
+         "表格只绘制可见的行。用方向键在单元格之间移动，按 Page Up 或 Page Down 滚动一屏，按空格键选择文件。"),
+        None,
+        {
+            "model": ("Initialize with dracula.GridModel.new(). Call replace with columns and row-major cells when the data changes. Use paginate(25) for 25 rows per page or paginate(0) for one scrolling list.",
+                      "用 dracula.GridModel.new() 初始化。資料變更時呼叫 replace，傳入欄位和逐列排列的儲存格。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。",
+                      "用 dracula.GridModel.new() 初始化。数据变化时调用 replace，传入列和逐行排列的单元格。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。"),
+            "spec": ("Set the grid width, visible row count and language in GridSpec. Pair a zero-based filter_col with filters to offer exact matches in that column.",
+                     "在 GridSpec 設定表格寬度、可見列數及語言。將從 0 開始的欄位索引 filter_col 搭配 filters 使用，依該欄的值精確篩選。",
+                     "在 GridSpec 设置表格宽度、可见行数和语言。将从 0 开始的列索引 filter_col 与 filters 配合使用，按该列的值精确筛选。"),
+            "change": ("Map GridChange to a message and pass the event to dracula.update_grid to update the model and keyboard focus.",
+                       "將 GridChange 轉為訊息，並將事件傳給 dracula.update_grid 以更新模型及鍵盤焦點。",
+                       "将 GridChange 转为消息，并将事件传给 dracula.update_grid 以更新模型和键盘焦点。"),
         },
     ),
 ]

@@ -99,12 +99,22 @@ pub fn search_field<Msg>(
     mut v: ui.View<Msg>, p: Palette, key: str, hint: str, model: ui.TextField, lang: Locale,
     move submit: Msg, clear: |ui.Id| -> Msg, edit: |move ui.FieldChange| -> Msg,
 ) {
+    search_control(mut v, p, key, hint, model, lang, false, move submit, clear, edit)
+}
+
+// In a toolbar the parent already owns the surface and its border. Keep the
+// same field, focus target, clear action and IME handling in both variants.
+priv fn search_control<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, hint: str, model: ui.TextField, lang: Locale, inline_field: bool,
+    move submit: Msg, clear: |ui.Id| -> Msg, edit: |move ui.FieldChange| -> Msg,
+) {
     let input = v.scope_id().child(key).child("input")
-    let shell = v.style(ui.Style { bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 10.0, focus_for: input })
+    let shell = if inline_field { v.style(ui.Style { radius: 4.0, focus_for: input }) }
+        else { v.style(ui.Style { bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 10.0, focus_for: input }) }
     v.row(key, ui.Box { style: shell, h: .Fixed(38.0), align: .Center, gap: 6.0,
-        pad: ui.Insets { left: 10.0, right: 5.0 } }) { mut v =>
+        pad: ui.Insets { left: if inline_field { 8.0 } else { 10.0 }, right: 5.0 } }) { mut v =>
         v.canvas_static("glass", ui.Size { w: 18.0, h: 18.0 }) { mut c =>
-            let line = ui.canvas.StrokeStyle { ink: p.muted, width: 1.6, caps: ui.CAP_ROUND }
+            let line = ui.canvas.StrokeStyle { ink: p.muted, width: if inline_field { 1.4 } else { 1.6 }, caps: ui.CAP_ROUND }
             c.arc(ui.canvas.Pt.new(7.5, 7.5), 5.6, 0.0, 6.2831853, line)
             c.line(ui.canvas.Pt.new(11.6, 11.6), ui.canvas.Pt.new(16.0, 16.0), line)
         }

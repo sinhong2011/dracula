@@ -122,6 +122,88 @@ def check(page, url, touch):
             expect(target).to_have_value("Budget")
 
 
+def check_advanced_grid(page, touch):
+    page.evaluate("location.hash = 'advanced-grid'")
+    surface = page.locator('#surface[data-component="advanced-grid"]')
+    grid = surface.get_by_role("grid")
+    expect(grid).to_have_accessible_name("Advanced data grid")
+    expect(grid.get_by_role("columnheader")).to_have_count(3)
+    expect(grid.get_by_role("row")).to_have_count(5)
+    expect(grid.locator('[tabindex="0"]')).to_have_count(1)
+    expect(surface.get_by_role("checkbox")).to_have_count(5)
+    expect(surface.get_by_role("button", name="", exact=True)).to_have_count(0)
+    status = page.locator("#example-output")
+    expect(status).to_have_text("1000 rows 1 / 40")
+
+    def activate(target):
+        target.scroll_into_view_if_needed()
+        box = target.bounding_box()
+        click = page.touchscreen.tap if touch else page.mouse.click
+        click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+
+    search = surface.get_by_role("searchbox", name="Search")
+    activate(search)
+    page.keyboard.insert_text("No match")
+    expect(grid.get_by_role("gridcell")).to_have_count(0)
+    expect(status).to_contain_text("No matching rows")
+    page.keyboard.press("Escape")
+    expect(search).to_be_focused()
+    page.keyboard.insert_text("Plan")
+    expect(search).to_have_value("Plan")
+    expect(status).to_have_text("250 rows 1 / 10")
+    activate(surface.get_by_role("button", name="All types"))
+    expect(status).to_have_text("84 rows 1 / 4")
+    activate(surface.get_by_role("button", name="Clear search"))
+    expect(search).to_be_focused()
+    expect(status).to_have_text("334 rows 1 / 14")
+    activate(surface.get_by_role("checkbox", name="Select page"))
+    expect(surface.get_by_role("checkbox", name="Select Brief.pdf")).to_be_checked()
+    activate(surface.get_by_role("button", name="Next page"))
+    expect(status).to_have_text("25 selected 2 / 14")
+    expect(surface.get_by_role("checkbox", name="Select page")).not_to_be_checked()
+    activate(surface.get_by_role("button", name="Clear selection"))
+    size = grid.get_by_role("columnheader", name="KB")
+    activate(size)
+    expect(size).to_have_attribute("aria-sort", "ascending")
+    page.keyboard.press("ArrowDown")
+    first = grid.get_by_role("gridcell", name="KB 12", exact=True)
+    expect(first).to_be_focused()
+    page.keyboard.press("PageDown")
+    expect(first).to_have_count(0)
+    expect(grid.locator('[role=gridcell]:focus')).to_have_attribute("aria-selected", "true")
+    page.keyboard.press("PageUp")
+    expect(first).to_be_focused()
+    page.keyboard.press("Space")
+    expect(surface.get_by_role("checkbox", name="Select Brief.pdf")).to_be_checked()
+    expect(surface.get_by_role("checkbox", name="Select page")).to_have_attribute("aria-checked", "mixed")
+
+    resize = surface.get_by_role("slider", name="Resize File")
+    column = grid.get_by_role("columnheader", name="File")
+    width = column.bounding_box()["width"]
+    resize.focus()
+    page.keyboard.press("ArrowRight")
+    expect(column).to_have_css("width", f"{width + 8:g}px")
+    page.keyboard.press("Enter")
+    expect(column).to_have_css("width", f"{width:g}px")
+    rail = surface.get_by_role("scrollbar", name="Scroll rows")
+    rail.focus()
+    page.keyboard.press("End")
+    expect(rail).to_have_attribute("aria-valuenow", "100")
+    expect(first).to_have_count(0)
+    page.keyboard.press("Home")
+    expect(rail).to_have_attribute("aria-valuenow", "0")
+    expect(first).to_have_count(1)
+    expect(grid.locator('[tabindex="0"]')).to_have_count(1)
+    if not touch:
+        box = resize.bounding_box()
+        x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+        page.mouse.move(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 24, y, steps=4)
+        page.mouse.up()
+        expect(column).to_have_css("width", f"{width + 24:g}px")
+
+
 def check_navigation(page, url):
     page.goto(url + "gallery/?lang=zh-Hans#swatch-picker")
     expect(page.locator("#setup")).to_have_attribute("href", "../guide/zh-hans/adoption/")
@@ -157,6 +239,9 @@ def check_navigation(page, url):
         expect(page.locator('#groups a[href="#data-grid"]')).to_be_visible()
     query.press("Enter")
     expect(current).to_have_attribute("href", "#data-grid")
+    for term in ("GridModel", "dracula.update_grid", "虛擬化表格", "虚拟化表格"):
+        query.fill(term)
+        expect(page.locator('#groups a[href="#advanced-grid"]')).to_be_visible()
 
 
 def check_playback(page):
@@ -243,6 +328,7 @@ def main():
                         page = browser.new_page(color_scheme=theme, has_touch=touch,
                                                 viewport={"width": 390 if touch else 1360, "height": 900})
                         check(page, url, touch)
+                        check_advanced_grid(page, touch)
                         check_playback(page)
                         page.close()
                         print(theme, "touch" if touch else "mouse", "passed")

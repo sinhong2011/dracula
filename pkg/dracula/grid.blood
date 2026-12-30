@@ -125,15 +125,56 @@ priv fn grid_keys<Msg>(mut v: ui.View<Msg>, root: ui.Id, columns: [GridColumn], 
     }
 }
 
+// The static, sortable and virtual tables share the same frame and row
+// treatment. Pointer feedback belongs to the row, keyboard focus to a cell.
+priv fn grid_frame_style<Msg>(mut v: ui.View<Msg>, p: Palette) -> ui.StyleId {
+    v.style(ui.Style { bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 7.0, clip_children: true })
+}
+
+priv fn grid_shade(p: Palette) -> ui.Color {
+    ui.Color.over_srgb(p.surface, p.ink, 0.035)
+}
+
+priv fn grid_divider<Msg>(mut v: ui.View<Msg>, p: Palette, key: str) {
+    let style = v.style(ui.Style { bg: .Some(ui.Color.over_srgb(p.surface, p.line, 0.64)) })
+    v.rect(key, ui.Box { h: .Fixed(1.0), style })
+    v.decorative()
+}
+
+priv fn grid_row_color<Msg>(mut v: ui.View<Msg>, p: Palette, id: ui.Id, key: str, selected: bool) -> ui.Color {
+    let hot = v.hover_within(id)
+    let amount = (if selected { 0.065f32 } else { 0.0f32 }) + (if hot { 0.035f32 } else { 0.0f32 })
+    ui.Color.over_srgb(p.surface, p.ink, ui.clamp01(animated_value(mut v, key, amount)))
+}
+
+priv fn grid_sort_mark<Msg>(mut v: ui.View<Msg>, ink: ui.Color, descending: bool) {
+    v.canvas_static("mark", ui.Size { w: 14.0, h: 14.0 }) { mut c =>
+        let line = ui.canvas.StrokeStyle { ink, width: 1.25, caps: ui.CAP_ROUND }
+        let tip = if descending { 11.5f32 } else { 2.5f32 }
+        let wing = if descending { 8.0f32 } else { 6.0f32 }
+        let end = ui.canvas.Pt.new(7.0, tip)
+        c.line(ui.canvas.Pt.new(7.0, 14.0 - tip), end, line)
+        c.line(ui.canvas.Pt.new(3.5, wing), end, line)
+        c.line(ui.canvas.Pt.new(10.5, wing), end, line)
+    }
+    v.decorative()
+}
+
+priv fn grid_cell_style<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, head: bool, enabled: bool) -> ui.StyleId {
+    let base = ui.Style { clip_children: true, focus_for: v.scope_id().child(key) }
+    if head && enabled {
+        return hover_style(mut v, key, ui.Style { hover_bg: .Some(p.ink.scale_alpha(0.045)), ..base })
+    }
+    v.style(base)
+}
+
 priv fn grid_view<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [GridColumn], cells: [str],
     state: GridState, interactive: bool, pick: |GridPick| -> Option<Msg>) {
     if columns.len == 0 { return }
     let order = grid_order(columns, cells, state)
-    let shell = v.style(ui.Style {
-        bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 11.0, clip_children: true
-    })
-    let rule = v.style(ui.Style { bg: .Some(p.line.scale_alpha(0.62)) })
+    let shell = grid_frame_style(mut v, p)
     let width = (v.width() - 4.0) / columns.len.to_f32()
+    let pad = if width < 90.0 { 6.0f32 } else { 12.0f32 }
     v.col(key, ui.Box { style: shell, pad: ui.Insets.all(2.0) }) { mut v =>
         let root = v.scope_id()
         for pos in 0u64..(order.len() + 1) {
@@ -141,13 +182,10 @@ priv fn grid_view<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [Grid
             let index = if head { 0u64 } else { order[pos - 1] }
             let row = if head { "header" } else { "row-${index}" }
             let selected = !head && state.selected == .Some(index)
-            let shade = if head { 0.055f32 } else if pos % 2 == 0 { 0.018f32 } else { 0.0f32 }
-            let base = ui.Color.over_srgb(p.surface, p.ink, shade)
-            let t = if interactive && !head {
-                ui.clamp01(animated_value(mut v, "choice:${row}", if selected { 1.0 } else { 0.0 }))
-            } else { 0.0f32 }
-            let bg = ui.Color.over_srgb(base, p.accent, t * 0.10)
-            if !head { v.rect("rule-${index}", ui.Box { style: rule, h: .Fixed(1.0) }) }
+            let bg = if head { grid_shade(p) }
+                else if interactive { grid_row_color(mut v, p, root.child(row), "choice:${row}", selected) }
+                else { p.surface }
+            if !head { grid_divider(mut v, p, "rule-${index}") }
             let background = v.style(ui.Style { bg: .Some(bg) })
             v.row(row, ui.Box { style: background, h: .Fixed(if head { 36.0 } else { 35.0 }) }) { mut v =>
                 for col in 0u64..columns.len {
@@ -156,17 +194,9 @@ priv fn grid_view<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [Grid
                     let enabled = interactive && (!head || columns[col].sortable)
                     let sorted = head && enabled && state.sort == .Some(col)
                     let value = if head { columns[col].label.clone() } else { grid_value(cells, columns.len, index, col) }
-                    let fill = if active { ui.Color.over_srgb(bg, p.accent, 0.10) } else { bg }
-                    let base_style = ui.Style { bg: .Some(fill), clip_children: true }
-                    let style = if enabled {
-                        hover_style(mut v, id, ui.Style {
-                            hover_bg: .Some(ui.Color.over_srgb(fill, p.accent, 0.08))
-                            pressed_bg: .Some(ui.Color.over_srgb(fill, p.accent, 0.16))
-                            focus_for: v.scope_id().child(id), ..base_style
-                        })
-                    } else { v.style(base_style) }
+                    let style = grid_cell_style(mut v, p, id, head, enabled)
                     let right = columns[col].numeric
-                    v.row(id, ui.Box { style, h: .Fill, pad: ui.Insets.xy(8.0, 0.0), align: .Center,
+                    v.row(id, ui.Box { style, h: .Fill, pad: ui.Insets.xy(pad, 0.0), align: .Center,
                         justify: if right { .End } else { .Start } }) { mut v =>
                         if enabled {
                             let next = if head {
@@ -179,22 +209,22 @@ priv fn grid_view<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [Grid
                                 else if sorted { v.describe(ui.SELECTED, if state.descending { "↓" } else { "↑" }) }
                             }
                         }
-                        let ink = if sorted || active { p.accent } else if head { p.muted } else { p.ink }
-                        let face = if head { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }
+                        let ink = if head && !sorted { p.muted } else { p.ink }
+                        let face = if head { ui.FACE_MEDIUM } else { ui.FACE_REGULAR }
                         let font = ui.Font.aligned(if head { 12.0 } else { 13.0 }, face, if right { .Right } else { .Left })
                         let text = v.style(ui.Style { font, color: .Some(ink) })
-                        let room = std.f32.max(0.0, width - (if sorted { 32.0 } else { 16.0 }))
-                        let short = fit_font(mut v, value, font, room)
+                        let room = std.f32.max(0.0, width - pad * 2.0 - (if sorted { 14.0 } else { 0.0 }))
+                        let short = grid_caption(mut v, value, font, room)
                         // Keep the caret beside the heading, reserving full
                         // advances for the CJK fallback face on canvas hosts.
                         let span: ui.Sizing = if sorted {
                             .Fixed(std.f32.min(room, widget_width(mut v, short, font, 13.0) + 2.0))
                         } else { .Fill }
-                        if sorted && right { menu_mark(mut v, ink, false, !state.descending) }
+                        if sorted && right { grid_sort_mark(mut v, ink, state.descending) }
                         v.text_box("text", short, span, .Hug, text)
                         if enabled { v.decorative() }
                         else { v.describe_label(value); if head { v.describe_heading() } }
-                        if sorted && !right { menu_mark(mut v, ink, false, !state.descending) }
+                        if sorted && !right { grid_sort_mark(mut v, ink, state.descending) }
                     }
                     // Masked input attaches to the just-closed cell. Attaching
                     // while it is open loses the handler on pruned key probes.

@@ -235,7 +235,7 @@ async function thumbnails() {
         ctx.fillStyle = getComputedStyle(card).getPropertyValue('--text')
         ctx.font = '13px system-ui'
         ctx.textBaseline = 'middle'
-        const pad = items[i].id === 'search-field' ? 2 : 10
+        const pad = ['search-field', 'advanced-grid'].includes(items[i].id) ? 2 : 10
         ctx.fillText(name, x + pad, y + height / 2, width - pad * 2)
       }
     }

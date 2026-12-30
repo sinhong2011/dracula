@@ -18,7 +18,7 @@ Dracula 負責管理視窗、文字輸入、轉場與剪貼簿回饋。你可以
 
 [文件網站](https://sinhong2011.github.io/dracula/guide/zh-hant/) · [應用案例](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase/) · [線上示範](https://sinhong2011.github.io/dracula/live/) · [下載版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安裝 Blood 套件](docs/package.md) · [CLI 指令](CLI-HELP.txt)
 
-**[試用 51 個 WebAssembly 範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)**，支援繁中、簡中和英文。可以用鍵盤[排序資料表格](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#data-grid)、[設定提醒時間](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#time-picker)或[切換分頁標籤](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs)。每個範例都附有可複製的 Blood 程式碼、API 參數說明與原始碼連結。v0.5.0 下載版包含 16 個範例，網頁和 `main` 分支已收錄全部 51 個。
+**[試用 52 個 WebAssembly 範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)**，支援繁中、簡中和英文。可以用鍵盤[排序資料表格](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#data-grid)、[設定提醒時間](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#time-picker)或[切換分頁標籤](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs)。每個範例都附有可複製的 Blood 程式碼、API 參數說明與原始碼連結。v0.5.0 下載版包含 16 個範例，網頁和 `main` 分支已收錄全部 52 個。
 
 使用 AI 程式助理時，可以分享[繁體中文文件索引](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)或[英文完整指南](https://sinhong2011.github.io/dracula/llms-full.txt)。在元件頁點選「複製給 AI」可取得目前語言的說明與程式碼，也能直接讀取[繁中 Markdown 範例](https://sinhong2011.github.io/dracula/reference/zh-Hant/search-field.md)。[三語 JSON 目錄](https://sinhong2011.github.io/dracula/gallery/catalog.json)提供函式簽名、版本資訊和各語言的文件網址。
 

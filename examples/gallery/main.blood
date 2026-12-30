@@ -15,7 +15,7 @@ enum Item {
     SwatchPicker, Kbd, StatCard, EmptyState, Skeleton, ProgressTracker
     ButtonGroup, Listbox, TimePicker, AvatarGroup, Banner, Collapsible
     BarChart, AreaChart, DonutChart, Heatmap, Gauge, BreakdownChart
-    DataGrid, LoadingButton, Spinner
+    DataGrid, LoadingButton, Spinner, AdvancedGrid
 }
 
 fn section(item: Item) -> Section {
@@ -25,7 +25,7 @@ fn section(item: Item) -> Section {
         .Notice | .Toast | .Dialog | .Tooltip | .LoadingButton | .Spinner => .Feedback
         .Navigation | .Pane | .Popup | .Control => .Motion
         .Stepper | .Rating | .SearchField | .TagGroup => .Forms
-        .Badge | .Avatar | .Accordion | .DataGrid => .Display
+        .Badge | .Avatar | .Accordion | .DataGrid | .AdvancedGrid => .Display
         .Breadcrumb | .Pagination | .Tabs => .Navigation
         .SwatchPicker | .Kbd | .StatCard | .EmptyState | .Skeleton | .ProgressTracker => .Showcase
         .ButtonGroup | .Listbox | .TimePicker | .AvatarGroup | .Banner | .Collapsible => .Patterns
@@ -79,6 +79,7 @@ struct Model {
     storage: i32 = 65
     yesterday: bool = false
     grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
+    files: dracula.GridModel = dracula.GridModel.new()
     downloading: Option<u64> = .None
     download_serial: u64 = 0
     paused: bool = false
@@ -95,7 +96,7 @@ enum Msg {
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
     Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
     Week, Year, Files, Project, Storage(i32), Day
-    Grid(dracula.GridPick), Download(u64), Downloaded(u64), ToggleSync
+    Grid(dracula.GridPick), Download(u64), Downloaded(u64), ToggleSync, FilesGrid(dracula.GridChange)
 }
 
 fn matching_files(query: str) -> Vec<str> {
@@ -117,12 +118,17 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
         .Inspect(item) => {
             if section(item) != .Feedback { app.state.downloading = .None }
+            if section(item) == .Display { prepare_files(mut app.state.files, lang) }
             app.state.selected = item
             app.state.live = false
             app.flash("")
         }
         .Theme => app.dark = !app.dark
-        .Language(next) => { app.state.lang = next; app.flash("") }
+        .Language(next) => {
+            if section(app.state.selected) == .Display { prepare_files(mut app.state.files, next) }
+            app.state.lang = next
+            app.flash("")
+        }
         .Accent(value) => app.state.accent = value
         .Copy => {
             app.copy_text(snippet(app.state.selected),
@@ -168,6 +174,10 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             app.state.selected = .DataGrid
             app.state.grid = pick.state
             pick.focus(mut cmds)
+        }
+        .FilesGrid(event) => {
+            app.state.selected = .AdvancedGrid
+            dracula.update_grid(mut app.state.files, mut cmds, move event)
         }
         .Download(id) => {
             if app.state.downloading is .None && section(app.state.selected) == .Feedback {
@@ -342,7 +352,7 @@ pub fn main() -> u8 {
     provide { ui.WindowHost } {
         dracula.run(dracula.Window {
             title: "Dracula Gallery", width: 1040.0, height: 730.0
-            min_width: 940.0, min_height: 560.0, capacity: 384
+            min_width: 940.0, min_height: 560.0, capacity: 512
         }, dracula.App.new(Model {}), draw, update)
     }
 }

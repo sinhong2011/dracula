@@ -110,8 +110,8 @@ fn effects(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 
 fn draw(s: Model, mut v: ui.View<Msg>) {
     let p = dracula.palette(s.dark)
-    let limit = if s.item == .DataGrid { 500.0f32 } else { 340.0f32 }
-    let width = std.f32.min(limit, std.f32.max(120.0, v.width() - 32.0))
+    let width = if s.item == .AdvancedGrid { std.f32.clamp(v.width() - 20.0, 120.0, 620.0) }
+        else { std.f32.clamp(v.width() - 32.0, 120.0, if s.item == .DataGrid { 500.0 } else { 340.0 }) }
     let lang = s.lang
     v.stack("root", ui.Box.fill()) { mut v =>
         if s.item == .Menu {
@@ -163,6 +163,11 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
                     .Gauge => disk_usage(mut v, s, p)
                     .BreakdownChart => workday(mut v, s, p, width)
                     .DataGrid => tasks(mut v, s, p)
+                    .AdvancedGrid => {
+                        let visible = if v.height() >= 260.0 { 4u64 } else if v.height() >= 228.0 { 3u64 }
+                            else if v.height() >= 196.0 { 2u64 } else { 1u64 }
+                        file_grid(mut v, s, p, width, visible)
+                    }
                     .LoadingButton => downloads(mut v, s, p)
                     .Spinner => sync_preview(mut v, s, p)
                     .Segments => choices(mut v, s, p, width)

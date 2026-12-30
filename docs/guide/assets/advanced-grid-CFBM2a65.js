@@ -1,0 +1,1 @@
+var e={description:`Only visible rows are rendered. Use the arrow keys to move between cells, Page Up or Page Down to move by a screen and Space to select a file.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaadvancedgrid`,text:`dracula.advanced_grid`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

@@ -18,7 +18,7 @@ Dracula 负责窗口管理、输入处理、转场动画和剪贴板操作反馈
 
 [文档网站](https://sinhong2011.github.io/dracula/guide/zh-hans/) · [应用案例](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase/) · [在线演示](https://sinhong2011.github.io/dracula/live/) · [下载版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安装 Blood 包](docs/package.md) · [CLI 命令](CLI-HELP.txt)
 
-**[试用 51 个 WebAssembly 示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans)**，支持简体中文、繁体中文和英文。可以用键盘[排序数据表格](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid)、[设置提醒时间](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#time-picker)或[切换选项卡](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs)。每个示例都附有可复制的 Blood 代码、API 参数说明和源码链接。v0.5.0 下载版包含 16 个示例，网页和 `main` 分支已收录全部 51 个。
+**[试用 52 个 WebAssembly 示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans)**，支持简体中文、繁体中文和英文。可以用键盘[排序数据表格](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid)、[设置提醒时间](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#time-picker)或[切换选项卡](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs)。每个示例都附有可复制的 Blood 代码、API 参数说明和源码链接。v0.5.0 下载版包含 16 个示例，网页和 `main` 分支已收录全部 52 个。
 
 使用 AI 编程助手时，可以分享[简体中文文档索引](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)或[英文完整指南](https://sinhong2011.github.io/dracula/llms-full.txt)。在组件页点击“复制给 AI”可获取当前语言的说明和代码，也能直接读取[简体中文 Markdown 示例](https://sinhong2011.github.io/dracula/reference/zh-Hans/search-field.md)。[三语 JSON 目录](https://sinhong2011.github.io/dracula/gallery/catalog.json)提供函数签名、版本信息和各语言的文档地址。
 

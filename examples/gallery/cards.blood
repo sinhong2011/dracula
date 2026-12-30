@@ -53,6 +53,7 @@ fn item_name(item: Item, lang: dracula.Locale) -> str {
         .DataGrid => dracula.tr(lang, "Data grid", "資料表格", "数据表格")
         .LoadingButton => dracula.tr(lang, "Loading button", "載入按鈕", "加载按钮")
         .Spinner => dracula.tr(lang, "Spinner", "載入指示器", "加载指示器")
+        .AdvancedGrid => dracula.tr(lang, "Advanced data grid", "進階資料表格", "高级数据表格")
     }
 }
 
@@ -239,6 +240,11 @@ fn display(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
         let web = dracula.tr(lang, "Web", "網頁", "网页")
         let cells = ["Ada", design.clone(), "12", "Ben", docs, "3", "Dan", web, "24", "Chloe", design, "8"]
         dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => .Grid(pick) }
+    }
+    card(mut v, s, p, "advanced-grid", .AdvancedGrid, 254.0) { mut v =>
+        // Sidebar, content insets and card insets occupy 220 + 56 + 40 points.
+        let width = std.f32.max(240.0, v.width() - 316.0)
+        file_grid(mut v, s, p, width, 4)
     }
 }
 

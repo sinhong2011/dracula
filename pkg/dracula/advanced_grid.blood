@@ -1,0 +1,218 @@
+namespace dracula
+
+/// Width includes the row selector, column dividers and scroll track. The
+/// header and pager stay visible while the body scrolls in 32-point rows.
+/// A filter cycles through the exact values in filters, then back to all.
+pub struct GridSpec {
+    pub width: f32
+    pub visible: u64 = 6
+    pub lang: Locale = .En
+    pub filter_col: Option<u64> = .None
+    pub filters: Vec<str> = []
+    pub filter_label: str = ""
+}
+
+pub enum GridChange {
+    Search(ui.FieldChange), Clear(ui.Id), Submit, Filter(Option<u64>, str)
+    Page(u64), Check(u64), CheckPage, ClearChecked
+    Sort(u64), Pick(u64, u64), Move(u64, u64, ui.Id, f32), Header(ui.Id)
+    Scroll(f32), ScrollDrag(ui.DragEvent, f32, f32, f32)
+    Resize(u64, f32, f32, ui.DragKind), Nudge(u64, f32, f32), ResetWidths
+}
+
+priv fn grid_visible(spec: GridSpec) -> u64 { std.num.clamp(spec.visible, 1u64, 256u64) }
+
+priv fn grid_limit(n: u64, visible: u64) -> f32 {
+    if n > visible { (n - visible).to_f32() * 32.0 } else { 0.0 }
+}
+
+priv fn grid_clamp(y: f32, limit: f32) -> f32 {
+    if !std.f32.is_finite(y) { return 0.0 }
+    std.f32.max(0.0, std.f32.min(limit, y))
+}
+
+// Store proportions of the space left after minimum widths. A resize trades
+// only between neighbors and the layout still fits after a window resize.
+priv fn grid_min_width(room: f32, count: u64) -> f32 {
+    std.f32.min(38.0, room / count.to_f32())
+}
+
+priv fn grid_shares(m: GridModel) -> Vec<f32> {
+    let shares: Vec<f32> = []
+    let count = m.columns.len()
+    for i in 0u64..count {
+        shares.push(if m.widths.len() == count { m.widths[i] }
+            else { (if i == 0 { 2.5f32 } else { 1.0f32 }) / (count.to_f32() + 1.5) })
+    }
+    move shares
+}
+
+priv fn grid_resize(mut m: GridModel, col: u64, room: f32, dx: f32, kind: ui.DragKind, key: bool) {
+    let count = m.columns.len()
+    if count < 2 || col >= count - 1 || !std.f32.is_finite(room) || !std.f32.is_finite(dx) { return }
+    let spare = room - grid_min_width(room, count) * count.to_f32()
+    if spare <= 0.0 { return }
+    if m.widths.len() != count { m.widths = grid_shares(m) }
+    let sum = m.widths[col] + m.widths[col + 1]
+    if kind is .Start || key { m.drag_origin = m.widths[col] }
+    let next = if kind is .Cancel { m.drag_origin } else { m.drag_origin + dx / spare }
+    let left = grid_clamp(next, sum)
+    m.widths[col] = left
+    m.widths[col + 1] = sum - left
+}
+
+/// Handle events in update. Filter, search and sort rebuild the result index.
+/// Scrolling, selection and column resizing leave that index intact.
+pub fn update_grid<Msg>(mut model: GridModel, mut cmds: ui.Cmds<Msg>, move event: GridChange) {
+    match move event {
+        .Search(edit) => {
+            let _ = model.search.apply_change(edit)
+            if model.search.marked_line == "" {
+                let query = model.search.value.clone()
+                model.find(query)
+            }
+        }
+        .Clear(id) => { model.find(""); cmds.focus(id) }
+        .Submit => {
+            if model.search.marked_line == "" {
+                let query = model.search.value.clone()
+                model.find(query)
+            }
+        }
+        .Filter(col, value) => model.filter(col, value)
+        .Page(page) => model.go(page)
+        .Check(row) => model.toggle(row)
+        .CheckPage => {
+            let tick = !model.all_checked()
+            model.check_page(tick)
+        }
+        .ClearChecked => model.clear_checked()
+        .Sort(col) => model.sort_by(col)
+        .Header(id) => cmds.focus(id)
+        .Pick(row, col) => {
+            model.state.selected = .Some(row)
+            model.state.column = col
+        }
+        .Move(row, col, id, offset) => {
+            model.state.selected = .Some(row)
+            model.state.column = col
+            model.offset = offset
+            cmds.focus(id)
+        }
+        .Scroll(offset) => model.offset = offset
+        .ScrollDrag(ev, limit, top, thumb) => {
+            let y = ev.y - ev.rect.y
+            if ev.kind is .Start {
+                model.scroll_grab = if y >= top && y <= top + thumb { y - top } else { thumb * 0.5 }
+            }
+            if ev.rect.h > thumb && !(ev.kind is .Cancel) {
+                model.offset = grid_clamp((y - model.scroll_grab) * limit / (ev.rect.h - thumb), limit)
+            }
+        }
+        .Resize(col, room, dx, kind) => grid_resize(mut model, col, room, dx, kind, false)
+        .Nudge(col, room, dx) => grid_resize(mut model, col, room, dx, .Move, true)
+        .ResetWidths => model.widths.clear()
+    }
+}
+
+priv fn grid_filter<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: GridSpec, col: u64,
+    change: |move GridChange| -> Msg) {
+    let current = m.filter_col == .Some(col)
+    let label = if current && m.filter_value == "" { tr(spec.lang, "(Empty)", "（空白）", "（空白）") }
+        else if current { m.filter_value.clone() } else if spec.filter_label != "" { spec.filter_label.clone() }
+        else { tr(spec.lang, "All", "全部", "全部") }
+    let i = 0u64
+    if current {
+        while i < spec.filters.len() && m.filter_value != spec.filters[i] { i += 1 }
+        if i < spec.filters.len() { i += 1 }
+        while i < spec.filters.len() {
+            let earlier = 0u64
+            while earlier < i && spec.filters[earlier] != spec.filters[i] { earlier += 1 }
+            if earlier == i { break }
+            i += 1
+        }
+    }
+    let event: GridChange = if i < spec.filters.len() { .Filter(.Some(col), spec.filters[i].clone()) } else { .Filter(.None, "") }
+    let ink = if current { p.accent } else { p.muted }
+    let style = hover_style(mut v, "filter", ui.Style {
+        hover_bg: .Some(ink.scale_alpha(0.07)), radius: 4.0, focus_for: v.scope_id().child("filter")
+    })
+    let width = std.f32.min(112.0, spec.width * 0.45)
+    v.rect("separator", ui.Box { w: .Fixed(1.0), h: .Fixed(16.0), style: v.style(ui.Style { bg: .Some(p.line) }) })
+    v.decorative()
+    v.row("filter", ui.Box { w: .Fixed(width), h: .Fixed(34.0), align: .Center, justify: .Center, gap: 6.0, style }) { mut v =>
+        activate(mut v, label, change(move event))
+        v.canvas_static("filter-icon", ui.Size { w: 16.0, h: 16.0 }) { mut c =>
+            let stroke = ui.canvas.StrokeStyle { ink, width: 1.4, caps: ui.CAP_ROUND }
+            c.line(ui.canvas.Pt.new(1.5, 4.0), ui.canvas.Pt.new(14.5, 4.0), stroke)
+            c.line(ui.canvas.Pt.new(4.0, 8.0), ui.canvas.Pt.new(12.0, 8.0), stroke)
+            c.line(ui.canvas.Pt.new(6.5, 12.0), ui.canvas.Pt.new(9.5, 12.0), stroke)
+        }
+        v.decorative()
+        let font = ui.Font.sized(13.0, ui.FACE_REGULAR)
+        let short = grid_caption(mut v, label, font, width - 30.0)
+        let span = widget_width(mut v, short, font, 13.0) + 2.0
+        v.text_box("label", short, .Fixed(span), .Hug, v.style(ui.Style { font, color: .Some(ink) }))
+        v.decorative()
+    }
+}
+
+priv fn grid_footer<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, lang: Locale,
+    change: |move GridChange| -> Msg) {
+    let page = m.page
+    let pages = m.pages()
+    let total = m.rows.len()
+    let checked = m.checked_count
+    let plain = ui.Font.sized(12.0, ui.FACE_REGULAR)
+    v.row("pager", ui.Box { align: .Center, gap: 2.0, h: .Fixed(40.0), pad: ui.Insets { left: 10.0, right: 3.0 } }) { mut v =>
+        if checked != 0 {
+            let text = tr(lang, "${checked} selected", "已選 ${checked}", "已选 ${checked}")
+            let clear = tr(lang, "Clear selection", "清除選取", "清除选择")
+            v.row("clear", ui.Box { h: .Fill, align: .Center, gap: 3.0 }) { mut v =>
+                activate(mut v, "${clear} · ${text}", change(.ClearChecked))
+                let span = widget_width(mut v, text, plain, 12.0) + 2.0
+                v.text_box("count", text, .Fixed(span), .Hug, v.style(ui.Style { color: .Some(p.accent), font: plain }))
+                v.decorative()
+                v.canvas_static("cross", ui.Size { w: 14.0, h: 14.0 }) { mut c =>
+                    let stroke = ui.canvas.StrokeStyle { ink: p.accent, width: 1.25, caps: ui.CAP_ROUND }
+                    c.line(ui.canvas.Pt.new(4.0, 4.0), ui.canvas.Pt.new(10.0, 10.0), stroke)
+                    c.line(ui.canvas.Pt.new(10.0, 4.0), ui.canvas.Pt.new(4.0, 10.0), stroke)
+                }
+                v.decorative()
+            }
+        } else {
+            let text = tr(lang, "${total} rows", "共 ${total} 列", "共 ${total} 行")
+            v.text_box("count", text, .Fill, .Hug, v.style(ui.Style { font: plain, color: .Some(p.muted) }))
+        }
+        page_arrow(mut v, p, "prev", tr(lang, "Previous page", "上一頁", "上一页"), false, page <= 1,
+            change(.Page(if page > 1 { page - 1 } else { 1 })), true)
+        let font = ui.Font.aligned(12.0, ui.FACE_REGULAR, .Center)
+        let width = widget_width(mut v, "${pages} / ${pages}", font, 13.0) + 6.0
+        v.text_box("page", "${page} / ${pages}", .Fixed(width), .Hug, v.style(ui.Style { font, color: .Some(p.ink) }))
+        page_arrow(mut v, p, "next", tr(lang, "Next page", "下一頁", "下一页"), true, page >= pages,
+            change(.Page(if page < pages { page + 1 } else { pages })), true)
+    }
+}
+
+/// An indexed grid with optional filtering, a search field, multiple selection,
+/// resizable columns and a fixed-height, virtualized page. Initialize the model
+/// once with replace and route each event through update_grid.
+pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg) {
+    if model.columns.is_empty() || !std.f32.is_finite(spec.width) || spec.width <= 0.0 { return }
+    let frame = grid_frame_style(mut v, p)
+    v.col(key, ui.Box { w: .Fixed(spec.width), pad: ui.Insets.all(2.0), style: frame }) { mut v =>
+        v.row("tools", ui.Box { h: .Fixed(42.0), align: .Center }) { mut v =>
+            v.scope("query", |move event: GridChange| -> Msg { change(move event) }) { mut field =>
+                search_control(mut field, p, "search", tr(spec.lang, "Search", "搜尋", "搜索"), model.search, spec.lang, true,
+                    .Submit, { id => .Clear(id) }) { move edit => .Search(move edit) }
+            }
+            if spec.filter_col is .Some(col) && col < model.columns.len() && !spec.filters.is_empty() {
+                grid_filter(mut v, p, model, spec, col, change)
+            }
+        }
+        grid_divider(mut v, p, "tools-rule")
+        grid_window(mut v, p, model, spec, change)
+        grid_divider(mut v, p, "pager-rule")
+        grid_footer(mut v, p, model, spec.lang, change)
+    }
+}

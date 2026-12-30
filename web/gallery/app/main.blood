@@ -10,7 +10,7 @@ enum Item {
     SwatchPicker, Kbd, StatCard, EmptyState, Skeleton, ProgressTracker
     ButtonGroup, Listbox, TimePicker, AvatarGroup, Banner, Collapsible
     BarChart, AreaChart, DonutChart, Heatmap, Gauge, BreakdownChart
-    DataGrid, LoadingButton, Spinner
+    DataGrid, LoadingButton, Spinner, AdvancedGrid
 }
 
 @derive(Copy, Eq)
@@ -60,6 +60,7 @@ struct Model {
     storage: i32 = 65
     yesterday: bool = false
     grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
+    files: dracula.GridModel = dracula.GridModel.new()
     downloading: Option<u64> = .None
     download_serial: u64 = 0
     paused: bool = false
@@ -78,7 +79,7 @@ enum Msg {
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
     Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
     Week, Year, Collection, Project, Storage(i32), Day
-    Grid(dracula.GridPick), Download(u64), Downloaded(u64), ToggleSync
+    Grid(dracula.GridPick), Download(u64), Downloaded(u64), ToggleSync, FilesGrid(dracula.GridChange)
 }
 
 /// Stable order shared by the page index and the WASM smoke test.
@@ -93,7 +94,7 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         Item.SwatchPicker, Item.Kbd, Item.StatCard, Item.EmptyState, Item.Skeleton, Item.ProgressTracker,
         Item.ButtonGroup, Item.Listbox, Item.TimePicker, Item.AvatarGroup, Item.Banner, Item.Collapsible,
         Item.BarChart, Item.AreaChart, Item.DonutChart, Item.Heatmap, Item.Gauge, Item.BreakdownChart,
-        Item.DataGrid, Item.LoadingButton, Item.Spinner
+        Item.DataGrid, Item.LoadingButton, Item.Spinner, Item.AdvancedGrid
     ]
     if index >= items.len().to_u32() || lang > 2 { return false }
     let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
@@ -109,6 +110,7 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         win.app.paused = false
     }
     win.app.lang = match lang { 1 => .ZhHant, 2 => .ZhHans, _ => .En }
+    if item == .AdvancedGrid { prepare_files(mut win.app.files, win.app.lang) }
     win.app.dark = dark
     win.surface.win.invalidate()
     std.hot.try_box_put(handle, move win) is .None
@@ -189,6 +191,7 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             s.grid = pick.state
             pick.focus(mut cmds)
         }
+        .FilesGrid(event) => dracula.update_grid(mut s.files, mut cmds, move event)
         .Download(id) => {
             if s.item == .LoadingButton && s.downloading is .None {
                 s.downloading = .Some(id)

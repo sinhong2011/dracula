@@ -13,7 +13,7 @@ assert.deepEqual(items.map(i => i.id), [
   'swatch-picker', 'kbd', 'stat-card', 'empty-state', 'skeleton', 'progress-tracker',
   'button-group', 'listbox', 'time-picker', 'avatar-group', 'banner', 'collapsible',
   'bar-chart', 'area-chart', 'donut-chart', 'heatmap', 'gauge', 'breakdown-chart',
-  'data-grid', 'loading-button', 'spinner',
+  'data-grid', 'loading-button', 'spinner', 'advanced-grid',
 ], 'Catalog order must match the select_example ABI')
 
 // Check the same plain-text routes an assistant follows with JavaScript off.
@@ -78,6 +78,7 @@ const firstLabel = [
   ['Switch project', '切換專案', '切换项目'], ['−10'], ['Yesterday', '昨天', '昨天'],
   ['Name', '姓名', '姓名'],
   ['Download Notes.pdf', '下載 Notes.pdf', '下载 Notes.pdf'], ['Pause', '暫停', '暂停'],
+  ['Search', '搜尋', '搜索'],
 ]
 assert.equal(firstLabel.length, items.length)
 
@@ -664,6 +665,70 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
     assert.ok(frame.runs.find(r => r.text === '正在同步文件').w >= 90)
     press('暂停')
     assert.ok(frame.runs.find(r => r.text === '已暂停同步').w >= 70)
+
+    select(51)
+    const visible = height >= 260 ? 4 : 3
+    const files = () => frame.controls.filter(c => c.name.startsWith('File ')).map(c => c.name.slice(5))
+    assert.ok(has('1000 rows') && has('1 / 40'))
+    assert.deepEqual(files(), ['Brief.pdf', 'Costs.csv', 'Logo.png', 'Plan.pdf'].slice(0, visible))
+    // The browser converts a wheel-down gesture to negative content motion.
+    const [left, top] = control('File Brief.pdf').rect
+    ui.step(now += 16, EV.move, 0, (left + 8) * 16, (top + 8) * 16)
+    ui.step(now, EV.scroll, 0, 0, -64 * 16)
+    tick()
+    assert.equal(files()[0], 'Logo.png')
+    ui.step(now += 16, EV.scroll, 0, 0, 64 * 16)
+    tick()
+    assert.equal(files()[0], 'Brief.pdf')
+    press('File Brief.pdf')
+    key(32) // A checked row is independent of the active cell.
+    assert.ok(checked('Select Brief.pdf') && current('File Brief.pdf'))
+    assert.equal(control('Select page').value, 'mixed')
+    key(63277) // Page Down must mount the new row and focus it in one step.
+    const nextFile = visible === 4 ? 'Rates.csv' : 'Plan.pdf'
+    assert.equal(frame.focus, control('File ' + nextFile).id)
+    assert.equal(files().length, visible)
+    key(63276)
+    assert.equal(frame.focus, control('File Brief.pdf').id)
+    press('Select page')
+    assert.ok(checked('Select page') && has('25 selected'))
+    press('Next page')
+    assert.ok(has('2 / 40') && !checked('Select page') && !checked('Select Costs 2025-11.csv'))
+    press('Select Costs 2025-11.csv')
+    press('Previous page')
+    assert.ok(checked('Select page') && has('26 selected'))
+    press('Clear selection · 26 selected')
+    assert.ok(has('1000 rows') && !checked('Select Brief.pdf'))
+    press('All types')
+    assert.ok(has('334 rows') && has('1 / 14'))
+    press('Search')
+    assert.ok(ui.edit(now += 16, frame.focus, EDIT_OP.type, 0, 0, 'PLAN'))
+    tick()
+    assert.ok(has('84 rows') && has('1 / 4'))
+    assert.deepEqual(files().slice(0, 2), ['Plan.pdf', 'Plan 2025-12.pdf'])
+    key(27)
+    assert.ok(has('334 rows') && control('Search').value === '')
+    for (const type of ['PDF', 'CSV', 'PNG']) press(type)
+    assert.ok(has('1000 rows'))
+    press('KB')
+    assert.ok(current('KB') && control('KB').value === '↑' && control('KB 12'))
+    key(13)
+    assert.ok(control('KB').value === '↓' && control('KB 1011'))
+    const fileWidth = control('File').rect[2]
+    press('Resize File')
+    key(63235) // Right expands the first column at the expense of the second.
+    assert.ok(Math.abs(control('File').rect[2] - fileWidth - 8) < 0.01)
+    key(13)
+    assert.equal(control('File').rect[2], fileWidth)
+    press('Scroll rows')
+    key(63275)
+    assert.ok(control('KB 987') && control('Scroll rows').value === '100') // Last of the top 25.
+    key(63273)
+    assert.ok(control('KB 1011'))
+    select(51, 1, true)
+    assert.ok(control('檔案') && control('所有類型') && control('選取本頁'))
+    select(51, 2)
+    assert.ok(control('文件') && control('全部类型') && control('选择本页'))
     console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()

@@ -315,7 +315,7 @@ test "showcase data and loading states change independently and setup can restar
 
 test "display samples cycle independently and retain the chosen profile across sections" {
     let app = dracula.App.new(Model {})
-    let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)
+    let scene = ui.Scene.open<Msg>(512, 940.0, 560.0)
     let sh = ui.FakeShell {}
     scene.prefer(.Instant)
     let sidebar = ui.key("root").child("gallery").child("sidebar")
@@ -340,6 +340,37 @@ test "display samples cycle independently and retain the chosen profile across s
     assert dracula.testing.click(mut scene, mut app, sidebar.child("sections").child("display"), draw, route)
     let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
     assert app.state.person == 1 && scene.a11y.speak(avatar.child("user")).contains("Kai Lee")
+}
+
+test "the file grid keeps its filter, page and selection across language, theme and section changes" {
+    let app = dracula.App.new(Model {})
+    let scene = ui.Scene.open<Msg>(512, 940.0, 1120.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let grid = content_id().child("samples").child("display").child("advanced-grid").child("demo").child("files")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.files.cells.is_empty()
+    ui.dispatch_with(mut scene, mut app, .Inspect(.Badge), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.files.rows.len() == 1000 && app.state.files.pages() == 40
+    assert app.state.files.cells[0] == "Brief.pdf" && app.state.files.cells[2997] == "Plan 2019-02.pdf"
+    assert scene.rect_of(grid) is .Some(r) && r.x + r.w <= 940.0
+    assert dracula.testing.click(mut scene, mut app, grid.child("tools").child("filter"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .AdvancedGrid && snippet(.AdvancedGrid).contains("dracula.advanced_grid(")
+    assert app.state.files.filter_value == "PDF" && app.state.files.rows.len() == 334
+    ui.dispatch_with(mut scene, mut app, .FilesGrid(.CheckPage), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, grid.child("pager").child("next"), draw, route)
+    ui.dispatch_with(mut scene, mut app, .Language(.ZhHant), draw, route)
+    ui.dispatch_with(mut scene, mut app, .Theme, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.files.columns[0].label == "檔案" && app.state.files.page == 2
+    ui.dispatch_with(mut scene, mut app, .Inspect(.Buttons), draw, route)
+    ui.dispatch_with(mut scene, mut app, .Language(.ZhHans), draw, route)
+    ui.dispatch_with(mut scene, mut app, .Inspect(.Badge), draw, route)
+    assert app.state.files.columns[0].label == "文件" && app.state.files.filter_value == "PDF"
+    assert app.state.files.page == 2 && app.state.files.checked_count == 25
 }
 
 test "the data grid sorts by task count and navigates in displayed order" {

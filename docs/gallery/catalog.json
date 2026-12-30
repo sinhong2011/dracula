@@ -37,6 +37,7 @@
       "kbd",
       "stat-card",
       "data-grid",
+      "advanced-grid",
       "empty-state"
     ],
     "navigation": [
@@ -2157,7 +2158,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L194",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L196",
       "markdown": "https://sinhong2011.github.io/dracula/reference/pagination.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#pagination",
       "markdownByLocale": {
@@ -2546,7 +2547,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L138",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L148",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tag-group.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tag-group",
       "markdownByLocale": {
@@ -2641,7 +2642,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L176",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L186",
       "markdown": "https://sinhong2011.github.io/dracula/reference/accordion.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#accordion",
       "markdownByLocale": {
@@ -2727,7 +2728,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L209",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L219",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tabs.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tabs",
       "markdownByLocale": {
@@ -4278,7 +4279,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L217",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L247",
       "markdown": "https://sinhong2011.github.io/dracula/reference/data-grid.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#data-grid",
       "markdownByLocale": {
@@ -4476,6 +4477,100 @@
         "en": "https://sinhong2011.github.io/dracula/reference/spinner.md",
         "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/spinner.md",
         "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/spinner.md"
+      }
+    },
+    {
+      "id": "advanced-grid",
+      "name": [
+        "Advanced data grid",
+        "進階資料表格",
+        "高级数据表格"
+      ],
+      "summary": [
+        "Only visible rows are rendered. Use the arrow keys to move between cells, Page Up or Page Down to move by a screen and Space to select a file.",
+        "表格只繪製可見的列。用方向鍵在儲存格之間移動，按 Page Up 或 Page Down 捲動一個畫面，按空白鍵選取檔案。",
+        "表格只绘制可见的行。用方向键在单元格之间移动，按 Page Up 或 Page Down 滚动一屏，按空格键选择文件。"
+      ],
+      "hint": [
+        "Keep a dracula.GridModel in s.files. Set width to the available space. Search and filter all 1,000 files, select rows across pages and drag a column divider to resize. Sizes are in KB.",
+        "在 s.files 儲存 dracula.GridModel，並將 width 設為可用寬度。可搜尋與篩選全部 1,000 個檔案、跨頁選取多列，或拖曳欄位分隔線調整欄寬。檔案大小以 KB 為單位。",
+        "在 s.files 中保存 dracula.GridModel，并将 width 设为可用宽度。可搜索和筛选全部 1,000 个文件、跨页选择多行，或拖动列分隔线调整列宽。文件大小以 KB 为单位。"
+      ],
+      "code": "// Once in setup, load row-major data and choose a page size.\n// s.files.replace(move columns, move cells)\n// s.files.paginate(25)\ndracula.advanced_grid(mut v, p, \"files\", s.files, dracula.GridSpec {\n    width, visible: 4, lang: s.lang, filter_col: .Some(1)\n    filters: [\"PDF\", \"CSV\", \"PNG\"], filter_label: \"All types\"\n}) { move event => Msg.FilesGrid(move event) }\n// In update, forward the GridChange for Msg.FilesGrid(event).\n// dracula.update_grid(mut s.files, mut cmds, move event)",
+      "aliases": [
+        "dracula.update_grid",
+        "GridModel",
+        "GridSpec",
+        "virtualized table",
+        "虛擬化表格",
+        "虚拟化表格"
+      ],
+      "fn": "dracula.advanced_grid",
+      "signature": "pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "model",
+          "type": "GridModel",
+          "description": [
+            "Initialize with dracula.GridModel.new(). Call replace with columns and row-major cells when the data changes. Use paginate(25) for 25 rows per page or paginate(0) for one scrolling list.",
+            "用 dracula.GridModel.new() 初始化。資料變更時呼叫 replace，傳入欄位和逐列排列的儲存格。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。",
+            "用 dracula.GridModel.new() 初始化。数据变化时调用 replace，传入列和逐行排列的单元格。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。"
+          ]
+        },
+        {
+          "name": "spec",
+          "type": "GridSpec",
+          "description": [
+            "Set the grid width, visible row count and language in GridSpec. Pair a zero-based filter_col with filters to offer exact matches in that column.",
+            "在 GridSpec 設定表格寬度、可見列數及語言。將從 0 開始的欄位索引 filter_col 搭配 filters 使用，依該欄的值精確篩選。",
+            "在 GridSpec 设置表格宽度、可见行数和语言。将从 0 开始的列索引 filter_col 与 filters 配合使用，按该列的值精确筛选。"
+          ]
+        },
+        {
+          "name": "change",
+          "type": "|move GridChange| -> Msg",
+          "description": [
+            "Map GridChange to a message and pass the event to dracula.update_grid to update the model and keyboard focus.",
+            "將 GridChange 轉為訊息，並將事件傳給 dracula.update_grid 以更新模型及鍵盤焦點。",
+            "将 GridChange 转为消息，并将事件传给 dracula.update_grid 以更新模型和键盘焦点。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L200",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/advanced-grid.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#advanced-grid",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/advanced-grid.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/advanced-grid.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/advanced-grid.md"
       }
     }
   ]

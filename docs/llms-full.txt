@@ -266,6 +266,7 @@ struct Model {
     storage: i32 = 65
     yesterday: bool = false
     grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
+    files: dracula.GridModel = dracula.GridModel.new()
     downloading: Option<u64> = .None
     download_serial: u64 = 0
     paused: bool = false
@@ -282,7 +283,7 @@ enum Msg {
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
     Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
     Week, Year, Files, Project, Storage(i32), Day
-    Grid(dracula.GridPick), Download(u64), Downloaded(u64), ToggleSync
+    Grid(dracula.GridPick), Download(u64), Downloaded(u64), ToggleSync, FilesGrid(dracula.GridChange)
 }
 ```
 
@@ -668,7 +669,7 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 
 Combine several tags or turn each one off independently.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L138)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L148)
 
 #### dracula.tag_group
 
@@ -867,7 +868,7 @@ dracula.avatar_group(mut v, p, "team",
 
 Open a question to read its answer. Select it again to collapse it.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L176)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L186)
 
 #### dracula.accordion
 
@@ -981,7 +982,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L217)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L247)
 
 #### dracula.data_grid
 
@@ -1012,6 +1013,41 @@ let cells = ["Ada", "Design", "12", "Ben", "Docs", "3",
              "Dan", "Web", "24", "Chloe", "Design", "8"]
 dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(pick) }
 // Read-only: dracula.table(mut v, p, "tasks", columns, cells)
+```
+
+### Advanced data grid · 進階資料表格 · 高级数据表格 · `main only`
+
+Only visible rows are rendered. Use the arrow keys to move between cells, Page Up or Page Down to move by a screen and Space to select a file.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L200)
+
+#### dracula.advanced_grid
+
+```blood
+pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `model` (`GridModel`) Initialize with dracula.GridModel.new(). Call replace with columns and row-major cells when the data changes. Use paginate(25) for 25 rows per page or paginate(0) for one scrolling list.
+- `spec` (`GridSpec`) Set the grid width, visible row count and language in GridSpec. Pair a zero-based filter_col with filters to offer exact matches in that column.
+- `change` (`|move GridChange| -> Msg`) Map GridChange to a message and pass the event to dracula.update_grid to update the model and keyboard focus.
+
+#### Usage
+
+Keep a dracula.GridModel in s.files. Set width to the available space. Search and filter all 1,000 files, select rows across pages and drag a column divider to resize. Sizes are in KB.
+
+```blood
+// Once in setup, load row-major data and choose a page size.
+// s.files.replace(move columns, move cells)
+// s.files.paginate(25)
+dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
+    width, visible: 4, lang: s.lang, filter_col: .Some(1)
+    filters: ["PDF", "CSV", "PNG"], filter_label: "All types"
+}) { move event => Msg.FilesGrid(move event) }
+// In update, forward the GridChange for Msg.FilesGrid(event).
+// dracula.update_grid(mut s.files, mut cmds, move event)
 ```
 
 ### Empty state · 空白狀態 · 空状态 · `main only`
@@ -1072,7 +1108,7 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
 
 Jump to a page or move one page at a time with the arrows.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L194)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L196)
 
 #### dracula.pagination
 
@@ -1102,7 +1138,7 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 
 Switch mailboxes with a click or the arrow keys.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L209)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L219)
 
 #### dracula.tabs
 

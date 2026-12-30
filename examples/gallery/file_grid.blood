@@ -1,0 +1,48 @@
+namespace gallery
+
+// Build the file list on first visit. Locale changes only replace the headers.
+fn prepare_files(mut files: dracula.GridModel, lang: dracula.Locale) {
+    let name = dracula.tr(lang, "File", "檔案", "文件")
+    let kind = dracula.tr(lang, "Type", "類型", "类型")
+    if files.columns.len() > 0 {
+        files.columns[0].label = move name
+        files.columns[1].label = move kind
+        return
+    }
+    let columns: Vec<dracula.GridColumn> = [
+        dracula.GridColumn { label: move name },
+        dracula.GridColumn { label: move kind },
+        dracula.GridColumn { label: "KB", numeric: true }
+    ]
+    // Current files first, followed by monthly snapshots of the same project.
+    let names = ["Brief", "Costs", "Logo", "Plan", "Rates", "Cover",
+        "Pitch", "Sales", "Map", "Proof", "Plan", "Plan"]
+    let types = ["PDF", "CSV", "PNG"]
+    let extensions = ["pdf", "csv", "png"]
+    let cells: Vec<str> = []
+    for i in 0u64..1000u64 {
+        let title = names[i % names.len()]
+        let ext = extensions[i % 3]
+        let batch = i / names.len()
+        if batch == 0 {
+            cells.push("${title}.${ext}")
+        } else {
+            let year = 2025u64 - (batch - 1) / 12
+            let month = 12u64 - (batch - 1) % 12
+            let mm = if month < 10 { "0${month}" } else { "${month}" }
+            cells.push("${title} ${year}-${mm}.${ext}")
+        }
+        let kb = 12 + (i * 37) % 1000
+        cells.push(types[i % 3].clone())
+        cells.push("${kb}")
+    }
+    files.replace(move columns, move cells)
+    files.paginate(25)
+}
+
+fn file_grid(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32, visible: u64) {
+    dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
+        width, visible, lang: s.lang, filter_col: .Some(1), filters: ["PDF", "CSV", "PNG"]
+        filter_label: dracula.tr(s.lang, "All types", "所有類型", "全部类型")
+    }) { move event => .FilesGrid(move event) }
+}

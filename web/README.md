@@ -2,7 +2,7 @@
 
 [Component gallery](https://sinhong2011.github.io/dracula/gallery/) · [繁體中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant) · [简体中文](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Desktop gallery](../examples/gallery)
 
-The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 51 interactive Blood examples in WebAssembly. [Set a reminder](https://sinhong2011.github.io/dracula/gallery/#time-picker), [choose a text size](https://sinhong2011.github.io/dracula/gallery/#listbox), [compare file types](https://sinhong2011.github.io/dracula/gallery/#donut-chart) or [explore project activity](https://sinhong2011.github.io/dracula/gallery/#heatmap). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
+The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs 52 interactive Blood examples in WebAssembly. [Set a reminder](https://sinhong2011.github.io/dracula/gallery/#time-picker), [choose a text size](https://sinhong2011.github.io/dracula/gallery/#listbox), [compare file types](https://sinhong2011.github.io/dracula/gallery/#donut-chart) or [explore project activity](https://sinhong2011.github.io/dracula/gallery/#heatmap). Each page offers a resizable preview, a Blood snippet, parameter descriptions and a link to the implementation. Choose English, Traditional Chinese or Simplified Chinese in the toolbar.
 
 The **[live demo](https://sinhong2011.github.io/dracula/live/)** combines several controls in one [Blood view](app/main.blood). Drag the slider to update the progress ring, then switch languages and themes. The value stays in place. You can also focus the slider and press Home, End or an arrow key.
 
@@ -88,7 +88,7 @@ python web/gallery/catalog.py --check
 python tools/web_tokens.py --check
 ```
 
-The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 51 examples at four sizes, including keyboard navigation, text input, selection, focus restoration and animation. It also compares all 153 Markdown pages with the catalog and checks the three indexes. Both run without browser or npm dependencies. The last command checks whether all generated references match their sources without rewriting any files.
+The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 52 examples at four sizes, including keyboard navigation, text input, selection, focus restoration and animation. It also compares all 156 Markdown pages with the catalog and checks the three indexes. Both run without browser or npm dependencies. The last command checks whether all generated references match their sources without rewriting any files.
 
 The optional [Chrome test](gallery/focus_test.py) measures the vertical alignment of the English and Chinese button labels at six display scales. It also checks playback and real mouse, touch and keyboard events in light and dark themes. It starts a local server for `docs/` and uses an installed copy of Google Chrome.
 
