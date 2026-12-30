@@ -1,4 +1,4 @@
-"""Optional Chrome regression check for real pointer events and CSS in the gallery."""
+"""Chrome regression checks for gallery rendering, playback and input."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -96,6 +96,39 @@ def check_playback(page):
     page.locator("[data-speed=auto]").click()
 
 
+def check_button_alignment(page, url):
+    # Compare real glyph pixels on the transparent text layer to the button
+    # hit boxes. Checking the layout rectangles alone misses font fallback.
+    for lang in ("zh-Hant", "zh-Hans", "en"):
+        page.goto(url + "gallery/?lang=" + lang + "#button", wait_until="domcontentloaded")
+        expect(page.locator('#surface[data-component="button"] #access button')).to_have_count(3)
+        gaps = page.evaluate("""() => {
+            const canvas = document.getElementById('labels')
+            const ctx = canvas.getContext('2d')
+            const origin = canvas.getBoundingClientRect()
+            const scale = Math.min(devicePixelRatio, 3)
+            return Array.from(document.querySelectorAll('#access button'), button => {
+                const box = button.getBoundingClientRect()
+                const x = Math.round((box.left - origin.left) * scale)
+                const y = Math.round((box.top - origin.top) * scale)
+                const w = Math.round(box.width * scale)
+                const h = Math.round(box.height * scale)
+                const pixels = ctx.getImageData(x, y, w, h).data
+                let top = h, bottom = -1
+                for (let i = 3; i < pixels.length; i += 4) {
+                    if (pixels[i] < 64) continue
+                    const row = Math.floor(i / (4 * w))
+                    top = Math.min(top, row)
+                    bottom = Math.max(bottom, row)
+                }
+                return [button.getAttribute('aria-label'), top, h - 1 - bottom, h]
+            })
+        }""")
+        for label, top, bottom, height in gaps:
+            # Allow one device pixel either side of center for rasterization.
+            assert top + bottom < height and abs(top - bottom) <= 2, (lang, label, top, bottom)
+
+
 def main():
     docs = Path(__file__).resolve().parents[2] / "docs"
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Docs, directory=docs)) as server:
@@ -103,11 +136,18 @@ def main():
         try:
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(channel="chrome")
+                url = f"http://127.0.0.1:{server.server_port}/"
+                for scale in (1, 1.25, 1.5, 1.8, 2, 3):
+                    page = browser.new_page(device_scale_factor=scale, color_scheme="dark",
+                                            viewport={"width": 1350, "height": 900})
+                    check_button_alignment(page, url)
+                    page.close()
+                    print("button alignment", scale, "passed")
                 for theme in ("light", "dark"):
                     for touch in (False, True):
                         page = browser.new_page(color_scheme=theme, has_touch=touch,
                                                 viewport={"width": 390 if touch else 1360, "height": 900})
-                        check(page, f"http://127.0.0.1:{server.server_port}/", touch)
+                        check(page, url, touch)
                         check_playback(page)
                         page.close()
                         print(theme, "touch" if touch else "mouse", "passed")

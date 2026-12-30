@@ -67,7 +67,7 @@ python web/gallery/catalog.py --check
 
 The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 48 examples at four sizes, including keyboard navigation, text input, selection, focus restoration and animation. It also compares all 144 Markdown pages with the catalog and checks the three indexes. Both run without browser or npm dependencies. The last command checks whether all generated references match their sources without rewriting any files.
 
-The optional [Chrome test](gallery/focus_test.py) checks the CSS applied to real mouse, touch and keyboard events in light and dark themes. It starts a local server for `docs/` and uses an installed copy of Google Chrome.
+The optional [Chrome test](gallery/focus_test.py) measures the vertical alignment of the English and Chinese button labels at six display scales. It also checks playback and real mouse, touch and keyboard events in light and dark themes. It starts a local server for `docs/` and uses an installed copy of Google Chrome.
 
 ```sh
 python -m pip install playwright

@@ -1052,11 +1052,23 @@ function paintRun(ink, r, scale) {
       ink.rect(x, y, w, h)
       ink.clip()
     }
-    ink.font = (FACES[face] ?? FACES[0]).replace('{s}', String(size))
+    const font = FACES[face] ?? FACES[0]
     ink.textAlign = ['left', 'center', 'right'][align] ?? 'left'
     ink.fillStyle = fill
     const tx = x + (align & 3) * w / 2
-    const cy = Math.round((y + h / 2) * scale) / scale
+    let baseline = (y + h / 2) * scale
+    if (align === 1) {
+      // Canvas "middle" centers the em box, which can put the visible ink
+      // above the button center. Measure the actual fallback glyphs at the
+      // display resolution, then snap only the final baseline to a pixel.
+      ink.font = font.replace('{s}', String(size * scale))
+      ink.textBaseline = 'alphabetic'
+      const { actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = ink.measureText(text)
+      if (Number.isFinite(up - down)) baseline += (up - down) * scaleY / 2
+      else ink.textBaseline = 'middle'
+    }
+    ink.font = font.replace('{s}', String(size))
+    const cy = Math.round(baseline) / scale
     if (scaleY !== 1) {
       ink.translate(0, cy)
       ink.scale(1, scaleY)
