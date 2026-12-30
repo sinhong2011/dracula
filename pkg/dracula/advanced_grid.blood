@@ -1,7 +1,8 @@
 namespace dracula
 
 /// Width includes the row selector, column dividers and scroll track. The
-/// header and pager stay visible while the body scrolls in 32-point rows.
+/// header and pager stay visible while the body scrolls. Use set_row_heights
+/// or set_row_height on the model to change the 32-point default.
 /// A filter cycles through the exact values in filters, then back to all.
 pub struct GridSpec {
     pub width: f32
@@ -10,19 +11,26 @@ pub struct GridSpec {
     /// Pin this many leading display slots while space permits.
     pub frozen: u64 = 0
     pub reorderable: bool = false
+    /// Allow unsorted rows to move with a grip in the checkbox gutter.
+    pub movable_rows: bool = false
     pub ranges: bool = false
     /// Send secondary clicks to the host after resolving the selection.
     pub context_menu: bool = false
     pub keep_selection: bool = false
+    /// Viewport height in units of 32 points, independent of actual row heights.
     pub visible: u64 = 6
     pub lang: Locale = .En
     pub filter_col: Option<u64> = .None
     pub filters: Vec<str> = []
     pub filter_label: str = ""
+    /// Optional toolbar action. An empty label hides it. Handle .Tool in the host.
+    pub tool_label: str = ""
+    pub tool_icon: Icon = .Scenes
+    pub tool_selected: bool = false
 }
 
 pub enum GridChange {
-    Search(ui.FieldChange), Clear(ui.Id), Submit, Filter(Option<u64>, str)
+    Search(ui.FieldChange), Clear(ui.Id), Submit, Filter(Option<u64>, str), Tool
     Page(u64), Check(u64), CheckPage, ClearChecked
     Sort(u64), SortMore(u64), Pick(u64, u64), Move(u64, u64, ui.Id, f32), Header(ui.Id)
     Navigate(GridCell, ui.Id, f32, f32, bool), GoHeader(ui.Id, f32)
@@ -31,6 +39,7 @@ pub enum GridChange {
     EditCommit(u64, u64, ui.Id, ui.Id), EditCancel(u64, u64, ui.Id)
     Rows(u64, bool), AllRows, Context(GridContext)
     RangeDrag(GridDrag, ui.DragKind), RangeTick(u64)
+    RowDrag(GridRowDrag, ui.DragKind), ShiftRow(u64, u64, ui.Id, u64)
     Reorder(u64, u64, ui.DragKind), ShiftColumn(u64, u64, ui.Id, f32, f32, u64)
     Pan(f32, f32), PanDrag(ui.DragEvent, f32, f32, f32, bool)
     Scroll(f32), ScrollDrag(ui.DragEvent, f32, f32, f32)
@@ -39,10 +48,6 @@ pub enum GridChange {
 }
 
 priv fn grid_visible(spec: GridSpec) -> u64 { std.num.clamp(spec.visible, 1u64, 256u64) }
-
-priv fn grid_limit(n: u64, visible: u64) -> f32 {
-    if n > visible { (n - visible).to_f32() * 32.0 } else { 0.0 }
-}
 
 priv fn grid_clamp(y: f32, limit: f32) -> f32 {
     if !std.f32.is_finite(y) { return 0.0 }
@@ -121,7 +126,12 @@ pub fn update_grid<Msg>(mut model: GridModel, mut cmds: ui.Cmds<Msg>, move event
         .Rows(row, extend) => model.select_rows(row, extend)
         .AllRows => { model.cancel_edit(); model.select_page_cells() }
         .RangeDrag(drag, kind) => grid_drag_update(mut model, mut cmds, drag, kind)
-        .RangeTick(token) => grid_drag_tick(mut model, mut cmds, token)
+        .RangeTick(token) => {
+            grid_drag_tick(mut model, mut cmds, token)
+            grid_row_drag_tick(mut model, mut cmds, token)
+        }
+        .RowDrag(drag, kind) => grid_row_drag_update(mut model, mut cmds, drag, kind)
+        .ShiftRow(row, target, root, visible) => grid_shift_row(mut model, mut cmds, row, target, root, visible)
         .Header(id) => { model.cancel_edit(); cmds.focus(id) }
         .Pick(row, col) => {
             model.cancel_edit()
@@ -153,7 +163,7 @@ pub fn update_grid<Msg>(mut model: GridModel, mut cmds: ui.Cmds<Msg>, move event
             cmds.focus(id)
         }
         // Handle Copy in the host. The grid has no clipboard permission.
-        .Copy(_) => {}
+        .Copy(_) | .Tool => {}
         .Edit(cell, id, x, text) => {
             if model.begin_edit(cell.row, cell.col) {
                 if text != "" { model.editor.set(text) }
@@ -219,6 +229,26 @@ pub fn update_grid<Msg>(mut model: GridModel, mut cmds: ui.Cmds<Msg>, move event
         .Resize(col, room, dx, kind) => grid_adjust_width(mut model, col, room, dx, kind, false)
         .Nudge(col, room, dx) => grid_adjust_width(mut model, col, room, dx, .Move, true)
         .ResetWidths => model.reset_widths()
+    }
+}
+
+priv fn grid_tool<Msg>(mut v: ui.View<Msg>, p: Palette, spec: GridSpec, change: |move GridChange| -> Msg) {
+    if spec.tool_label == "" { return }
+    let ink = if spec.tool_selected { p.accent } else { p.muted }
+    let style = hover_style(mut v, "tool", ui.Style {
+        hover_bg: .Some(ink.scale_alpha(0.07)), radius: 4.0, focus_for: v.scope_id().child("tool")
+    })
+    let font = p.text_font(ui.Font.sized(13.0, ui.FACE_REGULAR), spec.tool_label)
+    let span = widget_width(mut v, spec.tool_label, font, 13.0) + 2.0
+    let compact = spec.width < 360.0 || span > 100.0
+    let width = if compact { 34.0f32 } else { 42.0 + span }
+    v.row("tool", ui.Box { w: .Fixed(width), h: .Fixed(34.0), align: .Center, justify: .Center, gap: 6.0, style }) { mut v =>
+        activate(mut v, spec.tool_label, change(.Tool))
+        icon(mut v, "icon", spec.tool_icon, 16.0, ink)
+        if !compact {
+            v.text_box("label", spec.tool_label, .Fixed(span), .Hug, v.style(ui.Style { font, color: .Some(ink) }))
+            v.decorative()
+        }
     }
 }
 
@@ -302,10 +332,33 @@ priv fn grid_footer<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, lang: Lo
     }
 }
 
+/// Context for one visible data cell. Row and col identify the source value,
+/// slot follows the displayed column order. Width and height are the content
+/// area after padding and the row divider, in logical points.
+pub struct GridCellView {
+    pub row: u64
+    pub col: u64
+    pub slot: u64
+    pub text: str
+    pub width: f32
+    pub height: f32
+    pub selected: bool
+    pub active: bool
+    pub checked: bool
+}
+
 /// An indexed grid with optional filtering, a search field, multiple selection,
-/// resizable columns and a fixed-height, virtualized page. Initialize the model
-/// once with replace and route each event through update_grid.
-pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg) {
+/// resizable columns and a virtualized page. Initialize the model once with
+/// replace and route each event through update_grid.
+pub fn advanced_grid<Msg: std.Storable>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg) {
+    advanced_grid_with(mut v, p, key, model, spec, change) { mut _v, _cell => false }
+}
+
+/// Render the contents of visible cells using the application's message type.
+/// Return true after drawing or false to use the standard text renderer.
+/// Headers, active editors and selection handling remain owned by the grid.
+pub fn advanced_grid_with<Msg: std.Storable>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec,
+    change: |move GridChange| -> Msg, render: |mut ui.View<Msg>, GridCellView| -> bool from {}) {
     if model.columns.is_empty() || !std.f32.is_finite(spec.width) || spec.width <= 0.0 { return }
     let frame = grid_frame_style(mut v, p)
     v.col(key, ui.Box { w: .Fixed(spec.width), pad: ui.Insets.all(2.0), style: frame }) { mut v =>
@@ -314,12 +367,13 @@ pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: Grid
                 search_control(mut field, p, "search", tr(spec.lang, "Search", "搜尋", "搜索"), model.search, spec.lang, true,
                     .Submit, { id => .Clear(id) }) { move edit => .Search(move edit) }
             }
+            grid_tool(mut v, p, spec, change)
             if spec.filter_col is .Some(col) && col < model.columns.len() && !spec.filters.is_empty() {
                 grid_filter(mut v, p, model, spec, col, change)
             }
         }
         grid_divider(mut v, p, "tools-rule")
-        grid_window(mut v, p, model, spec, change)
+        grid_window(mut v, p, model, spec, change, render)
         grid_divider(mut v, p, "pager-rule")
         grid_footer(mut v, p, model, spec.lang, change)
     }

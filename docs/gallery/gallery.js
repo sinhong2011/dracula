@@ -233,7 +233,7 @@ async function thumbnails() {
         if (role !== ROLE.textField) continue
         ctx.scale(scale, scale)
         ctx.fillStyle = getComputedStyle(card).getPropertyValue('--text')
-        ctx.font = '13px system-ui'
+        ctx.font = '13px ' + getComputedStyle(card).fontFamily
         ctx.textBaseline = 'middle'
         const pad = ['search-field', 'advanced-grid'].includes(items[i].id) ? 2 : 10
         ctx.fillText(name, x + pad, y + height / 2, width - pad * 2)

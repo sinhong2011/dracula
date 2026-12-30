@@ -1,0 +1,12 @@
+import{pn as e,tn as t}from"./quartzdocs-C48ChsH6.js";import{n,t as r}from"./mdx-head-C3LS07ed.js";var i=[{depth:2,id:`mimotrip`,text:`MimoTrip`},{depth:2,id:`ashlardisplay`,text:`AshlarDisplay`}],a={group:`使用指南`,title:`应用案例`,description:`看看两款桌面应用如何将 Dracula 接入现有的原生程序。`,order:8};function o(e){let i={a:`a`,h2:`h2`,img:`img`,p:`p`,strong:`strong`,...n(),...e.components};return[t(r,{title:`应用案例 · Dracula`,description:`看看两款桌面应用如何将 Dracula 接入现有的原生程序。`}),`
+`,t(i.h2,{id:`mimotrip`,children:`MimoTrip`}),`
+`,t(i.p,{get children(){return t(i.strong,{children:`Windows · macOS · Linux`})}}),`
+`,t(i.p,{get children(){return t(i.a,{href:`https://sinhong2011.github.io/dracula/images/mimotrip.png`,get children(){return t(i.img,{src:`/dracula/images/mimotrip.png`,alt:`MimoTrip 0.3.6 使用 Loopback Lab 演示配置，显示上传和下载流量图与近期请求`})}})}}),`
+`,t(i.p,{children:`MimoTrip 在同一个仪表板上显示实时流量、近期请求和连接状态。Dracula 负责更新窗口、绘制流量图和处理列表分页，Rust 引擎负责分流。`}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/mimotrip/blob/main/lab/dracula.md`,children:`阅读接入记录`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/mimotrip`,children:`访问 MimoTrip 的 GitHub 项目`}),` · `,t(i.a,{href:`/dracula/guide/zh-hans/components/sparkline`,children:`试用迷你折线图`})]}}),`
+`,t(i.h2,{id:`ashlardisplay`,children:`AshlarDisplay`}),`
+`,t(i.p,{get children(){return t(i.strong,{children:`Windows 11 · x64 和 ARM64`})}}),`
+`,t(i.p,{get children(){return t(i.a,{href:`https://sinhong2011.github.io/dracula/images/ashlardisplay.png`,get children(){return t(i.img,{src:`/dracula/images/ashlardisplay.png`,alt:`AshlarDisplay 并排显示横向与纵向显示器，并提供亮度、音量和 HDR 控件`})}})}}),`
+`,t(i.p,{children:`AshlarDisplay 可以排列显示器、调整亮度和音量。从 v0.7.5 起，Dracula 负责滑块、开关、过渡动画，以及窗口和系统托盘的三语翻译。Windows 常驻进程负责管理设备和插件，关闭窗口后仍可从系统托盘操作。`}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/ashlardisplay/releases/tag/v0.7.5`,children:`下载 v0.7.5`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/ashlardisplay/blob/v0.7.5/docs/DRACULA.md`,children:`阅读接入记录`})]}}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/ashlardisplay`,children:`访问 AshlarDisplay 的 GitHub 项目`}),` · `,t(i.a,{href:`/dracula/guide/zh-hans/components/slider`,children:`试用滑块`}),` · `,t(i.a,{href:`/dracula/guide/zh-hans/components/switch`,children:`试用开关`})]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

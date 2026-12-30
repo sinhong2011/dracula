@@ -386,6 +386,62 @@ test "the file grid keeps its filter, page and selection across language, theme 
     assert app.state.files.page == 2 && app.state.files.checked_count == 25
 }
 
+fn draw_file_sample(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    file_grid(mut v, app.state, dracula.palette(true, app.state.lang), v.width(), 4)
+}
+
+test "file details use an accessible compact toolbar and keep the pinned group through a language change" {
+    for width in [248.0f32, 620.0f32] {
+        let app = dracula.App.new(Model { selected: .AdvancedGrid })
+        prepare_files(mut app.state.files, .En)
+        let scene = ui.Scene.open<Msg>(512, width, 270.0)
+        let sh = ui.FakeShell {}
+        scene.prefer(.Instant)
+        let tools = ui.key("files").child("tools")
+        let tool = tools.child("tool")
+        let rows = ui.key("files").child("grid").child("body").child("rows")
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw_file_sample)
+        assert scene.a11y.speak(tool).contains("Details")
+        let rect = scene.rect_of(tool) ?? ui.Rect.zero()
+        let filter = scene.rect_of(tools.child("filter")) ?? ui.Rect.zero()
+        assert rect.x > 60.0 && rect.w >= 34.0 && rect.x + rect.w <= filter.x && filter.x + filter.w <= width
+        assert (scene.rect_of(tool.child("label")) is .Some(_)) == (width > 360.0)
+        assert dracula.testing.click(mut scene, mut app, tool, draw_file_sample, route)
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw_file_sample)
+        assert app.state.file_details && scene.a11y.speak(tool).contains("Compact")
+        let a = scene.rect_of(rows.index(0)) ?? ui.Rect.zero()
+        let b = scene.rect_of(rows.index(1)) ?? ui.Rect.zero()
+        let group = scene.rect_of(rows.child("section-0")) ?? ui.Rect.zero()
+        assert group.h == 24.0 && a.y == group.y + group.h && a.h == 44.0 && b.y == a.y + a.h && b.h == 30.0
+        let cells = rows.index(0).child("cells")
+        assert scene.rect_of(cells.child("col-0").child("info").child("folder")) is .Some(_)
+        assert scene.rect_of(cells.child("move-row")) is .Some(_)
+        ui.dispatch_with(mut scene, mut app, .FilesGrid(.Check(12)), draw_file_sample, route)
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw_file_sample)
+        ui.dispatch_with(mut scene, mut app, .FilesGrid(.Scroll(312.0)), draw_file_sample, route)
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw_file_sample)
+        ui.dispatch_with(mut scene, mut app, .Language(.ZhHant), draw_file_sample, route)
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw_file_sample)
+        assert app.state.files.offset == 312.0 && app.state.lang == .ZhHant
+        // Blood's speak helper replaces non-ASCII bytes with question marks.
+        // Compare the exact UTF-8 names sent to native accessibility adapters.
+        let group_title = rows.child("section-0")
+        for (id, text) in [(tool, "精簡"), (group_title, "目前檔案")] {
+            let .Some(node) = scene.a11y.node(id) else { assert false; return }
+            assert node.label_len.to_u64() == text.len()
+            let names = scene.a11y.curr.name_bytes()
+            for i in 0u64..text.len() { assert names[node.label_at.to_u64() + i] == text.byte(i) }
+        }
+        assert scene.rect_of(rows.child("section-0")) is .Some(r) && r.y == group.y
+        assert scene.rect_of(rows.index(0)) is .None
+        assert dracula.testing.click(mut scene, mut app, tool, draw_file_sample, route)
+        let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw_file_sample)
+        assert !app.state.file_details && app.state.files.checked[12] && app.state.files.row_height(0) == 32.0
+        assert app.state.files.offset > 0.0 && scene.rect_of(rows.index(0)) is .None
+        assert scene.rect_of(rows.child("section-0")) is .None
+    }
+}
+
 test "the data grid sorts by task count and navigates in displayed order" {
     let app = dracula.App.new(Model { selected: .Badge })
     let scene = ui.Scene.open<Msg>(384, 1040.0, 730.0)

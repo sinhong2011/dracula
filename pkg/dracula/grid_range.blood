@@ -125,6 +125,30 @@ pub fn GridModel.cell_selected(m: GridModel, row: u64, col: u64) -> bool {
     rect.contains(m.positions[row], m.column_slot(col))
 }
 
+/// IDs in the current selection, in display order. As with column_settings,
+/// a column without an explicit ID is identified by its label.
+pub fn GridModel.selected_columns(m: GridModel) -> Vec<str> {
+    let ids: Vec<str> = []
+    if m.cell_range() is .Some(range) {
+        for slot in range.left..(range.right + 1) {
+            ids.push(grid_setting_id(m.columns[m.column_at(slot)]))
+        }
+    }
+    move ids
+}
+
+/// Select every row on this page between two source columns, inclusive.
+/// The last source column becomes active even when the selection runs left.
+pub fn GridModel.select_columns(mut m: GridModel, first: u64, last: u64) -> bool {
+    if m.start() == m.end() || first >= m.columns.len() || last >= m.columns.len() { return false }
+    m.cancel_drag()
+    m.cancel_edit()
+    m.anchor = .Some(GridCell { row: m.rows[m.start()], col: first })
+    m.state.selected = .Some(m.rows[m.end() - 1])
+    m.state.column = last
+    true
+}
+
 /// Select every cell on this page, including rows outside the scroll viewport.
 pub fn GridModel.select_page_cells(mut m: GridModel) {
     let start = m.start()

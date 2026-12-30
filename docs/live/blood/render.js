@@ -15,6 +15,23 @@ const FACES = {
   [FACE.tabularMono]: '400 {s}px ui-monospace,SFMono-Regular,Menlo,monospace',
 }
 
+// Canvas font strings cannot resolve CSS variables. Read the same stack as
+// the HTML controls once per document language, outside the per-glyph work.
+const documentFaces = new WeakMap()
+function facesFor(ink) {
+  const root = ink.canvas?.ownerDocument?.documentElement
+  if (!root) return FACES
+  const cached = documentFaces.get(root)
+  if (cached && cached.lang === root.lang) return cached.faces
+  const style = root.ownerDocument.defaultView?.getComputedStyle(root)
+  const family = style?.getPropertyValue('--dr-font-sans').trim() || style?.getPropertyValue('--font-sans').trim()
+  if (!family) return FACES
+  const faces = Object.fromEntries(Object.entries(FACES).map(([id, font]) =>
+    [id, font.replace('system-ui,sans-serif', family)]))
+  documentFaces.set(root, { lang: root.lang, faces })
+  return faces
+}
+
 export const load = async path => {
   const r = await fetch(path)
   if (!r.ok) throw Error(`${path}: HTTP ${r.status}`)
@@ -1069,7 +1086,7 @@ function paintParagraph(ink, r, scale) {
   }
 }
 
-function paintRun(ink, r, scale) {
+function paintRun(ink, r, scale, faces) {
   if (!hasRunBox(r)) return
   const { text, face, size, scaleY = 1, align, ink: fill, x, y, w, h, bounds, radii } = r
   ink.save()
@@ -1088,7 +1105,7 @@ function paintRun(ink, r, scale) {
       ink.rect(x, y, w, h)
       ink.clip()
     }
-    const font = FACES[face] ?? FACES[0]
+    const font = faces[face] ?? faces[0]
     ink.textAlign = ['left', 'center', 'right'][align] ?? 'left'
     ink.fillStyle = fill
     const tx = x + (align & 3) * w / 2
@@ -1125,7 +1142,8 @@ function paintRunBand(ink, list, scale) {
   if (!list || !list.length) return
   ink.setTransform(scale, 0, 0, scale, 0, 0)
   ink.textBaseline = 'middle'
-  for (const r of list) paintRun(ink, r, scale)
+  const faces = facesFor(ink)
+  for (const r of list) paintRun(ink, r, scale, faces)
 }
 
 // Paints decoded text runs. `layer` selects `'all'` (base then overlay), `'base'`, or `'overlay'`.
@@ -1140,7 +1158,8 @@ export function labels(ink, runs, width, height, scale, layer = 'all', clear = t
   if (wantBand === -2 || !runs || !runs.length) return
   ink.textBaseline = 'middle'
   const passes = layer === 'base' ? [false] : layer === 'overlay' ? [true] : [false, true]
-  const paint = r => paintRun(ink, r, scale)
+  const faces = facesFor(ink)
+  const paint = r => paintRun(ink, r, scale, faces)
   for (const wantOverlay of passes) {
     if (wantBand >= 0) {
       for (const r of runs) {

@@ -6,7 +6,8 @@ pub enum Icon {
     Monitor, Speaker, Muted, Tv, Bulb, Gear, Sun, Contrast, Expand, Refresh,
     Text, Rotate, Hdr, Heat, Wave, Sync, Copy, Power, Keys, Tray, Paint,
     Down, Up, Pair, Check, Apps, Link, Plug, Moon, Mic, NoMic, Speakers,
-    Headphones, Headset, Digital, Scenes, Work, Movie, Game, Music, Star, Clock
+    Headphones, Headset, Digital, Scenes, Work, Movie, Game, Music, Star, Clock,
+    Document, Spreadsheet, Image
 }
 
 /// Draw a decorative icon. Give the surrounding button or row an accessible name.
@@ -143,6 +144,23 @@ fn paint_icon(mut c: ui.canvas.Ctx, what: Icon, size: f32, ink: ui.Color, inset:
             p.path(mut c, [(2.5, 8.0), (12.0, 3.0), (21.5, 8.0), (12.0, 13.0), (2.5, 8.0)])
             p.path(mut c, [(2.5, 12.0), (12.0, 17.0), (21.5, 12.0)])
             p.path(mut c, [(2.5, 16.0), (12.0, 21.0), (21.5, 16.0)])
+        }
+        .Document => {
+            p.path(mut c, [(4.5, 2.5), (13.0, 2.5), (19.5, 9.0), (19.5, 21.5), (4.5, 21.5), (4.5, 2.5)])
+            p.path(mut c, [(13.0, 2.5), (13.0, 9.0), (19.5, 9.0)])
+            p.line(mut c, 8.0, 12.5, 16.0, 12.5)
+            p.line(mut c, 8.0, 16.5, 13.0, 16.5)
+        }
+        .Spreadsheet => {
+            p.box(mut c, 2.5, 3.5, 21.5, 20.5, 2.0)
+            p.line(mut c, 2.5, 8.5, 21.5, 8.5)
+            p.line(mut c, 2.5, 14.5, 21.5, 14.5)
+            p.line(mut c, 9.0, 8.5, 9.0, 20.5)
+        }
+        .Image => {
+            p.box(mut c, 2.5, 3.5, 21.5, 20.5, 2.0)
+            p.ring(mut c, 8.5, 9.0, 1.5)
+            p.path(mut c, [(5.5, 20.5), (15.5, 10.5), (21.5, 16.5)])
         }
         .Work => {
             p.box(mut c, 2.5, 7.0, 21.5, 20.0, 2.0)

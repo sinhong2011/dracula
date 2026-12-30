@@ -48,7 +48,7 @@
 - [键帽](https://sinhong2011.github.io/dracula/guide/zh-hans/components/kbd.md): 切换 Windows 和 macOS 的快捷键标签。
 - [统计卡](https://sinhong2011.github.io/dracula/guide/zh-hans/components/stat-card.md): 切换两周的活跃用户人数，查看每周的变化幅度。
 - [数据表格](https://sinhong2011.github.io/dracula/guide/zh-hans/components/data-grid.md): 点击列标题或在标题上按 Enter 排序，使用方向键在单元格间移动。
-- [高级数据表格](https://sinhong2011.github.io/dracula/guide/zh-hans/components/advanced-grid.md): 搜索 1,000 个文件，编辑文件名或大小，并跨列选中单元格。左右滚动可查看文件所有者和版本。
+- [高级数据表格](https://sinhong2011.github.io/dracula/guide/zh-hans/components/advanced-grid.md): 搜索 1,000 个文件、编辑文件名或大小，或跨列选中单元格。切换到“详细信息”可查看自定义单元格和置顶分组标题，未排序时可用手柄拖动整行。
 - [空状态](https://sinhong2011.github.io/dracula/guide/zh-hans/components/empty-state.md): 添加示例文件，再将它移除以返回空状态。
 
 ## 导航

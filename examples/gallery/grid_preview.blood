@@ -5,41 +5,58 @@ namespace gallery.grid_preview
 fn draw(s: gallery.Model, mut v: ui.View<gallery.Msg>) {
     let p = dracula.palette(true, s.lang)
     v.col("page", ui.Box { h: .Fill, pad: ui.Insets.all(20.0), style: v.style(ui.Style { bg: .Some(p.canvas) }) }) { mut v =>
-        gallery.file_grid(mut v, s, p, 620.0, 4)
+        if s.file_details { gallery.file_grid(mut v, s, p, 740.0, 8) }
+        else { gallery.file_grid(mut v, s, p, 620.0, 4) }
     }
 }
 
-pub fn main() -> u8 {
-    provide { dracula.SystemFontHost, ui.WindowHost } {
-        let win = ui.Window.open(660.0, 304.0, "Grid", .Dark, .Headless {})
-        if !win.is_open() { return 2u8 }
-        defer win.close()
-        for f in dracula.system_fonts() { let _ = win.font(f.face, f.spec, f.weight) }
-        let s = gallery.Model { lang: .ZhHant }
-        gallery.prepare_files(mut s.files, s.lang)
-        let scene = ui.Scene.open<gallery.Msg>(384, 660.0, 304.0)
-        scene.prefer(.Instant)
-        for by_type in [false, true] {
-            if by_type {
+fn capture(details: bool) -> u8 needs { dracula.SystemFontHost, ui.WindowHost } {
+    let (width, height) = if details { (780.0f32, 418.0f32) } else { (660.0f32, 304.0f32) }
+    let win = ui.Window.open(width, height, "Grid", .Dark, .Headless {})
+    if !win.is_open() { return 2u8 }
+    defer win.close()
+    for f in dracula.system_fonts() { let _ = win.font(f.face, f.spec, f.weight) }
+    let s = gallery.Model { lang: .ZhHant }
+    gallery.prepare_files(mut s.files, s.lang)
+    if details { gallery.toggle_files(mut s) }
+    let scene = ui.Scene.open<gallery.Msg>(768, width, height)
+    scene.prefer(.Instant)
+    let rows = ui.key("page").child("files").child("grid").child("body").child("rows")
+    for second in [false, true] {
+        if details {
+            // The next snapshot starts under the pinned heading after a scroll.
+            if second { s.files.offset = 312.0 }
+        } else {
+            if second {
                 // Type ascending, then size descending within each type.
                 s.files.sort_by(1)
                 s.files.sort_more(2)
                 s.files.sort_more(2)
             }
-            let first = s.files.rows[0]
-            let second = s.files.rows[1]
-            s.files.choose(first, 0, false)
-            s.files.choose(second, if by_type { 2u64 } else { 1u64 }, true)
-            // These model edits happen outside the normal event loop.
-            scene.invalidate()
-            for _ in 0..3 {
-                let kind = scene.step_host_with(s, mut win, draw)
-                let _ = win.present_offscreen(mut scene, kind, false)
-            }
-            let row = ui.key("page").child("files").child("grid").child("body").child("rows").index(first)
-            if scene.rect_of(row) is .None { return 4u8 }
-            if !win.screenshot(if by_type { "grid-sorted.png" } else { "grid.png" }) { return 3u8 }
+            s.files.choose(s.files.rows[0], 0, false)
+            s.files.choose(s.files.rows[1], if second { 2u64 } else { 1u64 }, true)
         }
-        0u8
+        scene.invalidate()
+        for _ in 0..3 {
+            let kind = scene.step_host_with(s, mut win, draw)
+            let _ = win.present_offscreen(mut scene, kind, false)
+        }
+        if details {
+            let doc = rows.index(if second { 12u64 } else { 0u64 }).child("cells").child("col-0").child("info")
+            if scene.rect_of(doc.child("folder")) is .None { return 5u8 }
+            if !win.screenshot(if second { "grid-sticky.png" } else { "grid-sections.png" }) { return 3u8 }
+        } else {
+            if scene.rect_of(rows.index(s.files.rows[0])) is .None { return 4u8 }
+            if !win.screenshot(if second { "grid-sorted.png" } else { "grid.png" }) { return 3u8 }
+        }
+    }
+    0u8
+}
+
+pub fn main() -> u8 {
+    provide { dracula.SystemFontHost, ui.WindowHost } {
+        let result = capture(false)
+        if result != 0 { return result }
+        capture(true)
     }
 }

@@ -54,7 +54,7 @@ const HOST_STYLE_CSS = `@layer blood-ui-host {
   :is(#access, #access-overlay) button { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   :is(#access, #access-overlay) button { margin: 0; background: none; border: 0; padding: 0; color: transparent; border-radius: 6px; }
   :is(#access, #access-overlay) button:focus-visible { outline: 1.5px solid #dee2e7; outline-offset: -5px; border-radius: 12px; }
-  :is(#access, #access-overlay) input { position: absolute; top: 0; left: 0; margin: 0; pointer-events: auto; user-select: text; touch-action: auto; background: transparent; border: 0; padding: 0 10px; font: 13px system-ui; color: #efeff1; caret-color: #b9d5ff; border-radius: 6px; min-width: 0; box-sizing: border-box; outline: none; }
+  :is(#access, #access-overlay) input { position: absolute; top: 0; left: 0; margin: 0; pointer-events: auto; user-select: text; touch-action: auto; background: transparent; border: 0; padding: 0 10px; font: 13px var(--dr-font-sans, var(--font-sans, system-ui)); color: #efeff1; caret-color: #b9d5ff; border-radius: 6px; min-width: 0; box-sizing: border-box; outline: none; }
   :is(#access, #access-overlay):not(.blood-focus) input:focus-visible,
   :is(#access, #access-overlay).no-shapes input:focus-visible { outline: 1.5px solid #dee2e7; outline-offset: 2px; }
   @media (forced-colors: none) {
@@ -472,7 +472,15 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
     }
   }
 
-  function create(id, input) {
+  function create(id, input, heading) {
+    if (heading) {
+      const title = document.createElement('span')
+      title.setAttribute('role', 'heading')
+      title.setAttribute('aria-level', '3')
+      title.style.cssText = 'position:absolute;top:0;left:0;pointer-events:none'
+      nodes.set(id, title)
+      return title
+    }
     const b = document.createElement(input ? 'input' : 'button')
     if (input) {
       b.syncEditor = bindEditor(
@@ -549,8 +557,10 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       send(ev.key, e.metaKey ? 1 : 8, 97)
       return
     }
-    if (advanced && role === 'columnheader' && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey &&
-        (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    const rowGrip = advanced && e.target.getAttribute?.('aria-keyshortcuts') === 'Alt+ArrowUp Alt+ArrowDown'
+    if (advanced && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey &&
+        ((role === 'columnheader' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) ||
+         (rowGrip && (e.key === 'ArrowUp' || e.key === 'ArrowDown')))) {
       e.preventDefault()
       send(ev.key, 4, navigationKeys.get(e.key))
       return
@@ -703,9 +713,15 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           idx = column++
         } else idx = host === accessOverlay ? ovIx++ : baseIx++
         const input = c.role === ROLE.textField
+        // Sticky and inline section bands have a pointer hit target to
+        // block covered cells, but neither is a keyboard action.
+        const heading = advanced && (c.role === ROLE.heading || c.role === ROLE.listItem)
         let b = nodes.get(c.id)
-        if (b && input !== isInputElement(b)) { dropNode(c.id, b); b = null }
-        b ??= create(c.id, input)
+        if (b && (input !== isInputElement(b) || heading !== (b.tagName === 'SPAN'))) {
+          dropNode(c.id, b)
+          b = null
+        }
+        b ??= create(c.id, input, heading)
         if (parked.delete(c.id)) {
           clearBlurDrop(b)
           unparkNode(b)
@@ -734,7 +750,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         }
         if (b.ariaLabel !== c.name) b.ariaLabel = c.name
         if (input) b.syncEditor(c, frame)
-        const isPlainButton = !input && !tabs && !grid && c.role !== ROLE.switch && c.role !== ROLE.radio
+        const isPlainButton = !heading && !input && !tabs && !grid && c.role !== ROLE.switch && c.role !== ROLE.radio
         const current = component === 'pagination' || component === 'breadcrumb'
         if (current && (c.flags & A11Y_FLAG.selected)) b.setAttribute('aria-current', component === 'pagination' ? 'page' : 'location')
         else b.removeAttribute('aria-current')
@@ -786,7 +802,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           const checked = isMixedSwitch ? 'mixed' : String(!!(c.flags & A11Y_FLAG.checked))
           if (b.role !== wantRole) b.role = wantRole
           if (b.ariaChecked !== checked) b.ariaChecked = checked
-        } else if (b.role) {
+        } else if (!heading && b.role) {
           b.removeAttribute('role')
           b.removeAttribute('aria-checked')
         }
@@ -795,6 +811,10 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           b.setAttribute('aria-expanded', 'false')
         } else b.removeAttribute('aria-haspopup')
         const desc = sort?.description || (!grid && !input && c.value && c.value !== c.name && !isMixedSwitch ? c.value : '')
+        // Row grips describe the two keyboard directions in the user's locale.
+        if (advanced && isPlainButton && /^Alt \+ /u.test(desc)) {
+          b.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown')
+        } else b.removeAttribute('aria-keyshortcuts')
         // ui.web v2 represents percentage ranges as buttons with numeric values.
         if (isPlainButton && /^\d{1,3}$/.test(desc)) {
           const scroll = advanced && y !== header?.[1]

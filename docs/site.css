@@ -1,3 +1,5 @@
+@import "./live/blood/fonts.css";
+
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 :root {
@@ -12,7 +14,7 @@
   --plot:#7852c7;
   --live:#118864;
   --mono:'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  font:15px/1.6 Inter, 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  font:15px/1.6 var(--dr-font-sans);
   font-synthesis:none;
   color:var(--ink);
   background:var(--paper);

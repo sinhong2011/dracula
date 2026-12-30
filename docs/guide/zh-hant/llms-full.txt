@@ -1494,9 +1494,9 @@ dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(
 
 # 進階資料表格
 
-> 搜尋 1,000 個檔案，編輯檔名或大小，並跨欄選取儲存格。左右捲動可查看檔案擁有者和版本。
+> 搜尋 1,000 個檔案、編輯檔名或大小，或跨欄選取儲存格。切換到「詳細資料」可查看自訂儲存格和置頂分組標題，未排序時可用把手拖曳整列。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#advanced-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L308)
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#advanced-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353)
 
 ## 安裝方式
 
@@ -1511,7 +1511,7 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 ## dracula.advanced_grid
 
 ```blood
-pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg)
+pub fn advanced_grid<Msg: std.Storable>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg)
 ```
 
 | 參數 | 型別 | 說明 |
@@ -1520,12 +1520,12 @@ pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: Grid
 | `p` | `Palette` | 由 dracula.palette(app.dark) 取得的主題色。 |
 | `key` | `str` | 在父層中保持不變的識別碼。 |
 | `model` | `GridModel` | 將 dracula.GridModel.new() 存入應用程式狀態。呼叫 replace 傳入欄位和逐列排列的儲存格。為 GridColumn 指定固定 ID，使用 column_settings() 儲存版面，並以 restore_columns(settings) 還原。editable 開放編輯，fixed 鎖定位置與寬度，row_header 選取整列。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。 |
-| `spec` | `GridSpec` | 將 content_width 設為大於 width 即可水平捲動。空間足夠時，frozen 會固定畫面左側指定數量的欄位。開啟 reorderable 可拖曳欄標題，開啟 ranges 可選取儲存格範圍。filter_col 使用從 0 開始的原始欄位索引。 |
+| `spec` | `GridSpec` | 將 content_width 設為大於 width 即可水平捲動。空間足夠時，frozen 會固定畫面左側指定數量的欄位。開啟 reorderable 可拖曳欄標題，movable_rows 可在未排序時換列，ranges 可選取儲存格範圍。用 set_row_heights 和 set_sections 設定列高與分組。filter_col 使用從 0 開始的原始欄位索引。 |
 | `change` | `\|move GridChange\| -> Msg` | 將 GridChange 傳給 dracula.update_grid_with，並將計時器事件傳回同一表格，即可在拖曳至邊緣時連續捲動。開啟 ranges 後，按 Ctrl+A 或 ⌘A 可選取整頁，按 Ctrl+C 或 ⌘C 會送出 .Copy(text)，由應用程式將以 Tab 分隔的資料寫入剪貼簿。 |
 
 ## 用法
 
-點選「類型」，再按住 Shift 點選 KB，依大小排序各類檔案。連按兩下分隔線可調整至合適欄寬，連按兩下檔名可編輯。拖曳至邊緣可捲動並繼續選取。
+點選「詳細資料」按月份分組。拖曳核取方塊旁的把手，或聚焦後按 Alt／Option 加上下鍵移動檔案。排序時把手會隱藏。點選「類型」，再按住 Shift 點選 KB，可在各類型內依大小排序。
 
 這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
 

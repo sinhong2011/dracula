@@ -1,0 +1,1 @@
+var e={description:`搜尋 1,000 個檔案、編輯檔名或大小，或跨欄選取儲存格。切換到「詳細資料」可查看自訂儲存格和置頂分組標題，未排序時可用把手拖曳整列。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaadvancedgrid`,text:`dracula.advanced_grid`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -80,6 +80,7 @@ struct Model {
     yesterday: bool = false
     grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
     files: dracula.GridModel = dracula.GridModel.new()
+    file_details: bool = false
     downloading: Option<u64> = .None
     download_serial: u64 = 0
     paused: bool = false
@@ -119,14 +120,14 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Inspect(item) => {
             app.state.files.cancel_drag()
             if section(item) != .Feedback { app.state.downloading = .None }
-            if section(item) == .Display { prepare_files(mut app.state.files, lang) }
+            if section(item) == .Display { prepare_files(mut app.state.files, lang, app.state.file_details) }
             app.state.selected = item
             app.state.live = false
             app.flash("")
         }
         .Theme => app.dark = !app.dark
         .Language(next) => {
-            if section(app.state.selected) == .Display { prepare_files(mut app.state.files, next) }
+            if section(app.state.selected) == .Display { prepare_files(mut app.state.files, next, app.state.file_details) }
             app.state.lang = next
             app.flash("")
         }
@@ -179,6 +180,7 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .FilesGrid(event) => {
             if event is .RangeTick(_) && app.state.selected != .AdvancedGrid { return }
             app.state.selected = .AdvancedGrid
+            if event is .Tool { toggle_files(mut app.state); return }
             if event is .Copy(text) {
                 app.copy_text(text,
                     dracula.tr(lang, "Cells copied", "已複製儲存格", "已复制单元格"),

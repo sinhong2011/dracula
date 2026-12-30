@@ -1,8 +1,8 @@
 # Dracula · Advanced data grid · 進階資料表格 · 高级数据表格 · `main only`
 
-Search 1,000 files, edit a name or size and select cells across columns. Scroll sideways to see who owns each file and which version you have.
+Search 1,000 files, edit names and sizes, or select a range. Choose Details for custom cells and pinned groups. Drag a row by its grip before sorting.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L308)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353)
 
 Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.5.0 downloads do not include it.
 
@@ -15,19 +15,19 @@ pwsh -NoProfile -File ./dracula.ps1 gallery
 ## dracula.advanced_grid
 
 ```blood
-pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg)
+pub fn advanced_grid<Msg: std.Storable>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg)
 ```
 
 - `v` (`ui.View<Msg>`) Current view passed to draw.
 - `p` (`Palette`) Theme colors from dracula.palette(app.dark).
 - `key` (`str`) Stable ID within the parent.
 - `model` (`GridModel`) Keep dracula.GridModel.new() in your app state. Call replace with columns and row-major cells. Use stable GridColumn IDs to save column_settings() and restore_columns(settings). Set editable on cells that accept changes, fixed to lock a column, or row_header for whole rows. Use paginate(25) for 25 rows per page or paginate(0) for a single scrolling list.
-- `spec` (`GridSpec`) Set content_width above width to scroll horizontally. frozen pins the first few displayed columns when space allows. Enable reorderable for header dragging and ranges for cell selection. filter_col uses the original zero-based column index.
+- `spec` (`GridSpec`) Set content_width above width to scroll horizontally. frozen pins the first few displayed columns when space allows. Enable reorderable for column dragging, movable_rows for unsorted row grips, and ranges for cell selection. Use set_row_heights and set_sections on the model for grouped records. filter_col uses the original zero-based column index.
 - `change` (`|move GridChange| -> Msg`) For continuous edge scrolling, pass GridChange to dracula.update_grid_with and map timer messages back to this grid. With ranges enabled, Ctrl+A or ⌘A selects the page. Ctrl+C or ⌘C sends .Copy(text) with tab-separated values for your app to write to the clipboard.
 
 ## Usage
 
-Click Type, then Shift-click KB to sort within each type. Double-click a divider to fit its column or a name to edit it. Drag near an edge to keep selecting as the grid scrolls.
+Choose Details to group files by month. Drag the grip beside a checkbox or focus it and press Alt/Option + Up or Down. Sorting hides the grips. Click Type, then Shift-click KB to sort within each type.
 
 This is a `draw` excerpt. Use `v` for the view, `p = dracula.palette(app.dark)` for colors and `s` for the gallery model. Adapt the `Msg` variants and handle them in `update`.
 

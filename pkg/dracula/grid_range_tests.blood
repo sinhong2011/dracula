@@ -118,3 +118,24 @@ test "grid range handles empty data, no columns and empty filtered pages" {
     m.select_page_cells()
     assert m.state.selected is .None && m.anchor is .None && m.selected_tsv() == ""
 }
+
+test "grid whole-column selection returns stable IDs in display order after moving columns" {
+    let m = GridModel.new()
+    m.replace([
+        GridColumn { id: "file", label: "檔案" },
+        GridColumn { label: "KB" },
+        GridColumn { id: "type", label: "類型" }
+    ], ["A", "2", "PDF", "B", "1", "CSV", "C", "3", "CSV"])
+    assert m.selected_columns().is_empty()
+    m.paginate(2)
+    assert m.move_column(2, 0) && m.select_columns(1, 0)
+    let ids = m.selected_columns()
+    assert ids.len() == 2 && ids[0] == "file" && ids[1] == "KB"
+    assert m.state.column == 0 && m.state.selected == .Some(1)
+    assert !m.select_columns(9, 0) && m.selected_tsv() == "A\t2\nB\t1"
+    m.go(2)
+    assert m.selected_columns().is_empty() && m.select_columns(2, 2)
+    assert m.selected_tsv() == "CSV" && m.selected_columns()[0] == "type"
+    m.find("not present")
+    assert !m.select_columns(0, 1) && m.selected_columns().is_empty()
+}

@@ -113,7 +113,7 @@ The default assertion timeout is 3 seconds. Text matches trimmed text content. A
 
 ### Check for blank or repeated icons
 
-The [native icon gallery](https://github.com/sinhong2011/dracula/tree/main/examples/icon_demo) displays 42 outline icons drawn by Blood. No icon font or bundled image is needed. From the checkout, run `./dracula.ps1 ui-review journey --config icons` to check each symbol at 16 and 28 points in light and dark modes. See the [complete configuration](https://github.com/sinhong2011/dracula/blob/main/.ui-review/icons.json).
+The [native icon gallery](https://github.com/sinhong2011/dracula/tree/main/examples/icon_demo) displays 45 outline icons drawn by Blood. No icon font or bundled image is needed. From the checkout, run `./dracula.ps1 ui-review journey --config icons` to check each symbol at 16 and 28 points in light and dark modes. See the [complete configuration](https://github.com/sinhong2011/dracula/blob/main/.ui-review/icons.json).
 
 ![Native outline icons with the size and theme selectors](images/icons.png)
 

@@ -55,4 +55,18 @@ Use `Html.parse` for generated replies. Only use `AppPage.trusted` for content y
 
 The [shared stylesheet](live/blood/tokens.css) starts with the system UI family and supplies regional fallbacks. Code blocks keep their monospace stack. The [Windows Chromium test](../tools/web_runtime_tests.mjs) inspects the actual glyphs when both Chinese font packs are installed. On the test machine, Chromium reported Segoe UI, Microsoft YaHei UI, Microsoft JhengHei UI and Consolas respectively for English, Simplified Chinese, Traditional Chinese and code in the test fixture. Other machines can resolve different fonts.
 
+## Website and WASM previews
+
+The landing page, QuartzDocs and the component gallery use the [same regional font lists](live/blood/fonts.css). Change the lists in [tokens.css](live/blood/tokens.css) and run `python tools/web_tokens.py` to update the site stylesheet and the offline Blood theme. Run the same command with `--check` to detect a stale copy.
+
+The [canvas renderer](live/blood/render.js) reads the resolved font stack when the document language changes. It measures and draws centered text with that stack. The [Chrome regression test](../web/gallery/focus_test.py) switches a live grid between English, Traditional Chinese and Simplified Chinese, compares the font passed to canvas with the search field and heading, and checks button centering at six scale factors. Code and fixed-width labels retain their own font stacks.
+
+Chrome reported the following installed fonts for the visible advanced grid title after switching the same page between languages. The canvas check compares the requested stack. Chrome reports actual glyph families for the HTML heading.
+
+| Gallery title | Windows x64 | Mac M1 Pro |
+| --- | --- | --- |
+| Advanced data grid | Segoe UI | SF (.SF NS) |
+| 進階資料表格 | Microsoft JhengHei UI | PingFang TC |
+| 高级数据表格 | Microsoft YaHei UI | PingFang SC |
+
 The native tests cover component selection, weight slots, alignment and unchanged custom faces. The screenshots show the result on the tested machines. Fonts can vary with the language packs installed on an end user's system.

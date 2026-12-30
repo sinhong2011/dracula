@@ -1,0 +1,1 @@
+var e={description:`搜索 1,000 个文件、编辑文件名或大小，或跨列选中单元格。切换到“详细信息”可查看自定义单元格和置顶分组标题，未排序时可用手柄拖动整行。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculaadvancedgrid`,text:`dracula.advanced_grid`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

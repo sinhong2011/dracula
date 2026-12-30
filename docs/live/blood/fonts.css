@@ -1,0 +1,14 @@
+/* Generated from tokens.css by tools/web_tokens.py */
+:root {
+  --dr-font-system: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI";
+}
+:where(:root, [lang]) {
+  --dr-font-sans: var(--dr-font-system), "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+:where([lang]:lang(zh-Hans), [lang]:lang(zh-CN), [lang]:lang(zh-SG)) {
+  --dr-font-sans: var(--dr-font-system), "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+}
+:where([lang]:lang(zh-Hant), [lang]:lang(zh-TW), [lang]:lang(zh-HK), [lang]:lang(zh-MO)) {
+  --dr-font-sans: var(--dr-font-system), "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Microsoft YaHei UI", "Noto Sans CJK TC", sans-serif;
+}
+:where([lang]:not(pre *, code *, kbd *)) { font-family: var(--dr-font-sans) }

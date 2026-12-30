@@ -22,7 +22,7 @@ priv fn GridModel.sortable(m: GridModel, col: u64) -> bool {
     col < m.columns.len() && m.columns[col].sortable && !m.columns[col].row_header
 }
 
-/// Apply a saved order atomically. Empty keys restore source order. Invalid
+/// Apply a saved order atomically. Empty keys restore manual order. Invalid
 /// indexes, repeated keys, disabled columns and row headers are rejected.
 pub fn GridModel.set_sort(mut m: GridModel, move keys: Vec<GridSort>) -> bool {
     if keys.len() > m.columns.len() { return false }
@@ -57,7 +57,17 @@ priv fn GridModel.apply_sort(mut m: GridModel) {
 }
 
 fn GridModel.order_rows(mut m: GridModel) {
-    m.ordered = if m.sorts.len() < 2 { grid_order(m.columns.view_of(), m.cells.view_of(), m.state) }
+    // The unfiltered manual order lives in ordered while no sort is active.
+    // Retain it across key changes and edits without copying the source data.
+    if m.sorts.is_empty() {
+        if !m.manual_rows.is_empty() {
+            m.ordered = move m.manual_rows
+            m.manual_rows = []
+        }
+        return
+    }
+    if m.manual_rows.is_empty() { m.manual_rows = move m.ordered; m.ordered = [] }
+    m.ordered = if m.sorts.len() == 1 { grid_order(m.columns.view_of(), m.cells.view_of(), m.state) }
         else { grid_multi_order(m.columns.view_of(), m.cells.view_of(), m.sorts.view_of()) }
 }
 

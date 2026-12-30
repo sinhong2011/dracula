@@ -23,6 +23,7 @@ pub struct GridDrag {
 /// remains in the model and an already queued timer becomes a no-op.
 pub fn GridModel.cancel_drag(mut m: GridModel) {
     m.dragging_range = .None
+    m.dragging_row = .None
 }
 
 // The drag origin is the pointer's position within the viewport at Down,
@@ -58,7 +59,7 @@ priv fn grid_range_drag<Msg>(mut v: ui.View<Msg>, m: GridModel, root: ui.Id, spe
     let d = GridDrag {
         root, anchor, strip: g.limit > 0.0 && slot >= g.frozen
         start_x: g.starts[slot] - (if slot < g.frozen { 0.0 } else { g.x })
-        start_y: i.to_f32() * 32.0 - offset
+        start_y: m.row_top(i) - offset
     }
     grid_drag_bind(mut v, m, d, spec, change)
 }
@@ -74,12 +75,12 @@ priv fn grid_drag_receiver<Msg>(mut v: ui.View<Msg>, m: GridModel, d: GridDrag,
     grid_drag_bind(mut v, m, d, spec, change)
 }
 
-priv fn grid_drag_owner<Msg>(mut v: ui.View<Msg>, m: GridModel, root: ui.Id, spec: GridSpec, _g: GridLayout,
-    offset: f32, change: |move GridChange| -> Msg) {
+priv fn grid_drag_owner<Msg>(mut v: ui.View<Msg>, m: GridModel, root: ui.Id, spec: GridSpec,
+    first: u64, end: u64, change: |move GridChange| -> Msg) {
     let .Some(d) = m.dragging_range else { return }
     if d.root != root || !spec.ranges || !m.on_page(d.anchor) { return }
-    let top = (m.positions[d.anchor.row] - m.start()).to_f32() * 32.0 - offset
-    if top + 32.0 > 0.0 && top < grid_visible(spec).to_f32() * 32.0 { return }
+    let i = m.positions[d.anchor.row] - m.start()
+    if i >= first && i < end { return }
     let empty = ui.Box { w: .Fixed(0.0), h: .Fixed(0.0) }
     v.col_ix(d.anchor.row, empty) { mut v =>
         v.row("cells", empty) { mut v =>
@@ -125,13 +126,13 @@ priv fn grid_drag_update<Msg>(mut m: GridModel, mut cmds: ui.Cmds<Msg>, drag: Gr
     }
     let whole = m.columns[d.anchor.col].row_header
     if kind is .Start {
+        m.dragging_row = .None
         m.cancel_edit()
         if whole { m.select_rows(d.anchor.row) } else { m.choose(d.anchor.row, d.anchor.col, false) }
         m.dragging_range = .Some(d)
         return
     }
-    let n = m.end() - m.start()
-    let limit = grid_limit(n, d.visible.to_u64())
+    let limit = m.scroll_limit(d.visible.to_u64())
     let h = d.visible.to_u64().to_f32() * 32.0
     let g = grid_layout(m, GridSpec { width: d.width, content_width: d.content_width, frozen: d.frozen })
     let y = grid_clamp(m.offset, limit)
@@ -143,7 +144,7 @@ priv fn grid_drag_update<Msg>(mut m: GridModel, mut cmds: ui.Cmds<Msg>, drag: Gr
         y = grid_clamp(y + dy, limit)
     }
     d.moving = grid_clamp(x + dx, g.limit) != x || grid_clamp(y + dy, limit) != y
-    let index = std.num.min(n - 1, ((grid_clamp(d.y, h - 0.5) + y) / 32.0).to_u64())
+    let index = m.row_at(grid_clamp(d.y, h - 0.5) + y)
     let row = m.rows[m.start() + index]
     let point = grid_clamp(d.x, g.pinned + g.viewport - 0.5)
     let target = if point < g.pinned { point } else { point + x }
@@ -169,6 +170,7 @@ priv fn grid_drag_tick<Msg>(mut m: GridModel, mut cmds: ui.Cmds<Msg>, token: u64
 /// range scrolling. Only one timer per grid may be pending at a time.
 pub fn update_grid_with<Msg>(mut model: GridModel, mut cmds: ui.Cmds<Msg>, move event: GridChange, change: |move GridChange| -> Msg) {
     update_grid(mut model, mut cmds, move event)
+    grid_queue_row_tick(mut model, mut cmds, change)
     let .Some(d) = model.dragging_range else { return }
     if d.pending || !d.moving { return }
     d.pending = true

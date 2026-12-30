@@ -98,7 +98,7 @@ priv fn window_keys<Msg>(mut v: ui.View<Msg>, m: GridModel, root: ui.Id, spec: G
                     if ch == 97 || ch == 65 {
                         let end = m.column_at(last)
                         let line = grid_row_id(root, m.rows[m.end() - 1])
-                        return .Send(change(.SelectPage(grid_id(line, g, last, end), grid_reveal(g, last, end), grid_limit(n, visible))))
+                        return .Send(change(.SelectPage(grid_id(line, g, last, end), grid_reveal(g, last, end), m.scroll_limit(visible))))
                     }
                 }
             }
@@ -126,8 +126,14 @@ priv fn window_keys<Msg>(mut v: ui.View<Msg>, m: GridModel, root: ui.Id, spec: G
             }
             .Up => if at > (if extend { 1u64 } else { 0u64 }) { at -= 1 }
             .Down => if at < n { at += 1 }
-            .PageUp => if at > 0 { at = if at > visible { at - visible } else { 1u64 } }
-            .PageDown => at = std.num.min(n, at + visible)
+            .PageUp => if at > 1 {
+                let target = m.row_at(m.row_top(at - 1) - grid_view_height(visible))
+                at = std.num.min(at - 1, target + 1)
+            }
+            .PageDown => if at < n {
+                let y = if at == 0 { grid_view_height(visible) - 0.01 } else { m.row_top(at - 1) + grid_view_height(visible) }
+                at = std.num.max(at + 1, m.row_at(y) + 1)
+            }
             .Left | .Right | .Home | .End => {
                 let forward = key == .Home || (key == .Right && !rtl) || (key == .Left && rtl)
                 if key == .Home { to = 0 }
@@ -149,9 +155,7 @@ priv fn window_keys<Msg>(mut v: ui.View<Msg>, m: GridModel, root: ui.Id, spec: G
             return .Send(change(.GoHeader(grid_id(root.child("head"), g, to, dest), x)))
         }
         let row = m.rows[m.start() + at - 1]
-        let top = (at - 1).to_f32() * 32.0
-        let bottom = top + 32.0 - visible.to_f32() * 32.0
-        let target = std.f32.min(top, std.f32.max(offset, bottom))
+        let target = m.row_reveal(at - 1, offset, visible)
         let id = grid_id(grid_row_id(root, row), g, to, dest)
         .Send(change(.Navigate(GridCell { row, col: dest }, id, x, target, extend)))
     }
@@ -210,7 +214,7 @@ priv fn grid_handle<Msg>(mut v: ui.View<Msg>, p: Palette, lang: Locale, name: st
     else { ui.engine.record_input_reply(mut v, .Pass) }
 }
 
-priv fn grid_track<Msg>(mut v: ui.View<Msg>, p: Palette, lang: Locale, height: f32,
+priv fn grid_track<Msg>(mut v: ui.View<Msg>, p: Palette, lang: Locale, m: GridModel, height: f32,
     limit: f32, offset: f32, change: |move GridChange| -> Msg) {
     let thumb = std.f32.max(18.0, height * height / (height + limit))
     let top = offset * (height - thumb) / limit
@@ -232,8 +236,11 @@ priv fn grid_track<Msg>(mut v: ui.View<Msg>, p: Palette, lang: Locale, height: f
         let y = match key {
             .Home => 0.0f32
             .End => limit
-            .Up => offset - 32.0
-            .Down => offset + 32.0
+            .Up => {
+                let index = m.row_at(offset)
+                m.block_top(if index > 0 && offset <= m.block_top(index) { index - 1 } else { index })
+            }
+            .Down => m.block_top(m.row_at(offset) + 1)
             .PageUp => offset - height
             .PageDown => offset + height
             _ => return .Pass

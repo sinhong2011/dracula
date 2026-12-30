@@ -7,7 +7,8 @@ test "every icon paints within the canvas budget at compact and gallery sizes" {
         Icon.Wave, Icon.Sync, Icon.Copy, Icon.Power, Icon.Keys, Icon.Tray, Icon.Paint,
         Icon.Down, Icon.Up, Icon.Pair, Icon.Check, Icon.Apps, Icon.Link, Icon.Plug,
         Icon.Moon, Icon.Mic, Icon.NoMic, Icon.Speakers, Icon.Headphones, Icon.Headset, Icon.Digital,
-        Icon.Scenes, Icon.Work, Icon.Movie, Icon.Game, Icon.Music, Icon.Star, Icon.Clock
+        Icon.Scenes, Icon.Work, Icon.Movie, Icon.Game, Icon.Music, Icon.Star, Icon.Clock,
+        Icon.Document, Icon.Spreadsheet, Icon.Image
     ]
     let ink = palette(true).ink
     for size in [10.0f32, 16.0, 28.0] {

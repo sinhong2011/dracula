@@ -1,0 +1,1 @@
+var e={description:`Search 1,000 files, edit names and sizes, or select a range. Choose Details for custom cells and pinned groups. Drag a row by its grip before sorting.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaadvancedgrid`,text:`dracula.advanced_grid`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

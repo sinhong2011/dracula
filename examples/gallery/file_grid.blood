@@ -1,7 +1,13 @@
 namespace gallery
 
-// Build the file list on first visit. Locale changes only replace the headers.
-fn prepare_files(mut files: dracula.GridModel, lang: dracula.Locale) {
+fn snapshot_month(batch: u64) -> str {
+    let year = 2025u64 - (batch - 1) / 12
+    let month = 12u64 - (batch - 1) % 12
+    if month < 10 { "${year}-0${month}" } else { "${year}-${month}" }
+}
+
+// Build the file list once. Relabel headings in place on locale changes.
+fn prepare_files(mut files: dracula.GridModel, lang: dracula.Locale, details: bool = false) {
     let name = dracula.tr(lang, "File", "檔案", "文件")
     let kind = dracula.tr(lang, "Type", "類型", "类型")
     let owner = dracula.tr(lang, "Owner", "擁有者", "所有者")
@@ -11,6 +17,7 @@ fn prepare_files(mut files: dracula.GridModel, lang: dracula.Locale) {
         files.columns[1].label = move kind
         files.columns[3].label = move owner
         files.columns[4].label = move version
+        if details { file_sections(mut files, lang) }
         return
     }
     let columns: Vec<dracula.GridColumn> = [
@@ -34,10 +41,8 @@ fn prepare_files(mut files: dracula.GridModel, lang: dracula.Locale) {
         if batch == 0 {
             cells.push("${title}.${ext}")
         } else {
-            let year = 2025u64 - (batch - 1) / 12
-            let month = 12u64 - (batch - 1) % 12
-            let mm = if month < 10 { "0${month}" } else { "${month}" }
-            cells.push("${title} ${year}-${mm}.${ext}")
+            let month = snapshot_month(batch)
+            cells.push("${title} ${month}.${ext}")
         }
         let kb = 12 + (i * 37) % 1000
         cells.push(types[i % 3].clone())
@@ -53,10 +58,74 @@ fn prepare_files(mut files: dracula.GridModel, lang: dracula.Locale) {
 // Keep the first three columns readable on a phone. Wider panes can show all five.
 fn file_content_width(width: f32) -> f32 { std.f32.clamp(width + 156.0, 470.0, 724.0) }
 
+// Source IDs stay with files through search, sorting and manual moves.
+fn file_sections(mut files: dracula.GridModel, lang: dracula.Locale) {
+    let labels: Vec<str> = []
+    let current = dracula.tr(lang, "Current files", "目前檔案", "当前文件")
+    for row in 0u64..files.checked.len() {
+        let batch = row / 12
+        if batch == 0 { labels.push(current.clone()) }
+        else { labels.push(snapshot_month(batch)) }
+    }
+    let _ = files.set_sections(move labels)
+}
+
+fn toggle_files(mut s: Model) {
+    s.file_details = !s.file_details
+    if s.file_details {
+        let heights: Vec<f32> = []
+        for row in 0u64..s.files.checked.len() { heights.push(if row % 3 == 0 { 44.0 } else { 30.0 }) }
+        let _ = s.files.set_row_heights(move heights)
+        file_sections(mut s.files, s.lang)
+    } else {
+        let _ = s.files.set_row_heights([])
+        let _ = s.files.set_sections([])
+    }
+}
+
+fn file_symbol(mut v: ui.View<Msg>, p: dracula.Palette, kind: u64) {
+    let ink = if kind == 0 { p.danger } else if kind == 1 { p.success } else { p.accent }
+    let symbol: dracula.Icon = if kind == 0 { .Document } else if kind == 1 { .Spreadsheet } else { .Image }
+    dracula.icon(mut v, "symbol", symbol, 18.0, ink)
+}
+
+fn file_title(mut v: ui.View<Msg>, p: dracula.Palette, lang: dracula.Locale, cell: dracula.GridCellView) -> bool {
+    if cell.col != 0 || cell.width < 84.0 { return false }
+    file_symbol(mut v, p, cell.row % 3)
+    v.spacer("gap", .Fixed(7.0), .Hug)
+    let width = cell.width - 25.0
+    v.col("info", ui.Box { w: .Fixed(width), h: .Fill, justify: .Center, gap: 1.0 }) { mut v =>
+        let font = p.text_font(ui.Font.sized(13.0, ui.FACE_MEDIUM), cell.text)
+        let name = dracula.fit_font(mut v, cell.text, font, width)
+        v.text_box("filename", name, .Fill, .Hug, v.style(ui.Style { font, color: .Some(p.ink) }))
+        v.decorative()
+        if cell.height >= 40.0 {
+            let folder = match cell.row % 12 {
+                0 => dracula.tr(lang, "Proposals", "提案", "提案")
+                3 => dracula.tr(lang, "Planning", "規劃", "规划")
+                6 => dracula.tr(lang, "Presentations", "簡報", "演示文稿")
+                _ => dracula.tr(lang, "Review", "審閱", "审阅")
+            }
+            let small = p.text_font(ui.Font.sized(11.0, ui.FACE_REGULAR), folder)
+            let label = dracula.fit_font(mut v, folder, small, width)
+            v.text_box("folder", label, .Fill, .Hug, v.style(ui.Style { font: small, color: .Some(p.muted) }))
+            v.decorative()
+        }
+    }
+    true
+}
+
 fn file_grid(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32, visible: u64) {
-    dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
-        width, visible, lang: s.lang, filter_col: .Some(1), filters: ["PDF", "CSV", "PNG"]
+    let lang = s.lang
+    let details = s.file_details
+    let label = if details { dracula.tr(lang, "Compact", "精簡", "精简") }
+        else { dracula.tr(lang, "Details", "詳細資料", "详细信息") }
+    dracula.advanced_grid_with(mut v, p, "files", s.files, dracula.GridSpec {
+        width, visible, lang, filter_col: .Some(1), filters: ["PDF", "CSV", "PNG"]
         content_width: file_content_width(width), frozen: 1, reorderable: true, ranges: true
-        filter_label: dracula.tr(s.lang, "All types", "所有類型", "全部类型")
-    }) { move event => .FilesGrid(move event) }
+        filter_label: dracula.tr(lang, "All types", "所有類型", "全部类型")
+        tool_label: move label, tool_selected: details, movable_rows: details
+    }, { move event => .FilesGrid(move event) }) { mut v, cell =>
+        details && file_title(mut v, p, lang, cell)
+    }
 }

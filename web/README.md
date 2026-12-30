@@ -69,7 +69,7 @@ Run the commands below from the repository root. For WebAssembly builds, install
 | [Demo](app/main.blood) | `pwsh -NoProfile -File ./web/build.ps1` | `docs/live/surface.wasm` |
 | [Gallery examples](gallery/app) | `pwsh -NoProfile -File ./web/build.ps1 -Gallery` | `docs/gallery/components.wasm` |
 | [Native reply playground](replies/main.blood) | `pwsh -NoProfile -File ./web/build.ps1 -Replies` | `docs/replies/replies.wasm` |
-| [WebUI tokens](../docs/live/blood/tokens.css) | `python tools/web_tokens.py` | `pkg/dracula_web/tokens.blood` |
+| [WebUI tokens](../docs/live/blood/tokens.css) | `python tools/web_tokens.py` | `pkg/dracula_web/tokens.blood` and [site and canvas fonts](../docs/live/blood/fonts.css) |
 | [Catalog](gallery/catalog.py), desktop snippets, API, CLI help or setup instructions | `python web/gallery/catalog.py` | [JSON](../docs/gallery/catalog.json), [index](../docs/llms.txt), [full text](../docs/llms-full.txt) and [Markdown references](../docs/reference) |
 
 Rebuild all three modules after changing shared Blood code. The build script stages an isolated workspace, fetches the pinned dependencies, runs `blood check --frozen` and compiles a release module for `wasm32-unknown-unknown`. Add `-Offline` when dependencies are cached.

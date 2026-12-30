@@ -206,9 +206,9 @@ fn inspector(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 fn hint(item: Item, lang: dracula.Locale) -> str {
     match item {
         .AdvancedGrid => dracula.tr(lang,
-            "Click Type, then Shift-click KB to sort within each type. Double-click a divider to fit its column or a name to edit it. Drag near an edge to keep selecting as the grid scrolls.",
-            "點選「類型」，再按住 Shift 點選 KB，依大小排序各類檔案。連按兩下分隔線可調整至合適欄寬，連按兩下檔名可編輯。拖曳至邊緣可捲動並繼續選取。",
-            "点击“类型”，再按住 Shift 点击 KB，按大小排列每类文件。双击分隔线可自动调整列宽，双击文件名可编辑。拖动到边缘可滚动并继续选择。")
+            "Choose Details to group files by month. Drag the grip beside a checkbox or focus it and press Alt/Option + Up or Down. Sorting hides the grips. Click Type, then Shift-click KB to sort within each type.",
+            "點選「詳細資料」按月份分組。拖曳核取方塊旁的把手，或聚焦後按 Alt／Option 加上下鍵移動檔案。排序時把手會隱藏。點選「類型」，再按住 Shift 點選 KB，可在各類型內依大小排序。",
+            "点击“详细信息”按月份分组。拖动复选框旁的手柄，或聚焦后按 Alt／Option 加上下键移动文件。排序时手柄会隐藏。点击“类型”，再按住 Shift 点击 KB，可在各类型内按大小排序。")
         .LoadingButton => dracula.tr(lang,
             "Pass the active file ID to dracula.loading_state. In update, set s.downloading to .Some(id) when idle and clear it on success, error or cancellation. Use stable IDs if files can move.",
             "將下載中的檔案 ID 傳給 dracula.loading_state。在 update 中，閒置時才將 s.downloading 設為 .Some(id)，成功、失敗或取消時清空。若清單會重新排序，請使用固定 ID。",

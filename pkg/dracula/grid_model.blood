@@ -8,6 +8,13 @@ pub struct GridModel {
     pub cells: Vec<str> = []
     pub state: GridState = GridState {}
     pub rows: Vec<u64> = []
+    priv manual_rows: Vec<u64> = []
+    priv dragging_row: Option<GridRowDrag> = .None
+    priv row_sizes: Vec<f32> = []
+    priv default_height: f32 = 32.0
+    priv sections: Vec<str> = []
+    priv row_ends: Vec<f64> = []
+    priv section_starts: Vec<u64> = []
     pub page: u64 = 1
     pub page_size: u64 = 0
     pub query: str = ""
@@ -62,12 +69,13 @@ pub fn GridModel.start(m: GridModel) -> u64 { m.page_range().start }
 pub fn GridModel.end(m: GridModel) -> u64 { m.page_range().end }
 
 pub fn GridModel.go(mut m: GridModel, page: u64) {
-    m.dragging_range = .None
+    m.cancel_drag()
     m.cancel_edit()
     m.anchor = .None
     m.page = std.num.clamp(page, 1u64, m.pages())
     m.offset = 0.0
     m.page_checked = 0
+    m.index_row_sizes()
     if m.checked_count == 0 { return }
     let range = m.page_range()
     for pos in range.start..range.end {

@@ -48,7 +48,7 @@
 - [鍵帽](https://sinhong2011.github.io/dracula/guide/zh-hant/components/kbd.md): 切換 Windows 和 macOS 的快捷鍵標示。
 - [統計卡](https://sinhong2011.github.io/dracula/guide/zh-hant/components/stat-card.md): 切換兩週的活躍使用者人數，查看各週增減幅度。
 - [資料表格](https://sinhong2011.github.io/dracula/guide/zh-hant/components/data-grid.md): 點選欄位標題或在標題上按 Enter 排序，使用方向鍵在儲存格間移動。
-- [進階資料表格](https://sinhong2011.github.io/dracula/guide/zh-hant/components/advanced-grid.md): 搜尋 1,000 個檔案，編輯檔名或大小，並跨欄選取儲存格。左右捲動可查看檔案擁有者和版本。
+- [進階資料表格](https://sinhong2011.github.io/dracula/guide/zh-hant/components/advanced-grid.md): 搜尋 1,000 個檔案、編輯檔名或大小，或跨欄選取儲存格。切換到「詳細資料」可查看自訂儲存格和置頂分組標題，未排序時可用把手拖曳整列。
 - [空白狀態](https://sinhong2011.github.io/dracula/guide/zh-hant/components/empty-state.md): 新增範例檔案，再將它移除以回到空白狀態。
 
 ## 導覽

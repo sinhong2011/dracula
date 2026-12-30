@@ -4487,14 +4487,14 @@
         "高级数据表格"
       ],
       "summary": [
-        "Search 1,000 files, edit a name or size and select cells across columns. Scroll sideways to see who owns each file and which version you have.",
-        "搜尋 1,000 個檔案，編輯檔名或大小，並跨欄選取儲存格。左右捲動可查看檔案擁有者和版本。",
-        "搜索 1,000 个文件，编辑文件名或大小，并跨列选中单元格。左右滚动可查看文件所有者和版本。"
+        "Search 1,000 files, edit names and sizes, or select a range. Choose Details for custom cells and pinned groups. Drag a row by its grip before sorting.",
+        "搜尋 1,000 個檔案、編輯檔名或大小，或跨欄選取儲存格。切換到「詳細資料」可查看自訂儲存格和置頂分組標題，未排序時可用把手拖曳整列。",
+        "搜索 1,000 个文件、编辑文件名或大小，或跨列选中单元格。切换到“详细信息”可查看自定义单元格和置顶分组标题，未排序时可用手柄拖动整行。"
       ],
       "hint": [
-        "Click Type, then Shift-click KB to sort within each type. Double-click a divider to fit its column or a name to edit it. Drag near an edge to keep selecting as the grid scrolls.",
-        "點選「類型」，再按住 Shift 點選 KB，依大小排序各類檔案。連按兩下分隔線可調整至合適欄寬，連按兩下檔名可編輯。拖曳至邊緣可捲動並繼續選取。",
-        "点击“类型”，再按住 Shift 点击 KB，按大小排列每类文件。双击分隔线可自动调整列宽，双击文件名可编辑。拖动到边缘可滚动并继续选择。"
+        "Choose Details to group files by month. Drag the grip beside a checkbox or focus it and press Alt/Option + Up or Down. Sorting hides the grips. Click Type, then Shift-click KB to sort within each type.",
+        "點選「詳細資料」按月份分組。拖曳核取方塊旁的把手，或聚焦後按 Alt／Option 加上下鍵移動檔案。排序時把手會隱藏。點選「類型」，再按住 Shift 點選 KB，可在各類型內依大小排序。",
+        "点击“详细信息”按月份分组。拖动复选框旁的手柄，或聚焦后按 Alt／Option 加上下键移动文件。排序时手柄会隐藏。点击“类型”，再按住 Shift 点击 KB，可在各类型内按大小排序。"
       ],
       "code": "// In setup, enable editing on the File and KB columns.\n// columns[0].id = \"file\"\n// columns[0].max_width = 320.0\n// columns[0].editable = true\n// columns[2].editable = true\n// s.files.replace(move columns, move cells)\n// s.files.paginate(25)\ndracula.advanced_grid(mut v, p, \"files\", s.files, dracula.GridSpec {\n    width, visible: 4, lang: s.lang\n    content_width: std.f32.clamp(width + 156.0, 470.0, 724.0)\n    frozen: 1, reorderable: true, ranges: true\n    filter_col: .Some(1), filters: [\"PDF\", \"CSV\", \"PNG\"]\n    filter_label: dracula.tr(s.lang, \"All types\", \"所有類型\", \"全部类型\")\n}) { move event => Msg.FilesGrid(move event) }\n// In update, handle Msg.FilesGrid(event).\n// dracula.update_grid_with(mut s.files, mut cmds, move event) { move e => Msg.FilesGrid(move e) }",
       "aliases": [
@@ -4504,6 +4504,12 @@
         "virtualized table",
         "editable table",
         "frozen columns",
+        "advanced_grid_with",
+        "sticky sections",
+        "row heights",
+        "move rows",
+        "自訂儲存格",
+        "自定义单元格",
         "虛擬化表格",
         "虚拟化表格",
         "編輯儲存格",
@@ -4512,7 +4518,7 @@
         "冻结列"
       ],
       "fn": "dracula.advanced_grid",
-      "signature": "pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg)",
+      "signature": "pub fn advanced_grid<Msg: std.Storable>(mut v: ui.View<Msg>, p: Palette, key: str, model: GridModel, spec: GridSpec, change: |move GridChange| -> Msg)",
       "params": [
         {
           "name": "v",
@@ -4554,9 +4560,9 @@
           "name": "spec",
           "type": "GridSpec",
           "description": [
-            "Set content_width above width to scroll horizontally. frozen pins the first few displayed columns when space allows. Enable reorderable for header dragging and ranges for cell selection. filter_col uses the original zero-based column index.",
-            "將 content_width 設為大於 width 即可水平捲動。空間足夠時，frozen 會固定畫面左側指定數量的欄位。開啟 reorderable 可拖曳欄標題，開啟 ranges 可選取儲存格範圍。filter_col 使用從 0 開始的原始欄位索引。",
-            "将 content_width 设为大于 width 即可横向滚动。空间足够时，frozen 会固定画面左侧指定数量的列。开启 reorderable 可拖动列标题，开启 ranges 可选中单元格区域。filter_col 使用从 0 开始的原始列索引。"
+            "Set content_width above width to scroll horizontally. frozen pins the first few displayed columns when space allows. Enable reorderable for column dragging, movable_rows for unsorted row grips, and ranges for cell selection. Use set_row_heights and set_sections on the model for grouped records. filter_col uses the original zero-based column index.",
+            "將 content_width 設為大於 width 即可水平捲動。空間足夠時，frozen 會固定畫面左側指定數量的欄位。開啟 reorderable 可拖曳欄標題，movable_rows 可在未排序時換列，ranges 可選取儲存格範圍。用 set_row_heights 和 set_sections 設定列高與分組。filter_col 使用從 0 開始的原始欄位索引。",
+            "将 content_width 设为大于 width 即可横向滚动。空间足够时，frozen 会固定画面左侧指定数量的列。开启 reorderable 可拖动列标题，movable_rows 可在未排序时移动行，ranges 可选中单元格区域。用 set_row_heights 和 set_sections 设置行高与分组。filter_col 使用从 0 开始的原始列索引。"
           ]
         },
         {
@@ -4570,7 +4576,7 @@
         }
       ],
       "mainOnly": true,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L308",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353",
       "markdown": "https://sinhong2011.github.io/dracula/reference/advanced-grid.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#advanced-grid",
       "markdownByLocale": {

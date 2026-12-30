@@ -48,7 +48,7 @@
 - [Keycaps](https://sinhong2011.github.io/dracula/guide/components/kbd.md): Switch between Windows and macOS shortcut labels.
 - [Stat card](https://sinhong2011.github.io/dracula/guide/components/stat-card.md): Compare active users and weekly changes across two weeks.
 - [Data grid](https://sinhong2011.github.io/dracula/guide/components/data-grid.md): Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
-- [Advanced data grid](https://sinhong2011.github.io/dracula/guide/components/advanced-grid.md): Search 1,000 files, edit a name or size and select cells across columns. Scroll sideways to see who owns each file and which version you have.
+- [Advanced data grid](https://sinhong2011.github.io/dracula/guide/components/advanced-grid.md): Search 1,000 files, edit names and sizes, or select a range. Choose Details for custom cells and pinned groups. Drag a row by its grip before sorting.
 - [Empty state](https://sinhong2011.github.io/dracula/guide/components/empty-state.md): Add a sample file and remove it to return to the empty view.
 
 ## Navigation

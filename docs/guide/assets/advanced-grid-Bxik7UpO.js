@@ -1,1 +1,0 @@
-var e={description:`Search 1,000 files, edit a name or size and select cells across columns. Scroll sideways to see who owns each file and which version you have.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaadvancedgrid`,text:`dracula.advanced_grid`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

@@ -45,6 +45,60 @@ Use the same message mapping in the update branch so the grid can request a foll
 
 The [desktop handler](../examples/gallery/main.blood) also handles `.Copy(text)` before moving the event into the model. The older `update_grid` entry still processes pointer moves. Continuous scrolling while the pointer is stationary needs `update_grid_with`. Call `files.cancel_drag()` when hiding a grid that stays in memory. Normal release, cancellation and page changes stop the gesture automatically.
 
+## Draw custom cells
+
+Choose **Details** in the file browser. The file column adds an icon and some files show their folder on a second line. Scroll down until **2025-12** pushes **Current files** out of the top band. Choose **Compact** to return to the plain list. Switching layouts keeps the leading row in view, subject to the new scroll limit.
+
+![Files with two row heights and a pinned group in Traditional Chinese on Windows](images/grid-sections-windows.png)
+
+[Same view on Mac M1 Pro](images/grid-sections-macos.png) · [Complete renderer](../examples/gallery/file_grid.blood) · [Interactive cell tests](../pkg/dracula/grid_custom_tests.blood)
+
+Call `advanced_grid_with` for custom content. This example uses the model above and puts an action in the file column. Add `OpenFile(u64)` to the message enum and handle it in the application.
+
+```blood
+dracula.advanced_grid_with(mut v, p, "files", s.files, dracula.GridSpec {
+    width, visible: 6, lang: s.lang, ranges: true, movable_rows: true
+}, { move event => Msg.FilesGrid(move event) }) { mut v, cell =>
+    if cell.col != 1 { return false }
+    v.button_box("open", cell.text, .Fixed(cell.width), .Fixed(cell.height),
+        ui.StyleId.none(), Msg.OpenFile(cell.row))
+    true
+}
+```
+
+Return `true` after drawing a cell. Return `false` to use the built-in text renderer. The grid handles column headings, selection and active editors. Both grid functions require `Msg: std.Storable` in generic wrappers.
+
+- `GridCellView.row` and `col` are source indexes. `slot` is the displayed column position. `text` is the underlying value used for search, sorting and copying.
+- `width` and `height` are usable logical points after horizontal padding and the row divider. Use `p.text_font` for both measurement and drawing when rendering custom text. The example uses [system fonts](system-fonts.md).
+- `selected`, `active` and `checked` describe the selection, current cell and row checkbox separately.
+- Set `GridSpec.tool_label` to add a toolbar action. Handle `.Tool` in the application and set `tool_selected` to reflect its state. `tool_icon` defaults to `.Scenes`. Narrow layouts keep the accessible label when only the icon fits.
+
+## Size and group rows
+
+Assign heights and section names by source index, before or after sorting. For the three records above, clear the sort so the example starts in file order.
+
+```blood
+let _ = files.set_sort([])
+let _ = files.set_row_heights([44.0, 30.0, 30.0])
+let _ = files.set_sections(["Proposals", "Finance", "Finance"])
+```
+
+Each vector needs one entry per source row. Pass `[]` to clear that setting. Invalid values leave the model unchanged. `replace` starts a fresh dataset.
+
+- `set_row_height(points)` sets a uniform height and clears overrides. The default is 32 points. Explicit heights can range from 24 to 4,096 points. `row_height(row)` excludes the section heading.
+- For wrapped text, call `measure_rows(spec)` with a callback taking the source row, source column, text and available width. Return the required row height, or zero for the default. The largest request in each row wins, with the uniform height as a minimum. Repeat after a width, content or font change. The grid cannot infer heights from arbitrary custom views.
+- Consecutive matching labels form a section in display order. Each page starts a fresh run. An empty label leaves a row ungrouped. At two or more visible units the current 24-point heading stays pinned until the next section pushes it away.
+- `GridSpec.visible` sets the viewport height in units of 32 points, from 1 to 256 units. `row_window(visible)` returns the page-relative block range `first..end` including partial edges, plus `height`, `offset` and `limit`. A block can contain a heading with the data still outside the viewport. The grid skips fully covered controls. It uses arithmetic for uniform rows and binary search over the current page for variable heights or groups.
+- Use `scroll_limit(visible)` for the maximum offset and `reveal_row(row, visible)` to bring a source row on this page into view.
+
+## Move rows
+
+Enable `movable_rows` and clear any active sort. Click a grip or press Enter on it to select the row. Drag it to another row or press Alt/Option and Up or Down to move it. Holding a drag at an edge scrolls within the current page when using `update_grid_with`.
+
+`move_row(row, target)` inserts one source row at the other's displayed position on the same unsorted page. Hidden records retain their slots. The records keep their checks, edits, heights and group labels. Moving across a group boundary can split the group.
+
+`row_order()` returns the complete manual order, including filtered rows, even during a sort. Save it only for datasets with stable source indexes. On an unsorted grid, `set_row_order(order)` accepts a complete permutation and returns to page one. An empty order restores source order.
+
 ## Work with columns
 
 | Gesture | Result |
@@ -59,7 +113,7 @@ The [desktop handler](../examples/gallery/main.blood) also handles `.Copy(text)`
 - `width` is a starting width in logical points. Zero lets the column share remaining space. A fixed column with zero width uses its minimum. The default minimum is 38 points. Explicit bounds have a 16-point floor and a 65,536-point ceiling. A conflicting maximum yields to the minimum.
 - With default flexible columns the divider trades space with its neighbor. With explicit sizes or bounds the resized column and the columns before it retain point widths. Available space goes to flexible columns that still have room to grow. Excess width adds a horizontal scrollbar.
 - `fixed` locks both placement and width. `frozen` pins the first display slots when the scrolling area can retain at least 68 points. The two settings are independent.
-- `sort_keys()` returns the ordered source columns and directions. `set_sort` accepts an ordered vector of `GridSort` values. It rejects the entire change for a duplicate, unknown or unsortable key. Passing an empty vector restores source order. Equal records keep their source order.
+- `sort_keys()` returns the ordered source columns and directions. `set_sort` accepts an ordered vector of `GridSort` values. It rejects the entire change for a duplicate, unknown or unsortable key. Passing an empty vector restores the manual order, initially the source order. Equal records keep their source order.
 - The grid builds the visible cells and partially visible edges. Fitting a column deliberately visits every matching row. Large datasets can make a fit slower than a scroll.
 
 ## Remember the layout
@@ -86,6 +140,8 @@ The result counts matched columns. Unknown IDs, duplicate IDs and invalid widths
 ## Select cells and open a menu
 
 With `ranges` enabled, Shift-click extends from the anchor. Dragging near a viewport edge continues across virtualized rows and columns until release or the page boundary. A row header selects every column in that row. Its heading selects the page. The row checkboxes have independent state.
+
+Use `select_columns(first, last)` to select the full page between two source columns. `selected_columns()` returns the IDs of the selected columns in display order, using the label when an ID is missing.
 
 Set `context_menu: true` to receive `.Context(target)`. Save the target before moving the event into the updater. Build the menu from the updated selection. The host chooses the menu UI and allowed commands. The grid does not open an operating system menu itself.
 

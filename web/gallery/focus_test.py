@@ -328,6 +328,90 @@ def check_grid_sort(page, url):
             expect(size).to_have_attribute("aria-sort", "ascending")
 
 
+def check_grid_details(page, url):
+    for lang, details, compact, label, move in (
+        ("en", "Details", "Compact", "Current files", "Move"),
+        ("zh-Hant", "詳細資料", "精簡", "目前檔案", "移動"),
+        ("zh-Hans", "详细信息", "精简", "当前文件", "移动"),
+    ):
+        page.goto(url + "gallery/?lang=" + lang + "#advanced-grid")
+        surface = page.locator('#surface[data-component="advanced-grid"]')
+        tool = surface.get_by_role("button", name=details, exact=True)
+        tool.focus()
+        page.keyboard.press("Enter")
+        reset = surface.get_by_role("button", name=compact, exact=True)
+        expect(reset).to_be_visible()
+        expect(surface.get_by_role("button", name="", exact=True)).to_have_count(0)
+        heading = surface.get_by_role("heading", name=label, exact=True)
+        expect(heading).to_be_visible()
+        pinned = heading.bounding_box()
+        grip = surface.get_by_role("button", name=move + " Brief.pdf", exact=True)
+        second = surface.get_by_role("button", name=move + " Costs.csv", exact=True)
+        expect(grip).to_have_attribute("aria-keyshortcuts", "Alt+ArrowUp Alt+ArrowDown")
+        expect(grip).to_have_css("height", "43px")
+        expect(second).to_have_css("height", "29px")
+        first_y = grip.bounding_box()["y"]
+        assert first_y < second.bounding_box()["y"]
+        grip.focus()
+        page.keyboard.press("Alt+ArrowDown")
+        expect(grip).to_be_focused()
+        assert second.bounding_box()["y"] == first_y and grip.bounding_box()["y"] > first_y
+        page.keyboard.press("Alt+ArrowUp")
+        expect(grip).to_be_focused()
+        assert grip.bounding_box()["y"] == first_y
+
+        # Drag from inside the first handle onto the shorter second row.
+        a, b = grip.bounding_box(), second.bounding_box()
+        page.mouse.move(a["x"] + 6, a["y"] + 12)
+        page.mouse.down()
+        try:
+            page.mouse.move(b["x"] + 6, b["y"] + 13, steps=5)
+        finally:
+            page.mouse.up()
+        expect(second).to_be_visible()
+        assert second.bounding_box()["y"] == first_y and grip.bounding_box()["y"] > first_y
+        grip.focus()
+        page.keyboard.press("Alt+ArrowUp")
+        assert grip.bounding_box()["y"] == first_y
+
+        # A click on the handle selects the whole row without moving it.
+        a = grip.bounding_box()
+        page.mouse.click(a["x"] + 6, a["y"] + 12)
+        expect(surface.locator('[role=gridcell][aria-selected=true][aria-label$=" Brief.pdf"]')).to_have_count(1)
+        assert grip.bounding_box()["y"] == first_y
+
+        # With the tail of the row fully under the pinned heading it must
+        # leave the tab order. The next handle remains available.
+        scroll = surface.locator('[role=scrollbar][aria-orientation=vertical]')
+        page.mouse.move(a["x"] + 6, a["y"] + 12)
+        page.mouse.wheel(0, 52)
+        expect(grip).to_have_count(0)
+        expect(second).to_be_visible()
+        assert heading.bounding_box() == pinned
+        scroll.focus()
+        page.keyboard.press("Home")
+        expect(grip).to_be_visible()
+
+        # The second group enters under the first one. Then it replaces
+        # the pinned label, with the same 24-point band and no extra tab stop.
+        scroll.focus()
+        for _ in range(3):
+            page.keyboard.press("PageDown")
+        month = surface.get_by_role("heading", name="2025-12", exact=True)
+        expect(month).to_be_visible()
+        assert heading.bounding_box() == pinned and month.bounding_box()["y"] > pinned["y"]
+        page.keyboard.press("PageDown")
+        expect(heading).to_have_count(0)
+        assert month.bounding_box() == pinned
+        page.keyboard.press("Home")
+        expect(heading).to_be_visible()
+        reset.focus()
+        page.keyboard.press("Enter")
+        expect(tool).to_be_visible()
+        expect(surface.locator("[aria-keyshortcuts]")).to_have_count(0)
+        expect(surface.get_by_role("heading")).to_have_count(0)
+
+
 def check_grid_edges(page, url):
     page.goto(url + "gallery/?lang=en#advanced-grid")
     surface = page.locator('#surface[data-component="advanced-grid"]')
@@ -354,6 +438,19 @@ def check_grid_edges(page, url):
     }""")
     rows = text.splitlines()
     assert len(rows) == 25 and rows[0] == "PDF\t12\tMei\t84" and rows[-1] == "PDF\t900\tMei\t82", rows
+    # Switching to taller rows at the end of a page preserves the leading
+    # file. The last file moves below the viewport until the next scroll.
+    leading = surface.get_by_role("gridcell", name="File Proof 2025-12.pdf", exact=True)
+    expect(leading).to_be_visible()
+    tool = surface.get_by_role("button", name="Details", exact=True)
+    tool.focus()
+    page.keyboard.press("Enter")
+    expect(surface.get_by_role("button", name="Compact", exact=True)).to_be_visible()
+    expect(leading).to_be_visible()
+    expect(surface.get_by_role("button", name="Move Brief.pdf", exact=True)).to_have_count(0)
+    down.focus()
+    page.keyboard.press("End")
+    expect(surface.get_by_role("gridcell", name="File Brief 2025-11.pdf", exact=True)).to_be_visible()
 
 
 def check_navigation(page, url):
@@ -424,6 +521,52 @@ def check_playback(page):
     page.locator("[data-speed=auto]").click()
 
 
+def check_gallery_fonts(page, url):
+    # Observe what the real WASM renderer passes to canvas. A document-only
+    # assertion misses stale faces when the language changes without a reload.
+    page.add_init_script("""
+        const draw = CanvasRenderingContext2D.prototype.fillText
+        window.drawnFonts = new Map()
+        CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+            if (this.canvas.id === 'labels') window.drawnFonts.set(text, this.font)
+            return draw.call(this, text, ...args)
+        }
+    """)
+    page.goto(url + "gallery/?lang=en#advanced-grid")
+    field = page.locator('#surface[data-component="advanced-grid"] #access input').first
+    expect(field).to_be_visible()
+    heading = page.locator("#heading")
+    expect(heading).to_be_visible()
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("DOM.enable")
+    cdp.send("CSS.enable")
+    for lang, label, face in (
+        ("en", "File", "system-ui"),
+        ("zh-Hant", "檔案", "Microsoft JhengHei UI"),
+        ("zh-Hans", "文件", "Microsoft YaHei UI"),
+    ):
+        if lang != "en":
+            page.evaluate("window.drawnFonts.clear()")
+            page.locator("#lang").click()
+            page.locator(f'#locales [lang="{lang}"]').click()
+        expect(page.locator("html")).to_have_attribute("lang", lang)
+        page.wait_for_function("label => window.drawnFonts.has(label)", arg=label)
+        canvas = page.evaluate("label => window.drawnFonts.get(label)", label)
+        family = field.evaluate("el => getComputedStyle(el).fontFamily")
+        assert family.startswith("system-ui,") and face in family and canvas.endswith(family), (lang, canvas, family)
+        assert heading.evaluate("el => getComputedStyle(el).fontFamily") == family
+        # Record installed families as well as the requested CSS stack.
+        # Language packs can differ, so require local glyphs and report the names.
+        page.evaluate("document.fonts.ready")
+        root = cdp.send("DOM.getDocument")["root"]
+        node = cdp.send("DOM.querySelector", {"nodeId": root["nodeId"], "selector": "#heading"})
+        fonts = cdp.send("CSS.getPlatformFontsForNode", {"nodeId": node["nodeId"]})["fonts"]
+        assert fonts and all(not f["isCustomFont"] and f["glyphCount"] for f in fonts), (lang, fonts)
+        print(lang, "heading", [f["familyName"] for f in fonts])
+        if lang == "zh-Hans":
+            assert "Microsoft JhengHei" not in family
+
+
 def check_button_alignment(page, url):
     # Compare real glyph pixels on the transparent text layer to the button
     # hit boxes. Checking the layout rectangles alone misses font fallback.
@@ -473,7 +616,14 @@ def main():
                 check_grid_sort(page, url)
                 check_grid_edges(page, url)
                 page.close()
-                print("localized grid sorting passed")
+                page = browser.new_page(viewport={"width": 1360, "height": 900})
+                check_grid_details(page, url)
+                page.close()
+                print("localized grid sorting, grouping and row movement passed")
+                page = browser.new_page(viewport={"width": 1360, "height": 900})
+                check_gallery_fonts(page, url)
+                page.close()
+                print("localized canvas and HTML fonts passed")
                 for scale in (1, 1.25, 1.5, 1.8, 2, 3):
                     page = browser.new_page(device_scale_factor=scale, color_scheme="dark",
                                             viewport={"width": 1350, "height": 900})

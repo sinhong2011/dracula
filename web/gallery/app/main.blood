@@ -61,6 +61,7 @@ struct Model {
     yesterday: bool = false
     grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
     files: dracula.GridModel = dracula.GridModel.new()
+    file_details: bool = false
     downloading: Option<u64> = .None
     download_serial: u64 = 0
     paused: bool = false
@@ -110,7 +111,7 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         win.app.paused = false
     }
     win.app.lang = match lang { 1 => .ZhHant, 2 => .ZhHans, _ => .En }
-    if item == .AdvancedGrid { prepare_files(mut win.app.files, win.app.lang) }
+    if item == .AdvancedGrid { prepare_files(mut win.app.files, win.app.lang, win.app.file_details) }
     win.app.dark = dark
     win.surface.win.invalidate()
     std.hot.try_box_put(handle, move win) is .None
@@ -204,7 +205,10 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             s.grid = pick.state
             pick.focus(mut cmds)
         }
-        .FilesGrid(event) => dracula.update_grid_with(mut s.files, mut cmds, move event) { move e => .FilesGrid(move e) }
+        .FilesGrid(event) => {
+            if event is .Tool { toggle_files(mut s) }
+            else { dracula.update_grid_with(mut s.files, mut cmds, move event) { move e => .FilesGrid(move e) } }
+        }
         .Download(id) => {
             if s.item == .LoadingButton && s.downloading is .None {
                 s.downloading = .Some(id)

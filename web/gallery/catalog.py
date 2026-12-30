@@ -35,6 +35,7 @@ MAIN_ONLY = {
 SEARCH_ALIASES = {
     "data-grid": ["dracula.table", "datagrid", "data table", "資料網格", "数据网格"],
     "advanced-grid": ["dracula.update_grid", "GridModel", "GridSpec", "virtualized table", "editable table", "frozen columns",
+                      "advanced_grid_with", "sticky sections", "row heights", "move rows", "自訂儲存格", "自定义单元格",
                       "虛擬化表格", "虚拟化表格", "編輯儲存格", "编辑单元格", "凍結欄位", "冻结列"],
     "loading-button": ["dracula.loading_state", "busy", "下載", "下载"],
     "spinner": ["indeterminate progress", "loading indicator"],
@@ -734,17 +735,17 @@ ENTRIES = [
     ),
     (
         "AdvancedGrid", "advanced-grid", "advanced_grid", "advanced_grid",
-        ("Search 1,000 files, edit a name or size and select cells across columns. Scroll sideways to see who owns each file and which version you have.",
-         "搜尋 1,000 個檔案，編輯檔名或大小，並跨欄選取儲存格。左右捲動可查看檔案擁有者和版本。",
-         "搜索 1,000 个文件，编辑文件名或大小，并跨列选中单元格。左右滚动可查看文件所有者和版本。"),
+        ("Search 1,000 files, edit names and sizes, or select a range. Choose Details for custom cells and pinned groups. Drag a row by its grip before sorting.",
+         "搜尋 1,000 個檔案、編輯檔名或大小，或跨欄選取儲存格。切換到「詳細資料」可查看自訂儲存格和置頂分組標題，未排序時可用把手拖曳整列。",
+         "搜索 1,000 个文件、编辑文件名或大小，或跨列选中单元格。切换到“详细信息”可查看自定义单元格和置顶分组标题，未排序时可用手柄拖动整行。"),
         None,
         {
             "model": ("Keep dracula.GridModel.new() in your app state. Call replace with columns and row-major cells. Use stable GridColumn IDs to save column_settings() and restore_columns(settings). Set editable on cells that accept changes, fixed to lock a column, or row_header for whole rows. Use paginate(25) for 25 rows per page or paginate(0) for a single scrolling list.",
                       "將 dracula.GridModel.new() 存入應用程式狀態。呼叫 replace 傳入欄位和逐列排列的儲存格。為 GridColumn 指定固定 ID，使用 column_settings() 儲存版面，並以 restore_columns(settings) 還原。editable 開放編輯，fixed 鎖定位置與寬度，row_header 選取整列。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。",
                       "将 dracula.GridModel.new() 存入应用状态。调用 replace 传入列和逐行排列的单元格。为 GridColumn 指定固定 ID，使用 column_settings() 保存布局，再以 restore_columns(settings) 恢复。editable 允许编辑，fixed 锁定位置和宽度，row_header 选中整行。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。"),
-            "spec": ("Set content_width above width to scroll horizontally. frozen pins the first few displayed columns when space allows. Enable reorderable for header dragging and ranges for cell selection. filter_col uses the original zero-based column index.",
-                     "將 content_width 設為大於 width 即可水平捲動。空間足夠時，frozen 會固定畫面左側指定數量的欄位。開啟 reorderable 可拖曳欄標題，開啟 ranges 可選取儲存格範圍。filter_col 使用從 0 開始的原始欄位索引。",
-                     "将 content_width 设为大于 width 即可横向滚动。空间足够时，frozen 会固定画面左侧指定数量的列。开启 reorderable 可拖动列标题，开启 ranges 可选中单元格区域。filter_col 使用从 0 开始的原始列索引。"),
+            "spec": ("Set content_width above width to scroll horizontally. frozen pins the first few displayed columns when space allows. Enable reorderable for column dragging, movable_rows for unsorted row grips, and ranges for cell selection. Use set_row_heights and set_sections on the model for grouped records. filter_col uses the original zero-based column index.",
+                     "將 content_width 設為大於 width 即可水平捲動。空間足夠時，frozen 會固定畫面左側指定數量的欄位。開啟 reorderable 可拖曳欄標題，movable_rows 可在未排序時換列，ranges 可選取儲存格範圍。用 set_row_heights 和 set_sections 設定列高與分組。filter_col 使用從 0 開始的原始欄位索引。",
+                     "将 content_width 设为大于 width 即可横向滚动。空间足够时，frozen 会固定画面左侧指定数量的列。开启 reorderable 可拖动列标题，movable_rows 可在未排序时移动行，ranges 可选中单元格区域。用 set_row_heights 和 set_sections 设置行高与分组。filter_col 使用从 0 开始的原始列索引。"),
             "change": ("For continuous edge scrolling, pass GridChange to dracula.update_grid_with and map timer messages back to this grid. With ranges enabled, Ctrl+A or ⌘A selects the page. Ctrl+C or ⌘C sends .Copy(text) with tab-separated values for your app to write to the clipboard.",
                        "將 GridChange 傳給 dracula.update_grid_with，並將計時器事件傳回同一表格，即可在拖曳至邊緣時連續捲動。開啟 ranges 後，按 Ctrl+A 或 ⌘A 可選取整頁，按 Ctrl+C 或 ⌘C 會送出 .Copy(text)，由應用程式將以 Tab 分隔的資料寫入剪貼簿。",
                        "将 GridChange 传给 dracula.update_grid_with，并将计时器事件传回同一表格，拖动到边缘即可连续滚动。开启 ranges 后，按 Ctrl+A 或 ⌘A 可选中整页，按 Ctrl+C 或 ⌘C 会发送 .Copy(text)，由应用将以制表符分隔的数据写入剪贴板。"),
@@ -770,7 +771,7 @@ def match_arms(filename, function, expression, *, partial=False):
 def declaration(path, function):
     """Read simple signatures used by this catalog. Reject drift instead of guessing."""
     text = (ROOT / path).read_text(encoding="utf-8")
-    match = re.search(r"^pub fn " + re.escape(function) + r"<\w+>\((.*?)\)(?: -> [\w.]+)? \{", text, re.M | re.S)
+    match = re.search(r"^pub fn " + re.escape(function) + r"<\w+(?:: std\.Storable)?>\((.*?)\)(?: -> [\w.]+)? \{", text, re.M | re.S)
     if not match:
         raise ValueError(f"Missing signature for {function} in {path}")
     result = {}
@@ -961,7 +962,7 @@ def outputs():
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Trusted WebView on main]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
 - [TypeScript frontend on main]({SITE}typescript.md) — bundle typed calls, JSX, styles and local packages in the native window.
-- [Advanced grid on main]({SITE}advanced-grid.md) — sort by several columns, fit widths, save layouts by ID and drag past the viewport.
+- [Advanced grid on main]({SITE}advanced-grid.md) — render custom cells, pin section headings, move rows and save column layouts.
 - [SQLite on main]({SITE}sqlite.md) — create a notes app, bind query parameters, roll back transactions and grant named WebView operations.
 - [Service plugins on main]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
 - [Linux x64 on main]({SITE}linux.md) — build from source, package an app and create a Debian installer.
@@ -1031,7 +1032,7 @@ Try `dracula new Notes --template sqlite --run`. For a managed project, `dracula
 
 ## Advanced grid on main
 
-See the [grid guide]({SITE}advanced-grid.md) for sorting, fitting and context menu callbacks. Use `dracula.update_grid_with` for continuous edge scrolling. Assign stable column IDs so `column_settings()` and `restore_columns()` can preserve the layout across language changes.
+Use `dracula.advanced_grid_with` for [custom cells and grouped rows]({SITE}advanced-grid.md). Call `set_row_heights` and `set_sections` with one entry per source row. Enable `movable_rows` to reorder unsorted records. Use `dracula.update_grid_with` for continuous edge scrolling. Assign stable column IDs so `column_settings()` and `restore_columns()` can preserve the layout across language changes.
 
 ## Desktop distribution on main
 

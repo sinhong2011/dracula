@@ -76,7 +76,7 @@ pub fn GridModel.commit_edit(mut m: GridModel) -> bool {
         m.offset = offset
     } else {
         if m.page_size > 0 { m.go(1 + pos / m.page_size) }
-        m.offset = (pos - m.start()).to_f32() * 32.0
+        m.offset = m.row_start_offset(pos - m.start())
     }
     true
 }
@@ -94,7 +94,7 @@ priv fn grid_editor<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, lang: Lo
         border: .Some(ink), pressed_border: .Some(ink), border_w: 1.0, radius: 3.0
         pad: ui.Insets.xy(if width < 60.0 { 2.0 } else { 5.0 }, 4.0)
     })
-    v.text_field("editor", hint, m.editor, ui.FieldSpec { style, h: .Fixed(27.0) }) { move edit =>
+    v.text_field("editor", hint, m.editor, ui.FieldSpec { style, h: .Fixed(std.f32.min(27.0, m.row_height(row) - 1.0)) }) { move edit =>
         change(.EditChange(row, col, move edit))
     }
     if m.editor.marked_line == "" {

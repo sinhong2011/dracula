@@ -1,8 +1,8 @@
 /// Headless gallery for the visual checks in .ui-review/icons.json.
 namespace icon_demo
 
-const WIDTH: f32 = 1016.0
-const HEIGHT: f32 = 746.0
+const WIDTH: f32 = 1018.0
+const HEIGHT: f32 = 644.0
 
 @derive(Copy)
 struct Model { size: i32 = 28, dark: bool = true }
@@ -24,7 +24,7 @@ fn toolbar(state: Model, mut v: ui.View<Msg>, p: dracula.Palette) {
     v.row("toolbar", ui.Box { h: .Fixed(48.0), align: .Center, gap: 12.0 }) { mut v =>
         dracula.icon(mut v, "mark", .Scenes, 30.0, p.accent)
         dracula.label(mut v, p, "title", "Outline icons", .Title)
-        dracula.badge(mut v, p, "count", "42", .Info)
+        dracula.badge(mut v, p, "count", "45", .Info)
         v.spacer("gap", .Fill, .Fixed(1.0))
         dracula.label(mut v, p, "size-label", "Size", .Muted)
         dracula.segmented(mut v, "size", ["16 pt", "28 pt"], [16i32, 28i32], state.size, spec) { pt => .Size(pt) }
@@ -37,7 +37,7 @@ fn toolbar(state: Model, mut v: ui.View<Msg>, p: dracula.Palette) {
 
 fn draw(state: Model, mut v: ui.View<Msg>) {
     let p = dracula.palette(state.dark)
-    let samples: [(dracula.Icon, str); 42] = [
+    let samples: [(dracula.Icon, str); 45] = [
         (.Monitor, "Monitor"), (.Tv, "TV"), (.Expand, "Expand"), (.Rotate, "Rotate"),
         (.Contrast, "Contrast"), (.Hdr, "HDR"), (.Text, "Text"),
         (.Sun, "Sun"), (.Moon, "Moon"), (.Bulb, "Bulb"), (.Heat, "Heat"),
@@ -49,7 +49,8 @@ fn draw(state: Model, mut v: ui.View<Msg>) {
         (.Apps, "Apps"), (.Keys, "Keys"), (.Tray, "Tray"), (.Paint, "Paint"),
         (.Gear, "Gear"), (.Clock, "Clock"), (.Link, "Link"),
         (.Refresh, "Refresh"), (.Sync, "Sync"), (.Copy, "Copy"), (.Check, "Check"),
-        (.Up, "Up"), (.Down, "Down"), (.Pair, "Pair")
+        (.Up, "Up"), (.Down, "Down"), (.Pair, "Pair"),
+        (.Document, "Document"), (.Spreadsheet, "Spreadsheet"), (.Image, "Image")
     ]
     let bg = v.style(ui.Style { bg: .Some(p.canvas) })
     let panel = v.style(ui.Style { bg: .Some(p.surface), radius: 18.0 })
@@ -57,18 +58,18 @@ fn draw(state: Model, mut v: ui.View<Msg>) {
     let size = state.size.to_f32()
     v.col("gallery", ui.Box { style: bg, h: .Fill, pad: ui.Insets.all(32.0), gap: 24.0 }) { mut v =>
         toolbar(state, mut v, p)
-        // Keep each icon centered at (100 + 136 * column, 140 + 102 * row) in logical points.
+        // Keep each icon centered at (85 + 106 * column, 140 + 102 * row) in logical points.
         v.col("grid", ui.Box { style: panel, h: .Fill }) { mut v =>
-            for row in 0u64..6 {
+            for row in 0u64..5 {
                 if row > 0 {
                     v.row("line-$row", ui.Box { h: .Fixed(2.0), pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
                         v.rect("rule", ui.Box { h: .Fixed(1.0), style: rule })
                     }
                 }
                 v.row_ix(row, ui.Box { h: .Fixed(100.0) }) { mut v =>
-                    for col in 0u64..7 {
-                        let item = samples[row * 7 + col]
-                        let cell = ui.Box { w: .Fixed(136.0), h: .Fill, align: .Center, gap: 11.0, pad: ui.Insets { top: 22.0 } }
+                    for col in 0u64..9 {
+                        let item = samples[row * 9 + col]
+                        let cell = ui.Box { w: .Fixed(106.0), h: .Fill, align: .Center, gap: 11.0, pad: ui.Insets { top: 22.0 } }
                         v.col_ix(col, cell) { mut v =>
                             dracula.icon(mut v, "icon", item.0, size, p.ink, (28.0 - size) * 0.5)
                             dracula.label(mut v, p, "name", item.1, .Muted)
