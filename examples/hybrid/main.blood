@@ -2,6 +2,7 @@
 /// decoded message bytes from the transport to the same ReplyStream.
 namespace hybrid
 
+const TITLE: str = "Dracula · Visual replies"
 const SLOT: u32 = 1
 const OPEN: str = "root = Stack([summary, compare])\nsummary = TextContent(\"Thursday was your busiest day with 13 tasks.\")\ncompare = Button(\"Compare with last week\", @ToAssistant(\"Compare weeks\"))"
 const WIDGET: str = "{\"type\":\"Card\",\"children\":[{\"type\":\"Title\",\"value\":\"Up 20% from last week\"},{\"type\":\"Text\",\"value\":\"You completed 8 more tasks this week.\"},{\"type\":\"Button\",\"label\":\"Show daily totals\",\"onClickAction\":{\"type\":\"tasks.daily\",\"payload\":{\"days\":5}}}]}"
@@ -111,14 +112,16 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
 pub fn main() -> u8 {
     let .Some(daily) = recorded(false) else { return 1 }
     let .Some(weekly) = recorded(true) else { return 1 }
-    provide { ui.WindowHost, dracula.web.Host } {
-        let runner = ui.app.Runner.open<ui.app.Main, Msg>()
-        defer runner.close()
+    provide { dracula.SystemFontHost, ui.WindowHost, dracula.web.Host } {
+        let runner = dracula.web.open_runner<Msg>()
+        defer dracula.web.close_runner(mut runner)
         let preview = dracula.web.Preview.new(SLOT)
         defer preview.close()
-        let options = dracula.Window { title: "Dracula · Visual replies", width: 660.0, height: 610.0, min_width: 460.0, min_height: 580.0, idle_ms: 80 }
+        let options = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 660.0, height: 610.0, min_width: 460.0, min_height: 580.0, idle_ms: 80 }
         let app = dracula.App.new(Model { daily: move daily.controls, weekly: move weekly.controls }, false)
-        while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
+        while dracula.web.next(mut runner, options, mut app, draw, update) catch {
+            dracula.web.WindowFailed {} => return 2
+        } {
             let status = if app.state.compare {
                 preview.sync(mut runner, weekly.visual)
             } else { preview.sync(mut runner, daily.visual) }
@@ -128,6 +131,6 @@ pub fn main() -> u8 {
                 runner.wake_now()
             }
         }
-        if runner.open_error_count() != 0 { 2u8 } else { 0u8 }
+        0u8
     }
 }

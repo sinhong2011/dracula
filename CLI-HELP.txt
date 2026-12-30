@@ -3,9 +3,10 @@ Dracula | Native Blood desktop apps
   dracula doctor                         Check Blood 0.0.26 and native build tools
   dracula new MyApp [--template NAME]    Create a workspace and fetch dependencies
   dracula new MyApp --run                Open the app after creation
+  dracula new Replies --template hybrid  Replay offline HTML charts with native OpenUI and ChatKit actions
   dracula gallery                        Browse components and copy Blood examples
 
-  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge, services, updates, extensions, embed
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, hybrid, bridge, services, updates, extensions, embed
 
   From your project
   dracula dev                            Rebuild and restart after a successful save

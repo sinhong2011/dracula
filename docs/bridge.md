@@ -14,7 +14,11 @@ Set-Location ../SharedCounter
 ./dracula.ps1 dev
 ```
 
-On Windows x64 the CLI prepares a pinned WebView2 SDK, verifies its hashes, and places the loader and notices alongside the program. Install the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) on the target machine. Build online once before using `dev --offline`. macOS uses system WebKit. Without a supported host the example keeps the native controls usable. Linux currently uses the unavailable stub.
+On Windows x64 the CLI prepares a pinned WebView2 SDK, verifies its hashes, and places the loader and notices alongside the program. Install the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) on the target machine. Build online once before using `dev --offline`. macOS uses system WebKit.
+
+On Linux x64, [install GTK 4 and WebKitGTK 6.0](linux.md#run-webui-in-a-gtk-window) before building. Press **+1 from Blood** and **+1 from web** once each. The native row and the web row should both read 2. A build without browser headers keeps the native controls usable and shows a notice in place of the web row.
+
+![Linux shared counter with Blood and WebKitGTK both showing 2](images/bridge-linux.png)
 
 From a framework checkout, use `./dracula.ps1 add web --project <directory>` to add the dependency to an existing managed project. This leaves application code alone. Use the current checkout's CLI to build older workspaces that lack the WebView2 helper. If building with Blood directly on Windows, [stage the SDK](../tools/webview2.ps1) in the developer shell before compiling. A Windows build without the SDK uses the fallback.
 
@@ -87,9 +91,9 @@ Both use self-contained documents. The app policy disallows remote resources, fr
 
 ## Connect a native model
 
-1. Bundle a trusted fragment once. It receives the Dracula theme and `window.dracula` before its own scripts run. Declare a transparent `v.surface` where the web content should go.
-2. Provide `ui.WindowHost`, `dracula.web.Host` and `dracula.web.AppHost` in `main`. Create `dracula.web.AppView.new(slot)` on the UI thread and defer its close before the runner shuts down. Use a single owner for each slot.
-3. Call `view.sync(mut runner, page)` after each committed frame. The view follows the clip and position. Omitting the slot hides the page. Changing the trusted document resets its script context and discards queued messages.
+1. Bundle a trusted fragment once. Pass the same [locale](system-fonts.md#webui) to `AppPage.trusted(fragment, dark, lang)` and `dracula.palette(dark, lang)`. The page receives the Dracula theme and `window.dracula` before its own scripts run. Declare a transparent `v.surface` where the web content should go.
+2. Provide `dracula.SystemFontHost`, `ui.WindowHost`, `dracula.web.Host` and `dracula.web.AppHost` in `main`. Set `fonts: dracula.system_fonts()` in your window options once before the loop to enable [system fonts](system-fonts.md) for the native layer. Open the [single-window runner](../pkg/dracula_web/desktop.blood) with `let runner = dracula.web.open_runner<Msg>()` and register `defer dracula.web.close_runner(mut runner)`. Then create `let view = dracula.web.AppView.new(slot)` and register `defer view.close()` so the view closes first. Use one owner per slot.
+3. Drive the window with `dracula.web.next(mut runner, options, mut app, draw, update)`. A normal close returns `false`. Catch `dracula.web.WindowFailed` to report a window or rendering failure, as in the [counter](../examples/bridge/main.blood). Call `view.sync(mut runner, page)` on the UI thread inside the loop after each committed frame. The view follows the clip and position. Omitting the slot hides the page. Changing the trusted document resets its script context and discards queued messages.
 4. Construct `let api = BridgeApi.new()` once. When `.Visible`, drain frames with `view.take_frame()`, dispatch with `api.accept`, then run `api.pump` once. The generated dispatcher checks each request and serializes the result. The application handler owns permissions and business rules.
 5. When the native count changes, send `api.emit_counter_changed(view, Count { count: app.state.count })` and invalidate the native UI. The send result reports acceptance by the host. For delivery confirmation, send an explicit acknowledgement from the page.
 
@@ -269,7 +273,7 @@ node --unhandled-rejections=strict --test tools/bridge_runtime_tests.mjs
 ./tools/bridge_smoke.ps1
 ```
 
-The native test deliberately assigns the wrong return type and checks the compiler diagnostic. The watcher test edits both inputs, verifies recovery after invalid edits and checks for extra builds. The last test compiles the generated client, packages a disposable app, verifies the archive and launches the extracted binary. It checks nested values, malformed requests, oversized replies, events, cancellation during a pending read, concurrent streams and duplex records. It then replaces the page and closes the view with live jobs, checking the native job count each time.
+The native test deliberately assigns the wrong return type and checks the compiler diagnostic. The watcher test edits both inputs, verifies recovery after invalid edits and checks for extra builds. The last test compiles the generated client, packages a disposable app, verifies the archive and launches the extracted binary. It checks nested values, malformed requests, oversized replies, events, cancellation during a pending read, concurrent streams and duplex records. It then replaces a Traditional Chinese page with a Simplified Chinese page and closes the view with live jobs. It checks the document language, computed CSS font stack and native job counts across that switch.
 
 The [button test](../examples/bridge/smoke.blood) runs the actual counter page, clicks **Auto +5**, stops at one, restarts, then checks **+1 from web** reaches seven. To run it directly, use a developer shell with Blood 0.0.26 and cached dependencies.
 
@@ -284,5 +288,9 @@ if ($LASTEXITCODE) { throw "Button check failed ($LASTEXITCODE)" }
 ```
 
 The [Windows](../tools/web_win_test.c) and [macOS](../tools/web_mac_test.m) harnesses cover host isolation, startup messages, size limits, queue order and view replacement. Their build commands are at the top of each file.
+
+The [Linux harness](../tools/linux_web_tests.c) checks WebKitGTK with separate, ephemeral views for trusted and generated content. It verifies that a preview with no page-supplied content policy cannot run JavaScript or fetch a loopback image. It also checks clipping, queue pressure, cancellation and replacement of a trusted page with a preview.
+
+On Linux, the [window test](../tools/linux_web_window_test.py) clicks both rows, checks that both counters change and reset together, then repeats the clicks after resizing the window. The [Linux guide](linux.md#verification-and-boundaries) includes the commands and tested display backends.
 
 For an independent browser check, run `node --unhandled-rejections=strict --test tools/web_runtime_tests.mjs` with Playwright, Chromium and WebKit installed. It runs the page runtime under the same content policy and checks mount failures, remounts, keyed fields and disposal. The desktop tests above exercise the actual native transport.

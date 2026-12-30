@@ -80,18 +80,20 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
         app.state.status != .Unavailable { app.state.pending = .Some(msg) }
 }
 
-fn run() -> u8 needs { ui.WindowHost, dracula.web.Host, dracula.web.AppHost, dracula.web.ExtensionHost } {
+fn run() -> u8 needs { dracula.SystemFontHost, ui.WindowHost, dracula.web.Host, dracula.web.AppHost, dracula.web.ExtensionHost } {
     let .Some(page) = dracula.web.AppPage.extensions(PAGE) else { return 1 }
-    let runner = ui.app.Runner.open<ui.app.Main, Msg>()
-    defer runner.close()
+    let runner = dracula.web.open_runner<Msg>()
+    defer dracula.web.close_runner(mut runner)
     let view = dracula.web.AppView.new(42)
     defer view.close()
     let ext = dracula.web.Extensions.new()
     let tool = policy()
     let app = dracula.App.new(Model {}, false)
-    let options = dracula.Window { title: TITLE, width: 520.0, height: 356.0,
+    let options = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 520.0, height: 356.0,
         min_width: 450.0, min_height: 348.0, idle_ms: 40 }
-    while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
+    while dracula.web.next(mut runner, options, mut app, draw, update) catch {
+        dracula.web.WindowFailed {} => return 2
+    } {
         let state = view.sync(mut runner, page)
         let now = runner.now_ns()
         if state == .Hidden || state == .Loading { continue }
@@ -123,9 +125,9 @@ fn run() -> u8 needs { ui.WindowHost, dracula.web.Host, dracula.web.AppHost, dra
             runner.wake_now()
         }
     }
-    if runner.open_error_count() == 0 { 0u8 } else { 2u8 }
+    0u8
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, dracula.web.Host, dracula.web.AppHost, dracula.web.ExtensionHost } { run() }
+    provide { dracula.SystemFontHost, ui.WindowHost, dracula.web.Host, dracula.web.AppHost, dracula.web.ExtensionHost } { run() }
 }

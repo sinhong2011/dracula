@@ -12,7 +12,17 @@ Package {
             c_sources: ["web_mac.m", "live.c", "extensions.c"], c_flags: ["-std=c23", "-fobjc-arc"]
             frameworks: ["AppKit", "WebKit", "Security", "CoreFoundation"]
         }
-        linux: Link { c_sources: ["web_stub.c", "live.c", "extensions.c"] }
+        linux: Link {
+            c_sources: ["web_linux.c", "live.c", "extensions.c"]
+            c_flags: [
+                "-std=c11", "-I/usr/include/webkitgtk-6.0", "-I/usr/include/gtk-4.0", "-I/usr/include/libsoup-3.0",
+                "-I/usr/include/glib-2.0", "-I/usr/lib/x86_64-linux-gnu/glib-2.0/include",
+                "-I/usr/include/pango-1.0", "-I/usr/include/harfbuzz", "-I/usr/include/gdk-pixbuf-2.0",
+                "-I/usr/include/cairo", "-I/usr/include/graphene-1.0", "-I/usr/lib/x86_64-linux-gnu/graphene-1.0/include"
+            ]
+            libs: ["optional=webkitgtk-6.0", "optional=gtk-4", "optional=javascriptcoregtk-6.0",
+                "optional=gobject-2.0", "optional=glib-2.0", "optional=gio-2.0"]
+        }
     }
     deps: [
         Dep { name: "dracula", allow_ffi: true }

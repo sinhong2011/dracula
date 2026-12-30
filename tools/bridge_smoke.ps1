@@ -6,7 +6,7 @@ param(
     [ValidateRange(1,300)][int]$TimeoutSeconds = 75
 )
 $ErrorActionPreference = 'Stop'
-if (!$IsMacOS -and !$IsWindows) { throw 'Run the bridge smoke test on Windows or macOS.' }
+if (!$IsMacOS -and !$IsWindows -and !$IsLinux) { throw 'Run the bridge smoke test on a desktop platform.' }
 $compiler = (Get-Item -LiteralPath $TypeScript).FullName
 $cli = Join-Path $PSScriptRoot '../dracula.ps1'
 $base = [IO.Directory]::CreateDirectory([IO.Path]::GetTempPath()).FullName
@@ -84,6 +84,10 @@ async function expectFailure(result: Promise<unknown>, message: string) {
 }
 
 async function verifyBridge() {
+  const root = document.documentElement
+  if (root.lang !== 'zh-Hant' || !getComputedStyle(root).fontFamily.includes('Microsoft JhengHei UI')) {
+    throw new Error('Missing Traditional Chinese system font stack')
+  }
   await dracula.call('unregistered', {}).then(
     () => { throw new Error('Unknown method accepted') },
     e => { if (e.message !== 'Unknown method') throw e })
@@ -176,6 +180,7 @@ verifyBridge().catch(() => dracula.call('verify.done', {count: -1}))
     $main = "$project/app/main.blood"
     $code = [IO.File]::ReadAllText($main)
     if (!$code.Contains('run(PAGE, .App)')) { throw 'Unexpected bridge template entry point.' }
+    $code = $code.Replace('AppPage.trusted(fragment)', 'AppPage.trusted(fragment, false, .ZhHant)')
     # Instrument only this private project. Check the job count in Blood
     # after replacing the same slot and after closing another live stream.
     $anchor = 'if verify && call.kind == "call" && call.name == "verify.done" {'
@@ -190,12 +195,17 @@ if verify && call.kind == "call" && call.name == "verify.idle" {
                 if view.stream_count() != 1 || app.state.count != 6 { return 12 }
                 let .Some(next_page) = dracula.web.AppPage.trusted(r#"<script>
                 ;(async () => {
+                  const root = document.documentElement
+                  if (root.lang !== 'zh-Hans' || !getComputedStyle(root).fontFamily.includes('Microsoft YaHei UI')) {
+                    await dracula.call('verify.done', {count: -1})
+                    return
+                  }
                   await dracula.call('verify.new', {})
                   const last = dracula.stream('counter.run', {steps:10, delay_ms:0})
                   const item = await last.next()
                   if (!item.done && item.value.count === 7) await dracula.call('verify.close', item.value)
                 })()
-                </script>"#) else { return 13 }
+                </script>"#, false, .ZhHans) else { return 13 }
                 page = move next_page
                 runner.wake_now()
                 break
@@ -217,23 +227,34 @@ if verify && call.kind == "call" && call.name == "verify.idle" {
     & "$project/dracula.ps1" package
 
     # Exercise the archive, including its loader and notices, away from dist.
-    $archives = @(Get-ChildItem -LiteralPath "$project/dist" -Filter '*.zip' -File)
+    $filter = if ($IsLinux) { '*.tar.gz' } else { '*.zip' }
+    $archives = @(Get-ChildItem -LiteralPath "$project/dist" -Filter $filter -File)
     if ($archives.Count -ne 1) { throw 'Expected a single package.' }
-    $zip = $archives[0].FullName
-    $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ([IO.File]::ReadAllText("$zip.sha256").Trim() -cne "$hash  $($archives[0].Name)") {
+    $archive = $archives[0].FullName
+    $hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ([IO.File]::ReadAllText("$archive.sha256").Trim() -cne "$hash  $($archives[0].Name)") {
         throw 'Incorrect package checksum.'
     }
     if ($IsWindows) {
-        [IO.Compression.ZipFile]::ExtractToDirectory($zip, $unpacked)
+        [IO.Compression.ZipFile]::ExtractToDirectory($archive, $unpacked)
         $exe = "$unpacked/$name.exe"
         foreach ($file in "$name.exe",'WebView2Loader.dll','WebView2-LICENSE.txt','WebView2-NOTICE.txt') {
             if ((Get-FileHash -LiteralPath "$unpacked/$file").Hash -ne (Get-FileHash -LiteralPath "$project/dist/$file").Hash) {
                 throw "Packaged $file differs from the release build."
             }
         }
+    } elseif ($IsLinux) {
+        $null = New-Item -ItemType Directory -Path $unpacked
+        & tar -xzf $archive -C $unpacked
+        if ($LASTEXITCODE) { throw 'Could not extract the Linux package.' }
+        $unpacked = "$unpacked/app.dracula.bridge-test"
+        $exe = "$unpacked/bin/app.dracula.bridge-test"
+        $imports = & readelf --wide --dynamic $exe
+        if ($LASTEXITCODE -or !($imports -cmatch '\(NEEDED\).*\[libwebkitgtk-6\.0\.so\.')) {
+            throw 'Linux bridge verification requires WebKitGTK 6.0. See docs/linux.md.'
+        }
     } else {
-        & /usr/bin/ditto -x -k $zip $unpacked
+        & /usr/bin/ditto -x -k $archive $unpacked
         if ($LASTEXITCODE) { throw 'Could not extract the macOS package.' }
         $app = "$unpacked/$name.app"
         & /usr/bin/codesign --verify --strict $app

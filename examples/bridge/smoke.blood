@@ -3,7 +3,7 @@
 namespace bridge.smoke
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
+    provide { dracula.SystemFontHost, ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
         let checks = r#"<script>
     ;(async () => {
       function changed() {

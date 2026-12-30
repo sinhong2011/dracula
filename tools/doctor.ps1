@@ -58,6 +58,9 @@ if ($IsWindows) {
         & pkg-config --atleast-version=4.14 gtk4
         if ($LASTEXITCODE) { Write-Host '[optional] Install GTK 4.14 development headers to build the GTK host.' }
         else { Write-Host '[ok] GTK 4.14+ for embedding' }
+        & pkg-config --atleast-version=2.42 webkitgtk-6.0
+        if ($LASTEXITCODE) { Write-Host '[optional] Install libwebkitgtk-6.0-dev for Linux WebUI. Otherwise previews fall back to native content.' }
+        else { Write-Host '[ok] WebKitGTK 6.0 for WebUI' }
     }
     if (!(Get-Command patchelf -CommandType Application -ErrorAction SilentlyContinue)) {
         Write-Host '[optional] Install patchelf for relocatable packages and embed SDKs.'

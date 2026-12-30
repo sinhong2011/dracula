@@ -3,7 +3,7 @@
 # and, on Windows, the cached WebView2 SDK. Only this private fixture is edited.
 param([string]$WorkingDirectory = [IO.Path]::GetTempPath())
 $ErrorActionPreference = 'Stop'
-if (!$IsWindows -and !$IsMacOS) { throw 'This test needs Windows or macOS.' }
+if (!$IsWindows -and !$IsMacOS -and !$IsLinux) { throw 'This test needs a desktop WebView.' }
 $root = (Get-Item -LiteralPath $WorkingDirectory).FullName
 $work = Join-Path $root "dracula-web-dev-$([guid]::NewGuid().ToString('N'))"
 $project = "$work/Live bridge"

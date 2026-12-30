@@ -118,13 +118,19 @@ if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Extension App/demo/words.d
     !(Test-Path -LiteralPath "$work/Extension App/pkg/dracula_web/extensions.c")) { throw 'Missing installed extension sources.' }
 & $launcher check --project "$work/Extension App"
 if ($LASTEXITCODE) { throw 'Installed extension template check failed.' }
+& $launcher new "$work/Visual Replies" --template hybrid --offline
+if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Visual Replies/app/main_tests.blood")) {
+    throw 'Installed hybrid template failed.'
+}
+& $launcher check --project "$work/Visual Replies"
+if ($LASTEXITCODE) { throw 'Installed hybrid template check failed.' }
 & $launcher new "$work/Bridge App" --template bridge --offline
 if ($LASTEXITCODE) { throw 'Installed bridge template failed.' }
 & $launcher bindings --project "$work/Bridge App" --check
 if ($LASTEXITCODE) { throw 'Installed binding check failed.' }
 & $launcher assets --project "$work/Bridge App" --check
 if ($LASTEXITCODE) { throw 'Installed WebUI asset check failed.' }
-foreach ($file in 'web_win.c','web_mac.m','web_stub.c','live.c','app.blood','runtime.blood','contract.blood','streams.blood','live.blood') {
+foreach ($file in 'web_win.c','web_mac.m','web_stub.c','web_linux.c','gtk_shell.h','live.c','app.blood','runtime.blood','contract.blood','streams.blood','live.blood') {
     if (!(Test-Path -LiteralPath "$work/Bridge App/pkg/dracula_web/$file")) { throw "Missing WebView source $file." }
 }
 foreach ($file in 'main.py','browser.py','native.py','compare.py','report.py','journey.py','journey_web.py','regions.py',

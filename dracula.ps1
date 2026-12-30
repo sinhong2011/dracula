@@ -191,9 +191,9 @@ if ($Command -in 'new','adopt','sync','update','add') {
         & "$kit/tools/packages.ps1" -Target $target
         return
     }
-    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; bridge='bridge'; services='services'; updates='updates'; extensions='extensions'; embed='embed'}
+    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; hybrid='hybrid'; bridge='bridge'; services='services'; updates='updates'; extensions='extensions'; embed='embed'}
     if ($Template) {
-        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, bridge, services, updates, extensions or embed." }
+        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, hybrid, bridge, services, updates, extensions or embed." }
         $example = $choices[$Template]
         $Tray = $example -in 'traydemo','services'
     }
@@ -206,7 +206,7 @@ if ($Command -in 'new','adopt','sync','update','add') {
     if (Test-Path -LiteralPath $target) { throw "Destination already exists: $target" }
     $null = New-Item -ItemType Directory -Path $target
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
-    $withWeb = $example -in 'bridge','services','extensions'
+    $withWeb = $example -in 'hybrid','bridge','services','extensions'
     & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:$withWeb -Watch:($example -eq 'services') -Updates:($example -eq 'updates')
     foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/installer-linux.ps1','tools/linux.ps1','tools/linux-install.sh','tools/wgpu-LICENSE.txt','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js','tools/extensions.ps1','tools/embed.ps1') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"

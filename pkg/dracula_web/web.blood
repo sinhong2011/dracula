@@ -3,6 +3,10 @@
 namespace dracula.web
 
 pub extern service Host {
+    fn desktop_scale() -> u32 = "dracula_web_desktop_scale"
+    fn present(host: u64, title: [u8], w: f32, h: f32, min_w: f32, min_h: f32,
+        frame: u64, wait_ms: u32, visible: u32) -> u32 = "dracula_web_desktop_present"
+    fn detach(host: u64) = "dracula_web_desktop_detach"
     fn sync_view(host: u64, slot: u32, html: [u8], x: f32, y: f32, w: f32, h: f32,
         cx: f32, cy: f32, cw: f32, ch: f32) -> u32 = "dracula_web_sync"
     fn close_view(host: u64, slot: u32) = "dracula_web_close"
@@ -17,11 +21,12 @@ pub struct Html { priv document: str }
 
 const POLICY: str = "<meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
 
-pub fn Html.parse(fragment: str, dark: bool = false) -> Option<Html> {
+/// Pass the native palette’s locale to use the same regional font stack.
+pub fn Html.parse(fragment: str, dark: bool = false, lang: dracula.Locale = .En) -> Option<Html> {
     if fragment.len() == 0 || fragment.len() > 524288 { return .None }
     for b in std.bytes.of_str(fragment) { if b == 0 { return .None } }
     let mode = if dark { "dark" } else { "light" }
-    .Some(Html { document: "<!doctype html><html class=\"$mode\" data-dracula-reply>${POLICY}<style>${THEME}</style>${fragment}" })
+    .Some(Html { document: "<!doctype html><html lang=\"${dracula.locale_tag(lang)}\" class=\"$mode\" data-dracula-reply>${POLICY}<style>${THEME}</style>${fragment}" })
 }
 
 /// After the frame commits, follow the intersection with any scroll container

@@ -82,12 +82,18 @@ try {
     [IO.File]::AppendAllText("$web/extra.css",'/* package-generation */')
     & "$project/dracula.ps1" package
     & $cli assets --project $project --check
-    $archive = @(Get-ChildItem -LiteralPath "$project/dist" -Filter '*.zip' -File)
+    $filter = if ($IsLinux) { '*.tar.gz' } else { '*.zip' }
+    $archive = @(Get-ChildItem -LiteralPath "$project/dist" -Filter $filter -File)
     if ($archive.Count -ne 1) { throw 'Missing application package.' }
     $unpacked = "$work/unpacked"
     if ($IsWindows) {
         [IO.Compression.ZipFile]::ExtractToDirectory($archive[0].FullName,$unpacked)
         $exe = "$unpacked/Asset app.exe"
+    } elseif ($IsLinux) {
+        $null = New-Item -ItemType Directory -Path $unpacked
+        & tar -xzf $archive[0].FullName -C $unpacked
+        if ($LASTEXITCODE) { throw 'Could not extract the Linux package.' }
+        $exe = "$unpacked/app.dracula.asset-app/bin/app.dracula.asset-app"
     } else {
         & /usr/bin/ditto -x -k $archive[0].FullName $unpacked
         if ($LASTEXITCODE) { throw 'Unpack failed.' }

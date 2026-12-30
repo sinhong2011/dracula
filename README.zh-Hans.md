@@ -70,7 +70,9 @@ dracula dev
 
 [minimal](examples/minimal/main.blood) · [starter](examples/starter/main.blood) · [sidebar](examples/sidebar/main.blood) · [dashboard](examples/dashboard/main.blood) · [multi-window](examples/multi_window/main.blood) · [tray](examples/traydemo/main.blood)
 
-在 `main` 分支用 `--template bridge` 创建[原生窗口与交互式 WebView](docs/bridge.md)。[计数器示例](examples/bridge/main.blood)演示内置网页调用 Blood，以及原生按钮将状态传回网页。点击 **Auto +5** 再点击 **Stop**，即可试用[可取消的流式传输](docs/bridge.md#stream-records-and-cancel-work)。AI 回复继续使用禁用脚本的预览。
+在 `main` 分支运行 `dracula new Replies --template hybrid --run`，即可在同一条回复中显示[禁用脚本的 HTML 图表和原生控件](docs/genui.md#run-the-example)。点击 **Compare with last week**，即可从每日统计切换到两周对比。Linux 用户请先[安装 WebKitGTK](docs/linux.md#run-webui-in-a-gtk-window)。
+
+用 `--template bridge` 创建[原生窗口与交互式 WebView](docs/bridge.md)。[计数器示例](examples/bridge/main.blood)演示内置网页调用 Blood，以及原生按钮将状态传回网页。点击 **Auto +5** 再点击 **Stop**，即可试用[可取消的流式传输](docs/bridge.md#stream-records-and-cancel-work)。AI 回复继续使用禁用脚本的预览。
 
 在 `main` 分支用 `--template services` 创建[文件监控示例](docs/services.md)。原生窗口和网页同步显示文件变更次数，只有原生程序能指定路径和操作系统托盘。
 

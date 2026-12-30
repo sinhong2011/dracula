@@ -10,6 +10,10 @@ foreach ($tray in $false,$true) {
     $name = if ($tray) { 'TrayTest' } else { 'My Notes' }
     $dest = Join-Path $work $name
     & $cli new $dest -Tray:$tray -Offline
+    $entry = [IO.File]::ReadAllText("$dest/app/main.blood")
+    if (!$entry.Contains('dracula.SystemFontHost') -or !$entry.Contains('fonts: dracula.system_fonts()')) {
+        throw "Missing system font registration in $name."
+    }
     if (!(Test-Path -LiteralPath "$dest/tools/ui_review/main.py")) { throw 'Missing UI review engine.' }
     if (!$tray) {
         $preview = Get-Content -Raw -LiteralPath "$dest/app/preview.blood"
@@ -82,13 +86,16 @@ foreach ($item in $owned) {
 Write-Host 'Scaffolding, adoption and sync checks passed.'
 
 # Exercise the public template names through the installed CLI's argument path.
-foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge','services','updates','extensions','embed') {
+foreach ($name in 'minimal','sidebar','dashboard','multi-window','hybrid','bridge','services','updates','extensions','embed') {
     $dest = Join-Path $work $name
     & $cli -GlobalCli new $dest --template $name --offline
     $manifest = Get-Content -LiteralPath "$dest/app/package.blood" -Raw
     $main = Get-Content -LiteralPath "$dest/app/main.blood" -Raw
     if ($manifest -notmatch 'entry: "app.main"' -or $main -notmatch '(?m)^namespace app\s*$' -or
         !$main.Contains("const TITLE: str = ""$name""")) { throw "Incorrect generated entry for $name." }
+    if (!$main.Contains('dracula.SystemFontHost') -or !$main.Contains('fonts: dracula.system_fonts()')) {
+        throw "Missing system font registration in $name."
+    }
     if ($name -eq 'embed') {
         & $cli update --project $dest
         foreach ($file in 'tools/embed.ps1','sdk/embed/dracula.h','sdk/embed/dracula_host.c','sdk/embed/dracula_win.c',
@@ -122,6 +129,24 @@ foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge','servi
         }
         if (Test-Path -LiteralPath "$dest/dracula.updates.json") { throw 'A template must not supply a default public feed.' }
     }
+    if ($name -eq 'hybrid') {
+        $before = (Get-FileHash -LiteralPath "$dest/app/main.blood").Hash
+        & $cli update --project $dest
+        $state = Get-Content -LiteralPath "$dest/dracula.lock" -Raw | ConvertFrom-Json -AsHashtable
+        if (!$state.web -or $state.tray -or $state.watch -or $state.updates -or
+            !$manifest.Contains('name: "dracula.web"') -or
+            (Get-FileHash -LiteralPath "$dest/app/main.blood").Hash -ne $before) {
+            throw 'Hybrid template update changed the app or its dependencies.'
+        }
+        foreach ($file in 'blood-lint.json','app/main_tests.blood','pkg/dracula/genui.blood',
+                          'pkg/dracula_web/desktop.blood','pkg/dracula_web/web.blood') {
+            if (!(Test-Path -LiteralPath "$dest/$file" -PathType Leaf)) { throw "Missing hybrid template file $file." }
+        }
+        if (!$main.Contains('dracula.web.Preview.new(') -or !$main.Contains('dracula.ReplyStream.new(') -or
+            $main -match 'dracula\.web\.(AppPage|AppHost|AppView)\b') {
+            throw 'Generated HTML must use the isolated reply preview.'
+        }
+    }
     if ($name -eq 'services') {
         & $cli update --project $dest
         $state = Get-Content -LiteralPath "$dest/dracula.lock" -Raw | ConvertFrom-Json -AsHashtable
@@ -138,6 +163,8 @@ foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge','servi
         if (!$smoke.Contains('namespace app.smoke') -or !$smoke.Contains('app.run(')) {
             throw 'Incorrect generated service smoke entry.'
         }
+    }
+    if ($name -in 'hybrid','services') {
         foreach ($file in 'dracula.bridge.json','dracula.web.json','app/dracula_bindings.blood','app/dracula_assets.blood') {
             if (Test-Path -LiteralPath "$dest/$file") { throw "Unexpected bridge scaffold file $file." }
         }
@@ -147,7 +174,7 @@ foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge','servi
         & "$dest/dracula.ps1" bindings --check
         & $cli assets --project $dest --check
         & "$dest/dracula.ps1" assets --check
-        foreach ($file in 'web_win.c','web_mac.m','web_stub.c','live.c','app.blood','runtime.blood','contract.blood','streams.blood','live.blood') {
+        foreach ($file in 'web_win.c','web_mac.m','web_stub.c','web_linux.c','gtk_shell.h','live.c','app.blood','runtime.blood','contract.blood','streams.blood','live.blood') {
             if (!(Test-Path -LiteralPath "$dest/pkg/dracula_web/$file")) { throw "Missing WebView source $file." }
         }
     }

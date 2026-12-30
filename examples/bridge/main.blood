@@ -65,22 +65,24 @@ fn count_up(mut model: Model, move sequence: Sequence, ctx: dracula.web.StreamCo
 @derive(Copy, Eq)
 enum Mode { App, Verify, Development }
 
-fn run(fragment: str, mode: Mode) -> u8 needs { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
+fn run(fragment: str, mode: Mode) -> u8 needs { dracula.SystemFontHost, ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
     let verify = mode == .Verify
     let development = mode == .Development
     let initial = if development { dracula.web.AppPage.development(fragment) } else { dracula.web.AppPage.trusted(fragment) }
     let .Some(page) = move initial else { return 1 }
-    let runner = ui.app.Runner.open<ui.app.Main, Msg>()
-    defer runner.close()
+    let runner = dracula.web.open_runner<Msg>()
+    defer dracula.web.close_runner(mut runner)
     let view = dracula.web.AppView.new(SLOT)
     defer view.close()
     let api = BridgeApi.new()
-    let options = dracula.Window { title: TITLE, width: 460.0, height: 260.0,
+    let options = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 460.0, height: 260.0,
         min_width: 410.0, min_height: 252.0, idle_ms: 40 }
     let app = dracula.App.new(Model {}, false)
     let sent = 0i64
     let ticks = 0u64
-    while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
+    while dracula.web.next(mut runner, options, mut app, draw, update) catch {
+        dracula.web.WindowFailed {} => return 2
+    } {
         if verify {
             ticks += 1
             if ticks > 1500 { return 6 }
@@ -114,9 +116,9 @@ fn run(fragment: str, mode: Mode) -> u8 needs { ui.WindowHost, dracula.web.Host,
             runner.wake_now()
         }
     }
-    if runner.open_error_count() != 0 || verify { 5u8 } else { 0u8 }
+    if verify { 5u8 } else { 0u8 }
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } { run(PAGE, .App) }
+    provide { dracula.SystemFontHost, ui.WindowHost, dracula.web.Host, dracula.web.AppHost } { run(PAGE, .App) }
 }

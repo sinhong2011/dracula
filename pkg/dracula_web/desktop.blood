@@ -1,0 +1,55 @@
+/// Single-window desktop lifecycle for an app with one or more WebUI slots.
+/// GTK owns the Linux toplevel and Blood renders its native layer offscreen.
+namespace dracula.web
+
+@derive(Copy)
+pub struct WindowFailed {}
+
+pub fn open_runner<Msg>() -> ui.app.Runner<ui.app.Main, Msg> needs { Host } {
+    if std.os.target_os() == 0 {
+        let scale = Host.desktop_scale()
+        if scale != 0 {
+            let backing: ui.BackingScale = if scale > 1 { .Retina2x } else { .Scale1x }
+            return ui.app.Runner.open_headless<ui.app.Main, Msg>(backing)
+        }
+    }
+    ui.app.Runner.open<ui.app.Main, Msg>()
+}
+
+/// Defer before deferring close on individual previews and application views.
+pub fn close_runner<Msg>(mut runner: ui.app.Runner<ui.app.Main, Msg>) needs { ui.WindowHost, Host } {
+    if std.os.target_os() == 0 { Host.detach(runner.window_handle(ui.app.MAIN)) }
+    runner.close()
+}
+
+@inline
+pub fn next<S: std.Storable, Msg: std.Clone + std.Storable>(
+    mut runner: ui.app.Runner<ui.app.Main, Msg>, options: dracula.Window, mut app: dracula.App<S>,
+    draw: |dracula.App<S>, mut ui.View<Msg>| -> (),
+    update: |mut dracula.App<S>, move Msg, mut ui.Cmds<Msg>| -> (),
+) -> bool from {} needs { ui.WindowHost, Host } fails { WindowFailed } {
+    let gtk = std.os.target_os() == 0 && Host.desktop_scale() != 0
+    let previous = if gtk { runner.window_handle(ui.app.MAIN) } else { 0u64 }
+    // On Linux the GLib context owns the wait, so browser activity wakes us.
+    if gtk { runner.wake_now() }
+    let keep = dracula.next(mut runner, options, mut app, { _, mut _sh => },
+        { state, mut v => draw(state, mut v) },
+        { mut state, move msg, mut cmds => update(mut state, move msg, mut cmds) })
+    if !gtk {
+        if !keep && runner.open_error_count() != 0 { fail WindowFailed {} }
+        return keep
+    }
+    let host = runner.window_handle(ui.app.MAIN)
+    if previous != 0 && previous != host { Host.detach(previous) }
+    if runner.open_error_count() != 0 || (keep && host == 0) { fail WindowFailed {} }
+    if !keep { return false }
+    let frame = 0u64
+    let _ = runner.with_window(ui.app.MAIN) { mut win =>
+        if !win.has_pending_submit() { frame = win.core.presented }
+    }
+    let wait = std.num.min(options.idle_ms, 16u64).to_u32()
+    let status = Host.present(host, std.bytes.of_str(options.title), options.width, options.height,
+        options.min_width, options.min_height, frame, wait, if app.visible { 1u32 } else { 0u32 })
+    if status == 0 { fail WindowFailed {} }
+    status == 1
+}

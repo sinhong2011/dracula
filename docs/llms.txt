@@ -1,6 +1,6 @@
 # Dracula
 
-> Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. The CLI on `main` includes nine templates.
+> Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. The CLI on `main` also supports Linux x64 and includes twelve templates.
 
 The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main only`, use the source package from the repository.
 
@@ -17,7 +17,7 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Runtime extensions on main](https://sinhong2011.github.io/dracula/extensions.md) — sign and embed a tool, install live, roll back failed activation and preserve removal.
 - [Application updates on main](https://sinhong2011.github.io/dracula/updates.md) — signed releases, native confirmation, startup checks and rollback. [Blood client](https://sinhong2011.github.io/dracula/update-client.md).
 - [Desktop distribution on main](https://sinhong2011.github.io/dracula/signing.md) — ZIPs, NSIS setup, disk images, signing and notarization.
-- [Visual replies on main](https://sinhong2011.github.io/dracula/genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
+- [Visual replies on main](https://sinhong2011.github.io/dracula/genui.md) — `dracula new Replies --template hybrid --run` combines a script-disabled HTML chart with native OpenUI and ChatKit controls.
 - [UI review on main](https://sinhong2011.github.io/dracula/ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Install and create an app](https://sinhong2011.github.io/dracula/#install) — native toolchains and templates.

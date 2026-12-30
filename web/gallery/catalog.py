@@ -945,7 +945,7 @@ def outputs():
     yield "gallery/catalog.json", json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
     intro = (f"Dracula is an MIT-licensed toolkit for native Blood {BLOOD} desktop apps on Windows x64 "
-             "and macOS Apple silicon. The CLI on `main` includes nine templates.")
+             "and macOS Apple silicon. The CLI on `main` also supports Linux x64 and includes twelve templates.")
     availability = (f"The gallery tracks `main`. {len(items) - len(MAIN_ONLY)} examples ship in {RELEASE}. "
                     "For examples marked `main only`, use the source package from the repository.")
     index = [f"""# Dracula
@@ -967,7 +967,7 @@ def outputs():
 - [Runtime extensions on main]({SITE}extensions.md) — sign and embed a tool, install live, roll back failed activation and preserve removal.
 - [Application updates on main]({SITE}updates.md) — signed releases, native confirmation, startup checks and rollback. [Blood client]({SITE}update-client.md).
 - [Desktop distribution on main]({SITE}signing.md) — ZIPs, NSIS setup, disk images, signing and notarization.
-- [Visual replies on main]({SITE}genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
+- [Visual replies on main]({SITE}genui.md) — `dracula new Replies --template hybrid --run` combines a script-disabled HTML chart with native OpenUI and ChatKit controls.
 - [UI review on main]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog]({SITE}gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Install and create an app]({SITE}#install) — native toolchains and templates.
@@ -1026,7 +1026,7 @@ Use `--template updates` for a [native update window]({SITE}update-client.md) an
 
 ## Linux and system fonts on main
 
-Build the [Linux x64 toolkit]({SITE}linux.md) from source with Blood 0.0.26, PowerShell 7, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts]({SITE}system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing.
+Build the [Linux x64 toolkit]({SITE}linux.md) from source with Blood 0.0.26, PowerShell 7, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts]({SITE}system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing. Share that locale with `Html.parse(fragment, dark, lang)` for generated previews or `AppPage.trusted(fragment, dark, lang)` for bundled application pages.
 
 ## Native embedding on main
 
@@ -1074,6 +1074,7 @@ can reveal low contrast and duplicate shapes even when navigation still works.
 
 ## Visual replies on main
 
+Start with `dracula new Replies --template hybrid --run` for a local, offline example. Linux requires [WebKitGTK 6.0]({SITE}linux.md#run-webui-in-a-gtk-window).
 Use the [integration guide]({SITE}genui.md), [mixed reply prompt]({SITE}replies/prompt.txt)
 and [playground]({SITE}replies/#mixed) for model-generated replies.
 Feed decoded UTF-8 message chunks to `dracula.ReplyStream` and wait for `finish()`

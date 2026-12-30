@@ -69,7 +69,8 @@ jobs:
             libvulkan-dev mesa-vulkan-drivers libwayland-dev libxcb1-dev libxcb-randr0-dev \
             libxkbcommon-dev libxkbcommon-x11-dev libx11-dev libgtk-4-dev \
             dpkg-dev desktop-file-utils patchelf fonts-noto-cjk \
-            xvfb xauth x11-xkb-utils python3-xlib libxtst6
+            xvfb xauth x11-xkb-utils python3-xlib libxtst6 dbus-daemon \
+            libwebkitgtk-6.0-dev bubblewrap xdg-dbus-proxy
           # Use the distro Python with python3-xlib, and Clang with C23 #embed support.
           mkdir "$RUNNER_TEMP/drivers"
           ln -s /usr/bin/clang-19 "$RUNNER_TEMP/drivers/clang"
@@ -98,20 +99,25 @@ jobs:
           sudo install -m 755 wgpu/lib/libwgpu_native.so /usr/local/lib/
           sudo ldconfig
 
-      - name: Exercise the CLI, packages and native GTK host on a private display
+      - name: Exercise the CLI, packages, native GTK host and WebKit on a private display
         env:
           GDK_BACKEND: x11
           GSK_RENDERER: cairo
           GTK_A11Y: none
+          WEBKIT_DISABLE_DMABUF_RENDERER: "1"
           LIBRARY_PATH: /usr/local/lib
         run: |
           set -euo pipefail
           blood --version
           clang --version
           python3 -c 'from Xlib.ext import xtest'
-          pkg-config --modversion gtk4
+          pkg-config --modversion gtk4 webkitgtk-6.0
+          npm install --prefix "$RUNNER_TEMP/bridge-client" --no-audit --no-fund --ignore-scripts --no-save typescript@7.1.2
+          tsc="$RUNNER_TEMP/bridge-client/node_modules/typescript/bin/tsc"
+          node "$tsc" --version
           # Mesa supplies Lavapipe for runners without a GPU.
           drivers=(/usr/share/vulkan/icd.d/lvp_icd*.json)
           [[ -r "${drivers[0]}" ]]
           export VK_DRIVER_FILES="${drivers[0]}"
-          xvfb-run -a -s '-screen 0 1600x1100x24' pwsh -NoProfile -File tools/linux-ci.ps1
+          xvfb-run -a -s '-screen 0 1600x1100x24' dbus-run-session -- \
+            pwsh -NoProfile -File tools/linux-ci.ps1 -WebUI -TypeScript "$tsc"

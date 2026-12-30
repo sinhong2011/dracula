@@ -2,7 +2,7 @@
 namespace bridge.dev
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
+    provide { dracula.SystemFontHost, ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
         bridge.run(bridge.PAGE, .Development)
     }
 }

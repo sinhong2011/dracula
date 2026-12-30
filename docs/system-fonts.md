@@ -18,7 +18,7 @@ The [same grid](../examples/gallery/grid_preview.blood) at 2× scale shows Tradi
 
 On Windows, `dracula.run`, `dracula.next` and `dracula.next_multi` register the two Chinese families automatically when `Window.fonts` is empty. Pass the active locale to `dracula.palette` when drawing. macOS uses Core Text automatically.
 
-For a cross-platform project, include `dracula.SystemFontHost` in the services provided by `main` and resolve the faces once before opening windows. Linux needs this step to find installed Chinese fonts through Fontconfig. The [minimal template](../examples/minimal/main.blood) already includes it.
+For a cross-platform project, include `dracula.SystemFontHost` in the services provided by `main` and resolve the faces once before opening windows. Linux needs this step to find installed Chinese fonts through Fontconfig. All CLI templates include it, including the native layer of the [bridge](../examples/bridge/main.blood) and [hybrid](../examples/hybrid/main.blood) examples. The [scaffolding test](../tools/scaffold_tests.ps1) checks each generated entry point.
 
 ```blood
 pub fn main() -> u8 {
@@ -42,6 +42,17 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
 
 ## WebUI
 
-Use `lang="zh-Hant"` or `lang="zh-Hans"` on the document or a subtree. The [shared stylesheet](live/blood/tokens.css) starts with the system UI family and supplies regional fallbacks. Code blocks keep their monospace stack. Windows Chromium reported Segoe UI, Microsoft YaHei UI, Microsoft JhengHei UI and Consolas respectively for English, Simplified Chinese, Traditional Chinese and code in the test fixture. Other machines can resolve different fonts.
+Pass the same locale to the palette and the document constructor. The third argument on `Html.parse`, `AppPage.trusted`, `AppPage.development` and `AppPage.extensions` defaults to `.En`.
+
+```blood
+let lang = dracula.locale("zh-TW")
+let p = dracula.palette(false, lang)
+let preview = dracula.web.Html.parse("<p>已儲存</p>", false, lang)
+let page = dracula.web.AppPage.trusted("<button>儲存</button>", false, lang)
+```
+
+Use `Html.parse` for generated replies. Only use `AppPage.trusted` for content you control. Each constructor sets the document's `lang` attribute. Replacing a trusted document will restart its scripts and cancel pending bridge jobs. In an interactive page you can instead set `document.documentElement.lang` from the active locale and update labels in place. For mixed content, set `lang="zh-Hant"` or `lang="zh-Hans"` on individual subtrees.
+
+The [shared stylesheet](live/blood/tokens.css) starts with the system UI family and supplies regional fallbacks. Code blocks keep their monospace stack. The [Windows Chromium test](../tools/web_runtime_tests.mjs) inspects the actual glyphs when both Chinese font packs are installed. On the test machine, Chromium reported Segoe UI, Microsoft YaHei UI, Microsoft JhengHei UI and Consolas respectively for English, Simplified Chinese, Traditional Chinese and code in the test fixture. Other machines can resolve different fonts.
 
 The native tests cover component selection, weight slots, alignment and unchanged custom faces. The screenshots show the result on the tested machines. Fonts can vary with the language packs installed on an end user's system.

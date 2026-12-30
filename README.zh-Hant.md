@@ -70,7 +70,9 @@ dracula dev
 
 [minimal](examples/minimal/main.blood) · [starter](examples/starter/main.blood) · [sidebar](examples/sidebar/main.blood) · [dashboard](examples/dashboard/main.blood) · [multi-window](examples/multi_window/main.blood) · [tray](examples/traydemo/main.blood)
 
-在 `main` 分支用 `--template bridge` 建立[原生視窗與互動式 WebView](docs/bridge.md)。[計數器範例](examples/bridge/main.blood)示範內建網頁呼叫 Blood，以及原生按鈕將狀態傳回網頁。按下 **Auto +5** 再按 **Stop**，即可試用[可取消的串流](docs/bridge.md#stream-records-and-cancel-work)。AI 回覆繼續使用停用腳本的預覽。
+在 `main` 分支執行 `dracula new Replies --template hybrid --run`，就能在同一則回覆中顯示[停用腳本的 HTML 圖表和原生控制項](docs/genui.md#run-the-example)。按下 **Compare with last week**，即可從每日統計切換至兩週比較。Linux 使用者請先[安裝 WebKitGTK](docs/linux.md#run-webui-in-a-gtk-window)。
+
+用 `--template bridge` 建立[原生視窗與互動式 WebView](docs/bridge.md)。[計數器範例](examples/bridge/main.blood)示範內建網頁呼叫 Blood，以及原生按鈕將狀態傳回網頁。按下 **Auto +5** 再按 **Stop**，即可試用[可取消的串流](docs/bridge.md#stream-records-and-cancel-work)。AI 回覆繼續使用停用腳本的預覽。
 
 在 `main` 分支用 `--template services` 建立[檔案監看範例](docs/services.md)。原生視窗和網頁同步顯示檔案變更次數，只有原生程式能指定路徑及操作系統匣。
 

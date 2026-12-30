@@ -71,12 +71,12 @@ fn reply(service: Adapter, method: str, view: dracula.web.AppView, call: dracula
 }
 
 fn monitor(mut running: dracula.Plugins<Adapter>, page: dracula.web.AppPage, verify: bool) -> u8
-    needs { ui.WindowHost, dracula.tray.Host, dracula.watch.Host, dracula.web.Host, dracula.web.AppHost } {
-    let runner = ui.app.Runner.open<ui.app.Main, Msg>()
-    defer runner.close()
+    needs { dracula.SystemFontHost, ui.WindowHost, dracula.tray.Host, dracula.watch.Host, dracula.web.Host, dracula.web.AppHost } {
+    let runner = dracula.web.open_runner<Msg>()
+    defer dracula.web.close_runner(mut runner)
     let view = dracula.web.AppView.new(SLOT)
     defer view.close()
-    let options = dracula.Window { title: TITLE, width: 480.0, height: 282.0, min_width: 420.0, min_height: 274.0, idle_ms: 50 }
+    let options = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 480.0, height: 282.0, min_width: 420.0, min_height: 274.0, idle_ms: 50 }
     let app = dracula.App.new(Model {}, false)
     running.visit { mut service =>
         if service is .Tray(tray) { app.state.tray = tray.status().available }
@@ -84,7 +84,9 @@ fn monitor(mut running: dracula.Plugins<Adapter>, page: dracula.web.AppPage, ver
     let delivered: Option<u64> = .None
     // The runner samples its host clock on the first turn.
     let started = 0u64
-    while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
+    while dracula.web.next(mut runner, options, mut app, draw, update) catch {
+        dracula.web.WindowFailed {} => return 2
+    } {
         let now = runner.now_ns()
         if started == 0 { started = now }
         if verify && now > started && now - started > 30000000000u64 { return 6 }
@@ -132,11 +134,11 @@ fn monitor(mut running: dracula.Plugins<Adapter>, page: dracula.web.AppPage, ver
             else if verify { return 4 }
         }
     }
-    if verify || runner.open_error_count() != 0 { 5u8 } else { 0u8 }
+    if verify { 5u8 } else { 0u8 }
 }
 
 fn run(fragment: str, verify: bool) -> u8
-    needs { ui.WindowHost, dracula.watch.Host, dracula.tray.Host, dracula.web.Host, dracula.web.AppHost } {
+    needs { dracula.SystemFontHost, ui.WindowHost, dracula.watch.Host, dracula.tray.Host, dracula.web.Host, dracula.web.AppHost } {
     let .Some(page) = dracula.web.AppPage.trusted(fragment) else { return 1 }
     let plugins = dracula.Plugins.new<Adapter>()
     let watch = dracula.watch.Service.new("notes.txt")
@@ -153,7 +155,7 @@ fn run(fragment: str, verify: bool) -> u8
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, dracula.watch.Host, dracula.tray.Host, dracula.web.Host, dracula.web.AppHost } {
+    provide { dracula.SystemFontHost, ui.WindowHost, dracula.watch.Host, dracula.tray.Host, dracula.web.Host, dracula.web.AppHost } {
         run(PAGE, false)
     }
 }

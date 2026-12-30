@@ -1,7 +1,10 @@
 #Requires -Version 7.0
 # Exercise this checkout and its local archive. No system app installation.
 [CmdletBinding()]
-param()
+param(
+    [switch]$WebUI,
+    [string]$TypeScript = (Join-Path $PSScriptRoot '../web/docs/node_modules/typescript/bin/tsc')
+)
 $ErrorActionPreference = 'Stop'
 if (!$IsLinux -or [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -ne 'X64') {
     throw 'Run on Linux x64 with GTK 4, Xvfb and a Vulkan driver.'
@@ -69,6 +72,10 @@ try {
         Invoke-CheckedLinuxTool env -u LD_LIBRARY_PATH /usr/bin/python3 "$root/tools/linux_window_test.py" "$tree/bin/$package" 'Counter Desk'
     }
     Write-Host 'Linux CLI, GTK host and both packaged apps passed.'
+    if ($WebUI) {
+        & ./tools/linux-web_tests.ps1 -Cli $cli -TypeScript $TypeScript
+        Write-Host 'Packaged GTK WebUI controls, isolation, typed bridge, assets and live refresh passed.'
+    }
     $completed = $true
 } finally {
     Pop-Location

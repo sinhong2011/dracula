@@ -1,6 +1,6 @@
 # Dracula
 
-Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. The CLI on `main` includes nine templates.
+Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. The CLI on `main` also supports Linux x64 and includes twelve templates.
 
 The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main only`, use the source package from the repository.
 
@@ -48,7 +48,9 @@ Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--te
 
 [minimal](https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood) · [starter](https://github.com/sinhong2011/dracula/blob/main/examples/starter/main.blood) · [sidebar](https://github.com/sinhong2011/dracula/blob/main/examples/sidebar/main.blood) · [dashboard](https://github.com/sinhong2011/dracula/blob/main/examples/dashboard/main.blood) · [multi-window](https://github.com/sinhong2011/dracula/blob/main/examples/multi_window/main.blood) · [tray](https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood)
 
-On `main`, use `--template bridge` for [a native window with an interactive WebView](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md). The [counter](https://github.com/sinhong2011/dracula/blob/main/examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Try **Auto +5** and **Stop** to see [a cancellable stream](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md#stream-records-and-cancel-work). Keep AI replies in the script-disabled preview.
+On `main`, run `dracula new Replies --template hybrid --run` to mix a [script-disabled chart with native controls](https://github.com/sinhong2011/dracula/blob/main/docs/genui.md#run-the-example). Choose **Compare with last week** to replace five daily bars with two weekly totals. See [Linux WebKitGTK setup](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md#run-webui-in-a-gtk-window) for both web templates.
+
+Use `--template bridge` for [a native window with an interactive WebView](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md). The [counter](https://github.com/sinhong2011/dracula/blob/main/examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Try **Auto +5** and **Stop** to see [a cancellable stream](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md#stream-records-and-cancel-work). Keep AI replies in the script-disabled preview.
 
 Use `--template services` on `main` to [monitor a file](https://github.com/sinhong2011/dracula/blob/main/docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
 
@@ -124,9 +126,10 @@ Dracula | Native Blood desktop apps
   dracula doctor                         Check Blood 0.0.26 and native build tools
   dracula new MyApp [--template NAME]    Create a workspace and fetch dependencies
   dracula new MyApp --run                Open the app after creation
+  dracula new Replies --template hybrid  Replay offline HTML charts with native OpenUI and ChatKit actions
   dracula gallery                        Browse components and copy Blood examples
 
-  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge, services, updates, extensions, embed
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, hybrid, bridge, services, updates, extensions, embed
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
@@ -179,7 +182,7 @@ Use `--template updates` for a [native update window](https://sinhong2011.github
 
 ## Linux and system fonts on main
 
-Build the [Linux x64 toolkit](https://sinhong2011.github.io/dracula/linux.md) from source with Blood 0.0.26, PowerShell 7, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts](https://sinhong2011.github.io/dracula/system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing.
+Build the [Linux x64 toolkit](https://sinhong2011.github.io/dracula/linux.md) from source with Blood 0.0.26, PowerShell 7, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts](https://sinhong2011.github.io/dracula/system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing. Share that locale with `Html.parse(fragment, dark, lang)` for generated previews or `AppPage.trusted(fragment, dark, lang)` for bundled application pages.
 
 ## Native embedding on main
 
@@ -227,6 +230,7 @@ can reveal low contrast and duplicate shapes even when navigation still works.
 
 ## Visual replies on main
 
+Start with `dracula new Replies --template hybrid --run` for a local, offline example. Linux requires [WebKitGTK 6.0](https://sinhong2011.github.io/dracula/linux.md#run-webui-in-a-gtk-window).
 Use the [integration guide](https://sinhong2011.github.io/dracula/genui.md), [mixed reply prompt](https://sinhong2011.github.io/dracula/replies/prompt.txt)
 and [playground](https://sinhong2011.github.io/dracula/replies/#mixed) for model-generated replies.
 Feed decoded UTF-8 message chunks to `dracula.ReplyStream` and wait for `finish()`

@@ -1,7 +1,7 @@
 // node --test tools/web_runtime_tests.mjs with an existing Playwright install.
 // NODE_PATH may point at a local node_modules. No server or network is needed.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 
@@ -49,6 +49,42 @@ for (const name of ['chromium', 'webkit']) {
       executablePath: process.env['DRACULA_' + name.toUpperCase()]
     })
     t.after(() => browser.close())
+    if (name === 'chromium' && process.platform === 'win32') {
+      await t.test('Windows draws Chinese button glyphs in the selected system family', async t => {
+        if (!['msyh.ttc', 'msjh.ttc'].every(file => existsSync(process.env.WINDIR + '/Fonts/' + file))) {
+          return t.skip('Both Windows Chinese language font packs are needed')
+        }
+        const page = await browser.newPage({locale: 'en-US'})
+        t.after(() => page.close())
+        const cdp = await page.context().newCDPSession(page)
+        await cdp.send('DOM.enable')
+        await cdp.send('CSS.enable')
+        await page.setContent(`<!doctype html><html lang="en">${policy}<style>${theme}</style>
+          <body><button>Save</button><code>system()</code></body></html>`)
+        const {root} = await cdp.send('DOM.getDocument')
+        async function rendered(selector) {
+          const {nodeId} = await cdp.send('DOM.querySelector', {nodeId:root.nodeId, selector})
+          const {fonts} = await cdp.send('CSS.getPlatformFontsForNode', {nodeId})
+          assert.equal(fonts.length, 1)
+          assert.ok(fonts[0].glyphCount > 0 && !fonts[0].isCustomFont)
+          return fonts[0].postScriptName
+        }
+        const mono = await rendered('code')
+        for (const [lang, text, face] of [
+          ['zh-Hant', '儲存', /^MicrosoftJhengHeiUI/],
+          ['zh-Hans', '保存', /^MicrosoftYaHeiUI/],
+          ['en', 'Save', /^SegoeUI/]
+        ]) {
+          await page.evaluate(async ([lang, text]) => {
+            document.documentElement.lang = lang
+            document.querySelector('button').textContent = text
+            await document.fonts.ready
+          }, [lang, text])
+          assert.match(await rendered('button'), face)
+          assert.equal(await rendered('code'), mono)
+        }
+      })
+    }
     await t.test('offline UI fonts follow local language changes and preserve code', async () => {
       const page = await browser.newPage()
       const requests = []

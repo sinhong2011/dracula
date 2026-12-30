@@ -2,8 +2,8 @@
 /// has no bootstrap, script execution or native message channel.
 namespace dracula.web
 
-pub fn AppPage.extensions(fragment: str, dark: bool = false) -> Option<AppPage> {
-    application_document(fragment, dark, EXTENSIONS_BOOT)
+pub fn AppPage.extensions(fragment: str, dark: bool = false, lang: dracula.Locale = .En) -> Option<AppPage> {
+    application_document(fragment, dark, lang, EXTENSIONS_BOOT)
 }
 
 pub fn Call.is_extension(call: Call) -> bool { call.name.starts_with("dracula.extensions.") }

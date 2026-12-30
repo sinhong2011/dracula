@@ -3,6 +3,18 @@ namespace dracula.web
 @derive(Copy, std.Json)
 priv struct ExampleDelta { delta: i64 }
 
+test "WebUI shares the native locale without changing preview permissions" {
+    for lang in [dracula.Locale.En, dracula.Locale.ZhHans, dracula.Locale.ZhHant] {
+        let tag = "<html lang=\"${dracula.locale_tag(lang)}\""
+        let .Some(page) = AppPage.trusted("介面", false, lang) else { assert false; return }
+        let .Some(dev) = AppPage.development("介面", false, lang) else { assert false; return }
+        let .Some(ext) = AppPage.extensions("介面", false, lang) else { assert false; return }
+        let .Some(reply) = Html.parse("回覆", false, lang) else { assert false; return }
+        assert page.document.contains(tag) && dev.document.contains(tag) && ext.document.contains(tag)
+        assert reply.document.contains(tag) && reply.document.contains(POLICY) && !reply.document.contains(APP_RUNTIME)
+    }
+}
+
 test "trusted app policy and methods never enter generated previews" {
     let source = "<p>Hello</p>"
     let .Some(page) = AppPage.trusted(source, true) else { assert false; return }

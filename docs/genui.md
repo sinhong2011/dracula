@@ -103,6 +103,10 @@ Parse a complete assistant reply into [native Dracula controls](https://github.c
 
 Use a checkout of [main](https://github.com/sinhong2011/dracula/tree/main) with Blood 0.0.26. The [hybrid example](https://github.com/sinhong2011/dracula/blob/main/examples/hybrid/main.blood) uses two recorded replies. Choose **Compare with last week**, then **Show daily totals**. The chart and native summary change together. No API key is needed.
 
+To verify the installed browser engine from a source checkout, run `./tools/hybrid_smoke.ps1` in a desktop session. It creates a disposable app, loads the daily, weekly and daily charts in sequence, and exits with an error if the preview is unavailable. The [Linux window test](../tools/linux_web_window_test.py) also clicks both native actions and checks the chart pixels.
+
+To start your own project with the same layout, run `./dracula.ps1 new ../VisualReplies --template hybrid --run` in PowerShell 7 after preparing the desktop dependencies below.
+
 On Windows x64, use PowerShell 7 in a Visual Studio x64 developer shell with LLVM available. The [optional SDK helper](https://github.com/sinhong2011/dracula/blob/main/tools/webview2.ps1) prepares the headers and stages the loader and notices next to the executable. Keep the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) installed on the machine running the preview.
 
 ```powershell
@@ -114,9 +118,13 @@ blood build hybrid.main -o ./bin/hybrid.exe --frozen
 
 On macOS, install Xcode Command Line Tools. The preview uses [WKWebView](https://developer.apple.com/documentation/webkit/wkwebview).
 
+On Linux x64, [install GTK 4 and WebKitGTK 6.0](linux.md#run-webui-in-a-gtk-window). The HTML chart occupies a 250-point slot in the same window as the native question, summary and action. Run the example from the framework checkout on either platform.
+
 ```sh
 blood run hybrid.main --frozen
 ```
+
+![Linux hybrid reply with five HTML bars and a native Compare with last week button](images/hybrid-linux.png)
 
 ## Connect the controls
 
@@ -192,33 +200,37 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
 
 ### Place an inline HTML preview
 
-Parse once per completed block. Reserve a transparent slot during `draw`. After each `dracula.next`, call `sync` on the UI thread with the same slot ID. Omitting the slot hides its document. Declare cleanup in the order shown so the preview closes first.
+Parse once per completed block. Reserve a transparent slot during `draw`. After each `dracula.web.next`, call `sync` on the UI thread with the same slot ID. Omitting the slot hides its document. Declare cleanup in the order shown so the preview closes first.
 
 ```blood
 pub fn main() -> u8 {
     let .Some(daily) = dracula.GenUi.parse(.OpenUI, OPEN) else { return 1 }
     let .Some(weekly) = dracula.GenUi.parse(.ChatKit, WIDGET) else { return 1 }
     let .Some(html) = dracula.web.Html.parse("<b>48 tasks completed</b><p>40 last week</p>") else { return 1 }
-    provide { ui.WindowHost, dracula.web.Host } {
-        let runner = ui.app.Runner.open<ui.app.Main, Msg>()
-        defer runner.close()
+    provide { dracula.SystemFontHost, ui.WindowHost, dracula.web.Host } {
+        let runner = dracula.web.open_runner<Msg>()
+        defer dracula.web.close_runner(mut runner)
         let preview = dracula.web.Preview.new(1u32)
         defer preview.close()
-        let options = dracula.Window { title: "Task summary", idle_ms: 80 }
+        let options = dracula.Window { fonts: dracula.system_fonts(), title: "Task summary", idle_ms: 80 }
         let app = dracula.App.new(Model { daily: move daily, weekly: move weekly }, false)
-        while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
+        while dracula.web.next(mut runner, options, mut app, draw, update) catch {
+            dracula.web.WindowFailed {} => return 2
+        } {
             if preview.sync(mut runner, html) == .Unavailable && !app.state.offline {
                 app.state.offline = true
                 runner.invalidate_all()
                 runner.wake_now()
             }
         }
-        if runner.open_error_count() != 0 { 2u8 } else { 0u8 }
+        0u8
     }
 }
 ```
 
-`Html.parse` accepts 1–524,288 bytes and rejects embedded NUL bytes. The preview supports inline CSS and data images. Its policy disables scripts, remote resources and form submissions. Keep event handling in native controls. The example displays a native summary if the host reports `.Unavailable`, including on Linux and Windows builds without WebView2 support.
+Use `Html.parse(fragment, dark, lang)` with the same [locale](system-fonts.md#webui) as your native controls. `Html.parse` accepts 1–524,288 bytes and rejects embedded NUL bytes. The preview supports inline CSS and data images. Its policy disables scripts, remote resources and form submissions. Keep event handling in native controls. The example displays a native summary if the host reports `.Unavailable`, including Linux builds without WebKitGTK headers and Windows builds without WebView2 support.
+
+On Linux the [WebKitGTK adapter](../pkg/dracula_web/web_linux.c) disables JavaScript and omits the native message handler for each `Preview`. When the app changes a slot between trusted application code and generated content, the adapter destroys the old WebView and creates a separate one. Keep model output in `Preview` even if another slot uses the [trusted bridge](bridge.md#choose-the-content-boundary).
 
 ## Style an HTML reply
 
