@@ -1,6 +1,6 @@
 # Dracula
 
-> Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. It includes a CLI, six templates and reusable UI components.
+> Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. The CLI on `main` includes eight templates.
 
 The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main only`, use the source package from the repository.
 
@@ -9,6 +9,8 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Documentation index](https://sinhong2011.github.io/dracula/guide/llms.txt) — guides and component pages, also available as [one Markdown file](https://sinhong2011.github.io/dracula/guide/llms-full.txt).
 - [App showcase](https://sinhong2011.github.io/dracula/guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 52 component examples.
+- [Trusted WebView on main](https://sinhong2011.github.io/dracula/bridge.md) — native calls, events, streaming, generated bindings and live refresh.
+- [Service plugins on main](https://sinhong2011.github.io/dracula/services.md) — file monitoring, tray integration and WebView permissions.
 - [Visual replies on main](https://sinhong2011.github.io/dracula/genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
 - [UI review on main](https://sinhong2011.github.io/dracula/ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.

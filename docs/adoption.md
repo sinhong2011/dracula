@@ -133,10 +133,12 @@ fn read_label(id: u64, limit: u64) -> Option<str> needs { Host } {
 
 ## 日後更新
 
-在 **Dracula 根目錄** 執行同步。指令會從 `dracula.lock` 判斷是否已安裝系統匣外掛。
+在 **Dracula 根目錄** 執行同步。指令會從 `dracula.lock` 判斷要同步哪些選用套件，讓系統匣、WebView、檔案監看和核心的外掛介面保持一致。
 
 ```powershell
 ./dracula.ps1 sync ../MyApp
 ```
+
+使用 `main` 分支時，接入後可從框架目錄執行 `./dracula.ps1 add watch --project ../MyApp` 或 `./dracula.ps1 add web --project ../MyApp` 加入[原生服務](services.md)。指令會更新工作區和應用程式的套件宣告。
 
 `sync` 只更新框架套件和 `dracula.lock`。如果偵測到本機修改或已刪除的來源檔，請先手動比對差異再同步。若框架依賴改變，回到應用程式目錄執行 `blood pkg lock` 並審查 `package.lock`，再重跑第 2 步的檢查與測試。已快取所有依賴時，可使用 `blood pkg lock --offline`。

@@ -905,11 +905,13 @@ def chinese_index(by_id, lang):
     }
     guide = "安裝與開發" if hant else "安装与开发"
     replies = "對話中的生成式介面" if hant else "对话中的生成式界面"
+    services = "原生服務與外掛" if hant else "原生服务与插件"
     review = "畫面比對與動效檢查" if hant else "画面对比与动效检查"
     lines = [f"# Dracula · {title}", "", f"> {intro}", "",
              f"[{guide}]({SITE}guide/{LOCALES[lang].lower()}/llms.txt) · [JSON]({SITE}gallery/catalog.json) · "
              f"[English]({SITE}llms.txt) · [Full guide (EN)]({SITE}llms-full.txt)", "",
              f"[{replies} (main)]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", "",
+             f"[{services} (main, EN)]({SITE}services.md) · [WebView (main, EN)]({SITE}bridge.md)", "",
              f"[{review} (main, EN)]({SITE}ui-review.md)", "",
              f"[MimoTrip · AshlarDisplay]({SITE}guide/{LOCALES[lang].lower()}/showcase.md)", ""]
     for group, slugs in GROUPS.items():
@@ -934,7 +936,7 @@ def outputs():
     yield "gallery/catalog.json", json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
     intro = (f"Dracula is an MIT-licensed toolkit for native Blood {BLOOD} desktop apps on Windows x64 "
-             "and macOS Apple silicon. It includes a CLI, six templates and reusable UI components.")
+             "and macOS Apple silicon. The CLI on `main` includes eight templates.")
     availability = (f"The gallery tracks `main`. {len(items) - len(MAIN_ONLY)} examples ship in {RELEASE}. "
                     "For examples marked `main only`, use the source package from the repository.")
     index = [f"""# Dracula
@@ -948,6 +950,8 @@ def outputs():
 - [Documentation index]({SITE}guide/llms.txt) — guides and component pages, also available as [one Markdown file]({SITE}guide/llms-full.txt).
 - [App showcase]({SITE}guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
+- [Trusted WebView on main]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
+- [Service plugins on main]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
 - [Visual replies on main]({SITE}genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
 - [UI review on main]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog]({SITE}gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
@@ -998,6 +1002,10 @@ Choose either a vendored package or a Git dependency for the same package name.
 ```text
 {cli}
 ```
+
+## Native services on main
+
+Use `./dracula.ps1 new ../FileMonitor --template services` in a checkout. The [monitor]({SITE}services.md) grants a [trusted WebView]({SITE}bridge.md) access to file change notifications. The native app supplies the path and owns the tray. Use the script-disabled preview for AI content.
 
 ## UI review on main
 

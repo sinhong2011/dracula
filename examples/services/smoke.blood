@@ -1,0 +1,46 @@
+/// Test entry only. tools/services_smoke.ps1 changes a disposable notes.txt
+/// beside the unpacked application. The normal entry does not run this script.
+namespace services.smoke
+
+fn test_page() -> str {
+    let checks = r#"<script>
+;(async () => {
+  const files = dracula.plugin('watch')
+  const denied = [
+    ['plugin.notInstalled.status', {}, 'Plugin not installed'],
+    ['plugin.tray.status', {}, 'Plugin method not allowed'],
+    ['plugin.watch.read', {}, 'Plugin method not allowed'],
+    ['plugin.watch.status', {path:'private.txt'}, 'Expected empty input'],
+    ['plugin.watch.status.extra', {}, 'Invalid plugin request']
+  ]
+  for (const [name, input, reason] of denied) {
+    try { await dracula.call(name, input); return }
+    catch (error) { if (error.message !== reason) return }
+  }
+  const initial = await files.call('status', {})
+  if (!Number.isSafeInteger(initial.sequence) || Object.keys(initial).sort().join() !== 'change,sequence') return
+  let last = initial.sequence, step = 0
+  const stop = files.on('changed', async status => {
+    if (status.sequence <= last) return
+    last = status.sequence
+    if (status.change === 'created') step = 1
+    if (step === 1 && status.change === 'modified') step = 2
+    if (status.change !== 'removed') return
+    if (step !== 2) { step = 0; return }
+    const fresh = await files.call('status', {})
+    if (fresh.sequence !== last || fresh.change !== 'removed') return
+    if (!document.querySelector('output').textContent.endsWith('removed  ·  ' + last)) return
+    stop()
+    await dracula.call('verify.done', fresh)
+  })
+})()
+</script>"#
+    let page = services.PAGE
+    "${page}${checks}"
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, dracula.watch.Host, dracula.tray.Host, dracula.web.Host, dracula.web.AppHost } {
+        services.run(test_page(), true)
+    }
+}

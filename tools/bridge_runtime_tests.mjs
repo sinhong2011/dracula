@@ -53,6 +53,73 @@ function page(platform) {
 }
 
 for (const platform of ['WebView2', 'WebKit']) {
+  test(platform + ' scopes plugin calls and event listeners to the registered name', async () => {
+    const p = page(platform)
+    const watch = p.plugin('watch')
+    assert.ok(Object.isFrozen(watch))
+    assert.deepEqual(Object.keys(watch).sort(), ['call', 'on'])
+    const seen = []
+    const stop = watch.on('changed', value => seen.push(value))
+    const stopOther = p.plugin('other').on('changed', value => seen.push({other:value}))
+    const event = (name, revision) => p.receive(JSON.stringify({
+      v:1, kind:'event', name, payload:{revision}
+    }))
+    event('changed', 0)
+    event('plugin.watch.changed', 1)
+    stop()
+    stop()
+    event('plugin.watch.changed', 2)
+    event('plugin.other.changed', 3)
+    stopOther()
+    assert.deepEqual(plain(seen), [{revision:1}, {other:{revision:3}}])
+
+    const status = watch.call('status')
+    const other = p.plugin('other').call('status', {name:'文件'})
+    const [a, b] = p.sent
+    assert.equal(a.kind, 'call')
+    assert.equal(a.name, 'plugin.watch.status')
+    assert.deepEqual(a.payload, {})
+    assert.equal(b.name, 'plugin.other.status')
+    assert.deepEqual(b.payload, {name:'文件'})
+    p.from(b, 'error', 'Plugin not installed')
+    p.from(a, 'result', {revision:4})
+    await assert.rejects(other, /Plugin not installed/)
+    assert.deepEqual(plain(await status), {revision:4})
+
+    const ac = new AbortController()
+    const check = watch.call('status', {}, {signal:ac.signal})
+    const request = p.sent.at(-1)
+    ac.abort()
+    await assert.rejects(check, aborted)
+    assert.deepEqual(p.sent.at(-1), {...request, kind:'cancel'})
+    assert.equal(p.timers.size, 0)
+  })
+
+  test(platform + ' rejects malformed plugin names and members before posting', async () => {
+    const p = page(platform)
+    const name = 'Z9_-' + 'a'.repeat(36)
+    const client = p.plugin(name)
+    const invalid = ['', 'a.b', 'x:y', 'a\n', '-a', '_a', '9a', 'a b', '測試', name + 'a',
+                     'constructor', 'prototype', '__proto__', 123, null, ['valid'], {toString:() => 'valid'}]
+    for (const part of invalid) {
+      assert.throws(() => p.plugin(part), /Invalid plugin/)
+      assert.throws(() => client.on(part, () => {}), /Invalid plugin/)
+      await assert.rejects(client.call(part), /Invalid plugin/)
+    }
+    assert.throws(() => client.on('changed', {}), /Invalid event/)
+    for (const body of [null, [], 1, 'string', () => {}, {toJSON:() => []}]) {
+      await assert.rejects(client.call(name, body), /object/)
+    }
+    await assert.rejects(client.call(name, {revision:1n}), /BigInt/)
+    await assert.rejects(client.call(name, {text:'界'.repeat(22000)}), /64 KiB/)
+    assert.equal(p.sent.length, 0)
+    const result = client.call(name)
+    assert.equal(p.sent[0].name, 'plugin.' + name + '.' + name)
+    p.hide()
+    await assert.rejects(result, aborted)
+    assert.equal(p.timers.size, 0)
+  })
+
   test(platform + ' preserves calls and events, rejects aborts and ignores stale replies', async () => {
     const p = page(platform)
     let count = 0
@@ -252,6 +319,7 @@ for (const platform of ['WebView2', 'WebKit']) {
     const calls = Array.from({length:16}, () => p.call('test'))
     const streams = Array.from({length:16}, () => p.stream('watch'))
     await assert.rejects(p.call('test'), /Too many/)
+    await assert.rejects(p.plugin('watch').call('status'), /Too many/)
     assert.throws(() => p.stream('watch'), /Too many/)
     assert.equal(p.timers.size, 32)
     p.hide()

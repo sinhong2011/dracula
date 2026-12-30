@@ -73,6 +73,8 @@ Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--te
 
 On `main`, use `--template bridge` for [a native window with an interactive WebView](docs/bridge.md). The [counter](examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Try **Auto +5** and **Stop** to see [a cancellable stream](docs/bridge.md#stream-records-and-cancel-work). Keep AI replies in the script-disabled preview.
 
+Use `--template services` on `main` to [monitor a file](docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
+
 Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](docs/adoption.en.md) for existing apps.
 
 <details>
@@ -99,6 +101,7 @@ The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a t
 | `dracula gallery` | Open the [gallery](examples/gallery) and copy editable examples. |
 | `dracula add i18n` | Create a translation helper and test in `app/translations.blood`. |
 | `dracula add web` · `main` | Add the optional `dracula.web` package to a managed project. |
+| `dracula add watch` · `main` | Add the [file watcher](docs/services.md) for an app-selected local path. |
 | `dracula bindings [--check]` · `main` | Generate the [Blood dispatcher and TypeScript client](docs/bridge.md#share-types-between-blood-and-typescript) from Blood records and a list of public methods and events, or check both for drift. |
 | `dracula assets [--check]` · `main` | Embed [HTML, CSS, scripts and images](docs/bridge.md#bundle-web-files) for offline use. In the bridge template, `dracula dev` refreshes the page without restarting Blood. |
 | `dracula add tray` | Install the tray package for Windows or the macOS menu bar (macOS requires main). Connect it to your event loop as in the [tray example](examples/traydemo/main.blood). |

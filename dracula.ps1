@@ -130,7 +130,7 @@ if (!(Test-Path -LiteralPath "$workspaceRoot/workspace.blood" -PathType Leaf)) {
 if ($Command -in 'new','adopt','sync','update','add') {
     if ($generated) { throw 'Use the installed dracula command or the original framework checkout to manage packages.' }
     if ($Command -eq 'add') {
-        if ($Path -notin 'tray','i18n','web') { throw 'Usage: dracula add tray|i18n|web [--project DIR]' }
+        if ($Path -notin 'tray','i18n','web','watch') { throw 'Usage: dracula add tray|i18n|web|watch [--project DIR]' }
         & "$kit/tools/add.ps1" -Target $workspaceRoot -Feature $Path
         return
     }
@@ -154,11 +154,11 @@ if ($Command -in 'new','adopt','sync','update','add') {
         & "$kit/tools/packages.ps1" -Target $target
         return
     }
-    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; bridge='bridge'}
+    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; bridge='bridge'; services='services'}
     if ($Template) {
-        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray or bridge." }
+        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, bridge or services." }
         $example = $choices[$Template]
-        $Tray = $example -eq 'traydemo'
+        $Tray = $example -in 'traydemo','services'
     }
     $templateDir = "$kit/examples/$example"
     if (!(Test-Path -LiteralPath "$templateDir/main.blood")) { throw "Missing template $example. Reinstall Dracula." }
@@ -169,13 +169,16 @@ if ($Command -in 'new','adopt','sync','update','add') {
     if (Test-Path -LiteralPath $target) { throw "Destination already exists: $target" }
     $null = New-Item -ItemType Directory -Path $target
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
-    & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:($example -eq 'bridge')
+    $withWeb = $example -in 'bridge','services'
+    & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:$withWeb -Watch:($example -eq 'services')
     foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
     & "$kit/tools/ui_review/copy.ps1" -Destination "$target/tools"
-    if ($example -eq 'bridge') {
+    if ($withWeb) {
         Copy-Item -LiteralPath "$kit/blood-lint.json" -Destination "$target/blood-lint.json"
+    }
+    if ($example -eq 'bridge') {
         Copy-Item -LiteralPath "$templateDir/dracula.bridge.json" -Destination "$target/dracula.bridge.json"
         $null = New-Item -ItemType Directory -Path "$target/web"
         foreach ($source in 'dracula.web.json','web/index.html','web/style.css','web/counter.js') {

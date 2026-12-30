@@ -55,6 +55,9 @@ try {
     & $cli bindings --project $project
 
     $cases = [ordered]@{
+        'reserved plugin channel plugin.watch.status' = $schema.Replace('"counter.add"', '"plugin.watch.status"')
+        'reserved plugin channel plugin.watch.changed' = $schema.Replace('"counter.changed"', '"plugin.watch.changed"')
+        'reserved plugin channel plugin.watch.read' = $schema.Replace('"counter.run"', '"plugin.watch.read"')
         'unknown contract record' = $schema.Replace('"Change"', '"change"')
         'local Blood handler' = $schema.Replace('"increment"', '"external.danger()"')
         'local Blood state' = $schema.Replace('"Model"', '"Model)"')

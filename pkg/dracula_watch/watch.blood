@@ -1,0 +1,54 @@
+/// Poll a local file selected by the native application. No file contents,
+/// directory entries, background threads or open handles cross this API.
+namespace dracula.watch
+
+@derive(Copy, Eq)
+pub enum Event { None, Created, Modified, Removed, Error }
+
+pub extern service Host {
+    fn snapshot(path: [u8], mut words: [u64]) -> u32 = "dracula_watch_snapshot"
+}
+
+@derive(Copy, Eq)
+priv enum Sample { Missing, File([u64; 8]), Error }
+
+priv fn sample(path: str) -> Sample needs { Host } {
+    let words: [u64; 8] = [0u64; 8]
+    match Host.snapshot(std.bytes.of_str(path), mut words) {
+        0 => .Missing
+        1 => .File(words)
+        _ => .Error
+    }
+}
+
+pub struct Watch {
+    priv path: str = ""
+    priv previous: Sample = .Missing
+}
+
+/// Use a trusted local path. Relative paths resolve against the working
+/// directory at each poll. A missing file is a valid initial state. Reject
+/// invalid paths, inaccessible metadata, directories and final symlinks.
+pub fn Watch.open(path: str) -> Option<Watch> needs { Host } {
+    let previous = sample(path)
+    if previous is .Error { return .None }
+    .Some(Watch { path: path.clone(), previous })
+}
+
+/// Compare metadata with the last successful sample. A replacement counts
+/// as Modified even when its length and timestamp match. Multiple writes
+/// between polls can coalesce, and a transient failure keeps the baseline.
+pub fn Watch.poll(mut w: Watch) -> Event needs { Host } {
+    if w.path == "" { return .None }
+    let next = sample(w.path)
+    if next is .Error { return .Error }
+    if next == w.previous { return .None }
+    let old = w.previous
+    w.previous = next
+    if next is .Missing { return .Removed }
+    if old is .Missing { return .Created }
+    .Modified
+}
+
+/// Stop sampling and forget the path. Safe to call more than once.
+pub fn Watch.close(mut w: Watch) { w = Watch {} }

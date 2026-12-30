@@ -29,6 +29,13 @@ function New-DraculaBindingPair($SchemaRoot, [string]$SchemaPath) {
     $calls = Get-DraculaBindingMap $root['calls'] 'calls'
     $events = Get-DraculaBindingMap $root['events'] 'events'
     $streams = if ($root.ContainsKey('streams')) { Get-DraculaBindingMap $root['streams'] 'streams' } else { @{} }
+    foreach ($channels in $calls,$events,$streams) {
+        foreach ($channel in $channels.GetEnumerator()) {
+            if ($channel.Key.StartsWith('plugin.', [StringComparison]::Ordinal)) {
+                throw "Reserved plugin channel $($channel.Key). Register the operation on its native service."
+            }
+        }
+    }
     if ($calls.psbase.Count + $events.psbase.Count + $streams.psbase.Count -gt 256) { throw 'A bridge supports at most 256 calls, events and streams.' }
     $methods = foreach ($entry in $calls.GetEnumerator()) {
         $name = $entry.Key

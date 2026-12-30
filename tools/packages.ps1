@@ -3,8 +3,8 @@
 # belong to the consumer. Compare all tracked files before writing the first one.
 param(
     [Parameter(Mandatory)][string]$Target,
-    [switch]$Initialize, [switch]$Tray, [switch]$Web,
-    [switch]$EnableTray, [switch]$EnableWeb
+    [switch]$Initialize, [switch]$Tray, [switch]$Web, [switch]$Watch,
+    [switch]$EnableTray, [switch]$EnableWeb, [switch]$EnableWatch
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
@@ -32,15 +32,18 @@ if ($Initialize) {
     $snapshot = Get-Content -LiteralPath $lock -Raw | ConvertFrom-Json -AsHashtable
     if ($snapshot.format -ne 1 -or !$snapshot.files.Count) { throw 'Invalid dracula.lock' }
     $previous = $snapshot.files
+    # Earlier format 1 locks omit optional packages introduced later.
     $Tray = $snapshot.tray -or $EnableTray
-    # Format 1 locks written before web support have no 'web' property.
     $Web = $snapshot.web -or $EnableWeb
+    $Watch = $snapshot.watch -or $EnableWatch
     if ($EnableTray -and !$snapshot.tray) { $newPackages += 'dracula_tray' }
     if ($EnableWeb -and !$snapshot.web) { $newPackages += 'dracula_web' }
+    if ($EnableWatch -and !$snapshot.watch) { $newPackages += 'dracula_watch' }
 }
 $packages = @('dracula')
 if ($Tray) { $packages += 'dracula_tray' }
 if ($Web) { $packages += 'dracula_web' }
+if ($Watch) { $packages += 'dracula_watch' }
 if ($Initialize) { $newPackages = $packages }
 foreach ($pkg in $newPackages) {
     if (Test-Path -LiteralPath "$Target/pkg/$pkg") {
@@ -85,7 +88,7 @@ foreach ($pkg in $newPackages) {
 foreach ($key in $changes.Keys) {
     Copy-Item -LiteralPath $changes[$key] -Destination "$Target/$key"
 }
-[ordered]@{ format = 1; tray = [bool]$Tray; web = [bool]$Web; files = $files } |
+[ordered]@{ format = 1; tray = [bool]$Tray; web = [bool]$Web; watch = [bool]$Watch; files = $files } |
     ConvertTo-Json | Set-Content -LiteralPath $lock
 if (!$Initialize) {
     # Sync never rewrites consumer dependencies. A newly direct package can

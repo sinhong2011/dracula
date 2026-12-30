@@ -1,0 +1,40 @@
+/// The primary window stays usable if a desktop shell has no status area.
+/// Grant the status method separately to let trusted pages query availability.
+namespace dracula.tray
+
+pub fn plugin() -> dracula.Plugin {
+    dracula.Plugin { name: "tray", capabilities: ["tray"], methods: ["status"] }
+}
+
+@derive(Copy, std.Json)
+pub struct Status { pub available: bool }
+
+pub struct Service {
+    pub title: str
+    pub show_label: str
+    pub quit_label: str
+    pub optional: bool = false
+    priv installed: bool = false
+}
+
+pub fn Service.new(title: str, show_label: str, quit_label: str, optional: bool = false) -> Service {
+    Service { title: title.clone(), show_label: show_label.clone(), quit_label: quit_label.clone(), optional }
+}
+
+pub fn Service.lifecycle(mut s: Service, phase: dracula.PluginPhase) -> bool needs { Host } {
+    if phase == .Stop {
+        // Another owner may already have a tray icon if registration failed.
+        if s.installed { close() }
+        s.installed = false
+        return true
+    }
+    if s.installed { return false }
+    s.installed = open(s.title, s.show_label, s.quit_label)
+    s.installed || s.optional
+}
+
+pub fn Service.status(s: Service) -> Status { Status { available: s.installed } }
+
+pub fn Service.poll(s: Service) -> Event needs { Host } {
+    if s.installed { dracula.tray.poll() } else { .None }
+}

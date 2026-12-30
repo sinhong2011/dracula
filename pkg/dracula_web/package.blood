@@ -15,6 +15,7 @@ Package {
         linux: Link { c_sources: ["web_stub.c", "live.c"] }
     }
     deps: [
+        Dep { name: "dracula", allow_ffi: true }
         Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }
     ]

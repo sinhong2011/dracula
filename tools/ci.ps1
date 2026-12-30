@@ -61,6 +61,7 @@ foreach ($task in $tasks) {
 & ./tools/web_pack_tests.ps1
 & ./tools/web_assets_tests.ps1
 & ./tools/web_watch_tests.ps1
+& ./tools/watch_add_tests.ps1
 & ./dracula.ps1 assets --project ./examples/bridge --check
 if ($TestOnly) { return }
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "dist/release-$platform" }
@@ -91,6 +92,12 @@ $reported = & $launcher --version
 if ($LASTEXITCODE -or $reported -cne "Dracula $version") { throw "Unexpected installed version: $reported" }
 & $launcher new "$work/Test App" --template minimal --offline
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/app/main.blood")) { throw 'Installed CLI smoke test failed.' }
+& $launcher add watch --project "$work/Test App"
+if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/pkg/dracula_watch/watch.c" -PathType Leaf)) {
+    throw 'Installed CLI did not include the native file watcher.'
+}
+& $launcher check --project "$work/Test App"
+if ($LASTEXITCODE) { throw 'Installed file watcher check failed.' }
 & $launcher new "$work/Bridge App" --template bridge --offline
 if ($LASTEXITCODE) { throw 'Installed bridge template failed.' }
 & $launcher bindings --project "$work/Bridge App" --check

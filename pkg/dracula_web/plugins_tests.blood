@@ -1,0 +1,120 @@
+namespace dracula.web
+
+// Construct the wire envelope directly. A trusted page can bypass the
+// JavaScript convenience methods and submit a raw message.
+priv fn plugin_frame(name: str, kind: str = "call", payload: str = "{}") -> str {
+    "{\"v\":1,\"kind\":\"$kind\",\"id\":\"0123456789abcdef01234567\",\"name\":\"$name\",\"payload\":$payload}"
+}
+
+priv fn plugin_fixture() -> dracula.Plugins<u64> {
+    let plugins = dracula.Plugins.new<u64>()
+    let spec = dracula.Plugin { name: "watch", methods: ["status", "reset"], events: ["changed"] }
+    let grants = dracula.PluginAccess { methods: ["status"], events: ["changed"] }
+    assert plugins.install(spec, 0, move grants) == .Ok(0)
+    move plugins
+}
+
+priv fn reject_unexpected(mut hits: u64, _method: str) -> bool {
+    hits += 1
+    assert false
+    false
+}
+
+test "plugin wire reserves only the plugin prefix and rejects malformed segments" {
+    let plugins = plugin_fixture()
+    let result = plugins.run({ mut _hits, _phase => true }, { mut active =>
+        for name in ["plugin", "plugins.watch.status", "app.plugin.watch.status", "Plugin.watch.status"] {
+            let .Some(call) = Call.parse(plugin_frame(name)) else { return 1u8 }
+            assert !call.is_plugin()
+            assert plugin_dispatch(mut active, call, reject_unexpected) == .Err(.Invalid(name.clone()))
+        }
+        let long = std.text.repeat("z", 41)
+        for name in ["plugin.", "plugin.watch", "plugin..status", "plugin.watch.", "plugin.watch.status.x",
+                     "plugin.watch..status", "plugin.prototype.status", "plugin.watch.constructor",
+                     r#"plugin.watch.status\u002enested"#, r#"plugin.watch.\u0063onstructor"#,
+                     "plugin.2bad.status", "plugin.watch.__proto__", "plugin.$long.status", "plugin.watch.$long"] {
+            let .Some(call) = Call.parse(plugin_frame(name)) else { return 2u8 }
+            assert call.is_plugin()
+            assert plugin_dispatch(mut active, call, reject_unexpected) is .Err(.Invalid(_))
+        }
+        for name in ["plugin.watch:status", "plugin.watch/status", "plugin.watch.動作"] {
+            assert Call.parse(plugin_frame(name)) is .None
+        }
+        active.visit({ mut hits => assert hits == 0 })
+        0u8
+    })
+    assert result == .Ok(0)
+}
+
+test "plugin wire denies offline unknown and ungranted operations including event names" {
+    let plugins = plugin_fixture()
+    let .Some(call) = Call.parse(plugin_frame("plugin.watch.status")) else { assert false; return }
+    assert plugin_dispatch(mut plugins, call, reject_unexpected) == .Err(.Inactive)
+    let result = plugins.run({ mut _hits, _phase => true }, { mut active =>
+        let .Some(other) = Call.parse(plugin_frame("plugin.unknown.status")) else { return 1u8 }
+        assert plugin_dispatch(mut active, other, reject_unexpected) == .Err(.Missing("unknown"))
+        for method in ["reset", "changed", "unknown", "Status"] {
+            let .Some(denied) = Call.parse(plugin_frame("plugin.watch.$method")) else { return 2u8 }
+            assert plugin_dispatch(mut active, denied, reject_unexpected) == .Err(.Denied(method.clone()))
+        }
+        active.visit({ mut hits => assert hits == 0 })
+        0u8
+    })
+    assert result == .Ok(0)
+    assert plugin_dispatch(mut plugins, call, reject_unexpected) == .Err(.Inactive)
+}
+
+test "plugin wire never interprets stream or control frames as unary operations" {
+    let plugins = plugin_fixture()
+    let name = "plugin.watch.status"
+    let result = plugins.run({ mut _hits, _phase => true }, { mut active =>
+        for kind in ["open", "source", "ack", "cancel", "end"] {
+            let text = plugin_frame(name, kind)
+            assert Call.parse(text) is .None
+            let .Some(call) = Call.parse_frame(text) else { return 1u8 }
+            assert call.is_plugin()
+            assert plugin_dispatch(mut active, call, reject_unexpected) == .Err(.Invalid(name.clone()))
+        }
+        for kind in ["result", "event", "pull", "chunk", "CALL", ""] {
+            assert Call.parse_frame(plugin_frame(name, kind)) is .None
+        }
+        active.visit({ mut hits => assert hits == 0 })
+        0u8
+    })
+    assert result == .Ok(0)
+}
+
+@derive(Copy, std.Json)
+priv struct PluginStatus { revision: u64 }
+
+priv fn read_plugin_status(mut active: dracula.Plugins<u64>, call: Call) -> Result<bool, dracula.PluginError> {
+    plugin_dispatch(mut active, call) { mut hits, method =>
+        if method != "status" || !call.empty_input() { return false }
+        hits += 1
+        let response = result_text(call, PluginStatus { revision: hits })
+        response == r#"{"v":1,"kind":"result","id":"0123456789abcdef01234567","payload":{"revision":1}}"#
+    }
+}
+
+test "plugin wire exact empty input prevents path injection before changing service state" {
+    let plugins = plugin_fixture()
+    let name = "plugin.watch.status"
+    let result = plugins.run({ mut _hits, _phase => true }, { mut active =>
+        for payload in ["null", "[]", "\"path\"", "false"] {
+            assert Call.parse(plugin_frame(name, "call", payload)) is .None
+        }
+        for payload in [r#"{"path":"other"}"#, r#"{"args":{"path":"other"}}"#,
+                        r#"{"p\u0061th":"other"}"#, r#"{"items":[{}]}"#, r#"{"":null}"#] {
+            let .Some(call) = Call.parse(plugin_frame(name, "call", payload)) else { return 1u8 }
+            assert !call.empty_input()
+            assert read_plugin_status(mut active, call) == .Ok(false)
+        }
+        active.visit({ mut hits => assert hits == 0 })
+        let .Some(call) = Call.parse_frame(plugin_frame(name, "call", "{ \n\t }")) else { return 2u8 }
+        assert call.empty_input()
+        assert read_plugin_status(mut active, call) == .Ok(true)
+        active.visit({ mut hits => assert hits == 1 })
+        0u8
+    })
+    assert result == .Ok(0)
+}

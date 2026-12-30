@@ -53,16 +53,32 @@ export interface Stream<Chunk, Output> extends AsyncIterableIterator<Chunk, void
   throw(reason?: unknown): Promise<never>
 }
 
+// Plugins have their own schemas. Require a JSON object for input and leave
+// replies and events unknown until the plugin's client validates them.
+type PluginValue = string | number | boolean | null | readonly PluginValue[] | PluginPayload
+export type PluginPayload = { readonly [field: string]: PluginValue }
+export interface PluginClient {
+  readonly call: (method: string, payload?: PluginPayload, options?: CallOptions) => Promise<unknown>
+  readonly on: (topic: string, receive: (payload: unknown) => void) => () => void
+}
+
 interface Bridge {
   call(name: string, payload: object, options?: CallOptions): Promise<unknown>
   stream(name: string, payload: object, options: CallOptions & { source?: AsyncIterable<object> }): Stream<unknown, unknown>
   on(name: string, receive: (payload: unknown) => void): () => void
+  plugin?(name: string): PluginClient
 }
 
 function bridge(): Bridge {
   const host = (window as Window & { dracula?: Bridge }).dracula
   if (!host) throw new Error('Dracula bridge unavailable')
   return host
+}
+
+export function plugin(name: string): PluginClient {
+  const host = bridge()
+  if (typeof host.plugin !== 'function') throw new Error('Dracula plugin bridge unavailable')
+  return host.plugin(name)
 }
 
 function lookup<T>(registry: Record<string, T>, name: string): T {

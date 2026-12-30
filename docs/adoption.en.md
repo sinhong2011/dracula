@@ -63,4 +63,6 @@ From the **Dracula checkout** at the version you want, run the following command
 ./dracula.ps1 sync ../MyApp
 ```
 
-`sync` reads the tray choice from `dracula.lock` and updates only the managed packages and that lockfile. If it reports local edits or removed files, review the differences before retrying. When dependencies change, run `blood pkg lock` and `blood pkg fetch` in the app again. Review the lockfile and repeat the checks after each update.
+On `main`, use `./dracula.ps1 add watch --project ../MyApp` or `./dracula.ps1 add web --project ../MyApp` from the framework checkout to add [service packages](services.md) after adoption. The installer updates the workspace and app manifest. When upgrading a workspace with an existing tray or WebView, sync all managed packages together so the adapters and core registry match.
+
+`sync` reads the tray, web and watch choices from `dracula.lock` and updates only the managed packages and that lockfile. If it reports local edits or removed files, review the differences before retrying. When dependencies change, run `blood pkg lock` and `blood pkg fetch` in the app again. Review the lockfile and repeat the checks after each update.

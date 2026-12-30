@@ -1,0 +1,64 @@
+/// The app supplies a fixed local path. Only the sequence number and event
+/// kind are public. No method accepts an alternate path or reads file data.
+namespace dracula.watch
+
+pub fn plugin() -> dracula.Plugin {
+    dracula.Plugin { name: "watch", capabilities: ["file-metadata"], methods: ["status"], events: ["changed"] }
+}
+
+@derive(std.Json)
+pub struct Status {
+    pub sequence: u64
+    pub change: str
+}
+
+pub struct Service {
+    pub path: str
+    priv watch: Watch = Watch {}
+    priv sequence: u64 = 0
+    priv change: Event = .None
+    priv active: bool = false
+    priv due: u64 = 0
+}
+
+pub fn Service.new(path: str) -> Service { Service { path: path.clone() } }
+
+pub fn Service.lifecycle(mut s: Service, phase: dracula.PluginPhase) -> bool needs { Host } {
+    if phase == .Stop {
+        s.watch.close()
+        s.active = false
+        return true
+    }
+    if s.active { return false }
+    let .Some(watch) = Watch.open(s.path) else { return false }
+    s.watch = move watch
+    s.sequence = 0
+    s.change = .None
+    s.due = 0
+    s.active = true
+    true
+}
+
+pub fn Service.status(s: Service) -> Status {
+    let change = match s.change {
+        .None => "ready"
+        .Created => "created"
+        .Modified => "modified"
+        .Removed => "removed"
+        .Error => "error"
+    }
+    Status { sequence: s.sequence, change }
+}
+
+/// Supply the runner's monotonic time in nanoseconds. A persistent host
+/// failure emits one error, followed by a recovery when sampling resumes.
+pub fn Service.poll(mut s: Service, now_ns: u64) -> Option<Status> needs { Host } {
+    if !s.active || now_ns < s.due { return .None }
+    s.due = std.u64.saturating_add(now_ns, 100000000u64)
+    let change = s.watch.poll()
+    if change == .None && s.change != .Error { return .None }
+    if change == .Error && s.change == .Error { return .None }
+    s.change = change
+    s.sequence = std.u64.saturating_add(s.sequence, 1)
+    .Some(s.status())
+}

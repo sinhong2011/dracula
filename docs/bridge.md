@@ -18,6 +18,8 @@ On Windows x64 the CLI prepares a pinned WebView2 SDK, verifies its hashes, and 
 
 From a framework checkout, use `./dracula.ps1 add web --project <directory>` to add the dependency to an existing managed project. This leaves application code alone. Use the current checkout's CLI to build older workspaces that lack the WebView2 helper. If building with Blood directly on Windows, [stage the SDK](../tools/webview2.ps1) in the developer shell before compiling. A Windows build without the SDK uses the fallback.
 
+The `plugin.` prefix belongs to [native services](services.md#connect-a-trusted-page). Generated v2 contracts reject that prefix for ordinary methods, streams and events. Dispatch `call.is_plugin()` frames to the service registry before the generated handler.
+
 ## Bundle web files
 
 The bridge template keeps the page in [`web/index.html`](../examples/bridge/web/index.html), [`web/style.css`](../examples/bridge/web/style.css) and [`web/counter.js`](../examples/bridge/web/counter.js). Edit those files and list them in [`dracula.web.json`](../examples/bridge/dracula.web.json). This example adds an optional local image.

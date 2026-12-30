@@ -33,6 +33,20 @@ const APP_RUNTIME: str = r#"(() => {
       if (group.delete(fn) && !group.size) events.delete(name)
     }
   }
+  function pluginPart(name) {
+    if (typeof name !== 'string' || !/^[A-Za-z][A-Za-z0-9_-]{0,39}$/.test(name) ||
+        name === 'constructor' || name === 'prototype') throw new TypeError('Invalid plugin name or member')
+    return name
+  }
+  // The native registry decides which plugins and operations are available.
+  // Both parts exclude dots, so a client cannot jump to another namespace.
+  function plugin(name) {
+    const prefix = 'plugin.' + pluginPart(name) + '.'
+    return Object.freeze({
+      call: async (method, payload, options) => call(prefix + pluginPart(method), payload, options),
+      on: (topic, fn) => on(prefix + pluginPart(topic), fn)
+    })
+  }
   function pending() {
     let resolve, reject
     const promise = new Promise((yes, no) => { resolve = yes; reject = no })
@@ -184,5 +198,5 @@ const APP_RUNTIME: str = r#"(() => {
   document.addEventListener('click', e => {
     if (e.target?.matches?.('input[type=file]')) e.preventDefault()
   }, true)
-  Object.defineProperty(window, 'dracula', {value:Object.freeze({call, on, stream})})
+  Object.defineProperty(window, 'dracula', {value:Object.freeze({call, on, stream, plugin})})
 })()"#

@@ -1,0 +1,65 @@
+namespace dracula.watch
+
+test "watch rejects invalid file paths and unexpected output sizes" {
+    provide { Host } {
+        assert Watch.open("") is .None
+        assert Watch.open("file\u{0}more") is .None
+        assert Watch.open(".") is .None
+        assert Watch.open("missing/") is .None
+        let short: [u64; 1] = [99u64]
+        assert Host.snapshot(std.bytes.of_str("file"), mut short) == 2
+        assert short[0] == 99
+    }
+}
+
+test "watch detects creation, writes, replacement and removal in an isolated folder" {
+    provide { Host, std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.with_prefix("dracula_watch")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("資料 🦇.txt")?
+        let replacement = tmp.join("save.tmp")?
+        let .Some(w) = Watch.open(path) else { assert false; return }
+        assert w.poll() == .None
+        std.sys.Fs.write(replacement, b"other")?
+        assert w.poll() == .None
+        std.sys.Fs.write(path, b"abc")?
+        assert w.poll() == .Created
+        assert w.poll() == .None
+        let .Some(second) = Watch.open(path) else { assert false; return }
+        assert second.poll() == .None
+        std.sys.Fs.write(path, b"longer")?
+        std.sys.Fs.write(path, b"equal")?
+        assert w.poll() == .Modified
+        assert w.poll() == .None
+        second.close()
+        // A same-size atomic save still changes file identity.
+        std.sys.Fs.rename(replacement, path)?
+        assert w.poll() == .Modified
+        assert second.poll() == .None
+        std.sys.Fs.remove(path)?
+        assert w.poll() == .Removed
+        assert w.poll() == .None
+        w.close()
+        w.close()
+        std.sys.Fs.write(path, b"after close")?
+        assert w.poll() == .None
+    }
+}
+
+test "watch preserves the last valid baseline on metadata errors" {
+    provide { Host, std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.with_prefix("dracula_watch")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("entry")?
+        std.sys.Fs.write(path, b"one")?
+        let .Some(w) = Watch.open(path) else { assert false; return }
+        std.sys.Fs.remove(path)?
+        std.sys.Fs.create_dir(path)?
+        assert Watch.open(path) is .None
+        assert w.poll() == .Error
+        std.sys.Fs.remove(path)?
+        std.sys.Fs.write(path, b"replacement")?
+        assert w.poll() == .Modified
+        assert w.poll() == .None
+    }
+}

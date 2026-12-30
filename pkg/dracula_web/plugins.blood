@@ -1,0 +1,52 @@
+/// Trusted AppView bridge. Preview deliberately has no plugin operations.
+namespace dracula.web
+
+/// Reserve plugin.* before forwarding application calls to generated handlers.
+pub fn Call.is_plugin(call: Call) -> bool { call.name.starts_with("plugin.") }
+
+/// Use for methods whose input must be an empty JSON object. In particular
+/// a watch status request must never accept a path from JavaScript.
+pub fn Call.empty_input(call: Call) -> bool {
+    let records = [RecordSpec { name: "Empty", fields: [] }]
+    call.matches(records, "Empty")
+}
+
+priv fn plugin_error(error: dracula.PluginError) -> str {
+    match error {
+        .Missing(_) => "Plugin not installed"
+        .Inactive => "Plugin not running"
+        .Denied(_) => "Plugin method not allowed"
+        _ => "Invalid plugin request"
+    }
+}
+
+// Route the entire native wire name, including calls sent directly with
+// dracula.call. Client-side method validation is a convenience only.
+priv fn plugin_dispatch<T: std.Storable>(mut plugins: dracula.Plugins<T>, call: Call,
+    invoke: |mut T, str| -> bool) -> Result<bool, dracula.PluginError> from {} {
+    if !call.is_plugin() || call.kind != "call" {
+        return .Err { error: .Invalid(call.name.clone()) }
+    }
+    let tail = call.name[7..call.name.len()]
+    let dot = tail.find(".") catch { NotFound {} => return .Err { error: .Invalid(call.name.clone()) } }
+    let name = tail[0..dot].clone()
+    let method = tail[dot + 1..tail.len()].clone()
+    plugins.invoke(name, method) { mut service => invoke(mut service, method) }
+}
+
+/// Handle only .is_plugin() frames. The callback decodes the operation's
+/// typed input and sends one reply or rejection using the original Call.
+pub fn AppView.dispatch_plugin<T: std.Storable>(view: AppView, mut plugins: dracula.Plugins<T>, call: Call,
+    invoke: |mut T, str| -> bool) -> bool from {} needs { AppHost } {
+    match plugin_dispatch(mut plugins, call, { mut service, method => invoke(mut service, method) }) {
+        .Ok { value } => value
+        .Err { error } => view.reject(call, plugin_error(error))
+    }
+}
+
+/// Publish an application-selected event only while its service is running.
+pub fn AppView.emit_plugin<T: std.Storable, P: std.Json>(view: AppView, plugins: dracula.Plugins<T>,
+    name: str, topic: str, payload: P) -> bool needs { AppHost } {
+    let .Some(channel) = plugins.event(name, topic) else { return false }
+    view.emit(channel, payload)
+}

@@ -1,0 +1,159 @@
+/// A native file monitor and a trusted WebView sharing the same two services.
+/// Edit notes.txt in the process working directory. The page receives only
+/// event names and sequence numbers, never a path or the text of the file.
+namespace services
+
+const TITLE: str = "Dracula · File monitor"
+const SLOT: u32 = 8
+
+enum Adapter {
+    Watch(dracula.watch.Service)
+    Tray(dracula.tray.Service)
+}
+
+fn lifecycle(mut service: Adapter, phase: dracula.PluginPhase) -> bool needs { dracula.watch.Host, dracula.tray.Host } {
+    match move service {
+        .Watch(watch) => {
+            let ok = watch.lifecycle(phase)
+            service = .Watch(move watch)
+            ok
+        }
+        .Tray(tray) => {
+            let ok = tray.lifecycle(phase)
+            service = .Tray(move tray)
+            ok
+        }
+    }
+}
+
+struct Model {
+    tray: bool = false
+    offline: bool = false
+    status: dracula.watch.Status = dracula.watch.Status { sequence: 0, change: "ready" }
+}
+
+@derive(Copy)
+enum Msg { Hide, Quit }
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(false)
+    let surface = v.style(ui.Style { bg: .Some(p.canvas) })
+    let count = app.state.status.sequence
+    let change = app.state.status.change
+    v.col("monitor", ui.Box { h: .Fill, style: surface }) { mut v =>
+        v.col("native", ui.Box { h: .Fixed(114.0), justify: .Center, gap: 6.0, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+            dracula.label(mut v, p, "file", "notes.txt", .Title)
+            dracula.label(mut v, p, "latest", "Native  ·  $change  ·  $count", .Muted)
+        }
+        if app.state.offline {
+            v.col("missing", ui.Box { h: .Fixed(84.0), justify: .Center, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+                dracula.label(mut v, p, "hint", "WebView unavailable. Native monitoring continues.", .Muted)
+            }
+        } else { v.surface("page", SLOT, .Fill, .Fixed(84.0)) }
+        v.row("actions", ui.Box { h: .Fill, align: .Center, justify: .End, gap: 8.0, pad: ui.Insets.xy(24.0, 0.0) }) { mut v =>
+            if app.state.tray { dracula.action(mut v, p, "hide", "Hide window", .Plain, Msg.Hide) }
+            dracula.action(mut v, p, "quit", "Quit", .Quiet, Msg.Quit)
+        }
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Hide => if app.state.tray { app.visible = false }
+        .Quit => cmds.quit()
+    }
+}
+
+fn reply(service: Adapter, method: str, view: dracula.web.AppView, call: dracula.web.Call) -> bool needs { dracula.web.AppHost } {
+    if !call.empty_input() { return view.reject(call, "Expected empty input") }
+    if method == "status" && service is .Watch(watch) { return view.reply(call, watch.status()) }
+    view.reject(call, "Unknown method")
+}
+
+fn monitor(mut running: dracula.Plugins<Adapter>, page: dracula.web.AppPage, verify: bool) -> u8
+    needs { ui.WindowHost, dracula.tray.Host, dracula.watch.Host, dracula.web.Host, dracula.web.AppHost } {
+    let runner = ui.app.Runner.open<ui.app.Main, Msg>()
+    defer runner.close()
+    let view = dracula.web.AppView.new(SLOT)
+    defer view.close()
+    let options = dracula.Window { title: TITLE, width: 480.0, height: 282.0, min_width: 420.0, min_height: 274.0, idle_ms: 50 }
+    let app = dracula.App.new(Model {}, false)
+    running.visit { mut service =>
+        if service is .Tray(tray) { app.state.tray = tray.status().available }
+    }
+    let delivered: Option<u64> = .None
+    // The runner samples its host clock on the first turn.
+    let started = 0u64
+    while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
+        let now = runner.now_ns()
+        if started == 0 { started = now }
+        if verify && now > started && now - started > 30000000000u64 { return 6 }
+        let signal = dracula.tray.Event.None
+        let changed: Option<dracula.watch.Status> = .None
+        running.visit { mut service =>
+            match move service {
+                .Watch(watch) => {
+                    changed = watch.poll(now)
+                    service = .Watch(move watch)
+                }
+                .Tray(tray) => {
+                    signal = tray.poll()
+                    service = .Tray(move tray)
+                }
+            }
+        }
+        if signal == .Quit { break }
+        if signal == .Show { app.visible = true; runner.invalidate_all(); runner.wake_now() }
+        if move changed is .Some(status) {
+            app.state.status = move status
+            runner.invalidate_all()
+            runner.wake_now()
+        }
+        let state = view.sync(mut runner, page)
+        if state == .Unavailable && app.visible {
+            if verify { return 2 }
+            if !app.state.offline { app.state.offline = true; runner.invalidate_all() }
+        }
+        if state != .Visible { delivered = .None; continue }
+        for _ in 0..32 {
+            let .Some(call) = view.take_frame() else { break }
+            if call.is_plugin() {
+                let sent = view.dispatch_plugin(mut running, call) { mut service, method => reply(service, method, view, call) }
+                if !sent && verify { return 3 }
+            } else if verify && call.kind == "call" && call.name == "verify.done" {
+                let ack = call.input<dracula.watch.Status>() catch { std.json.Bad { .. } => return 7 }
+                if ack.sequence != app.state.status.sequence || ack.change != "removed" || ack.sequence < 3 ||
+                    delivered != .Some(ack.sequence) || !app.state.tray { return 8 }
+                return 0
+            } else { let _ = view.reject(call, "Unknown method") }
+        }
+        if delivered != .Some(app.state.status.sequence) {
+            if view.emit_plugin(running, "watch", "changed", app.state.status) { delivered = .Some(app.state.status.sequence) }
+            else if verify { return 4 }
+        }
+    }
+    if verify || runner.open_error_count() != 0 { 5u8 } else { 0u8 }
+}
+
+fn run(fragment: str, verify: bool) -> u8
+    needs { ui.WindowHost, dracula.watch.Host, dracula.tray.Host, dracula.web.Host, dracula.web.AppHost } {
+    let .Some(page) = dracula.web.AppPage.trusted(fragment) else { return 1 }
+    let plugins = dracula.Plugins.new<Adapter>()
+    let watch = dracula.watch.Service.new("notes.txt")
+    let access = dracula.PluginAccess { capabilities: ["file-metadata"], methods: ["status"], events: ["changed"] }
+    if plugins.install(dracula.watch.plugin(), .Watch(move watch), move access) is .Err(_) { return 9 }
+    let tray = dracula.tray.Service.new(TITLE, "Show monitor", "Quit", !verify)
+    // The tray receives its native capability and no web grants.
+    if plugins.install(dracula.tray.plugin(), .Tray(move tray), dracula.PluginAccess { capabilities: ["tray"] }) is .Err(_) {
+        return 10
+    }
+    let result = plugins.run({ mut service, phase => lifecycle(mut service, phase) },
+        { mut running => monitor(mut running, page, verify) })
+    match result { .Ok { value } => value, .Err { .. } => 11u8 }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, dracula.watch.Host, dracula.tray.Host, dracula.web.Host, dracula.web.AppHost } {
+        run(PAGE, false)
+    }
+}

@@ -1,0 +1,11 @@
+Package {
+    name: "dracula.watch"
+    version: "0.5.0"
+    caps: []
+    deps: [Dep { name: "dracula", allow_ffi: true }]
+    test_caps: [.Fs, .Env]
+    ffi: Ffi {
+        symbols: ["dracula_watch_snapshot"]
+        common: Link { c_sources: ["watch.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"] }
+    }
+}

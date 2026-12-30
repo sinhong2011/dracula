@@ -1,0 +1,27 @@
+namespace dracula.watch
+
+test "watch plugin limits polling, clears errors and starts fresh on restart" {
+    provide { Host, std.sys.FsSys, std.sys.SystemFs, std.sys.SystemEnv } {
+        let tmp = std.r#test.TempDir.with_prefix("dracula_plugin")?
+        defer std.r#test.TempDir.close_quiet(move tmp)
+        let path = tmp.join("watch.txt")?
+        let s = Service.new(path)
+        assert s.poll(0) is .None && s.lifecycle(.Start)
+        assert s.status().sequence == 0 && s.status().change == "ready"
+        assert s.poll(0) is .None
+        std.sys.Fs.create_dir(path)?
+        assert s.poll(90000000) is .None
+        assert s.poll(100000000) is .Some(first) && first.sequence == 1 && first.change == "error"
+        assert s.poll(200000000) is .None
+        std.sys.Fs.remove(path)?
+        assert s.poll(300000000) is .Some(next) && next.sequence == 2 && next.change == "ready"
+        std.sys.Fs.write(path, b"hello")?
+        assert s.poll(400000000) is .Some(last) && last.sequence == 3 && last.change == "created"
+        assert s.lifecycle(.Stop) && s.lifecycle(.Stop)
+        std.sys.Fs.remove(path)?
+        assert s.poll(500000000) is .None
+        assert s.lifecycle(.Start)
+        assert s.status().sequence == 0 && s.poll(0) is .None
+        assert s.lifecycle(.Stop)
+    }
+}

@@ -71,6 +71,8 @@ dracula dev
 
 在 `main` 分支用 `--template bridge` 建立[原生視窗與互動式 WebView](docs/bridge.md)。[計數器範例](examples/bridge/main.blood)示範內建網頁呼叫 Blood，以及原生按鈕將狀態傳回網頁。按下 **Auto +5** 再按 **Stop**，即可試用[可取消的串流](docs/bridge.md#stream-records-and-cancel-work)。AI 回覆繼續使用停用腳本的預覽。
 
+在 `main` 分支用 `--template services` 建立[檔案監看範例](docs/services.md)。原生視窗和網頁同步顯示檔案變更次數，只有原生程式能指定路徑及操作系統匣。
+
 請將 `dracula.lock` 與 `package.lock` 納入版本控制。產生的專案也附有 `./dracula.ps1`，可以獨立建置。已有 Blood 專案請參考[接入指南](docs/adoption.md)。
 
 <details>
@@ -97,6 +99,7 @@ Set-Location dracula
 | `dracula gallery` | 開啟[元件庫](examples/gallery)，試用元件並複製範例。 |
 | `dracula add i18n` | 在 `app/translations.blood` 建立翻譯函式與測試。 |
 | `dracula add web` · `main` | 在受管理的專案加入 `dracula.web` 套件。 |
+| `dracula add watch` · `main` | 加入[檔案監看服務](docs/services.md)，追蹤原生程式指定的本機檔案。 |
 | `dracula bindings [--check]` · `main` | 從 Blood 資料結構和公開方法、事件清單產生 [Blood 分派程式與 TypeScript 用戶端](docs/bridge.md#share-types-between-blood-and-typescript)，或檢查兩端是否同步。 |
 | `dracula assets [--check]` · `main` | 將 [HTML、CSS、腳本和圖片](docs/bridge.md#bundle-web-files)嵌入程式供離線使用。在 bridge 範本中使用 `dracula dev` 可熱更新頁面並保留原生狀態。 |
 | `dracula add tray` | 安裝 Windows 系統匣與 macOS 選單列套件（macOS 需用 main），依[範例](examples/traydemo/main.blood)接上事件迴圈。 |

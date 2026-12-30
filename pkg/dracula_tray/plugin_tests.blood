@@ -1,0 +1,14 @@
+namespace dracula.tray
+
+test "failed optional tray registration never reports an available icon" {
+    provide { Host } {
+        let required = Service.new("", "Show", "Quit")
+        assert !required.lifecycle(.Start)
+        assert !required.status().available && required.poll() == .None
+        assert required.lifecycle(.Stop)
+        let optional = Service.new("", "Show", "Quit", true)
+        assert optional.lifecycle(.Start) && !optional.status().available
+        assert optional.poll() == .None
+        assert optional.lifecycle(.Stop) && optional.lifecycle(.Stop)
+    }
+}

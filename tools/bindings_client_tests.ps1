@@ -39,7 +39,8 @@ const events = {} as const
     [IO.File]::WriteAllText("$work/empty.ts", $empty + [Environment]::NewLine + $template)
     @'
 import {
-  call, on, stream, type CallInput, type CallOutput, type EventData, type RecordData,
+  call, on, stream, plugin, type PluginClient, type PluginPayload,
+  type CallInput, type CallOutput, type EventData, type RecordData,
   type Stream, type StreamInput, type StreamChunk, type StreamOutput, type StreamSource, type StreamOptions
 } from './client.js'
 const list: RecordData<'List'> = { items: [], search: null, previous: { count: 2 } }
@@ -51,6 +52,23 @@ call('counter.add', {delta: 2}).then(v => v.count.toFixed())
 call('clear', {})
 const signal = new AbortController().signal
 call('clear', {}, {signal})
+const watch: PluginClient = plugin('watch')
+const data: PluginPayload = {items: [null, {id: 2}, 'file'], active: true}
+const status: Promise<unknown> = watch.call('status', data, {signal})
+const off: () => void = watch.on('changed', value => {
+  // @ts-expect-error plugin data needs a runtime type guard
+  value.revision
+})
+// @ts-expect-error plugin handles are immutable
+watch.on = watch.on
+// @ts-expect-error a payload is a record
+watch.call('status', [1, 2])
+// @ts-expect-error record members must be JSON values
+watch.call('status', {items: [() => {}]})
+// @ts-expect-error require a topic name
+watch.on(null, () => {})
+// @ts-expect-error unknown payloads must be narrowed
+watch.call('status').then(value => value.revision)
 const plain: Stream<StreamChunk<'download'>, StreamOutput<'download'>> = stream('download', {delta: 0})
 stream('download', {delta: 1}, {signal}).result.then(data => data.count.toFixed())
 const upload = stream('upload', {}, {source: [list]})
@@ -117,7 +135,7 @@ on('results', value => value.items[0]!.count.toUpperCase())
 
     @'
 const assert = require('node:assert/strict')
-const {call, on, stream} = require('./client.js')
+const {call, on, stream, plugin} = require('./client.js')
 const list = {items: [{count: Number.MAX_SAFE_INTEGER}], previous: null, search: '繁中'}
 const query = {active: true, ratio: 1.25, list, values: [null, {count: 0}]}
 let sent = 0, input, receive, callOptions, reply = list
@@ -127,6 +145,15 @@ global.window = {dracula: {
 }}
 async function test() {
   const {signal} = new AbortController()
+  assert.throws(() => plugin('watch'), /plugin bridge unavailable/)
+  const watch = Object.freeze({
+    call: async method => ({method}),
+    on: (name, fn) => { fn(name); return () => {} }
+  })
+  window.dracula.plugin = name => { assert.equal(name, 'watch'); return watch }
+  assert.equal(plugin('watch'), watch)
+  assert.deepEqual(await plugin('watch').call('status'), {method: 'status'})
+  delete window.dracula.plugin
   assert.deepEqual(await call('search', query, {signal}), list)
   assert.equal(callOptions.signal, signal)
   assert.deepEqual(input, query)
@@ -290,7 +317,7 @@ test().catch(e => { console.error(e); process.exitCode = 1 })
 '@ | Set-Content -LiteralPath 'runtime.cjs' -Encoding utf8NoBOM
     & node --unhandled-rejections=strict runtime.cjs
     if ($LASTEXITCODE) { throw 'Nested bridge client checks failed.' }
-    Write-Host 'TypeScript record and stream inference, validation and cancellation passed.'
+    Write-Host 'TypeScript record and stream inference, plugin access, validation and cancellation passed.'
 } finally {
     Pop-Location
     $dir = Get-Item -LiteralPath $work

@@ -50,6 +50,7 @@ try {
     foreach ($file in 'tray.c','tray_mac.m') {
         Copy-Item -LiteralPath "$root/pkg/dracula_tray/$file" -Destination "$kit/pkg/dracula_tray/$file"
     }
+    Copy-Item -LiteralPath "$root/pkg/dracula_watch/watch.c" -Destination "$kit/pkg/dracula_watch/watch.c"
     foreach ($file in 'web_win.c','web_mac.m','web_stub.c','live.c') {
         Copy-Item -LiteralPath "$root/pkg/dracula_web/$file" -Destination "$kit/pkg/dracula_web/$file"
     }

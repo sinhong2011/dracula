@@ -6,6 +6,8 @@
 
 [对话中的生成式界面 (main)](https://sinhong2011.github.io/dracula/genui.md) · [HTML / OpenUI / ChatKit](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hans)
 
+[原生服务与插件 (main, EN)](https://sinhong2011.github.io/dracula/services.md) · [WebView (main, EN)](https://sinhong2011.github.io/dracula/bridge.md)
+
 [画面对比与动效检查 (main, EN)](https://sinhong2011.github.io/dracula/ui-review.md)
 
 [MimoTrip · AshlarDisplay](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase.md)

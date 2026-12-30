@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Run directly to exercise both CLI templates in disposable output directories.
+# Exercise the public CLI templates in disposable output directories.
 param([switch]$Build)
 $ErrorActionPreference = 'Stop'
 $cli = Join-Path $PSScriptRoot '../dracula.ps1'
@@ -82,13 +82,33 @@ foreach ($item in $owned) {
 Write-Host 'Scaffolding, adoption and sync checks passed.'
 
 # Exercise the public template names through the installed CLI's argument path.
-foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge') {
+foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge','services') {
     $dest = Join-Path $work $name
     & $cli -GlobalCli new $dest --template $name --offline
     $manifest = Get-Content -LiteralPath "$dest/app/package.blood" -Raw
     $main = Get-Content -LiteralPath "$dest/app/main.blood" -Raw
     if ($manifest -notmatch 'entry: "app.main"' -or $main -notmatch '(?m)^namespace app\s*$' -or
         !$main.Contains("const TITLE: str = ""$name""")) { throw "Incorrect generated entry for $name." }
+    if ($name -eq 'services') {
+        & $cli update --project $dest
+        $state = Get-Content -LiteralPath "$dest/dracula.lock" -Raw | ConvertFrom-Json -AsHashtable
+        foreach ($feature in 'tray','web','watch') {
+            if (!$state[$feature] -or !$manifest.Contains("name: ""dracula.$feature""")) {
+                throw "Service template lost its $feature dependency."
+            }
+        }
+        foreach ($file in 'blood-lint.json','app/page.blood','app/smoke.blood','pkg/dracula/plugins.blood','pkg/dracula_tray/tray.c',
+                'pkg/dracula_web/plugins.blood','pkg/dracula_watch/watch.c','pkg/dracula_watch/plugin.blood') {
+            if (!(Test-Path -LiteralPath "$dest/$file" -PathType Leaf)) { throw "Missing service template file $file." }
+        }
+        $smoke = [IO.File]::ReadAllText("$dest/app/smoke.blood")
+        if (!$smoke.Contains('namespace app.smoke') -or !$smoke.Contains('app.run(')) {
+            throw 'Incorrect generated service smoke entry.'
+        }
+        foreach ($file in 'dracula.bridge.json','dracula.web.json','app/dracula_bindings.blood','app/dracula_assets.blood') {
+            if (Test-Path -LiteralPath "$dest/$file") { throw "Unexpected bridge scaffold file $file." }
+        }
+    }
     if ($name -eq 'bridge') {
         & $cli bindings --project $dest --check
         & "$dest/dracula.ps1" bindings --check
