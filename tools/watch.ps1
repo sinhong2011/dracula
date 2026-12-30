@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 # Keep the toolchain environment in this process. Blood still validates its own
 # store on each invocation. File events are only a reason to request a build.
-param([Parameter(Mandatory)][scriptblock]$Build)
+param([Parameter(Mandatory)][scriptblock]$Build, [switch]$ManagedBindings)
 
 if (!('Dracula.SourceChanges' -as [type])) {
     # A single pending bit also catches edits while Blood is running, without
@@ -23,13 +23,21 @@ namespace Dracula {
             @"\.(blood|lock|c|cc|cpp|h|hpp|inc|m|mm|a|lib|ico|rc|md|json|txt|png|svg)$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-        private static bool Relevant(string name) =>
-            name != null && !excluded.IsMatch(name) && input.IsMatch(name);
+        private readonly bool managedBindings;
+        private bool Relevant(string name) {
+            if (name == null || excluded.IsMatch(name) || !input.IsMatch(name)) return false;
+            // An edit of contract.blood or dracula.bridge.json has already
+            // caused a build with the regenerated dispatcher.
+            if (managedBindings && (name == "dracula_bindings.blood" ||
+                name == Path.Combine("app", "dracula_bindings.blood"))) return false;
+            return true;
+        }
         private void Changed(object sender, FileSystemEventArgs e) {
             if (Relevant(e.Name) || (e is RenamedEventArgs r && Relevant(r.OldName)))
                 Interlocked.Exchange(ref pending, 1);
         }
-        public SourceChanges(string root) {
+        public SourceChanges(string root, bool managed) {
+            managedBindings = managed;
             watcher = new FileSystemWatcher(root) {
                 IncludeSubdirectories = true,
                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size
@@ -48,7 +56,7 @@ namespace Dracula {
 }
 '@
 }
-$changes = [Dracula.SourceChanges]::new((Get-Location).ProviderPath)
+$changes = [Dracula.SourceChanges]::new((Get-Location).ProviderPath, $ManagedBindings.IsPresent)
 try {
     [Console]::Error.WriteLine("Watching $PWD. Press Ctrl+C to stop.")
     while ($true) {

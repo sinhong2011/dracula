@@ -1,0 +1,9 @@
+namespace bridge
+
+// The wire fields live here. dracula.bridge.json lists the public methods
+// and events by record name. Regenerate both clients with dracula bindings.
+@derive(Copy, std.Json)
+struct Change { delta: i64 }
+
+@derive(Copy, std.Json)
+struct Count { count: i64 }

@@ -97,7 +97,7 @@ Set-Location dracula
 | `dracula gallery` | 開啟[元件庫](examples/gallery)，試用元件並複製範例。 |
 | `dracula add i18n` | 在 `app/translations.blood` 建立翻譯函式與測試。 |
 | `dracula add web` · `main` | 在受管理的專案加入 `dracula.web` 套件。 |
-| `dracula bindings [--check]` · `main` | 從 `dracula.bridge.json` 產生 `web/dracula.ts`，或檢查檔案是否同步。 |
+| `dracula bindings [--check]` · `main` | 從 Blood 資料結構和公開方法、事件清單產生 [Blood 分派程式與 TypeScript 用戶端](docs/bridge.md#share-types-between-blood-and-typescript)，或檢查兩端是否同步。 |
 | `dracula add tray` | 安裝 Windows 系統匣與 macOS 選單列套件（macOS 需用 main），依[範例](examples/traydemo/main.blood)接上事件迴圈。 |
 | `dracula update` | 從已安裝的 CLI 同步框架套件。升級 CLI 請重新執行新版安裝程式。 |
 | `dracula package` | 在 `dist/` 產生目前平台的發行 ZIP 與 SHA-256 校驗碼。 |

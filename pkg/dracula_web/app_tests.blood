@@ -30,6 +30,20 @@ test "bridge accepts a typed request and quotes errors as data" {
     assert event_text("invalid name", input) == "" && result_text(call, 7u64) == ""
 }
 
+@derive(std.Json)
+priv struct ExampleBlob { x: str }
+
+test "bridge bounds the encoded reply and preserves the pending call ID" {
+    let text = r#"{"v":1,"kind":"call","id":"0123456789abcdef01234567","name":"x","payload":{}}"#
+    let .Some(call) = Call.parse(text) else { assert false; return }
+    let fallback = error_text(call, "Reply too large")
+    let overhead = result_text(call, ExampleBlob { x: "" }).len()
+    assert result_text(call, ExampleBlob { x: std.text.repeat("a", 65536 - overhead) }).len() == 65536
+    assert result_text(call, ExampleBlob { x: std.text.repeat("a", 65537 - overhead) }) == fallback
+    assert error_text(call, std.text.repeat("\n", 32768)) == fallback
+    assert error_text(call, std.text.repeat("文", 21845)) == fallback
+}
+
 test "bridge drops malformed, oversized and ambiguous requests" {
     let prefix = r#"{"v":1,"kind":"call","id":"0123456789abcdef01234567","name":"x","#
     for suffix in [

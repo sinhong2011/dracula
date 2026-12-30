@@ -165,18 +165,18 @@ if ($Command -in 'new','adopt','sync','update','add') {
     $null = New-Item -ItemType Directory -Path $target
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
     & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:($example -eq 'bridge')
-    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1') {
+    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
     & "$kit/tools/ui_review/copy.ps1" -Destination "$target/tools"
     if ($example -eq 'bridge') {
         Copy-Item -LiteralPath "$kit/blood-lint.json" -Destination "$target/blood-lint.json"
         Copy-Item -LiteralPath "$templateDir/dracula.bridge.json" -Destination "$target/dracula.bridge.json"
-        & "$kit/tools/bindings.ps1" -Schema "$target/dracula.bridge.json" -OutFile "$target/web/dracula.ts"
     }
     $workspace = (Get-Content -Raw -LiteralPath "$kit/workspace.blood").Replace('"examples/*"', '"app"')
     Set-Content -LiteralPath "$target/workspace.blood" -Value $workspace -NoNewline
     foreach ($file in Get-ChildItem -LiteralPath $templateDir -Filter '*.blood' -File) {
+        if ($file.Name -eq 'dracula_bindings.blood') { continue }
         $source = Get-Content -LiteralPath $file.FullName -Raw
         $source = $source.Replace("namespace $example", 'namespace app')
         if ($file.Name -in 'preview.blood','smoke.blood') { $source = $source.Replace("$example.", 'app.') }
@@ -186,6 +186,9 @@ if ($Command -in 'new','adopt','sync','update','add') {
         }
         $source = $source -replace 'const TITLE: str = "[^"]+"', "const TITLE: str = ""$name"""
         Set-Content -LiteralPath "$target/app/$($file.Name)" -Value $source -NoNewline
+    }
+    if ($example -eq 'bridge') {
+        & "$kit/tools/bindings.ps1" -Schema "$target/dracula.bridge.json" -OutFile "$target/web/dracula.ts"
     }
     Write-Host "Created $target"
     $invocation = if ($GlobalCli) { 'dracula' } else { './dracula.ps1' }

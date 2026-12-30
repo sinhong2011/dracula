@@ -1,0 +1,109 @@
+namespace dracula.web
+
+priv fn contract_request(body: str, records: [RecordSpec]) -> bool {
+    let prefix = r#"{"v":1,"kind":"call","id":"0123456789abcdef01234567","name":"test","payload":"#
+    let .Some(call) = Call.parse("$prefix$body}") else { return false }
+    call.matches(records, "Input")
+}
+
+priv fn field_matches(kind: str, value: str) -> bool {
+    let shape = [RecordSpec { name: "Input", fields: [FieldSpec { name: "x", kind: kind.clone() }] }]
+    contract_request("{\"x\":$value}", shape)
+}
+
+test "bridge contract checks every field including escaped keys and nullable values" {
+    let records = [
+        RecordSpec { name: "Input", fields: [
+            FieldSpec { name: "rows", kind: "Vec<Item>" },
+            FieldSpec { name: "tag", kind: "Option<str>" }
+        ] },
+        RecordSpec { name: "Item", fields: [
+            FieldSpec { name: "done", kind: "bool" },
+            FieldSpec { name: "count", kind: "u64" }
+        ] }
+    ]
+    assert contract_request(r#"{"tag":"繁體","rows":[]}"#, records)
+    assert contract_request(r#"{"rows":[{"count":2,"\u0064one":true}],"tag":null}"#, records)
+    for bad in [
+        r#"{"rows":[]}"#, r#"{"rows":null,"tag":null}"#, r#"{"rows":{},"tag":""}"#,
+        r#"{"rows":[],"tag":null,"extra":0}"#, r#"{"rows":[],"tag":4}"#,
+        r#"{"rows":[],"tag":null,"\u0074ag":"again"}"#,
+        r#"{"rows":[{"done":false,"count":2,"more":1}],"tag":null}"#,
+        r#"{"rows":[{"done":false,"count":2,"\u0064one":true}],"tag":null}"#,
+        r#"{"rows":[{"done":false,"count":2},{"count":1}],"tag":null}"#,
+        r#"{"rows":[{"done":false,"count":"2"}],"tag":null}"#
+    ] {
+        assert !contract_request(bad, records)
+    }
+    assert field_matches("Option<Vec<Option<bool>>>", "[true,null,false]")
+    assert !field_matches("Option<Vec<Option<bool>>>", "[true,null,0]")
+    assert !field_matches("Option<Missing>", "null") && !field_matches("Vec<Missing>", "[]")
+    assert !field_matches("str", "false") && !field_matches("bool", "\"true\"")
+    assert !contract_request("{}", [])
+    assert contract_request("{}", [RecordSpec { name: "Input", fields: [] }])
+    assert !contract_request("{}", [RecordSpec { name: "Input", fields: [] }, RecordSpec { name: "Input", fields: [] }])
+}
+
+test "bridge contract rejects lossy JavaScript integers and nonfinite numbers" {
+    for kind in ["i64", "u64"] {
+        assert field_matches(kind, "9007199254740991") && field_matches(kind, "0")
+        assert !field_matches(kind, "9007199254740992")
+        assert !field_matches(kind, "1.5") && !field_matches(kind, "1e1")
+        assert !field_matches(kind, "\"5\"") && !field_matches(kind, "true")
+    }
+    assert field_matches("i64", "-9007199254740991")
+    assert !field_matches("i64", "-9007199254740992") && !field_matches("u64", "-1")
+    assert field_matches("f64", "-1.5e+30") && field_matches("f64", "17")
+    assert !field_matches("f64", "1e999") && !field_matches("f64", "null")
+}
+
+test "bridge contract caps record width and nested types" {
+    let fields: Vec<FieldSpec> = []
+    let prefix = "{"
+    for i in 0u64..65 {
+        let key = "k$i"
+        if i > 0 { prefix = "$prefix," }
+        prefix = "$prefix\"$key\":true"
+        fields.push(FieldSpec { name: move key, kind: "bool" })
+        if i == 63 {
+            let records = [RecordSpec { name: "Input", fields: fields.clone() }]
+            assert contract_request("$prefix}", records)
+            assert !contract_request("$prefix,\"k63\":true}", records)
+        }
+    }
+    assert !contract_request("$prefix}", [RecordSpec { name: "Input", fields: move fields }])
+    let kind = "bool"
+    let value = "true"
+    for _ in 0..15 { kind = "Vec<$kind>"; value = "[$value]" }
+    assert field_matches(kind, value)
+    assert !field_matches("Vec<$kind>", "[$value]")
+    assert !field_matches("Option<$kind>", "null")
+}
+
+@derive(std.Json)
+priv struct ContractResult {
+    count: i64
+    score: f64
+    labels: Vec<str>
+    selected: Option<u64>
+}
+
+test "bridge contract checks outgoing JSON with the incoming shape" {
+    let records = [RecordSpec { name: "Result", fields: [
+        FieldSpec { name: "labels", kind: "Vec<str>" },
+        FieldSpec { name: "count", kind: "i64" },
+        FieldSpec { name: "score", kind: "f64" },
+        FieldSpec { name: "selected", kind: "Option<u64>" }
+    ] }]
+    let output = ContractResult { count: -1, score: 3.5, labels: ["A", "中文"], selected: .None }
+    assert matches_record(output, records, "Result")
+    assert !matches_record(output, records, "Missing") && !matches_record(true, records, "Result")
+    output.selected = .Some(9007199254740992)
+    assert !matches_record(output, records, "Result")
+    output.selected = .Some(42)
+    assert matches_record(output, records, "Result")
+    for invalid in [std.f64.NAN, std.f64.INFINITY] {
+        output.score = invalid
+        assert !matches_record(output, records, "Result")
+    }
+}

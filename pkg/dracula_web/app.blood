@@ -74,17 +74,25 @@ pub fn Call.input<T: std.Json>(call: Call) -> T fails { std.json.Bad } {
     std.json.decode<T>(call.body)?
 }
 
+// Count the full UTF-8 envelope, including JSON escaping and the request ID.
+// An oversized reply must settle the original promise instead of timing out.
+priv fn bounded_reply(call: Call, move text: str) -> str {
+    if text.len() <= 65536 { return move text }
+    let id = call.id
+    "{\"v\":1,\"kind\":\"error\",\"id\":\"$id\",\"error\":\"Reply too large\"}"
+}
+
 priv fn result_text<T: std.Json>(call: Call, output: T) -> str {
     let body = std.json.encode(output)
     if !body.starts_with("{") { return "" }
     let id = call.id
-    "{\"v\":1,\"kind\":\"result\",\"id\":\"$id\",\"payload\":$body}"
+    bounded_reply(call, "{\"v\":1,\"kind\":\"result\",\"id\":\"$id\",\"payload\":$body}")
 }
 
 priv fn error_text(call: Call, reason: str) -> str {
     let msg = std.json.encode(reason)
     let id = call.id
-    "{\"v\":1,\"kind\":\"error\",\"id\":\"$id\",\"error\":$msg}"
+    bounded_reply(call, "{\"v\":1,\"kind\":\"error\",\"id\":\"$id\",\"error\":$msg}")
 }
 
 priv fn event_text<T: std.Json>(name: str, payload: T) -> str {

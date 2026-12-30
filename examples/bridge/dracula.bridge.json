@@ -1,12 +1,14 @@
 {
-  "version": 1,
+  "version": 2,
+  "state": "Model",
   "calls": {
     "counter.add": {
-      "input": { "delta": "number" },
-      "output": { "count": "number" }
+      "handler": "increment",
+      "input": "Change",
+      "output": "Count"
     }
   },
   "events": {
-    "counter.changed": { "count": "number" }
+    "counter.changed": "Count"
   }
 }

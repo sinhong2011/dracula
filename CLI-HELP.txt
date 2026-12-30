@@ -23,7 +23,7 @@ Dracula | Native Blood desktop apps
   dracula ui-review compare [--accept]   Compare to approved images or approve a run
   dracula ui-review motion | report      Check transitions or rebuild the HTML report
   dracula add tray | i18n | web          Add a tray, translations or native WebViews
-  dracula bindings [--check]             Generate or verify web/dracula.ts from dracula.bridge.json
+  dracula bindings [--check]             Generate or verify Blood dispatch and the TypeScript client
   dracula update                         Sync vendored packages from the installed kit
 
   dracula adopt DIR [-Tray]              Install into an existing prepared workspace

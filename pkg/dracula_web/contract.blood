@@ -1,0 +1,102 @@
+/// Runtime contracts for the generated native bridge. Keep field names and
+/// kinds in Blood spelling, including Vec<T> and Option<T>.
+namespace dracula.web
+
+pub struct FieldSpec {
+    pub name: str
+    pub kind: str
+}
+
+pub struct RecordSpec {
+    pub name: str
+    pub fields: Vec<FieldSpec>
+}
+
+// An empty vector or null option has no value for the inner type. Keep
+// checking its type name and nesting so malformed contracts still fail.
+priv fn contract_value(value: Option<std.json.Cursor>, records: [RecordSpec], kind: str,
+    depth: u64) -> bool fails { std.json.Bad } {
+    if depth > 16 || kind == "" { return false }
+    if kind.starts_with("Option<") && kind.ends_with(">") {
+        let inner = kind[7..kind.len() - 1]
+        if value is .Some(c) && c.raw()?[0] != 'n' {
+            return contract_value(value, records, inner, depth + 1)?
+        }
+        return contract_value(.None, records, inner, depth + 1)?
+    }
+    if kind.starts_with("Vec<") && kind.ends_with(">") {
+        let inner = kind[4..kind.len() - 1]
+        if value is .Some(array) {
+            let items = array
+            let any = false
+            while items.next_elem()? is .Some(item) {
+                if !contract_value(.Some(item), records, inner, depth + 1)? { return false }
+                any = true
+            }
+            if any { return true }
+        }
+        return contract_value(.None, records, inner, depth + 1)?
+    }
+    if value is .Some(c) {
+        match kind {
+            "str" => { let _ = c.as_str_raw()?; return true }
+            "bool" => { let _ = c.as_bool()?; return true }
+            "i64" => {
+                let n = c.as_i64()?
+                return n >= -9007199254740991 && n <= 9007199254740991
+            }
+            "u64" => return c.as_u64()? <= 9007199254740991u64
+            "f64" => return std.f64.is_finite(c.as_f64()?)
+            _ => {}
+        }
+    } else if kind == "str" || kind == "bool" || kind == "i64" || kind == "u64" || kind == "f64" {
+        return true
+    }
+    contract_record(value, records, kind, depth)?
+}
+
+priv fn contract_record(value: Option<std.json.Cursor>, records: [RecordSpec], name: str,
+    depth: u64) -> bool fails { std.json.Bad } {
+    let at = records.len
+    for i in 0u64..records.len {
+        if records[i].name != name { continue }
+        if at != records.len { return false }
+        at = i
+    }
+    if at == records.len || records[at].fields.len() > 64 { return false }
+    let .Some(fields) = value else { return true }
+    let spec = records[at].fields.view_of()
+    let count = 0u64
+    let seen = 0u64
+    // key_eq compares unescaped keys. A separate count handles 64 fields
+    // without shifting by 64 or accepting an absent Option<T> property.
+    while fields.next_field()? is .Some(f) {
+        let index = 0u64
+        while index < spec.len && !f.key_eq(spec[index].name) { index += 1 }
+        if index == spec.len { return false }
+        let bit = 1u64 << index
+        if (seen & bit) != 0 { return false }
+        seen = seen | bit
+        count += 1
+        if !contract_value(.Some(f.value), records, spec[index].kind, depth + 1)? { return false }
+    }
+    count == spec.len
+}
+
+priv fn contract_body(text: str, records: [RecordSpec], name: str) -> bool fails { std.json.Bad } {
+    if name == "" || text.len() == 0 || text.len() > 65536 { return false }
+    let c = std.json.Cursor.new(text)
+    if c.raw()?.len != text.len() { return false }
+    contract_record(.Some(c), records, name, 0)?
+}
+
+/// Validate the complete payload before calling Call.input<T>(). Unknown,
+/// missing and duplicate keys are rejected even when JSON escapes are used.
+pub fn Call.matches(call: Call, records: [RecordSpec], name: str) -> bool {
+    contract_body(call.body, records, name) catch { std.json.Bad { .. } => false }
+}
+
+/// Check a reply or event against the same contract as an incoming call.
+pub fn matches_record<T: std.Json>(payload: T, records: [RecordSpec], name: str) -> bool {
+    contract_body(std.json.encode(payload), records, name) catch { std.json.Bad { .. } => false }
+}

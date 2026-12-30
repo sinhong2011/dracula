@@ -55,12 +55,14 @@ $tasks = if ($TestOnly) { 'fetch','check','test' } else { 'doctor','fetch','chec
 foreach ($task in $tasks) {
     & ./dracula.ps1 $task
 }
+& ./tools/bindings_contract_tests.ps1
+& ./tools/bindings_native_tests.ps1 -Build
+& ./dracula.ps1 bindings --project ./examples/bridge --check
 if ($TestOnly) { return }
 if (!$OutputDirectory) { $OutputDirectory = Join-Path $root "dist/release-$platform" }
 $drop = (New-Item -ItemType Directory -Path $OutputDirectory).FullName
 & ./tools/scaffold_tests.ps1
 & ./tools/web_add_tests.ps1
-& ./dracula.ps1 bindings --project ./examples/bridge --check
 Push-Location -LiteralPath ./cli
 try {
     & $env:BLOOD_EXE test --engine native --frozen

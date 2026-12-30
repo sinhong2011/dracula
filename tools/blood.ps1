@@ -46,6 +46,15 @@ if ($IsWindows) {
     $env:Path = "$env:ProgramFiles\LLVM\bin;$env:Path"
 }
 $mode = if ($Release) { '--release' } else { '--dev' }
+function Sync-DraculaContract {
+    # Use only the kit's reader. The project contributes data, never a script.
+    if ((Test-Path -LiteralPath "$Workspace/dracula.bridge.json" -PathType Leaf) -or
+        (Test-Path -LiteralPath "$Workspace/app/dracula_bindings.blood" -PathType Leaf) -or
+        (Test-Path -LiteralPath "$Workspace/dracula_bindings.blood" -PathType Leaf)) {
+        & "$PSScriptRoot/bindings.ps1" -Managed -Check:(!$Watch) 6>$null
+    }
+}
+if ($Command -in 'check','lint','test') { Sync-DraculaContract }
 switch ($Command) {
     'check' { & $compiler check --frozen; exit $LASTEXITCODE }
     'lint'  { & $compiler lint --frozen; exit $LASTEXITCODE }
@@ -77,6 +86,7 @@ if ($IsWindows -and $Command -in 'build','run','dev','package') {
     }
 }
 function Invoke-DraculaBuild {
+    Sync-DraculaContract
     $buildArgs = @('build', "$Entry.main", '--frozen', $mode, '-o', $binary)
     if ($BuildProfile) {
         # The profile shares stderr with compiler and linker diagnostics.
@@ -132,7 +142,7 @@ function Stop-DraculaPreview([hashtable]$Session) {
 if ($Watch) {
     $session = @{}
     try {
-        & "$PSScriptRoot/watch.ps1" -Build {
+        & "$PSScriptRoot/watch.ps1" -ManagedBindings:(Test-Path -LiteralPath "$Workspace/dracula.bridge.json" -PathType Leaf) -Build {
             Invoke-DraculaBuild
             if ($Command -eq 'dev') {
                 # Do not lock the compiler's target on Windows. A failed build

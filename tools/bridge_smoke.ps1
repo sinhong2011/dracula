@@ -20,6 +20,33 @@ try {
     & $cli bindings --project $project --check
     & "$project/dracula.ps1" bindings --check
 
+    # Extend the disposable app with a second, non-Copy request. Both
+    # languages must agree on nested data and preserve a null option.
+    @'
+
+@derive(std.Json)
+struct Item { name: str, checked: bool, weight: f64, serial: u64 }
+@derive(std.Json)
+struct Batch { items: Vec<Item>, note: Option<str> }
+'@ | Add-Content -LiteralPath "$project/app/contract.blood" -Encoding utf8NoBOM
+    @'
+
+fn echo_batch(mut _model: Model, move batch: Batch) -> Result<Batch, str> {
+    if batch.note is .Some(note) {
+        if note == "oversize" {
+            return .Ok { value: Batch { items: [], note: .Some(std.text.repeat("x", 65500)) } }
+        }
+        if note == "escaped" { return .Err { error: std.text.repeat("\n", 32768) } }
+    }
+    .Ok { value: move batch }
+}
+'@ | Add-Content -LiteralPath "$project/app/main.blood" -Encoding utf8NoBOM
+    $schema = Get-Content -Raw -LiteralPath "$project/dracula.bridge.json" | ConvertFrom-Json -AsHashtable
+    $schema.calls['items.echo'] = @{ handler='echo_batch'; input='Batch'; output='Batch' }
+    $schema | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$project/dracula.bridge.json" -Encoding utf8NoBOM
+    & "$project/dracula.ps1" bindings
+    & "$project/dracula.ps1" bindings --check
+
     # Compile the real client and its consumer as one inline ES module. Only
     # verify.done and the unregistered method are outside the application schema.
     $probe = @'
@@ -32,6 +59,28 @@ async function verifyBridge() {
   await call('counter.add', {delta: 9}).then(
     () => { throw new Error('Invalid value accepted') },
     e => { if (e.message !== 'Invalid delta') throw e })
+  // Bypass the generated client to exercise the independent native checks.
+  for (const payload of [{delta:1, extra:true}, {delta:"1"}, {}, {delta:0.5}, {delta:2 ** 53}]) {
+    await dracula.call('counter.add', payload).then(
+      () => { throw new Error('Invalid payload accepted') },
+      e => { if (e.message !== 'Invalid input') throw e })
+  }
+  const item = {name:'檔案 📁', checked:true, weight:1.5, serial:Number.MAX_SAFE_INTEGER}
+  for (const note of [null, '簡報']) {
+    const batch = await call('items.echo', {items:[item], note})
+    const copy = batch.items[0]
+    if (batch.note !== note || batch.items.length !== 1 || copy.name !== item.name ||
+        !copy.checked || copy.weight !== item.weight || copy.serial !== item.serial)
+      throw new Error('Nested record mismatch')
+  }
+  await dracula.call('items.echo', {items:[{...item, extra:'x'}], note:null}).then(
+    () => { throw new Error('Unknown nested field accepted') },
+    e => { if (e.message !== 'Invalid input') throw e })
+  for (const note of ['oversize', 'escaped']) {
+    await call('items.echo', {items:[], note}).then(
+      () => { throw new Error('Overflow accepted') },
+      e => { if (e.message !== 'Reply too large') throw e })
+  }
 
   const changed = new Promise<number>(resolve => {
     const stop = on('counter.changed', ({count}) => { stop(); resolve(count) })

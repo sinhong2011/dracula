@@ -22,11 +22,24 @@ Push-Location -LiteralPath $work
 try {
     $schema = Join-Path $work 'dracula.bridge.json'
     $client = Join-Path $work 'web/dracula.ts'
-    Copy-Item -LiteralPath "$sample/dracula.bridge.json" -Destination $schema
+    # Existing v1 projects use an explicit JSON schema without a Blood source.
+    @'
+{
+  "version": 1,
+  "calls": {
+    "counter.add": {
+      "input": { "delta": "number" },
+      "output": { "count": "number" }
+    }
+  },
+  "events": { "counter.changed": { "count": "number" } }
+}
+'@ | Set-Content -LiteralPath $schema -Encoding utf8NoBOM
     Assert-DraculaBindingError { & $generator -Check } 'missing or stale'
     if (Test-Path -LiteralPath $client) { throw 'Check created output.' }
     & $generator
-    if ([IO.File]::ReadAllText($client) -cne [IO.File]::ReadAllText("$sample/web/dracula.ts")) {
+    & $generator -OutFile 'second.ts'
+    if ([IO.File]::ReadAllText($client) -cne [IO.File]::ReadAllText("$work/second.ts")) {
         throw 'Generation depends on the output location.'
     }
     $valid = [IO.File]::ReadAllText($schema)

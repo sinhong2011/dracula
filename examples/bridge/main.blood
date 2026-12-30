@@ -23,12 +23,6 @@ document.querySelector('button').onclick = () => add(1)
 add(0)
 </script>"#
 
-@derive(Copy, std.Json)
-struct Change { delta: i64 }
-
-@derive(Copy, std.Json)
-struct Count { count: i64 }
-
 @derive(Copy)
 struct Model {
     count: i64 = 0
@@ -66,16 +60,14 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
     }
 }
 
-// The only web-callable method in this example. Validate both the input
-// record and its domain before changing the model.
-fn handle(mut model: Model, view: dracula.web.AppView, call: dracula.web.Call) -> bool needs { dracula.web.AppHost } {
-    if call.name != "counter.add" { return view.reject(call, "Unknown method") }
-    let change = call.input<Change>() catch { std.json.Bad { .. } => return view.reject(call, "Invalid input") }
+// The generated dispatcher has checked the wire format. The native handler
+// still owns authorization, domain constraints and all state changes.
+fn increment(mut model: Model, move change: Change) -> Result<Count, str> {
     if change.delta < 0 || change.delta > 1 || model.count + change.delta > 1000000 {
-        return view.reject(call, "Invalid delta")
+        return .Err { error: "Invalid delta" }
     }
     model.count += change.delta
-    view.reply(call, Count { count: model.count })
+    .Ok { value: Count { count: model.count } }
 }
 
 fn run(fragment: str, verify: bool) -> u8 needs { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
@@ -84,6 +76,7 @@ fn run(fragment: str, verify: bool) -> u8 needs { ui.WindowHost, dracula.web.Hos
     defer runner.close()
     let view = dracula.web.AppView.new(SLOT)
     defer view.close()
+    let api = BridgeApi.new()
     let options = dracula.Window { title: TITLE, width: 460.0, height: 260.0,
         min_width: 410.0, min_height: 252.0, idle_ms: 40 }
     let app = dracula.App.new(Model {}, false)
@@ -110,10 +103,10 @@ fn run(fragment: str, verify: bool) -> u8 needs { ui.WindowHost, dracula.web.Hos
                 let ack = call.input<Count>() catch { std.json.Bad { .. } => return 7 }
                 return if app.state.count == 1 && ack.count == 1 && sent == 1 { 0u8 } else { 8u8 }
             }
-            if !handle(mut app.state, view, call) && verify { return 3 }
+            if !api.handle(mut app.state, view, call) && verify { return 3 }
         }
         if sent != app.state.count {
-            if view.emit("counter.changed", Count { count: app.state.count }) { sent = app.state.count }
+            if api.emit_counter_changed(view, Count { count: app.state.count }) { sent = app.state.count }
             else if verify { return 4 }
             runner.invalidate_all()
             runner.wake_now()
