@@ -36,6 +36,25 @@ pub fn reply_stream_count(handle: u64) -> u32 {
     }) ?? 0u32
 }
 
+priv fn reply_tag(kind: dracula.ReplyKind) -> u32 {
+    match kind {
+        .Text => 1u32
+        .Html => 2u32
+        .OpenUI => 3u32
+        .ChatKit => 4u32
+    }
+}
+
+@export("reply_stream_pending")
+pub fn reply_stream_pending(handle: u64) -> u32 {
+    std.hot.try_with_box_mut<dracula.ReplyStream, u32>(handle, { mut stream =>
+        match stream.pending_kind() {
+            .Some(kind) => reply_tag(kind)
+            .None => 0u32
+        }
+    }) ?? 0u32
+}
+
 // The top byte identifies the block. The low 24 bits are its total UTF-8
 // length (at most 1 MiB). Never expose the parser's own storage to the host.
 // A short output buffer returns the size without copying a partial character.
@@ -48,13 +67,7 @@ priv fn read_block(blocks: [dracula.ReplyBlock], index: u64, offset: u64, mut ou
     if out.len >= count {
         for i in 0u64..count { out[i] = block.text.byte(offset + i) }
     }
-    let tag = match block.kind {
-        .Text => 1u32
-        .Html => 2u32
-        .OpenUI => 3u32
-        .ChatKit => 4u32
-    }
-    tag * 16777216u32 + length.to_u32()
+    reply_tag(block.kind) * 16777216u32 + length.to_u32()
 }
 
 @export("reply_stream_read")

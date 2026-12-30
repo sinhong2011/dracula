@@ -21,7 +21,7 @@ pub fn Html.parse(fragment: str, dark: bool = false) -> Option<Html> {
     if fragment.len() == 0 || fragment.len() > 524288 { return .None }
     for b in std.bytes.of_str(fragment) { if b == 0 { return .None } }
     let mode = if dark { "dark" } else { "light" }
-    .Some(Html { document: "<!doctype html><html class=\"$mode\">${POLICY}<style>${THEME}</style>${fragment}" })
+    .Some(Html { document: "<!doctype html><html class=\"$mode\" data-dracula-reply>${POLICY}<style>${THEME}</style>${fragment}" })
 }
 
 /// After the frame commits, follow the intersection with any scroll container

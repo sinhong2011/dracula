@@ -8,13 +8,13 @@ const WIDGET: str = "{\"type\":\"Card\",\"children\":[{\"type\":\"Title\",\"valu
 
 fn chart(compare: bool) -> str {
     let html = "<style>body{margin:0;padding:18px 26px;background:var(--card);font-size:14px;line-height:1.35}b{font-size:18px}section{display:grid;grid-template-columns:78px 1fr 30px;align-items:center;gap:10px;margin:11px 0}span{height:14px;background:var(--fill-active);border-radius:var(--radius-sm)}i{display:block;background:var(--chart-2);height:100%;border-radius:inherit}details{color:var(--muted-foreground);font-size:13px}strong{text-align:right}</style>"
-    html.push(if compare { "<b>Completed tasks by week</b>" } else { "<b>48 tasks completed</b>" })
+    html.push(if compare { "<header><b>Completed tasks by week</b></header>" } else { "<header><b>48 tasks completed</b></header>" })
     let labels: Vec<str> = if compare { ["Last week", "This week"] } else { ["Mon", "Tue", "Wed", "Thu", "Fri"] }
     let totals: Vec<u64> = if compare { [40u64, 48u64] } else { [8u64, 11u64, 7u64, 13u64, 9u64] }
     let max = if compare { 48u64 } else { 13u64 }
     for i in 0u64..labels.len() {
         let pct = totals[i] * 100 / max
-        html.push("<section>${labels[i]}<span><i style='width:$pct%'></i></span><strong>${totals[i]}</strong></section>")
+        html.push("<section data-dracula-motion='row'>${labels[i]}<span><i data-dracula-motion='bar' style='width:$pct%'></i></span><strong>${totals[i]}</strong></section>")
     }
     html.push("<details><summary>About these totals</summary>Only completed tasks are counted.</details>")
     move html

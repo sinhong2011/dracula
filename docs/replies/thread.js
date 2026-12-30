@@ -1,18 +1,68 @@
 import { htmlReply } from '../live/blood/html.js'
 import { openReplyStream } from '../live/blood/stream.js'
 
-// Replay UTF-8 bytes, including splits inside a multibyte character.
-// Real callers can pass an async iterable of Uint8Array to renderBlocks.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const words = typeof Intl.Segmenter === 'function' && new Intl.Segmenter(undefined, { granularity: 'word' })
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+// Start with small UTF-8 bursts for prose. Bound playback time even for
+// large embedded documents. Real callers pass their own async byte source.
 export async function* chunks(source, replay, signal, progress) {
   const data = new TextEncoder().encode(source)
   if (!data.length || data.length > 1048576) throw RangeError('Invalid reply size')
-  const size = replay ? Math.ceil(data.length / 42) : data.length
-  for (let offset = 0; offset < data.length; offset += size) {
-    if (replay) await new Promise(resolve => setTimeout(resolve, 65))
+  if (!replay) { yield data; return }
+  const lead = Math.min(6, Math.ceil(data.length / 36))
+  const body = Math.ceil(data.length / 15)
+  const tail = Math.ceil(data.length / 110)
+  let offset = 0
+  while (offset < data.length) {
+    await pause(62)
     signal.throwIfAborted()
+    const size = offset < 12 * lead ? lead : data.length - offset <= 2 * body ? tail : body
     const end = Math.min(data.length, offset + size)
-    if (replay) progress(Math.floor(end * 100 / data.length))
+    progress(Math.floor(end * 100 / data.length))
     yield data.subarray(offset, end)
+    offset = end
+  }
+}
+
+// Only animate the new suffix. Fold finished runs back into one text node
+// in source order, including when motion is disabled during a stream.
+function settle(event) {
+  const run = event.target
+  const node = run.parentNode
+  run.className = 'settled'
+  while (node?.firstElementChild?.className === 'settled') {
+    node.firstChild.appendData(node.firstElementChild.textContent)
+    node.firstElementChild.remove()
+  }
+}
+
+function appendText(node, suffix, burst) {
+  if (!suffix) return
+  if (!node.firstChild) node.append(document.createTextNode(''))
+  if (reduced.matches) {
+    // A preference change can precede delivery of animationcancel.
+    if (node.childElementCount) node.replaceChildren(document.createTextNode(node.textContent))
+    node.firstChild.appendData(suffix)
+    return
+  }
+  const parts = words && suffix.length <= 512
+    ? Array.from(words.segment(suffix), part => part.segment)
+    : [suffix]
+  const stride = Math.ceil(parts.length / (burst ? 12 : 4))
+  for (let i = 0; i < parts.length; i += stride) {
+    const text = parts.slice(i, i + stride).join('')
+    if (node.childElementCount >= 32) {
+      node.lastElementChild.firstChild.appendData(text)
+      continue
+    }
+    const run = document.createElement('span')
+    run.textContent = text
+    run.style.animationDelay = i / stride * (burst ? 18 : 9) + 'ms'
+    run.addEventListener('animationend', settle)
+    run.addEventListener('animationcancel', settle)
+    node.append(run)
   }
 }
 
@@ -22,8 +72,9 @@ function mount(node, block, options) {
   card.className = 'native-card'
   card.title = block.kind === 'openui' ? 'OpenUI Lang' : 'ChatKit'
   card.src = 'card.html'
+  let abort
   return new Promise((resolve, reject) => {
-    const abort = () => reject(signal.reason)
+    abort = () => reject(signal.reason)
     signal.addEventListener('abort', abort, { once: true })
     card.onload = async () => {
       try {
@@ -31,7 +82,7 @@ function mount(node, block, options) {
         await card.contentWindow.mountCard({
           bytes, lang, dark, kind: block.kind, text: block.text,
           onAction: action => {
-            if (!signal.aborted && !node.inert && card.isConnected) onAction(action)
+            if (!signal.aborted && card.isConnected && !node.closest('[inert]')) onAction(action)
           },
           onHeight: value => {
             if (!signal.aborted && Number.isFinite(value)) {
@@ -43,40 +94,62 @@ function mount(node, block, options) {
       } catch (err) { reject(err) }
     }
     card.onerror = () => reject(Error('Card unavailable'))
-    node.replaceChildren(card)
-  })
+    node.append(card)
+  }).finally(() => signal.removeEventListener('abort', abort))
 }
 
-// Parse and validate once across all chunks. Only the last text block can
-// grow. Leave previously mounted content in place as the reply arrives.
+// One slot per block, from the opening fence through the final preview.
+// Never pass an unfinished payload to either renderer.
 export async function renderBlocks(container, input, options) {
-  const { bytes, signal, title, dark } = options
+  const { bytes, signal, title, dark, sequence, onStage } = options
   const reader = await openReplyStream(bytes)
   const elements = []
-  let embeds = 0
-  async function update(blocks, complete) {
-    for (const [i, block] of blocks.entries()) {
+  let embeds = 0, cursor = 0, shown = 0
+
+  function slot(i, kind) {
+    if (elements[i]) return elements[i]
+    const node = document.createElement(kind === 'text' ? 'p' : 'div')
+    node.className = 'block ' + kind
+    if (kind !== 'text') {
+      if (++embeds > 8) throw RangeError('Too many embedded previews')
+      node.classList.add('pending')
+    }
+    elements.push(node)
+    container.append(node)
+    return node
+  }
+
+  async function update(blocks, pending) {
+    for (let i = cursor; i < blocks.length; ++i) {
+      const block = blocks[i]
+      // Space out the first few blocks of a single instant response.
+      // A streaming source supplies its own cadence.
+      if (sequence && i > 0 && i < 4 && !elements[i] && !reduced.matches) {
+        await pause(blocks[i - 1].kind === 'html' ? 220 : 135)
+      }
       signal.throwIfAborted()
-      let node = elements[i]
-      if (!node) {
-        node = document.createElement(block.kind === 'text' ? 'p' : 'div')
-        node.className = 'block ' + block.kind
-        elements.push(node)
-        if (block.kind !== 'text' && ++embeds > 8) throw RangeError('Too many embedded previews')
+      const node = slot(i, block.kind)
+      if (block.kind === 'text') {
+        const content = block.text.trim()
+        appendText(node, content.slice(shown), sequence)
+        shown = content.length
+        if (i === blocks.length - 1) break
+      } else {
         if (block.kind === 'html') {
           const frame = await htmlReply(block.text, title, dark)
           signal.throwIfAborted()
           node.append(frame)
+        } else {
+          await mount(node, block, options)
+          signal.throwIfAborted()
         }
-        container.append(node)
+        node.classList.remove('pending')
       }
-      if (block.kind === 'text') {
-        const content = block.text.trim()
-        if (node.textContent !== content) node.textContent = content
-      } else if (complete && block.kind !== 'html') {
-        await mount(node, block, options)
-      }
+      shown = 0
+      cursor = i + 1
     }
+    if (pending) slot(blocks.length, pending)
+    onStage?.(pending)
   }
   try {
     signal.throwIfAborted()
@@ -85,13 +158,13 @@ export async function renderBlocks(container, input, options) {
     for await (const chunk of input) {
       signal.throwIfAborted()
       if (!reader.push(chunk)) throw RangeError('Invalid block')
-      await update(reader.blocks(), false)
+      await update(reader.blocks(), reader.pendingKind())
     }
     signal.throwIfAborted()
     if (!reader.finish()) throw RangeError('Incomplete block')
     const blocks = reader.blocks()
     if (!blocks.some(block => block.text.trim())) throw RangeError('Empty message')
-    await update(blocks, true)
+    await update(blocks, null)
     signal.throwIfAborted()
     container.inert = false
   } catch (err) {

@@ -91,6 +91,10 @@ export async function openReplyStream(bytes) {
     },
     finish() { return !!wasm && call(() => Boolean(wasm.reply_stream_finish(handle))) },
     blocks() { return wasm ? call(snapshot) : [] },
+    pendingKind() {
+      if (!wasm?.reply_stream_pending) return null
+      return call(() => kinds[wasm.reply_stream_pending(handle)] ?? null)
+    },
     cancel() { if (wasm) call(() => wasm.reply_stream_cancel(handle)) },
     close() {
       if (!wasm) return

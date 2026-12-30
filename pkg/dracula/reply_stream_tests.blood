@@ -30,16 +30,38 @@ test "reply stream preserves every split across multibyte text CRLF and adjacent
 
 test "reply stream reveals prose immediately and holds unfinished fences until a full closing line" {
     let r = ReplyStream.new()
-    assert r.status() == .Reading && r.blocks().len == 0
+    assert r.status() == .Reading && r.blocks().len == 0 && r.pending_kind() is .None
     assert r.push("Hi ") && r.push([0xf0u8, 0x9fu8])
     assert r.blocks()[0].text == "Hi "
     assert r.push([0x99u8, 0x82u8]) && r.push("\n`")
     assert r.blocks()[0].text == "Hi 🙂\n"
-    assert r.push("``ht") && r.push("ml\r") && r.push("\n<b>A</b>\r\n```\r")
+    assert r.push("``ht") && r.push("ml\r") && r.pending_kind() is .None
+    assert r.push("\n") && r.pending_kind() is .Some(.Html)
+    assert r.push("<b>A</b>\r\n```\r") && r.pending_kind() is .Some(.Html)
     assert r.blocks().len == 1
     assert r.push("\nTail") && r.blocks().len == 3
+    assert r.pending_kind() is .None
     assert r.blocks()[1].text == "<b>A</b>" && r.blocks()[2].text == "Tail"
     assert r.finish()
+}
+
+test "reply stream reports just the pending widget kind until it commits or aborts" {
+    let r = ReplyStream.new()
+    assert r.push("```openui\nroot = Divider()\n```")
+    assert r.pending_kind() is .Some(.OpenUI) && r.blocks().len == 0
+    assert r.push("\n```chatkit\r\n") && r.pending_kind() is .Some(.ChatKit)
+    assert r.blocks().len == 1 && r.blocks()[0].kind == .OpenUI
+    assert r.push("{\"type\":\"Divider\"}\n```")
+    assert r.pending_kind() is .Some(.ChatKit) && r.blocks().len == 1
+    assert r.finish() && r.pending_kind() is .None && r.blocks().len == 2
+
+    let invalid = ReplyStream.new()
+    assert invalid.push("```chatkit\n{}") && invalid.pending_kind() is .Some(.ChatKit)
+    assert !invalid.push("\n```\n") && invalid.pending_kind() is .None
+    let cancelled = ReplyStream.new()
+    assert cancelled.push("```html\n<p>") && cancelled.pending_kind() is .Some(.Html)
+    cancelled.cancel()
+    assert cancelled.pending_kind() is .None && cancelled.blocks().len == 0
 }
 
 test "reply stream preserves literal code fences raw markup and column offsets" {
@@ -54,7 +76,10 @@ test "reply stream preserves literal code fences raw markup and column offsets" 
     ] {
         let r = ReplyStream.new()
         let data: [u8] = std.bytes.of_str(input)
-        for i in 0u64..data.len() { assert r.push(data[i..i + 1]) }
+        for i in 0u64..data.len() {
+            assert r.push(data[i..i + 1])
+            assert r.pending_kind() is .None
+        }
         assert r.finish() && r.blocks().len == 1
         assert r.blocks()[0].kind == .Text && r.blocks()[0].text == input
     }

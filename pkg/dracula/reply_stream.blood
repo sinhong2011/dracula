@@ -30,6 +30,12 @@ pub fn ReplyStream.new() -> ReplyStream { ReplyStream { pending: std.bytes.Bytes
 
 pub fn ReplyStream.status(r: ReplyStream) -> ReplyStatus { r.state }
 
+/// Indicates which placeholder to show after a complete opening fence.
+/// The unfinished body stays private until its closing fence and validation.
+pub fn ReplyStream.pending_kind(r: ReplyStream) -> Option<ReplyKind> {
+    if r.state == .Reading && r.fence != .Text { .Some(r.fence) } else { .None }
+}
+
 /// Borrow until the next mutation. Only the last text block can grow. Show
 /// previews while Reading, but enable app actions only after status is Done.
 /// A failed or cancelled reply discards all blocks, including earlier ones.

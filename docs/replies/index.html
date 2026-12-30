@@ -42,10 +42,6 @@
         <div class="question" id="prompt"></div>
         <div class="author"><img src="../mark.svg" width="22" height="22" alt="">Dracula</div>
         <div id="conversation" hidden></div>
-        <div id="reading" hidden>
-          <progress max="100" value="0"></progress>
-          <span role="status"></span>
-        </div>
         <div id="visual"></div>
         <div id="surface" data-component="genui" data-capture-scroll="true" data-manual hidden>
           <canvas id="back" aria-hidden="true"></canvas>
@@ -54,7 +50,13 @@
         </div>
         <div id="example-output" role="status"></div>
         <p id="error" role="alert" hidden></p>
-        <p id="note"></p>
+        <div class="feedback">
+          <div id="reading" hidden>
+            <progress max="100" value="0" aria-labelledby="stage"></progress>
+            <span id="stage" role="status"></span>
+          </div>
+          <p id="note"></p>
+        </div>
       </section>
     </div>
   </main>

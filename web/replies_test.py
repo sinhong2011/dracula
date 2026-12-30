@@ -17,6 +17,46 @@ def press_card(page, selector):
     page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
 
 
+def check_incremental(page):
+    # Resume the generator after each update, independent of CPU / network speed.
+    state = page.evaluate(r"""async () => {
+        const {renderBlocks} = await import('./thread.js')
+        const bytes = await (await fetch('replies.wasm')).arrayBuffer()
+        const message = document.createElement('div')
+        message.className = 'message'
+        document.querySelector('#conversation').append(message)
+        const {signal} = new AbortController()
+        const encode = s => new TextEncoder().encode(s)
+        const result = {}
+        async function* data() {
+            yield encode('第一')
+            const head = message.querySelector('.text').firstChild
+            result.animating = message.getAnimations({subtree:true}).some(a => a.animationName === 'ink')
+            yield encode('段 👋\n```html\n<ul><li>private')
+            const slot = message.querySelector('.html.pending')
+            result.hidden = !!slot && !message.querySelector('iframe') && !message.textContent.includes('private')
+            yield encode('</li></ul>\n```\n第二段\n```openui\n')
+            const visual = slot.querySelector('iframe')
+            result.stable = !!visual && head === message.querySelector('.text').firstChild
+            result.pending = !!message.querySelector('.openui.pending')
+            yield encode('root = Button("Next", @ToAssistant("go"))\n```\n')
+            result.locked = message.inert && !!message.querySelector('.native-card')
+            yield encode('完成')
+            result.once = visual === message.querySelector('.html iframe')
+        }
+        try {
+            await renderBlocks(message, data(), {bytes, signal, lang:'zh-Hant', title:'Sample', onAction() {}})
+            result.done = !message.inert && !message.hasAttribute('aria-busy') && !message.querySelector('.pending')
+            result.text = Array.from(message.querySelectorAll('.text'), node => node.textContent)
+            return result
+        } finally {
+            message.remove()
+        }
+    }""")
+    assert state.pop("text") == ["第一段 👋", "第二段", "完成"], state
+    assert all(state.values()), state
+
+
 def check_mixed(page, lang):
     initial = "#conversation > .message:first-child iframe.native-card"
     following = "#conversation .follow iframe.native-card"
@@ -29,22 +69,53 @@ def check_mixed(page, lang):
     press_card(page, following)
     expect(page.locator(".follow")).to_have_count(0)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    if lang == "en":
+        # Follow a long response, then leave the reader at their chosen line.
+        prose = "\n".join(f"Item {i} 👋" for i in range(300))
+        page.locator("#source").fill(prose)
+        page.locator("#stream").click()
+        page.wait_for_function("document.querySelector('#conversation').scrollTop > 250")
+        thread = page.locator("#conversation")
+        thread.evaluate("el => el.scrollTop = 60")
+        expect(page.locator("#reading")).to_be_hidden(timeout=9000)
+        expect(thread.locator(".text span")).to_have_count(0)
+        assert abs(thread.evaluate("el => el.scrollTop") - 60) < 2
+        assert thread.locator(".text").text_content() == prose
     if lang != "zh-Hant":
         return
     # Incomplete and cancelled messages cannot leave any live actions behind.
     editor = page.locator("#source")
     draft = editor.input_value()
+    check_incremental(page)
     page.locator("#stream").click()
     expect(page.locator("#reading")).to_be_visible()
     expect(page.locator("#conversation .text").first).to_be_visible()
     expect(page.locator(initial)).to_have_count(0)
+    expect(page.locator(".html.pending")).to_be_visible()
+    expect(page.locator("#conversation iframe")).to_have_count(0)
+    page.emulate_media(reduced_motion="reduce")
+    assert page.locator(".html.pending").evaluate(
+        "el => ['::before','::after'].every(p => getComputedStyle(el, p).animationName === 'none')"
+    )
     page.locator("#stream").click()
+    page.emulate_media(reduced_motion="no-preference")
     expect(page.locator("#reading")).to_be_hidden()
     expect(editor).to_have_value(draft)
     expect(page.locator("#conversation iframe")).to_have_count(0)
+    expect(page.locator(".pending")).to_have_count(0)
     page.locator("#stream").click()
     expect(page.locator("#reading")).to_be_hidden(timeout=9000)
     expect(page.frame_locator(initial).locator("#access button")).to_be_visible()
+    expect(page.locator("#conversation .text span")).to_have_count(0)
+    expect(page.locator("#conversation .text").first).to_have_text(draft.splitlines()[0])
+    page.emulate_media(reduced_motion="reduce")
+    page.locator("#apply").click()
+    expect(page.frame_locator(initial).locator("#access button")).to_be_visible()
+    expect(page.locator("#conversation .text span")).to_have_count(0)
+    bars = page.frame_locator("#conversation .html iframe").locator('i b')
+    expect(bars.first).to_have_css("animation-name", "none")
+    expect(bars.first).to_have_css("clip-path", "none")
+    page.emulate_media(reduced_motion="no-preference")
     editor.fill(draft + "\n```chatkit\n{")
     page.locator("#apply").click()
     expect(page.locator("#error")).to_be_visible()
@@ -71,6 +142,11 @@ def check(page, url, lang):
     page.locator("[data-mode=html]").click()
     frame = page.frame_locator("#visual iframe")
     expect(frame.locator("li")).to_have_count(5)
+    expect(frame.locator("li").first).to_have_css("animation-name", "dracula-reply-enter")
+    expect(frame.locator("i b").last).to_have_css("animation-name", "dracula-reply-fill")
+    assert frame.locator("i b").evaluate_all(
+        "els => new Set(els.map(el => getComputedStyle(el).animationDelay)).size"
+    ) == 5
     expect(page.locator("#visual iframe")).to_have_attribute("sandbox", "")
     expect(frame.locator("i b").first).to_have_css("background-color", "oklch(0.6 0.1062 184.7)")
     frame.locator("summary").click()

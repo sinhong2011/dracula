@@ -21,6 +21,23 @@ const expected = [
   { kind: 'text', text: 'Done' },
 ]
 
+// Only a complete opening line announces a pending block. The adapter cannot
+// see any of its contents until the parser accepts the closing line.
+for (const [kind, body] of [['html', html], ['openui', open], ['chatkit', widget]]) {
+  const stream = await openReplyStream(bytes)
+  const opener = encode(fence + kind + '\r\n')
+  const input = encode(fence + kind + '\r\n' + body + '\r\n' + fence + '\r\n')
+  for (let i = 0; i < input.length; i++) {
+    assert.equal(stream.pendingKind(), i >= opener.length ? kind : null)
+    assert.deepEqual(stream.blocks(), [])
+    assert.ok(stream.push(input.subarray(i, i + 1)))
+  }
+  assert.equal(stream.pendingKind(), null)
+  assert.deepEqual(stream.blocks(), [{ kind, text: body }])
+  stream.close()
+  assert.equal(stream.pendingKind(), null)
+}
+
 // Byte boundaries may split a scalar, language tag, closing fence or payload.
 for (const size of [1, 7, 1024]) {
   const stream = await openReplyStream(bytes)
@@ -51,13 +68,19 @@ for (const size of [1, 7, 1024]) {
   assert.deepEqual(before, [{ kind: 'text', text: 'one' }])
   assert.ok(a.push(encode(' two\r\n' + fence + 'html\r\n' + html + '\r\n' + fence)))
   const pending = a.blocks()
+  assert.equal(a.pendingKind(), 'html')
   assert.deepEqual(pending, [{ kind: 'text', text: 'one two\r\n' }])
   assert.equal(before[0].text, 'one')
   assert.ok(a.finish())
+  assert.equal(a.pendingKind(), null)
   assert.equal(a.blocks()[0], pending[0])
   assert.deepEqual(a.blocks()[1], { kind: 'html', text: html })
-  assert.ok(b.push(encode('other')))
+  assert.ok(b.push(encode(fence + 'python\n' + fence + 'openui\n')))
+  assert.equal(b.pendingKind(), null)
+  assert.ok(b.push(encode(fence + '\n' + fence + 'openui\n')))
+  assert.equal(b.pendingKind(), 'openui')
   b.cancel()
+  assert.equal(b.pendingKind(), null)
   assert.equal(b.finish(), false)
   assert.deepEqual(b.blocks(), [])
   assert.equal(b.push(encode('late')), false)
@@ -92,6 +115,7 @@ for (const invalid of [
   assert.equal(stream.blocks().length, 1)
   stream.push(invalid)
   assert.equal(stream.finish(), false)
+  assert.equal(stream.pendingKind(), null)
   assert.deepEqual(stream.blocks(), [])
   stream.close()
 }

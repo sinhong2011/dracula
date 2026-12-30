@@ -44,7 +44,7 @@ details { color: var(--muted-foreground); font-size: 13px }
 </style>
 <header><strong>48</strong>${tasks}<small>↑ 20%</small></header>
 <ul>
-${[8,11,7,13,9].map((n,i)=>`  <li><span>${days[i]}</span><i><b style="width:${Math.round(n/13*100)}%"></b></i><em>${n}</em></li>`).join('\n')}
+${[8,11,7,13,9].map((n,i)=>`  <li><span>${days[i]}</span><i><b data-dracula-motion="bar" style="width:${Math.round(n/13*100)}%"></b></i><em>${n}</em></li>`).join('\n')}
 </ul>
 <details><summary>${compare}</summary>${t('40 last week, 48 this week.', '上週 40 項，這週 48 項。', '上周 40 项，本周 48 项。')}</details>`,
   openui: `root = Card([title, progress, detail, compare])
@@ -81,6 +81,8 @@ let native, binary, current
 const conversation = $('#conversation')
 const stream = $('#stream')
 const reading = $('#reading')
+const progress = reading.querySelector('progress')
+const stageLabel = $('#stage')
 const copyPrompt = $('#copy-prompt')
 const copyLabel = t('Copy AI prompt', '複製提示詞', '复制提示词')
 copyPrompt.textContent = copyLabel
@@ -118,15 +120,41 @@ function playback(active) {
   stream.textContent = active ? t('Stop', '停止', '停止') : t('Play stream', '模擬串流', '模拟流式输出')
   stream.setAttribute('aria-pressed', String(active))
   if (active) {
-    reading.querySelector('progress').value = 0
-    reading.querySelector('span').textContent = t('Receiving reply…', '正在接收回覆…', '正在接收回复…')
+    progress.value = 0
+    showStage(null)
   }
+}
+
+function showStage(kind) {
+  const label = kind === 'html' ? t('Preparing visual…', '正在準備圖文…', '正在准备图文…')
+    : kind ? t('Preparing controls…', '正在準備元件…', '正在准备组件…')
+    : t('Receiving reply…', '正在接收回覆…', '正在接收回复…')
+  if (stageLabel.textContent !== label) stageLabel.textContent = label
 }
 
 function isComparison(event) {
   if (event.format === 'openui') return event.action === 'ToAssistant' && event.payload === 'Compare weeks'
   if (event.action !== 'tasks.compare') return false
   try { return JSON.parse(event.payload)?.weeks === 2 } catch { return false }
+}
+
+// Keep new lines visible unless the reader scrolls back into the reply.
+function trackEnd(message) {
+  let pinned = true
+  function scrolled() {
+    pinned = conversation.scrollHeight - conversation.scrollTop - conversation.clientHeight < 16
+  }
+  function reveal() {
+    if (pinned && message.isConnected) conversation.scrollTop = conversation.scrollHeight
+  }
+  const resize = new ResizeObserver(reveal)
+  resize.observe(message)
+  conversation.addEventListener('scroll', scrolled)
+  return () => {
+    resize.disconnect()
+    conversation.removeEventListener('scroll', scrolled)
+    reveal()
+  }
 }
 
 async function showMixed(text, replay, signal) {
@@ -137,7 +165,6 @@ async function showMixed(text, replay, signal) {
   conversation.replaceChildren(response)
   let follow
   const options = { bytes, dark, lang, title, signal, onAction }
-  const progress = pct => { reading.querySelector('progress').value = pct }
   function onAction(event) {
     if (signal.aborted) return
     follow?.remove()
@@ -170,7 +197,14 @@ async function showMixed(text, replay, signal) {
       if (!signal.aborted) turn.textContent = followup
     })
   }
-  await renderBlocks(response, chunks(text, replay, signal, progress), options)
+  const stopTracking = replay && trackEnd(response)
+  try {
+    await renderBlocks(response, chunks(text, replay, signal, pct => { progress.value = pct }), {
+      ...options, sequence: !replay, onStage: replay ? showStage : null
+    })
+  } finally {
+    if (stopTracking) stopTracking()
+  }
 }
 
 async function render(replay = false) {
@@ -186,6 +220,9 @@ async function render(replay = false) {
   frame.hidden = !html
   frame.replaceChildren()
   surface.hidden = html || mixed
+  // Keep the stop control and reading status in place during a replay.
+  conversation.style.minHeight = mixed && !conversation.hidden
+    ? conversation.getBoundingClientRect().height + 'px' : ''
   conversation.hidden = !mixed
   conversation.replaceChildren()
   document.body.classList.toggle('mixed', mixed)
@@ -217,7 +254,10 @@ async function render(replay = false) {
       : t('Could not load the renderer. Try again.', '無法載入預覽，請重試。', '无法载入预览，请重试。')
     error.hidden = false
   } finally {
-    if (!signal.aborted) playback(false)
+    if (!signal.aborted) {
+      conversation.style.minHeight = ''
+      playback(false)
+    }
   }
 }
 
@@ -246,6 +286,7 @@ stream.onclick = () => {
   } else {
     current.abort()
     conversation.replaceChildren()
+    conversation.style.minHeight = ''
     playback(false)
     $('#note').textContent = t('Playback stopped. Your draft is unchanged.', '已停止串流，編輯內容已保留。', '已停止流式播放，编辑内容已保留。')
   }

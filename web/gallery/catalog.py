@@ -920,6 +920,10 @@ Use the [integration guide]({SITE}genui.md), [mixed reply prompt]({SITE}replies/
 and [playground]({SITE}replies/#mixed) for model-generated replies.
 Feed decoded UTF-8 message chunks to `dracula.ReplyStream` and wait for `finish()`
 before enabling actions. Plain text can surround fenced html, openui and chatkit blocks.
+Reserve space with `stream.pending_kind()` or JavaScript `reader.pendingKind()`. Render a
+fenced body only when it appears in `blocks()`. Keep each card key stable across chunks.
+HTML lists and table rows enter automatically. Use `data-dracula-motion="row"` on a
+custom row and `data-dracula-motion="bar"` on a chart fill with its final width.
 Parse complete supported OpenUI Lang or ChatKit widget blocks with `dracula.GenUi.parse`,
 render with `dracula.generated`, and allowlist each action in the application.
 For self-contained HTML use the optional `dracula.web` package and [theme tokens]({SITE}live/blood/tokens.css).

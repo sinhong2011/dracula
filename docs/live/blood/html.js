@@ -33,6 +33,7 @@ export async function htmlReply(source, title, dark = false) {
     }
     for (const { name, value } of Array.from(el.attributes)) {
       if (allowed.has(name.toLowerCase()) || name.startsWith('aria-')) continue
+      if (name === 'data-dracula-motion' && (value === 'row' || value === 'bar')) continue
       if (name === 'src' && el.localName === 'img' && /^data:image\/(png|jpeg|gif|webp);base64,/i.test(value)) continue
       el.removeAttribute(name)
     }
@@ -42,7 +43,7 @@ export async function htmlReply(source, title, dark = false) {
   frame.setAttribute('sandbox', '')
   frame.referrerPolicy = 'no-referrer'
   frame.srcdoc = '<!doctype html><html class="' + (dark ? 'dark' : 'light') +
-    '"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
+    '" data-dracula-reply><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
     policy + '"><style>' + await theme + '</style>' +
     template.innerHTML
   return frame

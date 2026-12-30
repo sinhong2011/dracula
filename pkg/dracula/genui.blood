@@ -33,11 +33,61 @@ pub fn GenUi.parse(format: GenFormat, source: str) -> Option<GenUi> {
 
 pub fn GenUi.nodes(doc: GenUi) -> [GenNode] { std.buf.view_of(doc.data) }
 
+// One clock per mounted reply, not one spring per label. The tree is already
+// in visual order. Skip leading containers and cap the stagger on long cards.
+@derive(Copy)
+priv struct ReplyReveal {
+    first: u64
+    step: f32
+    elapsed: f32
+}
+
+priv fn reply_reveal<Msg>(mut v: ui.View<Msg>, items: [GenNode]) -> ReplyReveal {
+    let first = 0u64
+    while first < items.len {
+        let kind = items[first].kind
+        if kind != .Card && kind != .Row && kind != .Stack { break }
+        first += 1
+    }
+    if first == items.len { return ReplyReveal { first, step: 0.0, elapsed: 1.0 } }
+    let slots = (items.len - first - 1).to_f32()
+    let stagger = std.f32.min(0.168, 0.028 * slots)
+    let duration = 0.180 + stagger
+    // Blood 0.0.26 starts named springs at rest and skips child enter effects
+    // under a new parent. Seed only a newly appended track. Blood still owns
+    // timing, probe rollback, preference changes and retirement on unmount.
+    let before = v.springs.items.len()
+    let phase = v.spring("reveal", 1.0, motion.TRAIL)
+    if v.springs.items.len() > before && v.springs.pref is .Full {
+        v.springs.items[before].track.shift(-1.0, .Rate(1.0 / duration), v.now_ns)
+        phase = 0.0
+    }
+    ReplyReveal { first, step: stagger / std.f32.max(1.0, slots), elapsed: phase * duration }
+}
+
+priv fn ReplyReveal.amount(r: ReplyReveal, pos: u64) -> f32 {
+    let t = ui.clamp01((r.elapsed - (pos - r.first).to_f32() * r.step) / 0.180)
+    1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
+}
+
+// Paint-only changes keep the final geometry, focus rings and hit targets
+// available even before the later controls finish entering.
+priv fn reveal_ink(p: Palette, t: f32) -> Palette {
+    if t >= 1.0 { return p }
+    Palette {
+        ink: p.ink.scale_alpha(t), muted: p.muted.scale_alpha(t)
+        surface: p.surface.scale_alpha(t), line: p.line.scale_alpha(t)
+        accent: p.accent.scale_alpha(t), on_accent: p.on_accent.scale_alpha(t)
+        ..p
+    }
+}
+
 // The depth and size caps are enforced before mounting any of the controls.
 priv fn gen_branch<Msg>(mut v: ui.View<Msg>, p: Palette, items: [GenNode],
-    pos: u64, width: f32, press: |u64| -> Msg) {
+    pos: u64, width: f32, reveal: ReplyReveal, press: |u64| -> Msg) {
     let item = items[pos]
     let id = "node-$pos"
+    let t = if pos < reveal.first { 1.0f32 } else { reveal.amount(pos) }
     match item.kind {
         .Stack | .Card | .Row => {
             let card = item.kind == .Card
@@ -59,7 +109,7 @@ priv fn gen_branch<Msg>(mut v: ui.View<Msg>, p: Palette, items: [GenNode],
                         if items[i].depth <= item.depth { break }
                         if items[i].depth == item.depth + 1 {
                             v.col("cell-$i", ui.Box { w: .Fixed(cell) }) { mut v =>
-                                gen_branch(mut v, p, items, i, cell, press)
+                                gen_branch(mut v, p, items, i, cell, reveal, press)
                             }
                         }
                     }
@@ -69,21 +119,24 @@ priv fn gen_branch<Msg>(mut v: ui.View<Msg>, p: Palette, items: [GenNode],
                     for i in pos + 1..items.len {
                         if items[i].depth <= item.depth { break }
                         if items[i].depth == item.depth + 1 {
-                            gen_branch(mut v, p, items, i, inner, press)
+                            gen_branch(mut v, p, items, i, inner, reveal, press)
                         }
                     }
                 }
             }
         }
-        .Title => paragraph(mut v, p, id, item.text, .Heading)
-        .Text => paragraph(mut v, p, id, item.text, .Body)
-        .Caption => paragraph(mut v, p, id, item.text, .Muted)
-        .Badge => badge(mut v, p, id, fit(mut v, item.text, .Caption, width - 20.0), .Info)
+        .Title | .Text | .Caption => {
+            let role: TextRole = match item.kind { .Title => .Heading, .Caption => .Muted, _ => .Body }
+            paragraph(mut v, reveal_ink(p, t), id, item.text, role)
+            if t < 1.0 { let _ = v.slide_text(0.0, 4.0 * (1.0 - t), 0.0) }
+        }
+        .Badge => badge(mut v, reveal_ink(p, t), id, fit(mut v, item.text, .Caption, width - 20.0), .Info)
         .Divider => {
-            let line = v.style(ui.Style { bg: .Some(p.line) })
+            let line = v.style(ui.Style { bg: .Some(p.line.scale_alpha(t)) })
             v.rect(id, ui.Box { style: line, h: .Fixed(1.0) })
         }
-        .Progress => progress(mut v, id, "fill-$pos", ui.Size { w: width, h: 7.0 }, p.line, p.accent, item.value)
+        .Progress => progress(mut v, id, "fill-$pos", ui.Size { w: width, h: 7.0 },
+            p.line.scale_alpha(t), p.accent, item.value * t, 1.0, t < 1.0)
         .Button => {
             let font = ui.Font.sized(14.0, ui.FACE_MEDIUM)
             let label = fit_font(mut v, item.text, font, width - 32.0)
@@ -92,7 +145,7 @@ priv fn gen_branch<Msg>(mut v: ui.View<Msg>, p: Palette, items: [GenNode],
                 // The browser can substitute a wider CJK face than OutlineText measured.
                 let button_width = std.f32.min(width, widget_width(mut v, label, font, 15.0) + 30.0)
                 let tone: ActionTone = if item.secondary { .Plain } else { .Primary }
-                action_box(mut v, p, id, label, tone, .Fixed(button_width), press(pos))
+                action_box(mut v, reveal_ink(p, 0.4 + 0.6 * t), id, label, tone, .Fixed(button_width), press(pos))
             }
         }
     }
@@ -104,6 +157,7 @@ pub fn generated<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, doc: GenUi,
     width: f32, press: |u64| -> Msg) {
     if !(width > 0.0) || !std.f32.is_finite(width) || doc.nodes().len == 0 { return }
     v.col(key, ui.Box { w: .Fixed(width) }) { mut v =>
-        gen_branch(mut v, p, doc.nodes(), 0, width, press)
+        let reveal = reply_reveal(mut v, doc.nodes())
+        gen_branch(mut v, p, doc.nodes(), 0, width, reveal, press)
     }
 }

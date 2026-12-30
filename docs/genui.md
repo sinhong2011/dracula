@@ -32,9 +32,17 @@ let blocks = dracula.ReplyStream.into_blocks(move stream)
 
 Here `chunks` supplies byte slices. Keep a stream per message and call `stream.cancel()` if the turn is interrupted. Each block exposes `kind`, `text` and an optional parsed `ui`. Use `dracula.paragraph` for text, `dracula.web.Html.parse` for HTML and `dracula.generated` for the parsed native tree. The decoder accepts up to 1 MiB per turn and 64 blocks. The playground displays at most eight embedded previews per message.
 
+### Progressive rendering
+
+While bytes arrive, append just the new text at the end of the current paragraph. After a complete opening fence, `stream.pending_kind()` reports `.Some(.Html)`, `.Some(.OpenUI)` or `.Some(.ChatKit)`. Reserve space at the next block index. The body stays private until the block closes. Replace that placeholder once and leave earlier previews mounted. Outside a recognized fence the result is `.None`.
+
+Give each `dracula.generated` card a stable key for the life of the reply. Text, badges and progress bars enter in reading order on mount. Reusing the key keeps ordinary redraws and clicks from replaying the entrance. Use a fresh key for a new message. The layout and button hit areas stay fixed throughout. Reduced and Instant motion show the final state immediately.
+
 ### Browser integration
 
 The [JavaScript adapter](https://github.com/sinhong2011/dracula/blob/main/docs/live/blood/stream.js) calls the same Blood decoder through WebAssembly. Use one `openReplyStream(bytes)` per response, passing the `ArrayBuffer` of `replies.wasm`, then push `Uint8Array` chunks. Read `blocks()` for ordered `{kind, text}` snapshots and call `close()` in a `finally` block. The [thread renderer](https://github.com/sinhong2011/dracula/blob/main/docs/replies/thread.js) accepts an async iterable of bytes and an abort signal.
+
+In JavaScript, `reader.pendingKind()` returns `'html'`, `'openui'`, `'chatkit'` or `null`. The playground fades in new words and reserves space for the pending block. **Play stream** simulates chunk timing locally. For a real model, pass decoded message bytes to `renderBlocks` in arrival order. Leave `sequence` unset so the transport controls the pace.
 
 For a native card, [start](https://github.com/sinhong2011/dracula/blob/main/docs/live/blood/host.js) accepts `onReplyHeight(height)` in CSS pixels and `onReplyAction({format, action, payload, index})`. Pass `true` as the fourth argument of `setReply(format, text, dark, compact)` to handle events outside the card. Treat all action data as untrusted. The playground implements only local comparisons and displays unrecognized events as text.
 
@@ -162,6 +170,15 @@ pub fn main() -> u8 {
 `Html.parse` accepts 1–524,288 bytes and rejects embedded NUL bytes. The preview supports inline CSS and data images. Its policy disables scripts, remote resources and form submissions. Keep event handling in native controls. The example displays a native summary if the host reports `.Unavailable`, including on Linux and Windows builds without WebView2 support.
 
 ## Style an HTML reply
+
+Headings, list items and table rows enter in sequence inside the preview. Mark a custom row with `data-dracula-motion="row"` and put `data-dracula-motion="bar"` on a chart fill to reveal it horizontally. Set the final width in the markup. These effects use CSS in both the browser sandbox and desktop WebView and honor `prefers-reduced-motion`.
+
+```html
+<div data-dracula-motion="row">
+  8 of 10 tasks complete
+  <div data-dracula-motion="bar" style="width:80%;height:8px;background:var(--chart-2)"></div>
+</div>
+```
 
 Dracula embeds a small set of [Ashlar UI design tokens](https://github.com/ashlarjs/ashlar-ui/tree/main/packages/tokens) in each preview. The [CSS file](https://sinhong2011.github.io/dracula/live/blood/tokens.css) is shared with the playground. Call `dracula.web.Html.parse(fragment, true)` for dark mode. The default is light. The same CSS can be used in an existing WebUI by applying the `dark` class to its document element.
 

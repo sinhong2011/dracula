@@ -81,7 +81,7 @@ python web/gallery/focus_test.py
 python -B web/replies_test.py
 ```
 
-The [visual replies test](replies_test.py) exercises the mixed conversation, stream playback, cancellation, both native input formats, the isolated HTML preview, disabled scripts and external resources, theme changes, CJK button widths and recovery from malformed replies. The [stream suite](stream_test.mjs) feeds arbitrary byte boundaries into the same Blood decoder used by the desktop example. See the [integration guide](../docs/genui.md) for both APIs.
+The [visual replies test](replies_test.py) checks progressive text, pending previews, scroll position, cancellation and reduced motion. It also covers native actions, the isolated HTML preview, disabled scripts and external resources, theme changes, CJK button widths and recovery from malformed replies. The [stream suite](stream_test.mjs) feeds arbitrary byte boundaries into the same Blood decoder used by the desktop example. See the [integration guide](../docs/genui.md) for both APIs.
 
 ## Attribution
 
