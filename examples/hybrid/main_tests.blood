@@ -1,0 +1,36 @@
+namespace hybrid
+
+fn route(mut app: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut app, move msg, mut cmds)
+    move cmds
+}
+
+test "one conversation switches from OpenUI to ChatKit and back through native controls" {
+    let .Some(daily) = dracula.GenUi.parse(.OpenUI, OPEN) else { assert false; return }
+    let .Some(weekly) = dracula.GenUi.parse(.ChatKit, WIDGET) else { assert false; return }
+    let app = dracula.App.new(Model { daily: move daily, weekly: move weekly }, false)
+    let scene = ui.Scene.open<Msg>(256, 660.0, 610.0)
+    scene.prefer(.Instant)
+    let sh = ui.FakeShell {}
+    let response = ui.key("thread").child("response")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert scene.surface(SLOT) is .Some(s) && s.visible && s.rect.h == 250.0
+    let day = response.child("day").child("node-0").child("node-2")
+    let week = response.child("week").child("node-0").child("node-3")
+    assert dracula.testing.click(mut scene, mut app, day, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.compare && scene.rect_of(day) is .None
+    assert app.state.weekly.nodes()[3].payload == "{\"days\":5}"
+    assert dracula.testing.click(mut scene, mut app, week, draw, route)
+    assert !app.state.compare
+    app.state.offline = true
+    scene.invalidate()
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert scene.surface(SLOT) is .None && scene.rect_of(day) is .Some(_)
+}
+
+test "incomplete or oversized model output mounts no native controls" {
+    assert dracula.GenUi.parse(.ChatKit, "{\"type\":\"Button\"") is .None
+    assert dracula.GenUi.parse(.OpenUI, "root = Stack([") is .None
+    assert dracula.GenUi.parse(.OpenUI, std.text.repeat("a", 32769)) is .None
+}

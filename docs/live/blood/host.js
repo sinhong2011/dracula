@@ -714,7 +714,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       // Canvas text outside a control (a tab panel, answer or live result)
       // is otherwise missing from the browser accessibility tree.
       if (output && (tabs || disclosure || [
-        'ring', 'progress', 'stepper', 'search-field', 'tag-group', 'badge', 'avatar', 'pagination',
+        'genui', 'ring', 'progress', 'stepper', 'search-field', 'tag-group', 'badge', 'avatar', 'pagination',
         'swatch-picker', 'kbd', 'stat-card', 'empty-state', 'skeleton', 'progress-tracker',
         'button-group', 'time-picker', 'avatar-group', 'banner', 'bar-chart', 'area-chart',
         'donut-chart', 'heatmap', 'gauge', 'breakdown-chart',
@@ -1377,6 +1377,12 @@ export async function start(opts = {}) {
       releasePointer()
       ui.selectExample(...args)
       send()
+    }
+    teardown.setReply = (...args) => {
+      releasePointer()
+      const valid = ui.setReply(...args)
+      send()
+      return valid
     }
     if (!showShapes) applyShapesVis()
     if (!showLabels) applyLabelsVis()

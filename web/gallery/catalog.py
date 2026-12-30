@@ -825,9 +825,11 @@ def chinese_index(by_id, lang):
         "motion": ("動效", "动效"),
     }
     guide = "安裝與開發" if hant else "安装与开发"
+    replies = "對話中的生成式介面" if hant else "对话中的生成式界面"
     lines = [f"# Dracula · {title}", "", f"> {intro}", "",
              f"[{guide}]({REPO}/blob/main/README.{LOCALES[lang]}.md) · [JSON]({SITE}gallery/catalog.json) · "
-             f"[English]({SITE}llms.txt) · [Full guide (EN)]({SITE}llms-full.txt)", ""]
+             f"[English]({SITE}llms.txt) · [Full guide (EN)]({SITE}llms-full.txt)", "",
+             f"[{replies} (main)]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", ""]
     for group, slugs in GROUPS.items():
         lines.extend([f"## {groups[group][lang-1]}", ""])
         for slug in slugs:
@@ -862,6 +864,7 @@ def outputs():
 ## Getting started
 
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
+- [Visual replies on main]({SITE}genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
 - [Component catalog]({SITE}gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Install and create an app]({SITE}#install) — native toolchains and templates.
 - [Git dependency]({REPO}/blob/main/docs/package.md) — package setup and UI permissions for {RELEASE}.
@@ -910,6 +913,13 @@ Choose either a vendored package or a Git dependency for the same package name.
 ```text
 {cli}
 ```
+
+## Visual replies on main
+
+Use the [integration guide]({SITE}genui.md) and [playground]({SITE}replies/) for model-generated replies.
+Parse complete supported OpenUI Lang or ChatKit widget blocks with `dracula.GenUi.parse`,
+render with `dracula.generated`, and allowlist each action in the application.
+For self-contained HTML use the optional `dracula.web` package and [theme tokens]({SITE}live/blood/tokens.css).
 
 ## Motion on main
 

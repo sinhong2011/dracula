@@ -6,6 +6,8 @@ The **[component gallery](https://sinhong2011.github.io/dracula/gallery/)** runs
 
 The **[live demo](https://sinhong2011.github.io/dracula/live/)** combines several controls in one [Blood view](app/main.blood). Drag the slider to update the progress ring, then switch languages and themes. The value stays in place. You can also focus the slider and press Home, End or an arrow key.
 
+The **[visual replies playground](https://sinhong2011.github.io/dracula/replies/)** lets you paste a self-contained HTML fragment, an OpenUI Lang response or a ChatKit widget. Use the theme button to check the [shared WebUI design tokens](../docs/live/blood/tokens.css) in light and dark mode.
+
 ## Documentation for coding assistants
 
 Share the index in [English](https://sinhong2011.github.io/dracula/llms.txt), [繁體中文](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt) or [简体中文](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt) for selective retrieval or the [full English guide](https://sinhong2011.github.io/dracula/llms-full.txt) for offline use. Each component has its own static URL, for example [Pagination](https://sinhong2011.github.io/dracula/reference/pagination.md). **Copy for AI** includes the active language, usage notes, release availability, signature, parameter descriptions, code and source links. Copying uses the local clipboard.
@@ -18,7 +20,7 @@ curl -fsSL https://sinhong2011.github.io/dracula/reference/pagination.md
 
 ## Preview locally
 
-Both pages include compiled modules. Run the following command from the repository root and open the [local gallery](http://127.0.0.1:8080/gallery/#button) or [local demo](http://127.0.0.1:8080/live/).
+All three pages include compiled modules. Run the following command from the repository root and open the [gallery](http://127.0.0.1:8080/gallery/#button), [live demo](http://127.0.0.1:8080/live/) or [visual replies playground](http://127.0.0.1:8080/replies/).
 
 ```sh
 python -m http.server 8080 --bind 127.0.0.1 --directory docs
@@ -49,9 +51,11 @@ Run the commands below from the repository root. For WebAssembly builds, install
 | --- | --- | --- |
 | [Demo](app/main.blood) | `pwsh -NoProfile -File ./web/build.ps1` | `docs/live/surface.wasm` |
 | [Gallery examples](gallery/app) | `pwsh -NoProfile -File ./web/build.ps1 -Gallery` | `docs/gallery/components.wasm` |
+| [Native reply playground](replies/main.blood) | `pwsh -NoProfile -File ./web/build.ps1 -Replies` | `docs/replies/replies.wasm` |
+| [WebUI tokens](../docs/live/blood/tokens.css) | `python tools/web_tokens.py` | `pkg/dracula_web/tokens.blood` |
 | [Catalog](gallery/catalog.py), desktop snippets, API, CLI help or setup instructions | `python web/gallery/catalog.py` | [JSON](../docs/gallery/catalog.json), [index](../docs/llms.txt), [full text](../docs/llms-full.txt) and [Markdown references](../docs/reference) |
 
-Rebuild both modules after changing shared Blood code. The build script stages an isolated workspace, fetches the pinned dependencies, runs `blood check --frozen` and compiles a release module for `wasm32-unknown-unknown`. Add `-Offline` to either command when dependencies are cached.
+Rebuild all three modules after changing shared Blood code. The build script stages an isolated workspace, fetches the pinned dependencies, runs `blood check --frozen` and compiles a release module for `wasm32-unknown-unknown`. Add `-Offline` when dependencies are cached.
 
 The catalog generator uses Python 3.9+ and its standard library. It reads example names from [cards.blood](../examples/gallery/cards.blood), code snippets and shared usage hints from [inspector.blood](../examples/gallery/inspector.blood) and parameter types from the public Blood signatures. It also reads the setup instructions and counter from the root README, CLI-HELP.txt, the native model, VERSION and the workspace toolchain. Regenerate after changing any of these. Update GROUPS and MAIN_ONLY when adding or releasing components. Keep the entry order aligned with [select_example](gallery/app/main.blood), which maps each page to its preview.
 
@@ -63,6 +67,7 @@ Use Node.js 22.7 or newer and Python 3.9 or newer. Run these checks after rebuil
 node web/smoke.mjs
 node web/gallery/smoke.mjs
 python web/gallery/catalog.py --check
+python tools/web_tokens.py --check
 ```
 
 The [demo test](smoke.mjs) sends input through the browser adapter at four viewport widths. The [gallery test](gallery/smoke.mjs) checks all 48 examples at four sizes, including keyboard navigation, text input, selection, focus restoration and animation. It also compares all 144 Markdown pages with the catalog and checks the three indexes. Both run without browser or npm dependencies. The last command checks whether all generated references match their sources without rewriting any files.
@@ -72,8 +77,13 @@ The optional [Chrome test](gallery/focus_test.py) measures the vertical alignmen
 ```sh
 python -m pip install playwright
 python web/gallery/focus_test.py
+python -B web/replies_test.py
 ```
 
+The [visual replies test](replies_test.py) exercises both native input formats, the isolated HTML preview, disabled scripts and external resources, theme changes, CJK button widths and recovery from malformed replies. See the [desktop guide](../docs/genui.md) to embed the same formats in a Blood app.
+
 ## Attribution
+
+The self-contained WebUI theme adapts semantic colors, sizing and timing from [Ashlar UI tokens](https://github.com/ashlarjs/ashlar-ui/tree/main/packages/tokens) under the [MIT License](https://github.com/ashlarjs/ashlar-ui/blob/main/LICENSE), © 2026 sinhong2011.
 
 The [browser runtime](../docs/live/blood) adapts [Blood ui.web v0.0.26](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/web/js), © 2026 Anomaly, distributed under the [MIT License](../docs/live/blood/LICENSE). Dracula’s examples and gallery use [Dracula’s MIT License](../LICENSE). The [Ashlar UI button documentation](https://ashlarui.com/docs/button) inspired the gallery’s preview, code and API layout.

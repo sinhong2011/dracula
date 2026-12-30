@@ -130,6 +130,13 @@ Dracula | Native Blood desktop apps
   https://sinhong2011.github.io/dracula/
 ```
 
+## Visual replies on main
+
+Use the [integration guide](https://sinhong2011.github.io/dracula/genui.md) and [playground](https://sinhong2011.github.io/dracula/replies/) for model-generated replies.
+Parse complete supported OpenUI Lang or ChatKit widget blocks with `dracula.GenUi.parse`,
+render with `dracula.generated`, and allowlist each action in the application.
+For self-contained HTML use the optional `dracula.web` package and [theme tokens](https://sinhong2011.github.io/dracula/live/blood/tokens.css).
+
 ## Motion on main
 
 Use a stable key to animate a numeric value inside a custom control or chart.
@@ -433,7 +440,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 Type a message and press Enter to submit it.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L150)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L154)
 
 #### dracula.field
 
@@ -1326,7 +1333,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 Compare information, success and error messages in place.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L184)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L188)
 
 #### dracula.notice
 

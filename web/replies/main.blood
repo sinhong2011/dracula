@@ -1,0 +1,48 @@
+/// Runs the same parsers, layout and button handlers as a native Blood app.
+namespace live
+
+struct Model {
+    doc: Option<dracula.GenUi> = .None
+    dark: bool = false
+    event: str = ""
+    revision: u64 = 0
+}
+
+@derive(Copy)
+enum Msg { Click(u64) }
+
+@export("set_reply")
+pub fn set_reply(handle: u64, kind: u32, dark: bool, data: [u8]) -> bool {
+    if kind > 1 || data.len > 32768 { return false }
+    let format: dracula.GenFormat = if kind == 0 { .OpenUI } else { .ChatKit }
+    let result = dracula.GenUi.parse(format, std.text.from_utf8_lossy(data))
+    let valid = result is .Some(_)
+    let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
+    win.app.doc = move result
+    win.app.dark = dark
+    win.app.event = ""
+    win.app.revision += 1
+    win.surface.win.invalidate()
+    std.hot.try_box_put(handle, move win) is .None && valid
+}
+
+fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Click(i) => if s.doc is .Some(doc) && i < doc.nodes().len {
+            let n = doc.nodes()[i]
+            s.event = "${n.action}  ${n.payload}"
+        }
+    }
+    move cmds
+}
+
+fn draw(s: Model, mut v: ui.View<Msg>) {
+    let p = dracula.palette(s.dark)
+    let width = std.f32.max(1.0, v.width() - 36.0)
+    if s.doc is .Some(doc) {
+        v.scroll("reply-${s.revision}", ui.Box { h: .Fill, pad: ui.Insets.all(16.0), gap: 14.0 }) { mut v =>
+            dracula.generated(mut v, p, "generated", doc, width) { i => Msg.Click(i) }
+            if s.event != "" { dracula.paragraph(mut v, p, "event", s.event, .Muted) }
+        }
+    }
+}

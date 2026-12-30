@@ -20,6 +20,8 @@ Dracula 负责窗口管理、输入处理、转场动画和剪贴板操作反馈
 
 也可以下载 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) 或 [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip) 原生版组件库，无需安装编译器即可试用。
 
+[试用对话中的生成式界面](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hans) · 在 `main` 分支中，可在同一条回复中嵌入 HTML 图表，并用 OpenUI Lang 或 ChatKit JSON 生成原生控件。参阅[接入指南](docs/genui.md)和[桌面示例](examples/hybrid)。
+
 ## 安装 CLI
 
 安装 [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26)、Git 和 PowerShell 7。将 `blood` 加入 PATH，或将 `BLOOD_EXE` 设为可执行文件的完整路径。

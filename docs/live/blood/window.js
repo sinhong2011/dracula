@@ -205,6 +205,17 @@ export async function openWindow(bytes, width, height, reduced) {
         if (!e.select_example?.(handle, index, lang, dark ? 1 : 0)) throw Error('Unknown gallery example')
       })
     },
+    setReply(format, text, dark) {
+      const kind = ['openui', 'chatkit'].indexOf(format)
+      if (kind < 0 || typeof e.set_reply !== 'function') return false
+      const bytes = encoder.encode(text)
+      if (bytes.length > 32768) return false
+      return guard(() => {
+        ensurePlane(planes.input, Math.max(1, bytes.length))
+        new Uint8Array(e.memory.buffer, planes.input.ptr, bytes.length).set(bytes)
+        return !!e.set_reply(handle, kind, dark ? 1 : 0, planes.input.ptr, bytes.length)
+      })
+    },
     edit(now, id, command, anchor, caret, data = '', basis = undefined) {
       const payload = encoder.encode(data)
       if (payload.length > MAX_EDIT_BYTES) return false

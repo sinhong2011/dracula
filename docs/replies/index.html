@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Render local HTML, OpenUI Lang and ChatKit widgets as visual replies in a Dracula conversation.">
+  <title>Visual replies · Dracula</title>
+  <link rel="icon" href="../mark.svg">
+  <link rel="alternate" type="text/markdown" href="../genui.md" title="Native integration guide">
+  <link rel="stylesheet" href="replies.css">
+  <script type="module" src="replies.js"></script>
+</head>
+<body>
+  <header><nav>
+    <a class="brand" href="../"><img src="../mark.svg" alt="" width="27" height="27">Dracula</a>
+    <a href="../gallery/" id="gallery">Components</a>
+    <a href="https://github.com/sinhong2011/dracula/blob/main/docs/genui.md" id="guide">Guide ↗</a>
+    <div id="locale"><a href="?lang=en">EN</a><a href="?lang=zh-Hant">繁</a><a href="?lang=zh-Hans">简</a></div>
+    <button id="theme" aria-label="Dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path id="moon" d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></svg></button>
+  </nav></header>
+  <main>
+    <h1>Visual replies</h1>
+    <p id="intro"></p>
+    <div id="modes" role="group" aria-label="Format">
+      <button data-mode="html" aria-pressed="true">HTML</button>
+      <button data-mode="openui" aria-pressed="false">OpenUI Lang</button>
+      <button data-mode="chatkit" aria-pressed="false">ChatKit JSON</button>
+    </div>
+    <div class="panels">
+      <section class="editor">
+        <div class="bar"><label for="source" id="input-label"></label><button id="reset"></button></div>
+        <textarea id="source" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"></textarea>
+        <div class="bar"><span id="shortcut"></span><button id="apply"></button></div>
+      </section>
+      <section class="thread">
+        <div class="question" id="prompt"></div>
+        <div class="author"><img src="../mark.svg" width="22" height="22" alt="">Dracula</div>
+        <div id="visual"></div>
+        <div id="surface" data-component="genui" data-capture-scroll="true" data-manual hidden>
+          <canvas id="back" aria-hidden="true"></canvas>
+          <canvas id="labels" aria-hidden="true"></canvas>
+          <div id="access"></div>
+        </div>
+        <div id="example-output" role="status"></div>
+        <p id="error" role="alert" hidden></p>
+        <p id="note"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -20,6 +20,8 @@ Share the [documentation index](https://sinhong2011.github.io/dracula/llms.txt) 
 
 Download the native gallery for [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) or [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip) to try the examples without a compiler.
 
+[Try visual replies](https://sinhong2011.github.io/dracula/replies/) · On `main`, mix a local HTML chart with native controls from OpenUI Lang or ChatKit widget JSON in one conversation. See the [integration guide](docs/genui.md) and [desktop example](examples/hybrid).
+
 ## Install the CLI
 
 Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Git and PowerShell 7. Put `blood` on PATH or set `BLOOD_EXE` to its full path.

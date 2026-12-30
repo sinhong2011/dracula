@@ -111,6 +111,10 @@ pub fn activate<Msg>(mut v: ui.View<Msg>, label: str, move msg: Msg, role: Actio
 
 /// Native button semantics include pointer, keyboard and accessibility activation.
 pub fn action<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: ActionTone, move msg: Msg) {
+    action_box(mut v, p, key, text, tone, .Hug, move msg)
+}
+
+priv fn action_box<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: ActionTone, width: ui.Sizing, move msg: Msg) {
     let (bg, fg) = match tone {
         .Primary => (p.accent, p.on_accent)
         .Plain => (p.surface, p.ink)
@@ -126,7 +130,7 @@ pub fn action<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: A
         border_w: if tone == .Plain { 1.0 } else { 0.0 }, border: .Some(p.line)
         focus_for: v.scope_id().child(key)
     })
-    v.button_box(key, text, .Hug, .Fixed { pt: 36.0 }, style, move msg)
+    v.button_box(key, text, width, .Fixed { pt: 36.0 }, style, move msg)
 }
 
 /// A full-width sidebar action. Selection stays in the caller's route or page enum.

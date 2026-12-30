@@ -1,0 +1,105 @@
+/// Two recorded replies. A real chat client would replace the HTML and
+/// component data when the assistant finishes each content block.
+namespace hybrid
+
+const SLOT: u32 = 1
+const OPEN: str = "root = Stack([summary, compare])\nsummary = TextContent(\"Thursday was your busiest day with 13 tasks.\")\ncompare = Button(\"Compare with last week\", @ToAssistant(\"Compare weeks\"))"
+const WIDGET: str = "{\"type\":\"Card\",\"children\":[{\"type\":\"Title\",\"value\":\"Up 20% from last week\"},{\"type\":\"Text\",\"value\":\"You completed 8 more tasks this week.\"},{\"type\":\"Button\",\"label\":\"Show daily totals\",\"onClickAction\":{\"type\":\"tasks.daily\",\"payload\":{\"days\":5}}}]}"
+
+fn chart(compare: bool) -> str {
+    let html = "<style>body{margin:0;padding:18px 26px;background:var(--card);font-size:14px;line-height:1.35}b{font-size:18px}section{display:grid;grid-template-columns:78px 1fr 30px;align-items:center;gap:10px;margin:11px 0}span{height:14px;background:var(--fill-active);border-radius:var(--radius-sm)}i{display:block;background:var(--chart-2);height:100%;border-radius:inherit}details{color:var(--muted-foreground);font-size:13px}strong{text-align:right}</style>"
+    html.push(if compare { "<b>Completed tasks by week</b>" } else { "<b>48 tasks completed</b>" })
+    let labels: Vec<str> = if compare { ["Last week", "This week"] } else { ["Mon", "Tue", "Wed", "Thu", "Fri"] }
+    let totals: Vec<u64> = if compare { [40u64, 48u64] } else { [8u64, 11u64, 7u64, 13u64, 9u64] }
+    let max = if compare { 48u64 } else { 13u64 }
+    for i in 0u64..labels.len() {
+        let pct = totals[i] * 100 / max
+        html.push("<section>${labels[i]}<span><i style='width:$pct%'></i></span><strong>${totals[i]}</strong></section>")
+    }
+    html.push("<details><summary>About these totals</summary>Only completed tasks are counted.</details>")
+    move html
+}
+
+struct Model {
+    daily: dracula.GenUi
+    weekly: dracula.GenUi
+    compare: bool = false
+    offline: bool = false
+}
+
+@derive(Copy)
+enum Msg { Press(u64) }
+
+fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let p = dracula.palette(false)
+    let surface = v.style(ui.Style { bg: .Some(p.canvas) })
+    let width = std.f32.max(1.0, v.width() - 52.0)
+    v.col("thread", ui.Box { h: .Fill }) { mut v =>
+        v.col("question", ui.Box { style: surface, pad: ui.Insets.xy(26.0, 18.0), gap: 8.0 }) { mut v =>
+            dracula.label(mut v, p, "name", "You", .Caption)
+            let text = if app.state.compare { "How does that compare with last week?" } else { "Show my completed tasks for this week." }
+            dracula.paragraph(mut v, p, "prompt", text, .Heading)
+            dracula.label(mut v, p, "author", "Assistant", .Caption)
+        }
+        // Leave this region transparent for the embedded Windows child view.
+        if !app.state.offline {
+            v.surface("visual", SLOT, .Fill, .Fixed(250.0))
+        } else {
+            v.col("fallback", ui.Box { style: surface, gap: 8.0, pad: ui.Insets.xy(26.0, 18.0) }) { mut v =>
+                dracula.notice(mut v, p, "missing", "HTML preview unavailable. Showing the native summary.", .Info)
+                let summary = if app.state.compare { "Last week 40    This week 48" } else { "Mon 8   Tue 11   Wed 7   Thu 13   Fri 9" }
+                dracula.paragraph(mut v, p, "totals", summary, .Heading)
+            }
+        }
+        v.col("response", ui.Box { style: surface, h: .Fill, pad: ui.Insets.xy(26.0, 18.0) }) { mut v =>
+            if app.state.compare {
+                dracula.generated(mut v, p, "week", app.state.weekly, width) { i => Msg.Press(i) }
+            } else {
+                dracula.generated(mut v, p, "day", app.state.daily, width) { i => Msg.Press(i) }
+            }
+        }
+    }
+}
+
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Press(i) => {
+            // Generated strings are data. Only the two local actions below are recognized.
+            if app.state.compare {
+                let nodes = app.state.weekly.nodes()
+                if i < nodes.len && nodes[i].action == "tasks.daily" { app.state.compare = false }
+            } else {
+                let nodes = app.state.daily.nodes()
+                if i < nodes.len && nodes[i].action == "ToAssistant" && nodes[i].payload == "Compare weeks" {
+                    app.state.compare = true
+                }
+            }
+        }
+    }
+}
+
+pub fn main() -> u8 {
+    let .Some(daily) = dracula.GenUi.parse(.OpenUI, OPEN) else { return 1 }
+    let .Some(weekly) = dracula.GenUi.parse(.ChatKit, WIDGET) else { return 1 }
+    let .Some(today) = dracula.web.Html.parse(chart(false)) else { return 1 }
+    let .Some(compare) = dracula.web.Html.parse(chart(true)) else { return 1 }
+    provide { ui.WindowHost, dracula.web.Host } {
+        let runner = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer runner.close()
+        let preview = dracula.web.Preview.new(SLOT)
+        defer preview.close()
+        let options = dracula.Window { title: "Dracula · Visual replies", width: 660.0, height: 610.0, min_width: 460.0, min_height: 580.0, idle_ms: 80 }
+        let app = dracula.App.new(Model { daily: move daily, weekly: move weekly }, false)
+        while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
+            let status = if app.state.compare {
+                preview.sync(mut runner, compare)
+            } else { preview.sync(mut runner, today) }
+            if status == .Unavailable && !app.state.offline {
+                app.state.offline = true
+                runner.invalidate_all()
+                runner.wake_now()
+            }
+        }
+        if runner.open_error_count() != 0 { 2u8 } else { 0u8 }
+    }
+}

@@ -1,0 +1,13 @@
+namespace dracula.web
+
+test "HTML is size limited and the offline policy always precedes the reply" {
+    assert Html.parse("") is .None
+    assert Html.parse(std.text.repeat("a", 524289)) is .None
+    let fragment = "<style>p{color:purple}</style><p>繁體中文</p><script>bad()</script>"
+    let .Some(html) = Html.parse(fragment) else { assert false; return }
+    assert html.document == "<!doctype html><html class=\"light\">${POLICY}<style>${THEME}</style>${fragment}"
+    let .Some(dark) = Html.parse(fragment, true) else { assert false; return }
+    assert dark.document.contains("<html class=\"dark\">") && dark.document.contains("--chart-2:")
+    assert html.document.contains("default-src 'none'") && html.document.contains("script-src 'none'")
+    assert html.document.contains("base-uri 'none'") && html.document.contains("form-action 'none'")
+}

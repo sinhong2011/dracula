@@ -1,0 +1,21 @@
+Package {
+    name: "dracula.web"
+    version: "0.5.0"
+    caps: []
+    ffi: Ffi {
+        symbols: ["dracula_web_*"]
+        windows: Link {
+            c_sources: ["web_win.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"]
+            libs: ["ole32", "user32", "shell32", "uuid", "gdi32", "crypt32"]
+        }
+        macos: Link {
+            c_sources: ["web_mac.m"], c_flags: ["-std=c23", "-fobjc-arc"]
+            frameworks: ["AppKit", "WebKit"]
+        }
+        linux: Link { c_sources: ["web_stub.c"] }
+    }
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+    ]
+}

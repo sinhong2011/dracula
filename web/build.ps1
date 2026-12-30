@@ -1,10 +1,11 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([switch]$Offline, [switch]$Gallery)
+param([switch]$Offline, [switch]$Gallery, [switch]$Replies)
 $ErrorActionPreference = 'Stop'
+if ($Gallery -and $Replies) { throw 'Select one web target per build.' }
 $root = Split-Path -Parent $PSScriptRoot
 $stage = Join-Path $PSScriptRoot ('dist/build-' + [guid]::NewGuid().ToString('N'))
-$target = Join-Path $root $(if ($Gallery) { 'docs/gallery/components.wasm' } else { 'docs/live/surface.wasm' })
+$target = Join-Path $root $(if ($Gallery) { 'docs/gallery/components.wasm' } elseif ($Replies) { 'docs/replies/replies.wasm' } else { 'docs/live/surface.wasm' })
 $blood = if ($env:BLOOD_EXE) { (Resolve-Path -LiteralPath $env:BLOOD_EXE).Path }
     else { (Get-Command blood -CommandType Application).Source }
 if (!((& $blood --version) -match '^blood 0\.0\.26 ')) { throw 'Select Blood 0.0.26 via BLOOD_EXE or PATH.' }
@@ -14,8 +15,9 @@ if (!$env:BLOOD_WASM_LD -and !(Get-Command wasm-ld -CommandType Application -Err
 # Stage the same framework sources as desktop builds. Keep the web lockfile isolated.
 $null = New-Item -ItemType Directory -Path "$stage/pkg" -Force
 Copy-Item -LiteralPath "$PSScriptRoot/workspace.blood","$PSScriptRoot/package.lock" -Destination $stage
-if ($Gallery) {
-    Copy-Item -LiteralPath "$PSScriptRoot/gallery/app" -Destination $stage -Recurse
+if ($Gallery -or $Replies) {
+    $app = if ($Gallery) { 'gallery/app' } else { 'replies' }
+    Copy-Item -LiteralPath "$PSScriptRoot/$app" -Destination "$stage/app" -Recurse
     Copy-Item -LiteralPath "$PSScriptRoot/app/bridge.blood" -Destination "$stage/app"
 } else {
     Copy-Item -LiteralPath "$PSScriptRoot/app" -Destination $stage -Recurse

@@ -1,0 +1,75 @@
+/// Self-contained HTML replies hosted in a Blood layout slot. Keep browser
+/// lifecycle calls on the same UI thread as the owning window.
+namespace dracula.web
+
+pub extern service Host {
+    fn sync_view(host: u64, slot: u32, html: [u8], x: f32, y: f32, w: f32, h: f32,
+        cx: f32, cy: f32, cw: f32, ch: f32) -> u32 = "dracula_web_sync"
+    fn close_view(host: u64, slot: u32) = "dracula_web_close"
+}
+
+@derive(Copy, Eq)
+pub enum Status { Unavailable, Loading, Visible, Hidden }
+
+/// Construct once per complete reply. The model cannot replace this policy
+/// with a weaker one. Native adapters independently disable script and links.
+pub struct Html { priv document: str }
+
+const POLICY: str = "<meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+
+pub fn Html.parse(fragment: str, dark: bool = false) -> Option<Html> {
+    if fragment.len() == 0 || fragment.len() > 524288 { return .None }
+    for b in std.bytes.of_str(fragment) { if b == 0 { return .None } }
+    let mode = if dark { "dark" } else { "light" }
+    .Some(Html { document: "<!doctype html><html class=\"$mode\">${POLICY}<style>${THEME}</style>${fragment}" })
+}
+
+/// After the frame commits, follow the intersection with any scroll container
+/// without changing the document's own viewport dimensions.
+pub fn Html.place(html: Html, host: u64, slot: u32, position: Option<ui.engine.SurfacePlacement>) -> Status needs { Host } {
+    if host == 0 { return .Unavailable }
+    if position is .Some(s) && s.slot_id == slot && s.visible {
+        let r = s.rect
+        let c = ui.engine.clip_to(s.clip, r)
+        if c.w > 0.0 && c.h > 0.0 {
+            let code = Host.sync_view(host, slot, std.bytes.of_str(html.document),
+                r.x, r.y, r.w, r.h, c.x, c.y, c.w, c.h)
+            return match code { 1 => .Loading, 2 => .Visible, _ => .Unavailable }
+        }
+    }
+    let _ = Host.sync_view(host, slot, std.bytes.of_str(""), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    .Hidden
+}
+
+priv fn placement<Msg: std.Storable>(mut runner: ui.app.Runner<ui.app.Main, Msg>, slot: u32) -> Option<ui.engine.SurfacePlacement> {
+    let .Some(ix) = runner.find_slot(ui.app.MAIN) else { return .None }
+    let leased = runner.take_slot(ix)
+    if move leased is .Some(window) {
+        defer runner.restore_slot(ix, move window)
+        return window.session.scene.surface(slot)
+    }
+    .None
+}
+
+/// Bind one slot to the primary window. Omit v.surface to hide the preview
+/// without reloading it. Defer close before closing the runner.
+pub struct Preview {
+    pub slot: u32
+    priv host: u64 = 0
+}
+
+pub fn Preview.new(slot: u32) -> Preview { Preview { slot } }
+
+pub fn Preview.close(mut view: Preview) needs { Host } {
+    if view.host != 0 { Host.close_view(view.host, view.slot) }
+    view.host = 0
+}
+
+pub fn Preview.sync<Msg: std.Storable>(mut view: Preview, mut runner: ui.app.Runner<ui.app.Main, Msg>, html: Html) -> Status needs { Host } {
+    let host = runner.window_handle(ui.app.MAIN)
+    if host != view.host {
+        view.close()
+        view.host = host
+    }
+    html.place(host, view.slot, placement(mut runner, view.slot))
+}

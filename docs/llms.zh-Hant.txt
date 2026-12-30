@@ -4,6 +4,8 @@
 
 [安裝與開發](https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
 
+[對話中的生成式介面 (main)](https://sinhong2011.github.io/dracula/genui.md) · [HTML / OpenUI / ChatKit](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hant)
+
 ## 控制項
 
 - [按鈕](https://sinhong2011.github.io/dracula/reference/zh-Hant/button.md) — `dracula.action`
