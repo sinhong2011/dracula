@@ -20,4 +20,4 @@
 
 ## 選擇版本
 
-[v0.5.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)包含 16 個元件範例。線上元件庫和 `main` 分支共有 49 個。複製程式碼前，先確認元件頁面標示的版本是否適用於你的專案。
+[v0.5.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)包含 16 個元件範例。線上元件庫和 `main` 分支共有 51 個。複製程式碼前，先確認元件頁面標示的版本是否適用於你的專案。

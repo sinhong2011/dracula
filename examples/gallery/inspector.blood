@@ -151,6 +151,22 @@ let cells = ["Ada", "Design", "12", "Ben", "Docs", "3",
              "Dan", "Web", "24", "Chloe", "Design", "8"]
 dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(pick) }
 // Read-only: dracula.table(mut v, p, "tasks", columns, cells)"#
+        .LoadingButton => r#"let files = ["Notes.pdf", "Photos.zip", "Budget.csv"]
+for id in 0u64..files.len() {
+    v.row_ix(id, ui.Box { align: .Center }) { mut v =>
+        dracula.paragraph(mut v, p, "name", files[id], .Body)
+        let state = dracula.loading_state(s.downloading, id)
+        dracula.loading_button(mut v, p, "download", "Download", "Downloading",
+            state, .Primary, Msg.Download(id), files[id])
+    }
+}"#
+        .Spinner => r#"if s.paused {
+    dracula.label(mut v, p, "paused", "Sync paused", .Muted)
+} else {
+    dracula.spinner(mut v, p, "sync", "Syncing files")
+}
+dracula.action(mut v, p, "toggle", if s.paused { "Resume" } else { "Pause" },
+    .Plain, Msg.ToggleSync)"#
     }
 }
 
@@ -173,6 +189,14 @@ fn inspector(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 
 fn hint(item: Item, lang: dracula.Locale) -> str {
     match item {
+        .LoadingButton => dracula.tr(lang,
+            "Pass the active file ID to dracula.loading_state. In update, set s.downloading to .Some(id) when idle and clear it on success, error or cancellation. Use stable IDs if files can move.",
+            "將下載中的檔案 ID 傳給 dracula.loading_state。在 update 中，閒置時才將 s.downloading 設為 .Some(id)，成功、失敗或取消時清空。若清單會重新排序，請使用固定 ID。",
+            "将下载中的文件 ID 传给 dracula.loading_state。在 update 中，仅在空闲时将 s.downloading 设为 .Some(id)，成功、失败或取消时清空。若列表会重新排序，请使用固定 ID。")
+        .Spinner => dracula.tr(lang,
+            "Use a short label describing the task. Toggle s.paused in update to remove the spinner while the task is paused.",
+            "用簡短的文字說明執行中的工作。在 update 切換 s.paused，暫停時移除載入指示器。",
+            "用简短的文字说明进行中的任务。在 update 中切换 s.paused，暂停时移除加载指示器。")
         .DataGrid => dracula.tr(lang,
             "Start with dracula.GridState {}. In update, store pick.state in s.grid and call pick.focus(mut cmds). Use dracula.table for a read-only table.",
             "以 dracula.GridState {} 初始化。在 update 將 pick.state 存入 s.grid，再呼叫 pick.focus(mut cmds)。唯讀表格可用 dracula.table。",

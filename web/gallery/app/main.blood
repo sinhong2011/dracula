@@ -10,7 +10,7 @@ enum Item {
     SwatchPicker, Kbd, StatCard, EmptyState, Skeleton, ProgressTracker
     ButtonGroup, Listbox, TimePicker, AvatarGroup, Banner, Collapsible
     BarChart, AreaChart, DonutChart, Heatmap, Gauge, BreakdownChart
-    DataGrid
+    DataGrid, LoadingButton, Spinner
 }
 
 @derive(Copy, Eq)
@@ -60,6 +60,9 @@ struct Model {
     storage: i32 = 65
     yesterday: bool = false
     grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
+    downloading: Option<u64> = .None
+    download_serial: u64 = 0
+    paused: bool = false
     replay: u64 = 0
     feedback: Feedback = .None
     serial: u64 = 0
@@ -75,7 +78,7 @@ enum Msg {
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
     Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
     Week, Year, Collection, Project, Storage(i32), Day
-    Grid(dracula.GridPick)
+    Grid(dracula.GridPick), Download(u64), Downloaded(u64), ToggleSync
 }
 
 /// Stable order shared by the page index and the WASM smoke test.
@@ -90,7 +93,7 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         Item.SwatchPicker, Item.Kbd, Item.StatCard, Item.EmptyState, Item.Skeleton, Item.ProgressTracker,
         Item.ButtonGroup, Item.Listbox, Item.TimePicker, Item.AvatarGroup, Item.Banner, Item.Collapsible,
         Item.BarChart, Item.AreaChart, Item.DonutChart, Item.Heatmap, Item.Gauge, Item.BreakdownChart,
-        Item.DataGrid
+        Item.DataGrid, Item.LoadingButton, Item.Spinner
     ]
     if index >= items.len().to_u32() || lang > 2 { return false }
     let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
@@ -102,6 +105,8 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         win.app.feedback = .None
         win.app.replay = 0
         win.app.tip = .Hidden
+        win.app.downloading = .None
+        win.app.paused = false
     }
     win.app.lang = match lang { 1 => .ZhHant, 2 => .ZhHans, _ => .En }
     win.app.dark = dark
@@ -184,6 +189,17 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
             s.grid = pick.state
             pick.focus(mut cmds)
         }
+        .Download(id) => {
+            if s.item == .LoadingButton && s.downloading is .None {
+                s.downloading = .Some(id)
+                s.download_serial += 1
+                cmds.after(std.time.millis(1800), .Downloaded(s.download_serial))
+            }
+        }
+        .Downloaded(serial) => {
+            if serial == s.download_serial { s.downloading = .None }
+        }
+        .ToggleSync => s.paused = !s.paused
         .Range(n) => s.range = n
         .Slide(change) => match change {
             .Set(x) => { s.level = x; s.dragging = false }

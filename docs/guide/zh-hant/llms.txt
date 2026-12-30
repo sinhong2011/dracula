@@ -76,6 +76,8 @@
 - [短暫通知](https://sinhong2011.github.io/dracula/guide/zh-hant/components/toast.md): 顯示儲存確認通知，2.4 秒後自動清除。
 - [對話框](https://sinhong2011.github.io/dracula/guide/zh-hant/components/dialog.md): 開啟對話框，選擇確認或取消。
 - [工具提示](https://sinhong2011.github.io/dracula/guide/zh-hant/components/tooltip.md): 將游標移到「儲存空間」、按 Tab 聚焦或輕觸按鈕，即可查看用量。按 Esc 關閉提示。
+- [載入按鈕](https://sinhong2011.github.io/dracula/guide/zh-hant/components/loading-button.md): 試試模擬下載。只有選取的檔案會顯示進度，其他按鈕留在原位，等下載完成後即可使用。
+- [載入指示器](https://sinhong2011.github.io/dracula/guide/zh-hant/components/spinner.md): 暫停或繼續模擬同步。開啟減少動態效果時，指示器會保持靜止，文字仍會顯示同步狀態。
 - [骨架畫面](https://sinhong2011.github.io/dracula/guide/zh-hant/components/skeleton.md): 在載入中的骨架畫面和完整個人資料之間切換。
 - [進度追蹤](https://sinhong2011.github.io/dracula/guide/zh-hant/components/progress-tracker.md): 逐步完成帳戶設定，再重設流程。
 

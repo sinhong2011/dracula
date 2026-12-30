@@ -51,6 +51,8 @@ fn item_name(item: Item, lang: dracula.Locale) -> str {
         .Gauge => dracula.tr(lang, "Gauge", "儀表", "仪表")
         .BreakdownChart => dracula.tr(lang, "Breakdown chart", "占比圖", "占比图")
         .DataGrid => dracula.tr(lang, "Data grid", "資料表格", "数据表格")
+        .LoadingButton => dracula.tr(lang, "Loading button", "載入按鈕", "加载按钮")
+        .Spinner => dracula.tr(lang, "Spinner", "載入指示器", "加载指示器")
     }
 }
 
@@ -66,7 +68,7 @@ fn card(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, key: str, item: Item,
     })
     // Leave room for the code toolbar on pages with three or more rows.
     let compact = match section(item) {
-        .Controls | .Navigation | .Showcase | .Patterns | .Insights | .Display => true
+        .Controls | .Navigation | .Showcase | .Patterns | .Insights | .Display | .Feedback => true
         _ => false
     }
     let gap = if section(item) == .Insights { 5.0f32 } else if compact { 8.0f32 } else { 14.0f32 }
@@ -343,6 +345,14 @@ fn feedback(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
         }
         card(mut v, s, p, "dialog", .Dialog, 44.0) { mut v =>
             dracula.action(mut v, p, "open", dracula.tr(lang, "Open dialog", "開啟對話框", "打开对话框"), .Plain, .Open)
+        }
+    }
+    v.row("loading", ui.Box { gap: 14.0 }) { mut v =>
+        card(mut v, s, p, "loading-button", .LoadingButton, 140.0) { mut v =>
+            downloads(mut v, s, p)
+        }
+        card(mut v, s, p, "spinner", .Spinner, 140.0) { mut v =>
+            sync_preview(mut v, s, p)
         }
     }
 }

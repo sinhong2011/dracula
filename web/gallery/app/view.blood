@@ -163,6 +163,8 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
                     .Gauge => disk_usage(mut v, s, p)
                     .BreakdownChart => workday(mut v, s, p, width)
                     .DataGrid => tasks(mut v, s, p)
+                    .LoadingButton => downloads(mut v, s, p)
+                    .Spinner => sync_preview(mut v, s, p)
                     .Segments => choices(mut v, s, p, width)
                     .Slider => slider(mut v, s, p, width)
                     .Field => field(mut v, s, p)

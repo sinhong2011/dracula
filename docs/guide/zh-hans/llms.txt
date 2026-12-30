@@ -76,6 +76,8 @@
 - [短时通知](https://sinhong2011.github.io/dracula/guide/zh-hans/components/toast.md): 显示保存确认通知，2.4 秒后自动清除。
 - [对话框](https://sinhong2011.github.io/dracula/guide/zh-hans/components/dialog.md): 打开对话框，选择确认或取消。
 - [工具提示](https://sinhong2011.github.io/dracula/guide/zh-hans/components/tooltip.md): 将鼠标移到“存储空间”、按 Tab 聚焦或轻触按钮，即可查看用量。按 Esc 关闭提示。
+- [加载按钮](https://sinhong2011.github.io/dracula/guide/zh-hans/components/loading-button.md): 试试模拟下载。只有选中的文件会显示进度，其他按钮留在原位，等下载完成后即可使用。
+- [加载指示器](https://sinhong2011.github.io/dracula/guide/zh-hans/components/spinner.md): 暂停或继续模拟同步。开启减少动态效果时，指示器会保持静止，文字仍会显示同步状态。
 - [骨架屏](https://sinhong2011.github.io/dracula/guide/zh-hans/components/skeleton.md): 在加载中的骨架屏和完整个人资料之间切换。
 - [进度跟踪](https://sinhong2011.github.io/dracula/guide/zh-hans/components/progress-tracker.md): 逐步完成账户设置，再重置流程。
 

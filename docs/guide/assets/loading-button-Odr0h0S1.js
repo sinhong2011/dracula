@@ -1,0 +1,1 @@
+var e={description:`試試模擬下載。只有選取的檔案會顯示進度，其他按鈕留在原位，等下載完成後即可使用。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaloadingbutton`,text:`dracula.loading_button`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

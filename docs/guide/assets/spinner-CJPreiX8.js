@@ -1,0 +1,1 @@
+var e={description:`Pause and resume a simulated sync. With reduced motion, the indicator stays still and the text shows what’s happening.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaspinner`,text:`dracula.spinner`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

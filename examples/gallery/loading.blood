@@ -1,0 +1,35 @@
+namespace gallery
+
+fn downloads(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let files = ["Notes.pdf", "Photos.zip", "Budget.csv"]
+    let sizes = ["680 KB", "24 MB", "96 KB"]
+    let ready = dracula.tr(s.lang, "Download", "下載", "下载")
+    let working = dracula.tr(s.lang, "Downloading", "下載中", "下载中")
+    v.col("files", ui.Box { gap: 10.0 }) { mut v =>
+        for id in 0u64..files.len() {
+            v.row_ix(id, ui.Box { h: .Fixed(40.0), align: .Center, gap: 10.0 }) { mut v =>
+                v.col("file", ui.Box { gap: 2.0 }) { mut v =>
+                    dracula.label(mut v, p, "name", files[id], .Body)
+                    dracula.label(mut v, p, "size", sizes[id], .Caption)
+                }
+                let state = dracula.loading_state(s.downloading, id)
+                dracula.loading_button(mut v, p, "download", ready, working, state, .Primary, .Download(id), files[id])
+            }
+        }
+    }
+}
+
+fn sync_preview(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    v.col("sync", ui.Box { align: .Center, gap: 14.0 }) { mut v =>
+        v.row("status", ui.Box { h: .Fixed(26.0), align: .Center, justify: .Center }) { mut v =>
+            if s.paused {
+                dracula.label(mut v, p, "paused", dracula.tr(s.lang, "Sync paused", "已暫停同步", "已暂停同步"), .Muted)
+            } else {
+                dracula.spinner(mut v, p, "running", dracula.tr(s.lang, "Syncing files", "正在同步檔案", "正在同步文件"))
+            }
+        }
+        let button = if s.paused { dracula.tr(s.lang, "Resume", "繼續", "继续") }
+            else { dracula.tr(s.lang, "Pause", "暫停", "暂停") }
+        dracula.action(mut v, p, "toggle", button, .Plain, .ToggleSync)
+    }
+}

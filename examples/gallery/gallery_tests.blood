@@ -417,6 +417,67 @@ test "menu selects an option, restores focus and keeps the gallery locale indepe
     assert !app.state.menu.open && app.state.selected == .Line
 }
 
+test "one file shows download progress and stale completions cannot release a later job" {
+    let app = dracula.App.new(Model { selected: .Notice })
+    let scene = ui.Scene.open<Msg>(384, 940.0, 730.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let group = content_id().child("samples").child("feedback").child("loading")
+    let files = group.child("loading-button").child("demo").child("files")
+    let selected = files.index(1).child("download")
+    scene.input_with(mut app, .Tick { now_ns: 1000000 }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let before = scene.rect_of(selected) ?? ui.Rect.zero()
+    assert dracula.testing.click(mut scene, mut app, selected, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .LoadingButton && app.state.downloading == .Some(1)
+    assert snippet(.LoadingButton).contains("dracula.loading_state(")
+    assert scene.rect_of(selected) is .Some(after) && after.x == before.x && after.w == before.w
+    for id in 0u64..3u64 {
+        let button = files.index(id).child("download")
+        if id == 1 { assert scene.rect_of(button.child("indicator")) is .Some(_) }
+        else { assert scene.rect_of(button.child("indicator")) is .None }
+        assert dracula.testing.click(mut scene, mut app, button, draw, route)
+        assert app.state.downloading == .Some(1) && app.state.download_serial == 1
+    }
+    scene.input_with(mut app, .Tick { now_ns: 800000000 }, draw, route)
+    ui.dispatch_with(mut scene, mut app, .Inspect(.Buttons), draw, route)
+    assert app.state.downloading is .None
+    ui.dispatch_with(mut scene, mut app, .Inspect(.LoadingButton), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, selected, draw, route)
+    scene.input_with(mut app, .Tick { now_ns: 1900000000 }, draw, route)
+    assert app.state.downloading == .Some(1) && app.state.download_serial == 2
+    scene.input_with(mut app, .Tick { now_ns: 2700000000 }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.downloading is .None && scene.rect_of(selected.child("indicator")) is .None
+    assert dracula.testing.click(mut scene, mut app, files.index(2).child("download"), draw, route)
+    assert app.state.downloading == .Some(2)
+}
+
+test "pause and resume keep the sync control in place without cancelling the download" {
+    let app = dracula.App.new(Model { selected: .Spinner, lang: .ZhHant })
+    let scene = ui.Scene.open<Msg>(384, 940.0, 730.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let group = content_id().child("samples").child("feedback").child("loading")
+    let sync = group.child("spinner").child("demo").child("sync")
+    let toggle = sync.child("toggle")
+    let status = sync.child("status")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    let before = scene.rect_of(toggle) ?? ui.Rect.zero()
+    assert scene.rect_of(status.child("running")) is .Some(_)
+    ui.dispatch_with(mut scene, mut app, .Download(0), draw, route)
+    assert dracula.testing.click(mut scene, mut app, toggle, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.paused && app.state.selected == .Spinner && snippet(.Spinner).contains("dracula.spinner(")
+    assert scene.rect_of(status.child("running")) is .None && scene.rect_of(status.child("paused")) is .Some(_)
+    assert scene.rect_of(toggle) is .Some(t) && t.y == before.y
+    assert dracula.testing.click(mut scene, mut app, toggle, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert !app.state.paused && app.state.downloading == .Some(0) && scene.rect_of(status.child("running")) is .Some(_)
+}
+
 test "storage tooltip keeps its button in place and dismisses on Escape or navigation" {
     let app = dracula.App.new(Model { selected: .Notice })
     let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)

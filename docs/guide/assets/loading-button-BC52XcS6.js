@@ -1,0 +1,1 @@
+var e={description:`Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaloadingbutton`,text:`dracula.loading_button`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

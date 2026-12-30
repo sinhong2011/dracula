@@ -115,6 +115,11 @@ pub fn action<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: A
 }
 
 priv fn action_box<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: ActionTone, width: ui.Sizing, move msg: Msg) {
+    let style = hover_style(mut v, key, action_style(p, tone, v.scope_id().child(key)))
+    v.button_box(key, text, width, .Fixed { pt: 36.0 }, style, move msg)
+}
+
+priv fn action_style(p: Palette, tone: ActionTone, id: ui.Id) -> ui.Style {
     let (bg, fg) = match tone {
         .Primary => (p.accent, p.on_accent)
         .Plain => (p.surface, p.ink)
@@ -122,15 +127,14 @@ priv fn action_box<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, to
         .Danger => (ui.Color.over_srgb(p.surface, p.danger, 0.09), p.danger)
     }
     let base = if tone == .Quiet { p.surface } else { bg }
-    let style = hover_style(mut v, key, ui.Style {
+    ui.Style {
         font: ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center), color: .Some(fg)
         bg: .Some(bg), hover_bg: .Some(ui.Color.over_srgb(base, fg, 0.07))
         pressed_bg: .Some(ui.Color.over_srgb(base, fg, 0.14))
         pad: ui.Insets.xy(14.0, 6.0), radius: 8.0
         border_w: if tone == .Plain { 1.0 } else { 0.0 }, border: .Some(p.line)
-        focus_for: v.scope_id().child(key)
-    })
-    v.button_box(key, text, width, .Fixed { pt: 36.0 }, style, move msg)
+        focus_for: id
+    }
 }
 
 /// A full-width sidebar action. Selection stays in the caller's route or page enum.

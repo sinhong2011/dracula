@@ -266,6 +266,9 @@ struct Model {
     storage: i32 = 65
     yesterday: bool = false
     grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
+    downloading: Option<u64> = .None
+    download_serial: u64 = 0
+    paused: bool = false
 }
 
 enum Msg {
@@ -279,7 +282,7 @@ enum Msg {
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
     Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
     Week, Year, Files, Project, Storage(i32), Day
-    Grid(dracula.GridPick)
+    Grid(dracula.GridPick), Download(u64), Downloaded(u64), ToggleSync
 }
 ```
 
@@ -499,7 +502,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 Type a message and press Enter to submit it.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L154)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L158)
 
 #### dracula.field
 
@@ -1429,7 +1432,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 Compare information, success and error messages in place.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L188)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L192)
 
 #### dracula.notice
 
@@ -1578,6 +1581,78 @@ dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
     { state => Msg.Tip(state) }) { mut v =>
     dracula.action(mut v, p, "storage", "Storage", .Plain, Msg.Tip(.Visible))
 }
+```
+
+### Loading button · 載入按鈕 · 加载按钮 · `main only`
+
+Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#loading-button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L42)
+
+#### dracula.loading_button
+
+```blood
+pub fn loading_button<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, text: str, working: str,
+    state: LoadingState, tone: ActionTone, move msg: Msg, context: str = "",
+)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `text` (`str`) Label shown when ready or disabled.
+- `working` (`str`) Label beside the spinner. The button reserves space for both states.
+- `state` (`LoadingState`) Use .Ready to accept input, .Busy for the active job and .Disabled for actions that must wait.
+- `tone` (`ActionTone`) Choose .Primary, .Plain, .Quiet or .Danger.
+- `msg` (`Msg`) Message to start the job when the button is ready.
+- `context` (`str`) Optional text appended to the accessible name, such as a filename for repeated Download buttons.
+
+#### Usage
+
+Pass the active file ID to dracula.loading_state. In update, set s.downloading to .Some(id) when idle and clear it on success, error or cancellation. Use stable IDs if files can move.
+
+```blood
+let files = ["Notes.pdf", "Photos.zip", "Budget.csv"]
+for id in 0u64..files.len() {
+    v.row_ix(id, ui.Box { align: .Center }) { mut v =>
+        dracula.paragraph(mut v, p, "name", files[id], .Body)
+        let state = dracula.loading_state(s.downloading, id)
+        dracula.loading_button(mut v, p, "download", "Download", "Downloading",
+            state, .Primary, Msg.Download(id), files[id])
+    }
+}
+```
+
+### Spinner · 載入指示器 · 加载指示器 · `main only`
+
+Pause and resume a simulated sync. With reduced motion, the indicator stays still and the text shows what’s happening.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#spinner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L29)
+
+#### dracula.spinner
+
+```blood
+pub fn spinner<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `label` (`str`) Visible description of the task. Use an empty string if nearby text already describes it.
+
+#### Usage
+
+Use a short label describing the task. Toggle s.paused in update to remove the spinner while the task is paused.
+
+```blood
+if s.paused {
+    dracula.label(mut v, p, "paused", "Sync paused", .Muted)
+} else {
+    dracula.spinner(mut v, p, "sync", "Syncing files")
+}
+dracula.action(mut v, p, "toggle", if s.paused { "Resume" } else { "Pause" },
+    .Plain, Msg.ToggleSync)
 ```
 
 ### Skeleton · 骨架畫面 · 骨架屏 · `main only`

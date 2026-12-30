@@ -21,7 +21,7 @@ GROUPS = {
     "navigation": ["breadcrumb", "pagination", "tabs"],
     "charts": ["sparkline", "bars", "ring", "progress", "bar-chart", "area-chart", "donut-chart",
                "heatmap", "gauge", "breakdown-chart"],
-    "feedback": ["notice", "banner", "toast", "dialog", "tooltip", "skeleton", "progress-tracker"],
+    "feedback": ["notice", "banner", "toast", "dialog", "tooltip", "loading-button", "spinner", "skeleton", "progress-tracker"],
     "motion": ["navigation", "pane", "popup", "control"],
 }
 MAIN_ONLY = {
@@ -30,10 +30,12 @@ MAIN_ONLY = {
     "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker",
     "button-group", "listbox", "time-picker", "avatar-group", "banner", "collapsible",
     "bar-chart", "area-chart", "donut-chart", "heatmap", "gauge", "breakdown-chart",
-    "data-grid",
+    "data-grid", "loading-button", "spinner",
 }
 SEARCH_ALIASES = {
     "data-grid": ["dracula.table", "datagrid", "data table", "資料網格", "数据网格"],
+    "loading-button": ["dracula.loading_state", "busy", "下載", "下载"],
+    "spinner": ["indeterminate progress", "loading indicator"],
 }
 
 # English, Traditional Chinese, Simplified Chinese. Names come from cards.blood.
@@ -698,6 +700,36 @@ ENTRIES = [
                      "將 GridPick 轉為訊息，處理排序、選取與鍵盤導覽。", "将 GridPick 转为消息，处理排序、选择和键盘导航。"),
         },
     ),
+    (
+        "LoadingButton", "loading-button", "loading", "loading_button",
+        ("Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.",
+         "試試模擬下載。只有選取的檔案會顯示進度，其他按鈕留在原位，等下載完成後即可使用。",
+         "试试模拟下载。只有选中的文件会显示进度，其他按钮留在原位，等下载完成后即可使用。"),
+        None,
+        {
+            "text": ("Label shown when ready or disabled.", "可用或停用時顯示的文字。", "可用或禁用时显示的文字。"),
+            "working": ("Label beside the spinner. The button reserves space for both states.",
+                        "載入指示器旁的文字。按鈕會預留兩種狀態所需的寬度。", "加载指示器旁的文字。按钮会预留两种状态所需的宽度。"),
+            "state": ("Use .Ready to accept input, .Busy for the active job and .Disabled for actions that must wait.",
+                      "用 .Ready 接受操作、.Busy 標示執行中的工作、.Disabled 停用需等待的操作。",
+                      "用 .Ready 接受操作、.Busy 标记正在执行的任务、.Disabled 禁用需等待的操作。"),
+            "tone": ("Choose .Primary, .Plain, .Quiet or .Danger.", "可選 .Primary、.Plain、.Quiet 或 .Danger。", "可选 .Primary、.Plain、.Quiet 或 .Danger。"),
+            "msg": ("Message to start the job when the button is ready.", "按鈕可用時，按下後送出此訊息以開始工作。", "按钮可用时，按下后发送此消息以开始任务。"),
+            "context": ("Optional text appended to the accessible name, such as a filename for repeated Download buttons.",
+                        "選填。附加在無障礙名稱後的文字，例如用檔名區分多個下載按鈕。", "可选。附加在无障碍名称后的文字，例如用文件名区分多个下载按钮。"),
+        },
+    ),
+    (
+        "Spinner", "spinner", "loading", "spinner",
+        ("Pause and resume a simulated sync. With reduced motion, the indicator stays still and the text shows what’s happening.",
+         "暫停或繼續模擬同步。開啟減少動態效果時，指示器會保持靜止，文字仍會顯示同步狀態。",
+         "暂停或继续模拟同步。开启减少动态效果时，指示器会保持静止，文字仍会显示同步状态。"),
+        None,
+        {
+            "label": ("Visible description of the task. Use an empty string if nearby text already describes it.",
+                      "說明目前工作的文字。若旁邊已有說明，可傳入空字串。", "说明当前任务的文字。若旁边已有说明，可传入空字符串。"),
+        },
+    ),
 ]
 
 
@@ -705,7 +737,9 @@ def match_arms(filename, function, expression, *, partial=False):
     """Read the cases of one gallery match, preserving Blood's multiline raw strings."""
     text = (GALLERY / filename).read_text(encoding="utf-8")
     start = text.index(f"fn {function}(")
-    end = text.index("\n}\n", start)
+    # A raw snippet can itself contain a closing brace at column zero.
+    # Find the end of the enclosing match and function together.
+    end = text.index("\n    }\n}\n", start)
     pairs = re.findall(r"^\s*\.(\w+)\s*=>\s*" + expression, text[start:end], re.M | re.S)
     result = dict(pairs)
     if len(result) != len(pairs) or (not partial and result.keys() != {entry[0] for entry in ENTRIES}):

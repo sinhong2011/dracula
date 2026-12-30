@@ -1,0 +1,1 @@
+var e={description:`暫停或繼續模擬同步。開啟減少動態效果時，指示器會保持靜止，文字仍會顯示同步狀態。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaspinner`,text:`dracula.spinner`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

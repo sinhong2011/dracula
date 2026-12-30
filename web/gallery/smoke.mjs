@@ -13,7 +13,7 @@ assert.deepEqual(items.map(i => i.id), [
   'swatch-picker', 'kbd', 'stat-card', 'empty-state', 'skeleton', 'progress-tracker',
   'button-group', 'listbox', 'time-picker', 'avatar-group', 'banner', 'collapsible',
   'bar-chart', 'area-chart', 'donut-chart', 'heatmap', 'gauge', 'breakdown-chart',
-  'data-grid',
+  'data-grid', 'loading-button', 'spinner',
 ], 'Catalog order must match the select_example ABI')
 
 // Check the same plain-text routes an assistant follows with JavaScript off.
@@ -77,6 +77,7 @@ const firstLabel = [
   ['Last week', '上週', '上周'], ['Last year', '去年', '去年'], ['Team files', '團隊檔案', '团队文件'],
   ['Switch project', '切換專案', '切换项目'], ['−10'], ['Yesterday', '昨天', '昨天'],
   ['Name', '姓名', '姓名'],
+  ['Download Notes.pdf', '下載 Notes.pdf', '下载 Notes.pdf'], ['Pause', '暫停', '暂停'],
 ]
 assert.equal(firstLabel.length, items.length)
 
@@ -611,6 +612,58 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
     assert.ok(current('任务 12') && has('设计'))
     press('任务')
     assert.ok(frame.runs.find(r => r.text === '任务').w >= 24, 'Right-aligned sorted headers must also fit')
+
+    for (const [lang, [ready, busy]] of [['Download', 'Downloading'], ['下載', '下載中'], ['下载', '下载中']].entries()) {
+      select(49, lang, lang === 1)
+      const files = ['Notes.pdf', 'Photos.zip', 'Budget.csv']
+      const idle = frame.controls
+      const active = (lang + 1) % files.length
+      const label = name => ready + ' ' + name
+      assert.deepEqual(idle.map(c => c.name), files.map(label))
+      assert.ok(frame.runs.find(r => r.text === '24 MB').w >= 40, 'Leave room for the browser font')
+      press(label(files[active]))
+      const expected = files.map((name, i) => (i === active ? busy : ready) + ' ' + name)
+      assert.deepEqual(frame.controls.map(c => c.name), expected)
+      assert.ok(frame.controls.every(c => c.flags & A11Y_FLAG.disabled))
+      assert.deepEqual(frame.controls.map(c => c.rect), idle.map(c => c.rect))
+      assert.equal(frame.runs.filter(r => r.text === busy).length, 1)
+      assert.equal(frame.runs.filter(r => r.text === ready).length, 2)
+      if (lang) assert.ok(frame.runs.find(r => r.text === busy).w >= 42)
+      assert.equal(frame.strokeCount, 2, 'Only one row should draw an indicator')
+      // Neither a competing request nor another press on the busy row can
+      // restart the original 1800 ms timer. Each press advances ~298 ms.
+      press(label(files[(active + 1) % files.length]))
+      press(expected[active])
+      assert.deepEqual(frame.controls.map(c => c.name), expected)
+      tick(1000)
+      assert.deepEqual(frame.controls, idle)
+      assert.equal(frame.strokeCount, 0)
+    }
+
+    ui.setMotion('full')
+    select(50)
+    const toggle = control('Pause')
+    assert.ok(has('Syncing files'))
+    for (const motion of ['full', 'reduced', 'instant', 'full']) {
+      ui.setMotion(motion)
+      tick()
+      const arc = frame.strokes.slice()
+      tick(120)
+      assert.equal(frame.strokeCount, 2)
+      assert.equal(frame.wakeup.kind, motion === 'full' ? 'now' : 'idle')
+      if (motion === 'full') assert.notDeepEqual(frame.strokes, arc)
+      else assert.deepEqual(frame.strokes, arc)
+    }
+    press('Pause')
+    assert.ok(has('Sync paused') && frame.strokeCount === 0)
+    assert.equal(control('Resume').id, toggle.id)
+    assert.equal(frame.focus, toggle.id)
+    key(13)
+    assert.ok(frame.focus === toggle.id && has('Syncing files') && frame.strokeCount === 2)
+    select(50, 2, true)
+    assert.ok(frame.runs.find(r => r.text === '正在同步文件').w >= 90)
+    press('暂停')
+    assert.ok(frame.runs.find(r => r.text === '已暂停同步').w >= 70)
     console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()

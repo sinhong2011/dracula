@@ -17,11 +17,12 @@ def check(page, url, touch):
     for slug in ("tabs", "rating", "radio-group", "tag-group", "stepper", "accordion", "search-field",
                  "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker",
                  "button-group", "listbox", "time-picker", "avatar-group", "banner", "collapsible",
-                 "bar-chart", "area-chart", "donut-chart", "heatmap", "gauge", "breakdown-chart", "data-grid"):
+                 "bar-chart", "area-chart", "donut-chart", "heatmap", "gauge", "breakdown-chart", "data-grid",
+                 "loading-button", "spinner"):
         page.evaluate("slug => location.hash = slug", slug)
         surface = page.locator(f'#surface[data-component="{slug}"]')
         control = surface.locator("#access input" if slug == "search-field" else "#access button")
-        index = 1 if slug in ("tabs", "rating", "swatch-picker", "tag-group", "stepper", "accordion") else 0
+        index = 1 if slug in ("tabs", "rating", "swatch-picker", "tag-group", "stepper", "accordion", "loading-button") else 0
         target = control.nth(index)
         expect(target).to_be_visible()
         target.scroll_into_view_if_needed()
@@ -41,12 +42,38 @@ def check(page, url, touch):
             expect(target).to_have_attribute("aria-label", "Show banner")
             expect(target).to_have_css("outline-style", "none")
             continue
+        if slug == "loading-button":
+            expect(target).to_have_attribute("aria-label", "Downloading Photos.zip")
+            expect(page.locator("#example-output")).to_have_text("Downloading Photos.zip")
+            expect(surface.locator("#access button:disabled")).to_have_count(3)
+            expect(surface.locator('#access button[aria-busy="true"]')).to_have_count(1)
+            expect(surface).to_have_css("outline-style", "none")
+            expect(control.first).to_have_attribute("aria-label", "Download Notes.pdf")
+            expect(control.last).to_have_attribute("aria-label", "Download Budget.csv")
+            expect(target).to_be_enabled()
+            expect(target).to_be_focused()
+            expect(target).to_have_attribute("aria-label", "Download Photos.zip")
+            if not touch:
+                page.keyboard.press("Enter")
+                expect(target).to_be_disabled()
+                expect(target).to_have_css("outline-style", "solid")
+                page.keyboard.press("Tab")
+                expect(target).to_be_enabled()
+                expect(target).not_to_be_focused()
+            continue
         expect(target).to_be_focused()
         expect(target).to_have_css("outline-style", "none")
         if not touch:
             page.mouse.move(1, 1)
             expect(target).to_have_css("outline-style", "none")
-        if slug == "data-grid":
+        if slug == "spinner":
+            expect(page.locator("#example-output")).to_have_text("Sync paused")
+            expect(target).to_have_attribute("aria-label", "Resume")
+            page.keyboard.press("Space")
+            expect(page.locator("#example-output")).to_have_text("Syncing files")
+            expect(target).to_be_focused()
+            expect(target).to_have_attribute("aria-label", "Pause")
+        elif slug == "data-grid":
             expect(surface).to_have_attribute("role", "grid")
             expect(surface.get_by_role("row")).to_have_count(5)
             expect(surface.locator('#access [tabindex="0"]')).to_have_count(1)

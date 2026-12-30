@@ -1,6 +1,6 @@
 # Dracula · 元件索引
 
-> Dracula 是使用 Blood 0.0.26 開發 Windows 和 macOS 桌面應用程式的框架。以下 49 份文件涵蓋函式簽名、參數與程式碼。標示 `main` 的元件需從原始碼使用，其餘元件已收錄於 v0.5.0。
+> Dracula 是使用 Blood 0.0.26 開發 Windows 和 macOS 桌面應用程式的框架。以下 51 份文件涵蓋函式簽名、參數與程式碼。標示 `main` 的元件需從原始碼使用，其餘元件已收錄於 v0.5.0。
 
 [安裝與開發](https://sinhong2011.github.io/dracula/guide/zh-hant/llms.txt) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
 
@@ -70,6 +70,8 @@
 - [短暫通知](https://sinhong2011.github.io/dracula/reference/zh-Hant/toast.md) — `dracula.App.flash`
 - [對話框](https://sinhong2011.github.io/dracula/reference/zh-Hant/dialog.md) — `dracula.floating_panel`
 - [工具提示](https://sinhong2011.github.io/dracula/reference/zh-Hant/tooltip.md) — `dracula.tooltip` · `main`
+- [載入按鈕](https://sinhong2011.github.io/dracula/reference/zh-Hant/loading-button.md) — `dracula.loading_button` · `main`
+- [載入指示器](https://sinhong2011.github.io/dracula/reference/zh-Hant/spinner.md) — `dracula.spinner` · `main`
 - [骨架畫面](https://sinhong2011.github.io/dracula/reference/zh-Hant/skeleton.md) — `dracula.skeleton` · `main`
 - [進度追蹤](https://sinhong2011.github.io/dracula/reference/zh-Hant/progress-tracker.md) — `dracula.progress_tracker` · `main`
 

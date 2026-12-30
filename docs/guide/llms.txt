@@ -76,6 +76,8 @@
 - [Toast](https://sinhong2011.github.io/dracula/guide/components/toast.md): Show a save confirmation that clears after 2.4 seconds.
 - [Dialog](https://sinhong2011.github.io/dracula/guide/components/dialog.md): Open the dialog and confirm or cancel the action.
 - [Tooltip](https://sinhong2011.github.io/dracula/guide/components/tooltip.md): Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.
+- [Loading button](https://sinhong2011.github.io/dracula/guide/components/loading-button.md): Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.
+- [Spinner](https://sinhong2011.github.io/dracula/guide/components/spinner.md): Pause and resume a simulated sync. With reduced motion, the indicator stays still and the text shows what’s happening.
 - [Skeleton](https://sinhong2011.github.io/dracula/guide/components/skeleton.md): Switch between a loading placeholder and the finished profile.
 - [Progress tracker](https://sinhong2011.github.io/dracula/guide/components/progress-tracker.md): Follow account setup from the first step to completion, then reset it.
 

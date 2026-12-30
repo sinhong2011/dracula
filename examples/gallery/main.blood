@@ -15,14 +15,14 @@ enum Item {
     SwatchPicker, Kbd, StatCard, EmptyState, Skeleton, ProgressTracker
     ButtonGroup, Listbox, TimePicker, AvatarGroup, Banner, Collapsible
     BarChart, AreaChart, DonutChart, Heatmap, Gauge, BreakdownChart
-    DataGrid
+    DataGrid, LoadingButton, Spinner
 }
 
 fn section(item: Item) -> Section {
     match item {
         .Buttons | .Switch | .Segments | .Slider | .Field | .Menu | .Checkbox | .RadioGroup => .Controls
         .Line | .Bars | .Ring | .Progress => .Charts
-        .Notice | .Toast | .Dialog | .Tooltip => .Feedback
+        .Notice | .Toast | .Dialog | .Tooltip | .LoadingButton | .Spinner => .Feedback
         .Navigation | .Pane | .Popup | .Control => .Motion
         .Stepper | .Rating | .SearchField | .TagGroup => .Forms
         .Badge | .Avatar | .Accordion | .DataGrid => .Display
@@ -79,6 +79,9 @@ struct Model {
     storage: i32 = 65
     yesterday: bool = false
     grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
+    downloading: Option<u64> = .None
+    download_serial: u64 = 0
+    paused: bool = false
 }
 
 enum Msg {
@@ -92,7 +95,7 @@ enum Msg {
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
     Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
     Week, Year, Files, Project, Storage(i32), Day
-    Grid(dracula.GridPick)
+    Grid(dracula.GridPick), Download(u64), Downloaded(u64), ToggleSync
 }
 
 fn matching_files(query: str) -> Vec<str> {
@@ -107,10 +110,13 @@ fn matching_files(query: str) -> Vec<str> {
 fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     let lang = app.state.lang
     // The popup lives inside its card. An action in another card closes it.
-    if !(msg is .Menu(_)) { app.state.menu.open = false }
-    if !(msg is .Tip(_)) { app.state.tip = .Hidden }
+    if !(msg is .Downloaded(_)) {
+        if !(msg is .Menu(_)) { app.state.menu.open = false }
+        if !(msg is .Tip(_)) { app.state.tip = .Hidden }
+    }
     match move msg {
         .Inspect(item) => {
+            if section(item) != .Feedback { app.state.downloading = .None }
             app.state.selected = item
             app.state.live = false
             app.flash("")
@@ -163,6 +169,18 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             app.state.grid = pick.state
             pick.focus(mut cmds)
         }
+        .Download(id) => {
+            if app.state.downloading is .None && section(app.state.selected) == .Feedback {
+                app.state.selected = .LoadingButton
+                app.state.downloading = .Some(id)
+                app.state.download_serial += 1
+                cmds.after(std.time.millis(1800), .Downloaded(app.state.download_serial))
+            }
+        }
+        .Downloaded(serial) => {
+            if serial == app.state.download_serial { app.state.downloading = .None }
+        }
+        .ToggleSync => { app.state.selected = .Spinner; app.state.paused = !app.state.paused }
         .Swatch(choice) => {
             app.state.selected = .SwatchPicker
             app.state.swatch = choice.index

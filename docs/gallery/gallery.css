@@ -117,7 +117,13 @@ section + section { margin-top: 40px }
   [data-component=empty-state], [data-component=skeleton], [data-component=progress-tracker], [data-component=button-group],
   [data-component=listbox], [data-component=time-picker], [data-component=avatar-group], [data-component=banner],
   [data-component=bar-chart], [data-component=area-chart], [data-component=donut-chart], [data-component=heatmap],
-  [data-component=gauge], [data-component=breakdown-chart]) button { border-radius: 8px }
+  [data-component=gauge], [data-component=breakdown-chart], [data-component=loading-button],
+  [data-component=spinner]) button { border-radius: 8px }
+/* While the native button is disabled, keep keyboard focus visible on its row. */
+#surface[data-component=loading-button]:focus:has(button[aria-busy]) { outline: none }
+#surface[data-component=loading-button]:focus-visible #access:not(.pointer-focus) button[aria-busy] {
+  outline: 2px solid var(--accent); outline-offset: 2px
+}
 #example-output { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); pointer-events: none }
 #surface[data-component=search-field] input { padding-inline: 2px }
 /* Blood outlines the entire search field, including its icon and clear button. */

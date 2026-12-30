@@ -320,6 +320,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
   const nodes = new Map()
   const gridRows = []
   let gridFocus = 0n
+  let downloadFocus = 0n
   const pendingMoves = new Map()
   const pendingBlurDrops = new Map()
   const parked = new Set()
@@ -593,6 +594,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
     const output = component && document.getElementById('example-output')
     const isSurfaceOwned = node => !!node && (inAccess(node) || (surfaceEl != null && node === surfaceEl))
     const activeWasOwned = isSurfaceOwned(active)
+    if (component !== 'loading-button' || !activeWasOwned) downloadFocus = 0n
     const activeWasInBase = !!(active && access.contains(active))
     const activeWasInAccess = inAccess(active)
     const activeComposing = !!(activeWasInAccess && active.isComposing?.())
@@ -648,6 +650,14 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         b.style.width = `${w}px`
         b.style.height = `${h}px`
         const disabled = !!(c.flags & A11Y_FLAG.disabled)
+        // Disabling a native button blurs it. Remember who started this job,
+        // but only restore focus if the user stayed in the preview.
+        if (component === 'loading-button') {
+          if (disabled && b === active) {
+            downloadFocus = c.id
+            b.setAttribute('aria-busy', 'true')
+          } else if (!disabled) b.removeAttribute('aria-busy')
+        }
         if (b.disabled !== disabled) b.disabled = disabled
         const readOnly = !!(c.flags & A11Y_FLAG.readOnly)
         if (input) {
@@ -744,13 +754,18 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         }
       }
       while (gridRows.length > rowCount) gridRows.pop().remove()
+      if (output && component === 'loading-button') {
+        const busy = frame.controls.find(c => c.id === downloadFocus && (c.flags & A11Y_FLAG.disabled))
+        const label = busy?.name ?? ''
+        if (output.textContent !== label) output.textContent = label
+      }
       // Canvas text outside a control (a tab panel, answer or live result)
       // is otherwise missing from the browser accessibility tree.
       if (output && (tabs || disclosure || [
         'genui', 'ring', 'progress', 'stepper', 'search-field', 'tag-group', 'badge', 'avatar', 'pagination',
         'swatch-picker', 'kbd', 'stat-card', 'empty-state', 'skeleton', 'progress-tracker',
         'button-group', 'time-picker', 'avatar-group', 'banner', 'bar-chart', 'area-chart',
-        'donut-chart', 'heatmap', 'gauge', 'breakdown-chart',
+        'donut-chart', 'heatmap', 'gauge', 'breakdown-chart', 'spinner',
       ].includes(component))) {
         const captions = new Map(frame.controls.map(c => [c.name, c.flags]))
         // Disclosure text follows its heading in paint order. The outgoing
@@ -890,7 +905,13 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           focusOverlayFallback()
         }
       } else if (!effectiveComposing) {
-        if (targetUsable && syncedFocus !== nextFocus && activeWasOwned) {
+        if (downloadFocus && activeWasInAccess && active.disabled) {
+          focusDom(surfaceEl)
+        } else if (downloadFocus && active === surfaceEl && nodes.get(downloadFocus)?.disabled === false) {
+          focusDom(nodes.get(downloadFocus))
+          restoredFocusId = downloadFocus
+          downloadFocus = 0n
+        } else if (targetUsable && syncedFocus !== nextFocus && activeWasOwned) {
           if (document.activeElement !== target) focusDom(target)
           syncedFocus = nextFocus
         } else if (targetUsable && document.activeElement === target) {

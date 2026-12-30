@@ -62,6 +62,8 @@
       "toast",
       "dialog",
       "tooltip",
+      "loading-button",
+      "spinner",
       "skeleton",
       "progress-tracker"
     ],
@@ -521,7 +523,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L154",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L158",
       "markdown": "https://sinhong2011.github.io/dracula/reference/field.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#field",
       "markdownByLocale": {
@@ -1014,7 +1016,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L188",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L192",
       "markdown": "https://sinhong2011.github.io/dracula/reference/notice.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#notice",
       "markdownByLocale": {
@@ -4283,6 +4285,197 @@
         "en": "https://sinhong2011.github.io/dracula/reference/data-grid.md",
         "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/data-grid.md",
         "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/data-grid.md"
+      }
+    },
+    {
+      "id": "loading-button",
+      "name": [
+        "Loading button",
+        "載入按鈕",
+        "加载按钮"
+      ],
+      "summary": [
+        "Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.",
+        "試試模擬下載。只有選取的檔案會顯示進度，其他按鈕留在原位，等下載完成後即可使用。",
+        "试试模拟下载。只有选中的文件会显示进度，其他按钮留在原位，等下载完成后即可使用。"
+      ],
+      "hint": [
+        "Pass the active file ID to dracula.loading_state. In update, set s.downloading to .Some(id) when idle and clear it on success, error or cancellation. Use stable IDs if files can move.",
+        "將下載中的檔案 ID 傳給 dracula.loading_state。在 update 中，閒置時才將 s.downloading 設為 .Some(id)，成功、失敗或取消時清空。若清單會重新排序，請使用固定 ID。",
+        "将下载中的文件 ID 传给 dracula.loading_state。在 update 中，仅在空闲时将 s.downloading 设为 .Some(id)，成功、失败或取消时清空。若列表会重新排序，请使用固定 ID。"
+      ],
+      "code": "let files = [\"Notes.pdf\", \"Photos.zip\", \"Budget.csv\"]\nfor id in 0u64..files.len() {\n    v.row_ix(id, ui.Box { align: .Center }) { mut v =>\n        dracula.paragraph(mut v, p, \"name\", files[id], .Body)\n        let state = dracula.loading_state(s.downloading, id)\n        dracula.loading_button(mut v, p, \"download\", \"Download\", \"Downloading\",\n            state, .Primary, Msg.Download(id), files[id])\n    }\n}",
+      "aliases": [
+        "dracula.loading_state",
+        "busy",
+        "下載",
+        "下载"
+      ],
+      "fn": "dracula.loading_button",
+      "signature": "pub fn loading_button<Msg>(\n    mut v: ui.View<Msg>, p: Palette, key: str, text: str, working: str,\n    state: LoadingState, tone: ActionTone, move msg: Msg, context: str = \"\",\n)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "text",
+          "type": "str",
+          "description": [
+            "Label shown when ready or disabled.",
+            "可用或停用時顯示的文字。",
+            "可用或禁用时显示的文字。"
+          ]
+        },
+        {
+          "name": "working",
+          "type": "str",
+          "description": [
+            "Label beside the spinner. The button reserves space for both states.",
+            "載入指示器旁的文字。按鈕會預留兩種狀態所需的寬度。",
+            "加载指示器旁的文字。按钮会预留两种状态所需的宽度。"
+          ]
+        },
+        {
+          "name": "state",
+          "type": "LoadingState",
+          "description": [
+            "Use .Ready to accept input, .Busy for the active job and .Disabled for actions that must wait.",
+            "用 .Ready 接受操作、.Busy 標示執行中的工作、.Disabled 停用需等待的操作。",
+            "用 .Ready 接受操作、.Busy 标记正在执行的任务、.Disabled 禁用需等待的操作。"
+          ]
+        },
+        {
+          "name": "tone",
+          "type": "ActionTone",
+          "description": [
+            "Choose .Primary, .Plain, .Quiet or .Danger.",
+            "可選 .Primary、.Plain、.Quiet 或 .Danger。",
+            "可选 .Primary、.Plain、.Quiet 或 .Danger。"
+          ]
+        },
+        {
+          "name": "msg",
+          "type": "Msg",
+          "description": [
+            "Message to start the job when the button is ready.",
+            "按鈕可用時，按下後送出此訊息以開始工作。",
+            "按钮可用时，按下后发送此消息以开始任务。"
+          ]
+        },
+        {
+          "name": "context",
+          "type": "str",
+          "description": [
+            "Optional text appended to the accessible name, such as a filename for repeated Download buttons.",
+            "選填。附加在無障礙名稱後的文字，例如用檔名區分多個下載按鈕。",
+            "可选。附加在无障碍名称后的文字，例如用文件名区分多个下载按钮。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L42",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/loading-button.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#loading-button",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/loading-button.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/loading-button.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/loading-button.md"
+      }
+    },
+    {
+      "id": "spinner",
+      "name": [
+        "Spinner",
+        "載入指示器",
+        "加载指示器"
+      ],
+      "summary": [
+        "Pause and resume a simulated sync. With reduced motion, the indicator stays still and the text shows what’s happening.",
+        "暫停或繼續模擬同步。開啟減少動態效果時，指示器會保持靜止，文字仍會顯示同步狀態。",
+        "暂停或继续模拟同步。开启减少动态效果时，指示器会保持静止，文字仍会显示同步状态。"
+      ],
+      "hint": [
+        "Use a short label describing the task. Toggle s.paused in update to remove the spinner while the task is paused.",
+        "用簡短的文字說明執行中的工作。在 update 切換 s.paused，暫停時移除載入指示器。",
+        "用简短的文字说明进行中的任务。在 update 中切换 s.paused，暂停时移除加载指示器。"
+      ],
+      "code": "if s.paused {\n    dracula.label(mut v, p, \"paused\", \"Sync paused\", .Muted)\n} else {\n    dracula.spinner(mut v, p, \"sync\", \"Syncing files\")\n}\ndracula.action(mut v, p, \"toggle\", if s.paused { \"Resume\" } else { \"Pause\" },\n    .Plain, Msg.ToggleSync)",
+      "aliases": [
+        "indeterminate progress",
+        "loading indicator"
+      ],
+      "fn": "dracula.spinner",
+      "signature": "pub fn spinner<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": [
+            "Visible description of the task. Use an empty string if nearby text already describes it.",
+            "說明目前工作的文字。若旁邊已有說明，可傳入空字串。",
+            "说明当前任务的文字。若旁边已有说明，可传入空字符串。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L29",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/spinner.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#spinner",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/spinner.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/spinner.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/spinner.md"
       }
     }
   ]

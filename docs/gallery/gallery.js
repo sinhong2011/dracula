@@ -213,6 +213,12 @@ async function thumbnails() {
         // Capture the actual hover state of the Blood button for the index.
         const [x, y, width, height] = initial.controls[0].rect
         win.step(i * 500 + 16, EV.move, 0, Math.round((x + width / 2) * 16), Math.round((y + height / 2) * 16))
+      } else if (items[i].id === 'loading-button') {
+        // Show the middle row working in the thumbnail, isolated from the live preview.
+        const [x, y, width, height] = initial.controls[1].rect
+        const cx = Math.round((x + width / 2) * 16), cy = Math.round((y + height / 2) * 16)
+        win.step(i * 500 + 16, EV.down, 0, cx, cy)
+        win.step(i * 500 + 32, EV.up, 0, cx, cy)
       }
       const frame = win.step(i * 500 + 400)
       draw(frame, w, h, scale, { baseInk: ink.getContext('2d') })
@@ -240,6 +246,19 @@ async function thumbnails() {
 let live
 const savedPlayback = read('playback')
 let playback = ['slow', 'off'].includes(savedPlayback) ? savedPlayback : 'auto'
+// The spinner can run indefinitely. Stop requesting animation frames when its
+// canvas is hidden (including Code and the gallery index), without resetting it.
+let visible = true, suspended = false
+function syncVisibility() {
+  const hiddenSpinner = !visible && $('#surface').dataset.component === 'spinner'
+  if (suspended === hiddenSpinner) return
+  suspended = hiddenSpinner
+  live?.then(host => host.setPlayback(suspended ? 'off' : playback), () => {})
+}
+new IntersectionObserver(entries => {
+  visible = entries.at(-1).isIntersecting
+  syncVisibility()
+}).observe($('#surface'))
 
 function playbackControls() {
   const mode = reducedMotion.matches && playback === 'slow' ? 'auto' : playback
@@ -252,7 +271,7 @@ for (const b of all('[data-speed]')) b.onclick = async () => {
   playback = b.dataset.speed
   save('playback', playback)
   playbackControls()
-  if (live) (await live).setPlayback(playback)
+  if (live && !suspended) (await live).setPlayback(playback)
 }
 reducedMotion.addEventListener('change', playbackControls)
 playbackControls()
@@ -261,8 +280,10 @@ async function preview() {
   try {
     const data = await loadModule()
     if (current < 0) return
+    // The example may change while its surface stays outside the viewport.
+    syncVisibility()
     if (!live) {
-      live = start({bytes: data, example: [current, lang, dark], playback})
+      live = start({bytes: data, example: [current, lang, dark], playback: suspended ? 'off' : playback})
       await live
     } else {
       const host = await live
