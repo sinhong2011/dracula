@@ -930,6 +930,11 @@ Desktop capture is opt-in and starts real applications. In a trusted checkout, u
 Tray example. A generated app can use `ui-review init --desktop --config desktop`.
 For macOS, expect window and menu content only. Use the main branch for menu bar support.
 
+Use `dracula ui-review interact --json` in a trusted Tray project to check window hide,
+restore by icon and menu, and normal exit. Read `screens[].steps` for expected and
+observed states. Skipped actions provide no evidence of success. View the offline
+timeline with `report --run-id ID`. Only screenshot runs support `compare`.
+
 ## Visual replies on main
 
 Use the [integration guide]({SITE}genui.md), [mixed reply prompt]({SITE}replies/prompt.txt)

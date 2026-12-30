@@ -61,6 +61,14 @@ def _evidence(run: Path, manifest: dict) -> str:
     screens = []
     for source in manifest.get("screens") or []:
         item = _fields(source, "name target surface entry content_only theme reduced_motion status error reason")
+        if manifest.get("action") == "interact":
+            item.update(_fields(source, "interaction"))
+            item["steps"] = [
+                _fields(step, "action expected observed ms status detail")
+                for step in source.get("steps") or [] if isinstance(step, dict)
+            ]
+            screens.append(item)
+            continue
         viewport = source.get("viewport") or [source.get("width"), source.get("height")]
         if isinstance(viewport, (list, tuple)) and len(viewport) == 2 and all(type(n) is int for n in viewport):
             item["viewport"] = viewport
@@ -84,7 +92,7 @@ def _evidence(run: Path, manifest: dict) -> str:
             ]
             item["motion"].append(trace)
         screens.append(item)
-    data = {**_fields(manifest, "version created commit dirty platform"), "screens": screens, "images": images}
+    data = {**_fields(manifest, "version action created commit dirty platform"), "screens": screens, "images": images}
     # A literal closing script tag would terminate a JSON script element too.
     return json.dumps(data, ensure_ascii=True, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
 
@@ -205,6 +213,64 @@ summary { cursor:pointer; color:var(--brand); font-weight:550 }
 table { width:100%; text-align:right; border-collapse:collapse }
 th,td { padding:7px; border-bottom:1px solid var(--line) }
 th { position:sticky; top:0; background:var(--panel); font-weight:550 }
+.single { max-width:1024px; padding-top:clamp(18px,4vw,48px) }
+.single .grid { display:block }
+.single :is(aside,#stepper,#filters) { display:none }
+#timeline { --gutter:clamp(14px,2vw,24px); --lead:42px; overflow-wrap:anywhere }
+#totals { padding:18px var(--gutter); gap:10px 22px }
+#totals .line { gap:8px 16px }
+#totals>span { margin-left:auto }
+#totals b { font-weight:600 }
+#totals .tag { gap:6px; font-weight:550 }
+#steps { list-style:none; margin:0; padding:0 var(--gutter) }
+.step,.columns {
+  display:grid; grid-template-columns:minmax(0,1.6fr) 1fr 1fr minmax(132px,1.3fr);
+  align-items:center; gap:6px 14px; padding:20px 0 20px var(--lead)
+}
+.columns { background:var(--bg); border-block:1px solid var(--line); margin:0 var(--gutter); padding-block:9px; font-size:12px; color:var(--soft) }
+.columns span:last-child { text-align:right }
+.step { position:relative; font-size:14px }
+.step+.step::after { content:""; position:absolute; left:var(--lead); right:0; top:0; border-top:1px solid var(--line) }
+.step b { font-weight:600 }
+.step::before { content:""; position:absolute; left:12px; width:2px; background:var(--line); top:-1px; bottom:0 }
+.step:first-child::before { top:30px }
+.step:last-child::before { bottom:calc(100% - 30px) }
+.mark {
+  display:grid; place-items:center; position:absolute; top:18px; left:0; width:26px; height:26px;
+  color:var(--status); border:1px solid currentColor; border-radius:50%; background:var(--panel);
+  box-shadow:0 0 0 5px var(--panel); font-size:15px; line-height:1; font-weight:700
+}
+.step.failed .mark { color:var(--panel); background:var(--bad); border-color:var(--bad) }
+.step.failed .actual { color:var(--bad) }
+.step.skipped { color:var(--soft) }
+.step .expected { color:var(--soft) }
+.step .elapsed { display:flex; align-items:center; gap:10px; justify-content:flex-end; font-size:13px; white-space:nowrap }
+.elapsed i { flex:auto; height:5px; border-radius:5px; background:var(--line); overflow:hidden; max-width:150px }
+.elapsed i::before { content:""; display:block; height:100%; width:var(--length); background:var(--brand); border-radius:inherit }
+.failed .elapsed i::before { background:var(--bad) }
+.elapsed span { min-width:64px; text-align:right }
+.step p { grid-column:1/-1; white-space:pre-wrap }
+.step .reason { padding:9px 12px; border-radius:7px; background:color-mix(in srgb,var(--bad) 7%,var(--panel)) }
+.step small { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media(max-width:600px) {
+  #timeline { --lead:34px }
+  #totals { padding-block:14px; gap:8px 12px }
+  #totals .line { order:1; flex-basis:100%; gap:6px 12px }
+  #totals>span { font-size:13px }
+  .columns { display:none }
+  #steps { border-top:1px solid var(--line) }
+  .step { grid-template-columns:1fr .35fr minmax(68px,.65fr); padding-block:14px; gap:5px 10px }
+  .step>b:first-of-type { grid-row:1; grid-column:1/3 }
+  .step .actual { grid-column:2/4 }
+  .step::before { left:10px }
+  .step:first-child::before { top:24px }
+  .step:last-child::before { bottom:calc(100% - 24px) }
+  .step .mark { width:22px; height:22px; top:14px; font-size:13px }
+  .step .elapsed { grid-row:1; grid-column:3; align-self:start }
+  .step .elapsed i { display:none }
+  .step small { display:block; position:static; width:auto; height:auto; clip-path:none; font-size:11px; font-weight:450 }
+  .step .actual,.step .expected { font-size:13px }
+}
 @media(max-width:800px) {
   .grid { grid-template-columns:1fr }
   aside { position:static }
@@ -262,7 +328,8 @@ th { position:sticky; top:0; background:var(--panel); font-weight:550 }
         </div>
       </div>
       <p id="error" hidden></p>
-      <section class="panel" aria-label="Screenshot evidence">
+      <section class="panel" id="timeline" aria-labelledby="flow-title" hidden></section>
+      <section class="panel" id="screenshots" aria-label="Screenshot evidence">
         <div class="line split toolbar">
           <div id="views" class="line" role="group" aria-label="Image view">
             <button data-mode="actual">Actual</button>
@@ -289,7 +356,8 @@ th { position:sticky; top:0; background:var(--panel); font-weight:550 }
 _SCRIPT = r"""
 'use strict'
 const $ = id => document.getElementById(id)
-const { screens, images, commit, dirty, platform, created } = JSON.parse($('evidence').textContent)
+const { screens, images, commit, dirty, platform, created, action } = JSON.parse($('evidence').textContent)
+const interactive = action === 'interact'
 const titles = { all:'All', failed:'Failed', passed:'Passed', captured:'Uncompared', skipped:'Skipped' }
 const status = value => ['passed','failed','captured','skipped'].includes(value) ? value : 'captured'
 const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
@@ -315,6 +383,7 @@ function badge(parent, value) {
 }
 
 function context(s) {
+  if (interactive) return ['Desktop', s.entry].filter(Boolean).join(' · ')
   const size = Array.isArray(s.viewport) && s.viewport.length === 2 && s.viewport.every(present)
     ? s.viewport.join(' × ') : ''
   const desktop = s.surface === 'tray-menu'
@@ -451,6 +520,63 @@ function motion(m) {
   else add(panel,'p','No motion samples','muted')
 }
 
+function timeline(s) {
+  const panel = $('timeline')
+  panel.replaceChildren()
+  const totals = add(panel,'div',null,'line')
+  totals.id = 'totals'
+  add(totals,'h3',s.interaction === 'tray' ? 'Tray lifecycle' : 'Interaction').id = 'flow-title'
+  const heading = add(totals,'div',null,'line')
+  if (!s.steps.length) {
+    add(heading,'span',s.reason || 'No steps recorded','muted')
+    return
+  }
+  const timed = step => step.status !== 'skipped' && Number.isSafeInteger(step.ms) && step.ms >= 0
+  const durations = s.steps.filter(timed).map(step => step.ms)
+  const peak = durations.reduce((a,b) => Math.max(a,b),1)
+  const total = durations.reduce((a,b) => a+b,0)
+  for (const key of ['passed','failed','skipped']) {
+    const count = s.steps.filter(step => step.status === key).length
+    if (!count) continue
+    const tag = add(heading,'span',null,'tag ' + key)
+    add(tag,'i',null,'dot')
+    tag.append(num(count) + ' ' + key)
+  }
+  const complete = s.steps.every(step => step.status === 'skipped' || timed(step))
+  metric(totals,complete ? 'Total time' : 'Recorded time',durations.length ? num(total) + ' ms' : '—')
+  const columns = add(panel,'div',null,'columns')
+  columns.setAttribute('aria-hidden','true')
+  for (const name of ['Action','Expected','Observed','Duration']) add(columns,'span',name)
+  const labels = new Map([
+    ['open','Launch app'], ['close','Close window'], ['icon','Click tray icon'],
+    ['close-again','Close window again'], ['menu-show','Menu → Show window'], ['menu-quit','Menu → Quit']
+  ])
+  const state = v => v ? String(v).slice(0,1).toUpperCase() + String(v).slice(1) : '—'
+  const list = add(panel,'ol')
+  list.id = 'steps'
+  for (const step of s.steps) {
+    const result = ['passed','failed'].includes(step.status) ? step.status : 'skipped'
+    const row = add(list,'li',null,'step ' + result)
+    const mark = add(row,'span',{passed:'✓',failed:'×',skipped:'–'}[result],'mark')
+    mark.setAttribute('role','img')
+    mark.setAttribute('aria-label',titles[result])
+    add(row,'b',labels.get(step.action) || step.action || 'Action')
+    const expected = add(row,'span',null,'expected')
+    add(expected,'small','Expected ')
+    expected.append(state(step.expected))
+    const actual = add(row,'b',null,'actual')
+    add(actual,'small','Observed ')
+    actual.append(result === 'skipped' ? 'Not run' : state(step.observed))
+    const time = add(row,'span',null,'elapsed')
+    if (timed(step)) {
+      const bar = add(time,'i')
+      bar.style.setProperty('--length',100 * step.ms / peak + '%')
+    }
+    add(time,'span',timed(step) ? num(step.ms) + ' ms' : '—')
+    if (step.detail) add(row,'p',step.detail,result === 'failed' ? 'reason' : 'muted')
+  }
+}
+
 function select(index, focus = false) {
   const s = screens[index]
   const pos = visible.indexOf(index)
@@ -470,8 +596,9 @@ function select(index, focus = false) {
   $('state').replaceChildren()
   badge($('state'),s.status)
   $('details').textContent = context(s)
-  $('error').hidden = !s.error
+  $('error').hidden = !s.error || (interactive && s.steps.some(step => step.detail === s.error))
   $('error').textContent = s.error || ''
+  if (interactive) return timeline(s)
   showImages()
   compare(s.comparison)
   $('motions').replaceChildren()
@@ -502,7 +629,14 @@ function refresh() {
   if (visible.length) select(visible.includes(active) ? active : visible[0])
 }
 
+if (interactive) {
+  document.title = 'Interactions · Dracula UI review'
+  $('screenshots').hidden = $('motions').hidden = true
+  $('timeline').hidden = false
+  if (screens.length === 1) document.querySelector('main').classList.add('single')
+}
 for (const [key,title] of Object.entries(titles)) {
+  if (interactive && key === 'captured') continue
   const count = key === 'all' ? screens.length : screens.filter(s => status(s.status) === key).length
   const b = add($('filters'),'button',null,key)
   if (key !== 'all') add(b,'i',null,'dot')

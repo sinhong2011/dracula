@@ -9,11 +9,6 @@ from subprocess import Popen
 from threading import Thread
 from time import monotonic, sleep
 
-try:
-    from PIL import Image
-except ImportError as exc:
-    raise RuntimeError("Windows desktop capture requires Pillow. Install with python -m pip install Pillow") from exc
-
 
 user = ct.WinDLL("user32", use_last_error=True)
 gdi = ct.WinDLL("gdi32", use_last_error=True)
@@ -39,6 +34,7 @@ _rect = _api(user, "GetWindowRect", BOOL, HWND, ct.POINTER(wt.RECT))
 _client = _api(user, "GetClientRect", BOOL, HWND, ct.POINTER(wt.RECT))
 _to_screen = _api(user, "ClientToScreen", BOOL, HWND, ct.POINTER(wt.POINT))
 _visible = _api(user, "IsWindowVisible", BOOL, HWND)
+_minimized = _api(user, "IsIconic", BOOL, HWND)
 _affinity = _api(user, "GetWindowDisplayAffinity", BOOL, HWND, ct.POINTER(wt.DWORD))
 _dpi = _api(user, "SetThreadDpiAwarenessContext", P, P)
 _post_msg = _api(user, "PostMessageW", BOOL, HWND, UINT, wt.WPARAM, wt.LPARAM)
@@ -123,6 +119,10 @@ def _client_box(process, hwnd, size):
 
 
 def _print_window(process, hwnd):
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise RuntimeError("Windows desktop capture requires Pillow. Install with python -m pip install Pillow") from exc
     r = _bounds(process, hwnd)
     affinity = wt.DWORD()
     if _affinity(hwnd, ct.byref(affinity)) and affinity.value:

@@ -153,6 +153,7 @@ Use these commands from the checkout or a generated project.
 | `./dracula.ps1 cache stats` | Shows workspace and shared cache usage separately. |
 | `./dracula.ps1 cache clean --dry-run` | Estimates how much space this workspace could free. |
 | `./dracula.ps1 ui-review capture` | [Review desktop windows, tray menus, headless Blood, WebUI and motion offline](docs/ui-review.md) (main). |
+| `./dracula.ps1 ui-review interact` | [Check tray hide, restore and quit](docs/ui-review.md#verify-tray-interactions) on Windows and macOS (main). |
 
 From the original checkout, run `./dracula.ps1 sync ../MyNotes` to update the framework packages. Sync checks for local edits first and leaves your app, scripts and Blood lockfile in place.
 

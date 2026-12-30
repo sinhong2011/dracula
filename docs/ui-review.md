@@ -35,6 +35,8 @@ Pillow is needed for pixel comparison and Windows desktop capture. Web capture u
 ./dracula.ps1 ui-review capture --config native
 # In a logged-in desktop session, launch the Starter and Tray examples.
 ./dracula.ps1 ui-review capture --config desktop
+# Exercise the Tray app and inspect the outcome of each action.
+./dracula.ps1 ui-review interact
 ```
 
 Open the printed `index.html` in a browser. Its screenshots and graphs work offline. The report can contain private UI content or diagnostic messages. Inspect it before sharing. Run only trusted projects, as capture runs page code or compiles and executes the selected Blood entry.
@@ -144,6 +146,36 @@ Use `target.kind` of `desktop`, an application `entry` such as `app.main` and a 
 On macOS the CLI prepares a temporary copy of the local package sources and adds a one-shot capture to the Dracula runner. The original files stay untouched. Use a single-window `dracula.run` or `dracula.next` app with vendored Dracula sources. Custom runners, private windows, nested third-party packages and embedded WebViews are outside this adapter's scope. Use the WebUI configuration to review hosted HTML and the headless configuration for repeatable motion traces.
 
 The [Tray template](https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood) reopens the window on a primary click. Right-click the icon to show the localized menu. macOS also accepts Control-click. Keep the app event loop running after hiding the window and check that `dracula.tray.open` succeeded before hiding it.
+
+### Verify tray interactions
+
+Run `interact` from the checkout or a configured Tray project in an active desktop session. It launches a fresh copy of each selected app and exercises the window and tray controls. Use a trusted test project with disposable data. Keep the mouse and keyboard away from the test window and popup until it exits.
+
+```powershell
+# In a new Tray app, configure the screens once.
+./dracula.ps1 ui-review init --desktop --config desktop
+# Check the lifecycle and save an offline timeline.
+./dracula.ps1 ui-review interact --screen tray-menu
+# Reopen the evidence without launching the app again.
+./dracula.ps1 ui-review report --run-id latest
+```
+
+The default configuration is `.ui-review/desktop.json` when present, otherwise `.ui-review/config.json`. Only desktop screens with `"surface": "tray-menu"` participate. Existing desktop scenarios need no new fields. Use `--config NAME`, `--project DIR`, `--screen NAME`, `--changed` or `--since REV` to narrow the run.
+
+| Action | Required observation |
+| --- | --- |
+| `open` | A visible primary window appears. |
+| `close` | The original window stays hidden for at least 100 ms while the app runs. |
+| `icon` | The primary tray action restores the same window. |
+| `close-again` | The original window hides again. |
+| `menu-show` | The tray menu's Show command restores the same window. |
+| `menu-quit` | The Quit command makes the process exit normally with code 0. |
+
+Windows sends messages to the launched app's own windows and selects commands in its native popup. On macOS a temporary source copy links an AppKit observer that calls the status button and menu actions directly. Use a vendored, single-window `dracula.next` app like the Tray template. This checks the app's responses to commands. Use desktop capture to inspect labels and menu appearance separately.
+
+Check `screens[].steps` in `--json` output for the action, expected and observed states, duration in milliseconds, status and any failure detail. The first failed step stops that scenario and later steps are skipped. Timings include observation and stability waits. Exit code 1 indicates a failed check, even when the CLI subsequently cleans up the process. A run with only skipped screens provides no coverage.
+
+Interaction runs contain no screenshots and never update baselines. After an interaction run, pass a screenshot run ID to `compare --run-id ID`.
 
 ## Limit the work
 

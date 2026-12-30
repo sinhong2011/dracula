@@ -1,4 +1,4 @@
-"""Dracula UI review. Only capture executes a trusted project's UI."""
+"""Capture and exercise trusted projects. Saved reports run without the app."""
 import argparse
 from contextlib import ExitStack
 from datetime import datetime, timezone
@@ -22,11 +22,12 @@ def parser():
     root = argparse.ArgumentParser(prog="dracula ui-review", allow_abbrev=False,
         description="Capture headless Blood, desktop windows or local WebUI screens for offline review.",
         epilog="Python 3.10+. Web: pip install playwright, then playwright install chromium. "
-               "Compare: pip install Pillow. Run capture only in trusted workspaces.")
+               "Compare: pip install Pillow. Only launch apps in trusted workspaces.")
     commands = root.add_subparsers(dest="action", required=True)
     for action, help_text in (
         ("init", "Create .ui-review/config.json without replacing existing scenarios"),
         ("capture", "Capture configured screens and write a new report"),
+        ("interact", "Launch each configured tray app and verify hide, restore and quit"),
         ("compare", "Compare screenshots with approved baselines"),
         ("motion", "Capture exit scenarios or inspect --run-id latest"),
         ("report", "Rebuild the offline HTML report from saved evidence"),
@@ -34,7 +35,10 @@ def parser():
         cmd = commands.add_parser(action, help=help_text, description=help_text, allow_abbrev=False)
         cmd.add_argument("--project", type=Path, help="Path to a project (default: nearest project)")
         cmd.add_argument("--json", action="store_true", help="Print machine-readable results")
-        if action in ("init", "capture", "motion"):
+        if action == "interact":
+            cmd.add_argument("--config", metavar="NAME",
+                             help="Use .ui-review/NAME.json (default: desktop if present, otherwise config)")
+        elif action in ("init", "capture", "motion"):
             cmd.add_argument("--config", default="config", metavar="NAME",
                              help="Use .ui-review/NAME.json (default: config)")
         if action == "init":
@@ -42,9 +46,9 @@ def parser():
             target.add_argument("--native", action="store_true", help="Blood headless preview")
             target.add_argument("--desktop", action="store_true", help="Launch a real Blood app and capture its window or tray menu")
             target.add_argument("--web", action="store_true", help="Local static site, including WASM")
-        if action in ("capture", "motion", "compare"):
+        if action in ("capture", "motion", "compare", "interact"):
             cmd.add_argument("--screen", action="append", help="Screen name (repeat or comma-separate)")
-        if action in ("capture", "motion"):
+        if action in ("capture", "motion", "interact"):
             scope = cmd.add_mutually_exclusive_group()
             scope.add_argument("--changed", action="store_true", help="Select screens affected by local Git changes")
             scope.add_argument("--since", metavar="REV", help="Select screens affected since a Git commit")
@@ -200,6 +204,9 @@ def scenario_id(config, screen):
 def status(record):
     if record.get("error") or any(t["status"] == "failed" for t in record.get("motion", [])):
         return "failed"
+    if record.get("interaction"):
+        steps = record.get("steps", [])
+        return "passed" if steps and all(t["status"] == "passed" for t in steps) else "failed"
     comparison = record.get("comparison")
     if comparison:
         return "passed" if comparison["status"] == "passed" else "failed"
@@ -207,11 +214,24 @@ def status(record):
 
 
 def capture(project, args):
+    interact = args.action == "interact"
+    if interact and args.config is None:
+        args.config = "desktop" if inside(project, ".ui-review", "desktop.json").is_file() else "config"
     config_path = inside(project, ".ui-review", valid_name(args.config) + ".json")
     if not config_path.is_file():
+        if interact:
+            raise ValueError("Configure your tray app with dracula ui-review init --desktop --config desktop")
         raise ValueError("Run dracula ui-review init first")
     config = read_json(config_path)
     target = config["target"]["kind"]
+    if interact:
+        if target != "desktop":
+            raise ValueError("Interaction checks require a desktop configuration. Select one with --config NAME.")
+        screens = {n: s for n, s in config["screens"].items()
+                   if isinstance(s, dict) and s.get("surface") == "tray-menu"}
+        if not screens:
+            raise ValueError("Configure a tray-menu screen for the app entry you want to exercise.")
+        config = dict(config, screens=screens)
     factory = None
     if target == "web":
         import browser as adapter
@@ -229,7 +249,7 @@ def capture(project, args):
     key = now.strftime("%Y%m%dT%H%M%S%fZ-") + uuid4().hex[:6]
     run = inside(project, OUT, key)
     dirty = git(project, "status", "--porcelain", "--", ".", ":(exclude)dist/ui-review/**", optional=True)
-    result = {"version": 1, "id": key, "created": now.isoformat(), "platform": HOST, "config": args.config,
+    result = {"version": 1, "id": key, "action": args.action, "created": now.isoformat(), "platform": HOST, "config": args.config,
               "commit": git(project, "rev-parse", "HEAD", optional=True),
               "dirty": bool(dirty) if dirty is not None else None,
               "threshold": threshold, "tolerance": tolerance, "unmapped": unmapped,
@@ -241,6 +261,8 @@ def capture(project, args):
         for name, screen in config["screens"].items():
             record = {"name": name, "target": target, "status": "skipped"}
             result["screens"].append(record)
+            if interact:
+                record.update(interaction="tray", entry=screen.get("entry"), surface="tray-menu", steps=[])
             if name not in selected:
                 record["reason"] = "Outside selected scope"
                 continue
@@ -256,12 +278,16 @@ def capture(project, args):
                         except Exception as exc:
                             driver_error = str(exc) or type(exc).__name__
                             raise
-                    metadata = driver.capture(name, screen, image)
+                if interact:
+                    record["steps"] = driver.interact(screen)
                 else:
-                    metadata = adapter.capture(project, config, screen, image)
-                record.update(metadata, image=image.name, sha256=digest(image), scenario=scenario_id(config, screen))
-                for trace in record.get("motion", []):
-                    score(trace)
+                    if driver is None:
+                        metadata = adapter.capture(project, config, screen, image)
+                    else:
+                        metadata = driver.capture(name, screen, image)
+                    record.update(metadata, image=image.name, sha256=digest(image), scenario=scenario_id(config, screen))
+                    for trace in record.get("motion", []):
+                        score(trace)
             except Exception as error:
                 # One missing locator or a failed build must not discard other evidence.
                 record["error"] = str(error)[:2000] or type(error).__name__
@@ -280,6 +306,8 @@ def load_run(project, requested):
     result = read_json(inside(run, "manifest.json"))
     if result["id"] != run.name or not isinstance(result["screens"], list):
         raise ValueError("Invalid review manifest")
+    if result.get("action") == "interact":
+        return run, result
     for record in result["screens"]:
         if "image" not in record:
             continue
@@ -292,6 +320,8 @@ def load_run(project, requested):
 
 
 def review(project, run, result, args):
+    if result.get("action") == "interact":
+        raise ValueError("Interaction runs have no screenshots or motion samples. Select a capture with --run-id.")
     entries = [r for r in result["screens"] if r["status"] != "skipped"]
     names = choose([r["name"] for r in entries], args.screen)
     chosen = [r for r in entries if r["name"] in names]
@@ -309,6 +339,8 @@ def review(project, run, result, args):
     previous = None
     if args.baseline:
         folder, previous = load_run(project, args.baseline)
+        if previous.get("action") == "interact":
+            raise ValueError("An interaction run cannot be used as a screenshot baseline")
         if folder == run or previous["platform"] != result["platform"]:
             raise ValueError("Choose a different baseline run on the same platform")
     else:
@@ -336,7 +368,7 @@ def execute(args):
     if args.action == "init":
         return initialize(project, args)
     selected = None
-    if args.action == "capture" or (args.action == "motion" and not args.run_id):
+    if args.action in ("capture", "interact") or (args.action == "motion" and not args.run_id):
         run, result = capture(project, args)
     else:
         if args.action == "motion" and (args.since or args.changed or args.config != "config"):
@@ -379,6 +411,13 @@ def show(result, project):
             percent = "<0.001%" if 0 < comp["ratio"] < 0.00001 else f"{comp['ratio']:.3%}"
             detail = f"{comp['changed']} changed pixels ({percent})"
         print(f"{record['status']:9} {record['name']}  {detail}".rstrip())
+        if record.get("interaction") == "tray":
+            for step in record["steps"]:
+                outcome = step.get("observed", "")
+                if step["status"] == "failed":
+                    outcome += f" (expected {step['expected']})"
+                timing = f"{step['ms']} ms" if "ms" in step else ""
+                print(f"  {step['status']:8} {step['action']:12} {outcome:10} {timing} {step.get('detail', '')}".rstrip())
         for trace in record.get("motion", []):
             print(f"  {trace['name']} {trace['status']} ({trace['intermediate']} intermediate frames) {trace['reason']}".rstrip())
     if result.get("unmapped"):

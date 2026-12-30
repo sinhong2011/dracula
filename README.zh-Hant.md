@@ -151,6 +151,7 @@ pub fn main() -> u8 {
 | `./dracula.ps1 cache stats` | 分別顯示工作區與共用快取的空間用量。 |
 | `./dracula.ps1 cache clean --dry-run` | 預估目前工作區可釋放的空間。 |
 | `./dracula.ps1 ui-review capture` | [擷取桌面視窗、系統選單、離屏畫面與 WebUI，並檢查動效](docs/ui-review.md)（main，英文指南）。 |
+| `./dracula.ps1 ui-review interact` | 在 Windows 與 macOS [驗證 Tray 應用程式能隱藏、還原視窗並正常離開](docs/ui-review.md#verify-tray-interactions)（main）。 |
 
 回到 Dracula 根目錄執行 `./dracula.ps1 sync ../MyNotes`，即可更新框架套件。同步前會檢查本機修改，保留應用程式、建置腳本與 Blood 鎖檔。
 

@@ -45,13 +45,9 @@ def _replace(text: str, marker: str, replacement: str) -> str:
     return text.replace(marker, replacement)
 
 
-def prepare(project: Path, folder: Path, screen: dict) -> Path:
-    """Build a disposable, statically linked one-shot capture of a trusted app."""
-    entry = screen["entry"]
+def _workspace(project: Path, folder: Path, entry: str) -> tuple[Path, Path]:
+    """Stage only the local Blood packages needed by a review app."""
     native.validate_entry(entry)
-    surface = screen["surface"]
-    if surface not in ("window", "tray-menu"):
-        raise ValueError("Unsupported macOS desktop surface")
     root = folder / "workspace"
     root.mkdir()
     for name in ("workspace.blood", "package.lock"):
@@ -66,6 +62,15 @@ def prepare(project: Path, folder: Path, screen: dict) -> Path:
     _package(project, root, Path("pkg/dracula"))
     if (project / "pkg/dracula_tray").exists():
         _package(project, root, Path("pkg/dracula_tray"))
+    return root, app
+
+
+def prepare(project: Path, folder: Path, screen: dict) -> Path:
+    """Build a disposable, statically linked one-shot capture of a trusted app."""
+    surface = screen["surface"]
+    if surface not in ("window", "tray-menu"):
+        raise ValueError("Unsupported macOS desktop surface")
+    root, app = _workspace(project, folder, screen["entry"])
 
     source = (root / app / "main.blood").read_text(encoding="utf-8-sig")
     if not any(call in source for call in ("dracula.run(", "dracula.next(")):

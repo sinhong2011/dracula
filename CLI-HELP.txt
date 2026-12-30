@@ -18,6 +18,7 @@ Dracula | Native Blood desktop apps
   dracula ui-review init                 Configure headless Blood or WebUI screenshots
   dracula ui-review init --desktop       Configure live window and tray menu capture
   dracula ui-review capture              Save screenshots and an offline report
+  dracula ui-review interact             Check tray hide, restore and quit behavior
   dracula ui-review compare [--accept]   Compare to approved images or approve a run
   dracula ui-review motion | report      Check transitions or rebuild the HTML report
   dracula add tray | i18n                Add a tray dependency or translation helpers

@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "tools/ui_review"))
 import browser
 import desktop
 import desktop_macos
+import main as review
 import native
 from compare import pixels, score
 from report import write_report
@@ -108,6 +109,59 @@ class ReviewTests(unittest.TestCase):
                 build.assert_called_once()
         self.assertNotEqual(*calls)
         self.assertFalse(any(p.exists() for p in calls))
+
+    def test_interaction_checks_the_whole_sequence_and_requires_an_exit(self):
+        good = [{"action": action, "observed": expected, "ms": index * 25}
+                for index, (action, expected) in enumerate(desktop.TRAY_STEPS)]
+        def judge(observations):
+            steps = desktop.assess_tray(observations)
+            return review.status({"interaction": "tray", "steps": steps})
+        self.assertEqual(judge(good), "passed")
+        self.assertEqual(judge(good[:-1]), "failed")
+        for state in ("timeout", "error", "visible", "hidden", "missing"):
+            self.assertEqual(judge([*good[:-1], dict(good[-1], observed=state)]), "failed")
+        for invalid in ({"action":"close"}, {"ms": True}, {"ms": -1}, {"observed":"exited"}):
+            self.assertEqual(judge([dict(good[0], **invalid), *good[1:]]), "failed")
+        broken = desktop.assess_tray([good[0], dict(good[1], observed="exited", detail="Exited early")])
+        self.assertEqual([s["status"] for s in broken], ["passed", "failed"] + ["skipped"] * 4)
+        self.assertEqual(broken[1]["detail"], "Exited early")
+        self.assertEqual(broken[1]["expected"], "hidden")
+
+    def test_interact_respects_git_scope_and_never_approves_images(self):
+        self.web()
+        self.cli("interact", code=2)
+        folder = self.project / "app"
+        folder.mkdir()
+        source = folder / "main.blood"
+        source.write_text("dracula.tray.open(title, show, quit)")
+        (folder / "package.blood").write_text('Package { entry: "app.main" }')
+        self.cli("init", "--desktop", "--config", "desktop")
+        self.cli("interact", "--screen", "tray-window", code=2)
+        def git(*words):
+            subprocess.run(["git","-c","user.name=Dracula Test","-c","user.email=test@example.invalid",
+                            "-c","commit.gpgsign=false",*words], cwd=self.project, check=True, capture_output=True)
+        git("init", "-q")
+        git("add", ".")
+        git("commit", "-qm", "fixture")
+        skipped = self.cli("interact", "--changed")
+        self.assertEqual([s["status"] for s in skipped["screens"]], ["skipped"])
+        source.write_text("changed")
+        observations = [{"action": a, "observed": e, "ms": 10} for a, e in desktop.TRAY_STEPS]
+        args = review.parser().parse_args(["interact", "--project", str(self.project), "--since", "HEAD"])
+        with patch("desktop.sys.platform", "win32"), patch("desktop.native.build"), \
+                patch("desktop._windows", return_value=observations) as run_app:
+            result = review.execute(args)
+        run_app.assert_called_once()
+        self.assertEqual(result["action"], "interact")
+        self.assertEqual(result["screens"][0]["status"], "passed")
+        self.assertEqual(result["screens"][0]["name"], "tray-menu")
+        self.assertNotIn("image", result["screens"][0])
+        out = self.project / result["report"]
+        self.assertTrue(out.is_file())
+        self.assertEqual(list(out.parent.glob("*.png")), [])
+        self.assertEqual(self.cli("report")["screens"], result["screens"])
+        self.cli("compare", "--accept", code=2)
+        self.assertFalse((self.config.parent / "baselines").exists())
 
     def test_mac_runner_preparation_changes_only_the_private_copy(self):
         runner = ROOT / "pkg/dracula/app.blood"
