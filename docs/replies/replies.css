@@ -27,6 +27,9 @@ section { border: 1px solid var(--border); border-radius: var(--radius-shell); o
 .editor { display: flex; flex-direction: column; background: var(--card) }
 .bar { justify-content: space-between; padding: 10px var(--spacing-group); font-size: .8125rem }
 label { font-weight: 600 }
+#input-label { margin-right: auto }
+#copy-prompt:hover { background: var(--fill-hover) }
+#instructions { min-height: 120px; border: 0; font: 13px/1.5 var(--font-mono); background: var(--card); color: var(--muted-foreground); padding: var(--spacing-group) }
 #source { resize: vertical; font: .8125rem/1.72 var(--font-mono); display: block; tab-size: 2; border: 0; border-block: 1px solid var(--border); padding: var(--spacing-group); width: 100%; flex: auto; min-height: 320px; color: var(--foreground); background: var(--surface-sunken); outline-offset: -2px }
 #shortcut { color: var(--muted-foreground); font-size: .75rem }
 #apply { color: var(--primary-foreground); background: var(--primary); padding: 8px var(--spacing-group) }
@@ -57,4 +60,39 @@ label { font-weight: 600 }
   .brand { font-size: .9375rem; gap: 4px }
   #locale a { padding-inline: 4px }
   #visual iframe { height: 340px }
+}
+
+.controls { justify-content: flex-end }
+#shortcut { margin-right: auto }
+#stream { color: var(--foreground); background: var(--fill-hover); padding: 8px 12px }
+#stream:hover { background: var(--fill-active) }
+#stream[aria-pressed=true] { color: var(--chart-1) }
+#conversation, .message { display: flex; flex-direction: column; gap: var(--spacing-group); min-width: 0 }
+.message > .block { margin: 0; min-width: 0 }
+.message > .text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px }
+.message > .text:empty, .block:empty { display: none }
+.message iframe { display: block; width: 100%; border: 0 }
+.message .html iframe { border: 1px solid var(--border); border-radius: var(--radius-xl); height: 246px }
+.message .native-card { height: 52px }
+.message.follow, .message .block:not(.text) { animation: rise var(--duration-quick) var(--ease-ash) }
+.message pre { padding: var(--spacing-group); border-radius: var(--radius-control); background: var(--surface-sunken); white-space: pre-wrap; margin: 0; max-height: 230px; overflow: auto }
+#conversation { max-height: min(650px, 75vh); overflow: auto; padding: 2px; scrollbar-width: thin }
+#conversation .follow { padding-top: var(--spacing-related); border-top: 1px solid var(--border) }
+#reading { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted-foreground) }
+#reading progress { flex: 1; min-width: 60px; height: 7px; accent-color: var(--chart-2) }
+@media(max-width: 980px) {
+  .mixed #shortcut { display: none }
+  .mixed .controls { justify-content: space-between }
+}
+@media(max-width: 470px) {
+  #modes { width: 100%; justify-content: space-between; font-size: 12px; gap: 0 }
+  #modes button { padding: 8px 5px }
+  .message .html iframe { height: 254px }
+  #conversation { max-height: none }
+}
+@media(max-width: 370px) {
+  .editor .bar:first-child { flex-wrap: wrap; gap: 2px 6px; padding-inline: 10px }
+  .editor .bar:first-child button { padding-inline: 4px }
+  #modes { display: grid; grid-template-columns: repeat(2,1fr) }
+  #modes button { font-size: 13px }
 }

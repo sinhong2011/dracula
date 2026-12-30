@@ -14,6 +14,7 @@ const MAX_U64 = 0xffffffffffffffffn
 const MAX_U64_MS = Number(MAX_U64) / 1e6
 const decoder = new TextDecoder('utf-8', { ignoreBOM: true })
 const encoder = new TextEncoder()
+const replyFormats = ['openui', 'chatkit']
 
 // Converts milliseconds to a non-negative u64 nanosecond timestamp.
 // Non-finite (`NaN`, `±Infinity`) and non-positive values clamp to `0n` instead of wrapping.
@@ -191,6 +192,24 @@ export async function openWindow(bytes, width, height, reduced) {
     return out
   }
 
+  // The frame header has already been decoded and the input has been parsed.
+  // Reuse both allocations for this optional reply-only channel. Copy strings
+  // now, before any future Wasm allocations can detach the underlying memory.
+  function readReply() {
+    const input = planes.input
+    if (!input.ptr || typeof e.read_surface_reply !== 'function') return null
+    const h = e.read_surface_reply(handle, headerPtr, 4, input.ptr, input.cap)
+    const replyHeight = Math.ceil(h)
+    const [tag, index, actionBytes, payloadBytes] = new Uint32Array(e.memory.buffer, headerPtr, 4)
+    if (!tag) return { replyHeight }
+    const format = replyFormats[tag - 1]
+    if (!format || !actionBytes || actionBytes + payloadBytes > input.cap) throw Error('Invalid reply action')
+    const data = viewBytes(input, actionBytes + payloadBytes)
+    const action = decoder.decode(data.subarray(0, actionBytes))
+    const payload = decoder.decode(data.subarray(actionBytes))
+    return { replyHeight, replyAction: { format, action, payload, index } }
+  }
+
   return {
     get dead() { return dead },
     setMotion(preference) {
@@ -205,15 +224,15 @@ export async function openWindow(bytes, width, height, reduced) {
         if (!e.select_example?.(handle, index, lang, dark ? 1 : 0)) throw Error('Unknown gallery example')
       })
     },
-    setReply(format, text, dark) {
-      const kind = ['openui', 'chatkit'].indexOf(format)
+    setReply(format, text, dark, compact = false) {
+      const kind = replyFormats.indexOf(format)
       if (kind < 0 || typeof e.set_reply !== 'function') return false
       const bytes = encoder.encode(text)
       if (bytes.length > 32768) return false
       return guard(() => {
         ensurePlane(planes.input, Math.max(1, bytes.length))
         new Uint8Array(e.memory.buffer, planes.input.ptr, bytes.length).set(bytes)
-        return !!e.set_reply(handle, kind, dark ? 1 : 0, planes.input.ptr, bytes.length)
+        return !!e.set_reply(handle, kind, dark ? 1 : 0, planes.input.ptr, bytes.length, compact ? 1 : 0)
       })
     },
     edit(now, id, command, anchor, caret, data = '', basis = undefined) {
@@ -291,6 +310,7 @@ export async function openWindow(bytes, width, height, reduced) {
         const nctrl = pull(planes.controls, wantCtrl)
         const nnames = pull(planes.names, wantNames)
         const nsurf = pull(planes.surfaces, wantSurf)
+        const reply = readReply()
 
         // Refresh memory.buffer after any blood_alloc that may have called memory.grow.
         const buffer = e.memory.buffer
@@ -298,6 +318,7 @@ export async function openWindow(bytes, width, height, reduced) {
         const controls = readControls(buffer, nctrl, nnames)
         const surfaces = readSurfaces(buffer, nsurf)
         const runs = readRuns(buffer, planes.runs.ptr, nr, planes.text.ptr, ntext, clips, nc)
+        if (reply) for (const run of runs) run.wrap = true
         let focusValue = null
         if (hasFocusValue) {
           if (focusValueAt + focusValueLen > ntext) throw Error('Invalid focus value range')
@@ -309,6 +330,7 @@ export async function openWindow(bytes, width, height, reduced) {
         lastFocusRev = focusRev
         return {
           abi,
+          ...reply,
           quit: !!(flags & FLAG_QUIT),
           selection: [anchor, caret],
           controls,

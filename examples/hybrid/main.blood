@@ -1,5 +1,5 @@
-/// Two recorded replies. A real chat client would replace the HTML and
-/// component data when the assistant finishes each content block.
+/// Two recorded replies, delivered as UTF-8 chunks. In a chat client feed
+/// decoded message bytes from the transport to the same ReplyStream.
 namespace hybrid
 
 const SLOT: u32 = 1
@@ -18,6 +18,36 @@ fn chart(compare: bool) -> str {
     }
     html.push("<details><summary>About these totals</summary>Only completed tasks are counted.</details>")
     move html
+}
+
+struct Reply {
+    visual: dracula.web.Html
+    controls: dracula.GenUi
+}
+
+/// This layout accepts one chart followed by one native component tree.
+/// A general chat thread can instead visit all of stream.blocks() in order.
+fn recorded(compare: bool) -> Option<Reply> {
+    let kind = if compare { "chatkit" } else { "openui" }
+    let data = if compare { WIDGET } else { OPEN }
+    let content = "```html\n${chart(compare)}\n```\n```$kind\n$data\n```"
+    let bytes = std.bytes.of_str(content)
+    let stream = dracula.ReplyStream.new()
+    let at = 0u64
+    while at < bytes.len() {
+        let end = std.num.min(bytes.len(), at + 47)
+        if !stream.push(bytes[at..end]) { return .None }
+        at = end
+    }
+    if !stream.finish() { return .None }
+    let blocks = dracula.ReplyStream.into_blocks(move stream)
+    if blocks.len() != 2 || blocks[0].kind != .Html { return .None }
+    let .Some(visual) = dracula.web.Html.parse(blocks[0].text) else { return .None }
+    let last = blocks.pop() catch { NotFound {} => return .None }
+    if move last.ui is .Some(controls) {
+        return .Some(Reply { visual: move visual, controls: move controls })
+    }
+    .None
 }
 
 struct Model {
@@ -79,21 +109,19 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
 }
 
 pub fn main() -> u8 {
-    let .Some(daily) = dracula.GenUi.parse(.OpenUI, OPEN) else { return 1 }
-    let .Some(weekly) = dracula.GenUi.parse(.ChatKit, WIDGET) else { return 1 }
-    let .Some(today) = dracula.web.Html.parse(chart(false)) else { return 1 }
-    let .Some(compare) = dracula.web.Html.parse(chart(true)) else { return 1 }
+    let .Some(daily) = recorded(false) else { return 1 }
+    let .Some(weekly) = recorded(true) else { return 1 }
     provide { ui.WindowHost, dracula.web.Host } {
         let runner = ui.app.Runner.open<ui.app.Main, Msg>()
         defer runner.close()
         let preview = dracula.web.Preview.new(SLOT)
         defer preview.close()
         let options = dracula.Window { title: "Dracula · Visual replies", width: 660.0, height: 610.0, min_width: 460.0, min_height: 580.0, idle_ms: 80 }
-        let app = dracula.App.new(Model { daily: move daily, weekly: move weekly }, false)
+        let app = dracula.App.new(Model { daily: move daily.controls, weekly: move weekly.controls }, false)
         while dracula.next(mut runner, options, mut app, { _, mut _sh => }, draw, update) {
             let status = if app.state.compare {
-                preview.sync(mut runner, compare)
-            } else { preview.sync(mut runner, today) }
+                preview.sync(mut runner, weekly.visual)
+            } else { preview.sync(mut runner, daily.visual) }
             if status == .Unavailable && !app.state.offline {
                 app.state.offline = true
                 runner.invalidate_all()

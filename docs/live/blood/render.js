@@ -1033,6 +1033,42 @@ export async function renderer(back, fail, overlay = null) {
   return ['Canvas 2D', draw, () => {}]
 }
 
+// OutlineText reserves a multi-line box but supplies a single string. Fit
+// words to the actual fallback font in the browser, retaining grapheme clusters
+// when a single word is wider than a line. Keep the Blood layout and hit boxes.
+const words = typeof Intl.Segmenter === 'function' && new Intl.Segmenter(undefined, { granularity: 'word' })
+const clusters = words && new Intl.Segmenter()
+function paintParagraph(ink, r, scale) {
+  const { text, size, x, y, w, h } = r
+  const rows = Math.max(1, Math.round(h / (size * 16 / 13)))
+  const pitch = h / rows
+  let row = 0, line = ''
+  function flush() {
+    if (row < rows) ink.fillText(line.trimEnd(), x, Math.round((y + pitch * (row + .5)) * scale) / scale)
+    row++
+    line = ''
+  }
+  for (const paragraph of text.split(/\r\n|[\r\n]/)) {
+    for (const part of words ? words.segment(paragraph) : paragraph) {
+      const word = part.segment ?? part
+      if (line && ink.measureText(line + word).width > w) flush()
+      if (row >= rows) return
+      if (!line && !word.trim()) continue
+      if (ink.measureText(word).width <= w) line += word
+      else {
+        for (const unit of clusters ? clusters.segment(word) : word) {
+          const glyph = unit.segment ?? unit
+          if (line && ink.measureText(line + glyph).width > w) flush()
+          if (row >= rows) return
+          line += glyph
+        }
+      }
+    }
+    flush()
+    if (row >= rows) return
+  }
+}
+
 function paintRun(ink, r, scale) {
   if (!hasRunBox(r)) return
   const { text, face, size, scaleY = 1, align, ink: fill, x, y, w, h, bounds, radii } = r
@@ -1068,6 +1104,10 @@ function paintRun(ink, r, scale) {
       else ink.textBaseline = 'middle'
     }
     ink.font = font.replace('{s}', String(size))
+    if (r.wrap && align === 0 && scaleY === 1 && size > 0 && h >= 2 * size) {
+      paintParagraph(ink, r, scale)
+      return
+    }
     const cy = Math.round(baseline) / scale
     if (scaleY !== 1) {
       ink.translate(0, cy)

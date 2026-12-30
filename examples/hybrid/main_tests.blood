@@ -6,9 +6,9 @@ fn route(mut app: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) ->
 }
 
 test "one conversation switches from OpenUI to ChatKit and back through native controls" {
-    let .Some(daily) = dracula.GenUi.parse(.OpenUI, OPEN) else { assert false; return }
-    let .Some(weekly) = dracula.GenUi.parse(.ChatKit, WIDGET) else { assert false; return }
-    let app = dracula.App.new(Model { daily: move daily, weekly: move weekly }, false)
+    let .Some(daily) = recorded(false) else { assert false; return }
+    let .Some(weekly) = recorded(true) else { assert false; return }
+    let app = dracula.App.new(Model { daily: move daily.controls, weekly: move weekly.controls }, false)
     let scene = ui.Scene.open<Msg>(256, 660.0, 610.0)
     scene.prefer(.Instant)
     let sh = ui.FakeShell {}

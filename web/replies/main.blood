@@ -4,15 +4,19 @@ namespace live
 struct Model {
     doc: Option<dracula.GenUi> = .None
     dark: bool = false
+    compact: bool = false
+    format: u32 = 0
     event: str = ""
+    activated: Option<u64> = .None
     revision: u64 = 0
+    content: ui.Id = ui.Id.none()
 }
 
 @derive(Copy)
-enum Msg { Click(u64) }
+enum Msg { Click(u64, u64) }
 
 @export("set_reply")
-pub fn set_reply(handle: u64, kind: u32, dark: bool, data: [u8]) -> bool {
+pub fn set_reply(handle: u64, kind: u32, dark: bool, data: [u8], compact: bool) -> bool {
     if kind > 1 || data.len > 32768 { return false }
     let format: dracula.GenFormat = if kind == 0 { .OpenUI } else { .ChatKit }
     let result = dracula.GenUi.parse(format, std.text.from_utf8_lossy(data))
@@ -20,17 +24,51 @@ pub fn set_reply(handle: u64, kind: u32, dark: bool, data: [u8]) -> bool {
     let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
     win.app.doc = move result
     win.app.dark = dark
+    win.app.compact = compact
+    win.app.format = kind
     win.app.event = ""
+    win.app.activated = .None
     win.app.revision += 1
+    win.app.content = ui.key("reply-${win.app.revision}").child("content")
     win.surface.win.invalidate()
     std.hot.try_box_put(handle, move win) is .None && valid
 }
 
+// Called once after step_surface. The content column has its natural height
+// even when the enclosing viewport is short or the user scrolls. Header words
+// are format + 1 (zero means no action), node index and the two UTF-8 lengths.
+@export("read_surface_reply")
+pub fn read_surface_reply(handle: u64, mut meta: [u32], mut bytes: [u8]) -> f32 {
+    if meta.len < 4 { return 0.0 }
+    meta[0] = 0
+    let .Some(win) = std.hot.try_box_take<Window>(handle) else { return 0.0 }
+    let height = if win.surface.win.rect_of(win.app.content) is .Some(r) { r.h } else { 0.0f32 }
+    if win.app.activated is .Some(i) && win.app.doc is .Some(doc) && i < doc.nodes().len {
+        let n = doc.nodes()[i]
+        let action = n.action.len()
+        let payload = n.payload.len()
+        if action + payload <= bytes.len {
+            for j in 0u64..action { bytes[j] = n.action.byte(j) }
+            for j in 0u64..payload { bytes[action + j] = n.payload.byte(j) }
+            meta[0] = win.app.format + 1
+            meta[1] = i.to_u32()
+            meta[2] = action.to_u32()
+            meta[3] = payload.to_u32()
+            win.app.activated = .None
+        }
+    }
+    let _ = std.hot.try_box_put(handle, move win)
+    height
+}
+
 fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match msg {
-        .Click(i) => if s.doc is .Some(doc) && i < doc.nodes().len {
+        .Click(revision, i) => if revision == s.revision && s.doc is .Some(doc) && i < doc.nodes().len {
             let n = doc.nodes()[i]
-            s.event = "${n.action}  ${n.payload}"
+            if n.kind == .Button && n.action != "" {
+                s.activated = .Some(i)
+                if !s.compact { s.event = "${n.action}  ${n.payload}" }
+            }
         }
     }
     move cmds
@@ -38,11 +76,15 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
 
 fn draw(s: Model, mut v: ui.View<Msg>) {
     let p = dracula.palette(s.dark)
-    let width = std.f32.max(1.0, v.width() - 36.0)
+    let pad = if s.compact { 4.0f32 } else { 16.0f32 }
+    let width = std.f32.max(1.0, v.width() - 2.0 * pad - 4.0)
     if s.doc is .Some(doc) {
-        v.scroll("reply-${s.revision}", ui.Box { h: .Fill, pad: ui.Insets.all(16.0), gap: 14.0 }) { mut v =>
-            dracula.generated(mut v, p, "generated", doc, width) { i => Msg.Click(i) }
-            if s.event != "" { dracula.paragraph(mut v, p, "event", s.event, .Muted) }
+        let revision = s.revision
+        v.scroll("reply-$revision", ui.Box { h: .Fill }) { mut v =>
+            v.col("content", ui.Box { h: .Hug, pad: ui.Insets.all(pad), gap: 14.0 }) { mut v =>
+                dracula.generated(mut v, p, "generated", doc, width) { i => Msg.Click(revision, i) }
+                if s.event != "" { dracula.paragraph(mut v, p, "event", s.event, .Muted) }
+            }
         }
     }
 }

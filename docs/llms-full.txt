@@ -132,7 +132,10 @@ Dracula | Native Blood desktop apps
 
 ## Visual replies on main
 
-Use the [integration guide](https://sinhong2011.github.io/dracula/genui.md) and [playground](https://sinhong2011.github.io/dracula/replies/) for model-generated replies.
+Use the [integration guide](https://sinhong2011.github.io/dracula/genui.md), [mixed reply prompt](https://sinhong2011.github.io/dracula/replies/prompt.txt)
+and [playground](https://sinhong2011.github.io/dracula/replies/#mixed) for model-generated replies.
+Feed decoded UTF-8 message chunks to `dracula.ReplyStream` and wait for `finish()`
+before enabling actions. Plain text can surround fenced html, openui and chatkit blocks.
 Parse complete supported OpenUI Lang or ChatKit widget blocks with `dracula.GenUi.parse`,
 render with `dracula.generated`, and allowlist each action in the application.
 For self-contained HTML use the optional `dracula.web` package and [theme tokens](https://sinhong2011.github.io/dracula/live/blood/tokens.css).

@@ -1,5 +1,6 @@
 import { htmlReply } from '../live/blood/html.js'
 import { start } from '../live/blood/host.js'
+import { chunks, renderBlocks } from './thread.js'
 
 const $ = s => document.querySelector(s)
 const locales = ['en', 'zh-Hant', 'zh-Hans']
@@ -20,6 +21,7 @@ $('#gallery').textContent = t('Components', '元件', '组件')
 $('#gallery').href += '?lang=' + lang
 $('#guide').textContent = t('Guide ↗', '指南 ↗', '指南 ↗')
 $('#theme').ariaLabel = t('Dark theme', '深色模式', '深色模式')
+$('[data-mode=mixed]').textContent = t('Mixed', '混合', '混合')
 $('#locale a[href="?lang=' + lang + '"]').setAttribute('aria-current', 'page')
 const days = t(['Mon','Tue','Wed','Thu','Fri'], ['週一','週二','週三','週四','週五'], ['周一','周二','周三','周四','周五'])
 const tasks = t('Tasks completed', '已完成任務', '已完成任务')
@@ -57,21 +59,125 @@ compare = Button("${compare}", @ToAssistant("Compare weeks"))`,
     {type:'Button', label:compare, onClickAction:{type:'tasks.compare',payload:{weeks:2}}}
   ]}, null, 2)
 }
+const daily = t('Show daily totals', '查看每日數字', '查看每日数据')
+const fence = (kind, body) => ['```' + kind, body, '```'].join('\n')
+const followup = t('You completed 40 tasks last week and 48 this week.', '上週完成 40 項，這週完成 48 項。', '上周完成 40 项，本周完成 48 项。')
+const comparison = fence('chatkit', JSON.stringify({type:'Card',children:[
+  {type:'Title',value:note}, {type:'Text',value:followup},
+  {type:'Button',label:daily,onClickAction:{type:'tasks.daily'}}
+]}))
+examples.mixed = [
+  t('Thursday was the busiest day, with 13 tasks.', '週四完成了 13 項，是這週最多的一天。', '周四完成了 13 项，是本周最多的一天。'),
+  fence('html', examples.html.split('<details>')[0].trimEnd()),
+  fence('openui', `root = Button("${compare}", @ToAssistant("Compare weeks"))`)
+].join('\n\n')
 const draft = { ...examples }
 const source = $('#source')
 const frame = $('#visual')
 const surface = $('#surface')
 const error = $('#error')
 let dark = matchMedia('(prefers-color-scheme: dark)').matches
-let native, revision = 0
-let mode = Object.hasOwn(examples, location.hash.slice(1)) ? location.hash.slice(1) : 'html'
-const loadNative = () => fetch('replies.wasm').then(r => {
+let native, binary, current
+const conversation = $('#conversation')
+const stream = $('#stream')
+const reading = $('#reading')
+const copyPrompt = $('#copy-prompt')
+const copyLabel = t('Copy AI prompt', '複製提示詞', '复制提示词')
+copyPrompt.textContent = copyLabel
+let promptReset
+copyPrompt.onclick = async () => {
+  const instructions = $('#instructions')
+  clearTimeout(promptReset)
+  try {
+    if (!instructions.value) {
+      const response = await fetch('prompt.txt')
+      if (!response.ok) throw Error('Missing prompt')
+      instructions.value = await response.text()
+    }
+    await navigator.clipboard.writeText(instructions.value)
+    copyPrompt.textContent = t('Copied', '已複製', '已复制')
+    instructions.hidden = true
+  } catch {
+    if (mode !== 'mixed') return
+    if (instructions.value) {
+      instructions.hidden = !instructions.hidden
+      if (!instructions.hidden) instructions.select()
+    } else copyPrompt.textContent = t('Try again', '請重試', '请重试')
+  }
+  promptReset = setTimeout(() => { copyPrompt.textContent = copyLabel }, 1900)
+}
+const readBytes = () => binary ??= fetch('replies.wasm').then(r => {
   if (!r.ok) throw Error('WASM unavailable')
-  return start({bytes:r.arrayBuffer()})
-})
+  return r.arrayBuffer()
+}).catch(error => { binary = null; throw error })
+let mode = Object.hasOwn(examples, location.hash.slice(1)) ? location.hash.slice(1) : 'mixed'
 
-async function render() {
-  const id = ++revision
+function playback(active) {
+  reading.hidden = !active
+  stream.hidden = mode !== 'mixed'
+  stream.textContent = active ? t('Stop', '停止', '停止') : t('Play stream', '模擬串流', '模拟流式输出')
+  stream.setAttribute('aria-pressed', String(active))
+  if (active) {
+    reading.querySelector('progress').value = 0
+    reading.querySelector('span').textContent = t('Receiving reply…', '正在接收回覆…', '正在接收回复…')
+  }
+}
+
+function isComparison(event) {
+  if (event.format === 'openui') return event.action === 'ToAssistant' && event.payload === 'Compare weeks'
+  if (event.action !== 'tasks.compare') return false
+  try { return JSON.parse(event.payload)?.weeks === 2 } catch { return false }
+}
+
+async function showMixed(text, replay, signal) {
+  const bytes = await readBytes()
+  signal.throwIfAborted()
+  const response = document.createElement('div')
+  response.className = 'message'
+  conversation.replaceChildren(response)
+  let follow
+  const options = { bytes, dark, lang, title, signal, onAction }
+  const progress = pct => { reading.querySelector('progress').value = pct }
+  function onAction(event) {
+    if (signal.aborted) return
+    follow?.remove()
+    follow = document.createElement('div')
+    follow.className = 'message follow'
+    conversation.append(follow)
+    if (!isComparison(event)) {
+      const output = document.createElement('pre')
+      output.setAttribute('role', 'status')
+      output.textContent = JSON.stringify(event, null, 2)
+      follow.append(output)
+      follow.scrollIntoView({block:'nearest'})
+      return
+    }
+    const prompt = document.createElement('div')
+    prompt.className = 'question'
+    prompt.textContent = compare
+    const answer = document.createElement('div')
+    const turn = follow
+    turn.append(prompt, $('.thread > .author').cloneNode(true), answer)
+    const back = ({ format, action }) => {
+      if (format !== 'chatkit' || action !== 'tasks.daily' || !turn.isConnected) return
+      turn.remove()
+      response.querySelector('.native-card')?.focus({ preventScroll: true })
+      response.scrollIntoView({block:'nearest'})
+    }
+    renderBlocks(answer, chunks(comparison, false, signal), { ...options, onAction: back }).then(() => {
+      if (turn.isConnected) turn.scrollIntoView({block:'nearest'})
+    }).catch(() => {
+      if (!signal.aborted) turn.textContent = followup
+    })
+  }
+  await renderBlocks(response, chunks(text, replay, signal, progress), options)
+}
+
+async function render(replay = false) {
+  current?.abort()
+  current = new AbortController()
+  const {signal} = current
+  const mixed = mode === 'mixed'
   const html = mode === 'html'
   const text = source.value
   draft[mode] = text
@@ -79,34 +185,47 @@ async function render() {
   $('#theme').ariaPressed = String(dark)
   frame.hidden = !html
   frame.replaceChildren()
-  surface.hidden = html
+  surface.hidden = html || mixed
+  conversation.hidden = !mixed
+  conversation.replaceChildren()
+  document.body.classList.toggle('mixed', mixed)
+  playback(replay)
   error.hidden = true
-  $('#note').textContent = html
+  $('#note').textContent = mixed
+    ? t('Try “Compare weeks” for a local follow-up. No request is sent to an AI service.', '點「比較兩週」可接著查看結果。這是本機示範，不會傳送資料給 AI 服務。', '点击“比较两周”可继续查看结果。此示例在本地运行，不会向 AI 服务发送数据。')
+    : html
     ? t('Isolated HTML with inline CSS. Scripts and remote resources are disabled.', '隔離預覽支援 HTML 與內嵌 CSS，已停用腳本和外部資源。', '隔离预览支持 HTML 和内嵌 CSS，已停用脚本和外部资源。')
     : t('Native Dracula controls in WebAssembly. Click a button to inspect its action.', '由 Dracula 的 WebAssembly 版本繪製原生元件。點擊按鈕可查看回傳的動作。', '由 Dracula 的 WebAssembly 版本绘制原生组件。点击按钮可查看返回的操作。')
   try {
-    if (html) {
+    if (mixed) {
+      await showMixed(text, replay, signal)
+    } else if (html) {
       const preview = await htmlReply(text, title, dark)
-      if (id === revision) frame.replaceChildren(preview)
+      if (!signal.aborted) frame.replaceChildren(preview)
     } else {
-      const app = await (native ??= loadNative())
-      if (id !== revision) return
+      const app = await (native ??= readBytes().then(bytes => start({bytes})))
+      if (signal.aborted) return
       if (!app.setReply(mode, text, dark)) throw RangeError('Invalid component input')
     }
   } catch (e) {
-    if (id !== revision) return
+    if (signal.aborted) return
     surface.hidden = true
     $('#example-output').textContent = ''
-    if (!(e instanceof RangeError)) native = null
+    if (!mixed && !(e instanceof RangeError)) native = null
     error.textContent = e instanceof RangeError
       ? t('Check the syntax, supported components and size limit in the guide.', '無法顯示。請依指南檢查語法、支援元件和大小限制。', '无法显示。请按照指南检查语法、支持的组件和大小限制。')
       : t('Could not load the renderer. Try again.', '無法載入預覽，請重試。', '无法载入预览，请重试。')
     error.hidden = false
+  } finally {
+    if (!signal.aborted) playback(false)
   }
 }
 
 function select(next) {
   mode = next
+  copyPrompt.hidden = mode !== 'mixed'
+  $('#instructions').hidden = true
+  for (const link of document.querySelectorAll('#locale a')) link.hash = mode
   for (const b of document.querySelectorAll('[data-mode]')) b.ariaPressed = String(b.dataset.mode === mode)
   source.value = draft[mode]
   source.scrollTop = 0
@@ -119,7 +238,18 @@ for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => {
 }
 $('#theme').onclick = () => { dark = !dark; render() }
 $('#reset').onclick = () => { draft[mode] = examples[mode]; select(mode) }
-$('#apply').onclick = render
+$('#apply').onclick = () => render()
+stream.onclick = () => {
+  if (reading.hidden) {
+    render(true)
+    if (matchMedia('(max-width:810px)').matches) reading.scrollIntoView({block:'nearest'})
+  } else {
+    current.abort()
+    conversation.replaceChildren()
+    playback(false)
+    $('#note').textContent = t('Playback stopped. Your draft is unchanged.', '已停止串流，編輯內容已保留。', '已停止流式播放，编辑内容已保留。')
+  }
+}
 source.onkeydown = e => {
   if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); render() }
 }

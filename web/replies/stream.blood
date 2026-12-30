@@ -1,0 +1,66 @@
+/// Each stream owns one native parser, independent of any rendering window.
+namespace live
+
+@export("reply_stream_open")
+pub fn reply_stream_open() -> u64 {
+    match std.hot.try_box_new(dracula.ReplyStream.new()) { .Ok(handle) => handle, .Err(_) => 0u64 }
+}
+
+@export("reply_stream_close")
+pub fn reply_stream_close(handle: u64) {
+    let _ = std.hot.try_box_drop<dracula.ReplyStream>(handle)
+}
+
+@export("reply_stream_push")
+pub fn reply_stream_push(handle: u64, chunk: [u8]) -> bool {
+    std.hot.try_with_box_mut<dracula.ReplyStream, bool>(handle, { mut stream => stream.push(chunk) }) ?? false
+}
+
+@export("reply_stream_finish")
+pub fn reply_stream_finish(handle: u64) -> bool {
+    std.hot.try_with_box_mut<dracula.ReplyStream, bool>(handle, { mut stream => stream.finish() }) ?? false
+}
+
+@export("reply_stream_cancel")
+pub fn reply_stream_cancel(handle: u64) {
+    let _ = std.hot.try_with_box_mut<dracula.ReplyStream, bool>(handle, { mut stream =>
+        stream.cancel()
+        true
+    })
+}
+
+@export("reply_stream_count")
+pub fn reply_stream_count(handle: u64) -> u32 {
+    std.hot.try_with_box_mut<dracula.ReplyStream, u32>(handle, { mut stream =>
+        stream.blocks().len.to_u32()
+    }) ?? 0u32
+}
+
+// The top byte identifies the block. The low 24 bits are its total UTF-8
+// length (at most 1 MiB). Never expose the parser's own storage to the host.
+// A short output buffer returns the size without copying a partial character.
+priv fn read_block(blocks: [dracula.ReplyBlock], index: u64, offset: u64, mut out: [u8]) -> u32 {
+    if index >= blocks.len { return 0 }
+    let block = blocks[index]
+    let length = block.text.len()
+    if offset > length { return 0 }
+    let count = length - offset
+    if out.len >= count {
+        for i in 0u64..count { out[i] = block.text.byte(offset + i) }
+    }
+    let tag = match block.kind {
+        .Text => 1u32
+        .Html => 2u32
+        .OpenUI => 3u32
+        .ChatKit => 4u32
+    }
+    tag * 16777216u32 + length.to_u32()
+}
+
+@export("reply_stream_read")
+pub fn reply_stream_read(handle: u64, index: u32, offset: u32, mut out: [u8]) -> u32 {
+    let .Some(stream) = std.hot.try_box_take<dracula.ReplyStream>(handle) else { return 0 }
+    let info = read_block(stream.blocks(), index.to_u64(), offset.to_u64(), mut out)
+    let _ = std.hot.try_box_put(handle, move stream)
+    info
+}

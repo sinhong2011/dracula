@@ -1,6 +1,42 @@
 # Render generated replies in Dracula
 
-[Try HTML, OpenUI Lang and ChatKit JSON in your browser](https://sinhong2011.github.io/dracula/replies/). The playground runs locally in the tab. Choose a format, paste the complete reply and select **Render reply**. Its buttons display action data locally.
+[Try a mixed reply in your browser](https://sinhong2011.github.io/dracula/replies/#mixed). Choose **Play stream** to replay a local example, then **Compare weeks** to see a follow-up card. **Copy AI prompt** copies the [format instructions](https://sinhong2011.github.io/dracula/replies/prompt.txt) for your own model. The playground sends no requests to an AI service.
+
+## Stream one conversation turn
+
+Feed UTF-8 message bytes to [ReplyStream](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/reply_stream.blood) after decoding any transport envelope. Plain text arrives progressively. A fenced block becomes available only when its closing line arrives. Write exactly three backticks at the start of a line, followed by a lowercase tag on opening and nothing on closing. For example, this message combines prose, an isolated graphic and a native button.
+
+~~~~text
+Two items are ready.
+
+```html
+<strong style="color:var(--chart-2)">2 / 3</strong>
+```
+
+```openui
+root = Button("View remaining item", @ToAssistant("Which item is left?"))
+```
+~~~~
+
+Use `html`, `openui` or `chatkit`. Unknown fenced languages stay plain text. Keep previews inert until the entire reply succeeds. Invalid data, cancellation and an incomplete final block clear the result. Remove any partial previews when this happens.
+
+```blood
+let stream = dracula.ReplyStream.new()
+for chunk in chunks {
+    if !stream.push(chunk) { return 1 }
+    // Inspect stream.blocks() for read-only previews while receiving data.
+}
+if !stream.finish() { return 1 }
+let blocks = dracula.ReplyStream.into_blocks(move stream)
+```
+
+Here `chunks` supplies byte slices. Keep a stream per message and call `stream.cancel()` if the turn is interrupted. Each block exposes `kind`, `text` and an optional parsed `ui`. Use `dracula.paragraph` for text, `dracula.web.Html.parse` for HTML and `dracula.generated` for the parsed native tree. The decoder accepts up to 1 MiB per turn and 64 blocks. The playground displays at most eight embedded previews per message.
+
+### Browser integration
+
+The [JavaScript adapter](https://github.com/sinhong2011/dracula/blob/main/docs/live/blood/stream.js) calls the same Blood decoder through WebAssembly. Use one `openReplyStream(bytes)` per response, passing the `ArrayBuffer` of `replies.wasm`, then push `Uint8Array` chunks. Read `blocks()` for ordered `{kind, text}` snapshots and call `close()` in a `finally` block. The [thread renderer](https://github.com/sinhong2011/dracula/blob/main/docs/replies/thread.js) accepts an async iterable of bytes and an abort signal.
+
+For a native card, [start](https://github.com/sinhong2011/dracula/blob/main/docs/live/blood/host.js) accepts `onReplyHeight(height)` in CSS pixels and `onReplyAction({format, action, payload, index})`. Pass `true` as the fourth argument of `setReply(format, text, dark, compact)` to handle events outside the card. Treat all action data as untrusted. The playground implements only local comparisons and displays unrecognized events as text.
 
 Parse a complete assistant reply into [native Dracula controls](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/genui.blood). The app supplies the model response, handles clicks and decides which actions to allow. An optional [HTML preview](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula_web/web.blood) can share the window with the controls.
 

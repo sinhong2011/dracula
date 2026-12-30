@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dracula</title>
+  <style>
+    body { margin: 0 }
+    #surface { width: 100%; height: 100dvh; touch-action: pan-y; overflow: hidden; user-select: none }
+    #example-output { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+  </style>
+</head>
+<body>
+  <div id="surface" data-manual data-component="genui">
+    <canvas id="back" aria-hidden="true"></canvas>
+    <canvas id="labels" aria-hidden="true"></canvas>
+    <div id="access"></div>
+  </div>
+  <div id="example-output" role="status"></div>
+  <script type="module">
+    import { start } from '../live/blood/host.js'
+
+    // This is a trusted canvas host. Only the WASM parser receives reply text.
+    // Isolated HTML previews live in separate sandboxed frames.
+    window.mountCard = async ({ bytes, kind, text, lang, dark, onAction, onHeight }) => {
+      document.documentElement.lang = lang
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
+      const stop = await start({ bytes, onReplyAction: onAction, onReplyHeight: onHeight })
+      addEventListener('pagehide', stop, { once: true })
+      if (!stop.setReply(kind, text, dark, true)) throw RangeError('Unsupported card')
+    }
+  </script>
+</body>
+</html>

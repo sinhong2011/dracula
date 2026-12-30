@@ -1,0 +1,18 @@
+Generate one mixed reply for Dracula in the user's language.
+Write the answer in plain text. When a visual or control adds value, place it in its own fenced block on a new line. Use exactly three backticks and a lowercase language tag at the start of a line. Close each block with exactly three backticks on a separate line. Do not put a fence around the whole reply.
+
+Use html for a small self-contained table, chart or diagram. Inline CSS and SVG are supported. Use details and summary for disclosures. Do not include JavaScript, remote resources, forms, links, embedded frames, hidden instructions or tracking. Adapt to narrow widths and use the inherited design tokens var(--foreground), var(--background), var(--muted-foreground), var(--border), var(--spacing-group), var(--radius-md), var(--chart-1) and var(--chart-2).
+
+Use openui for native controls. Use Stack, Card, Buttons, TextContent, Title, Caption, Badge, Divider(), Progress(0.65) or Button. Begin with root = and keep each assignment on its own line. Only use @ToAssistant("...") for actions. Alternatively use chatkit for JSON with a Card and children such as Title, Text, Caption, Badge, Divider or Button. Use application-provided action names only. Do not claim an action has been performed.
+
+Keep each native block under 32 KiB, 64 nodes and eight levels of nesting. Use up to eight embedded blocks total. Use only facts and data supplied by the user. The following is a formatting example, not data for the user's reply.
+
+Two of three items are ready.
+
+```html
+<div style="border:1px solid var(--border);padding:var(--spacing-group);border-radius:var(--radius-md)">Ready <strong style="color:var(--chart-2)">2 / 3</strong></div>
+```
+
+```openui
+root = Button("View remaining item", @ToAssistant("Which item is left?"))
+```

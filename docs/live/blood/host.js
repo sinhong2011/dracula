@@ -966,6 +966,7 @@ export async function start(opts = {}) {
   let scale = 1, serial = 0, sendSeq = 0, raf = 0, timer = 0, pointer = null, pointerCaptured = false
   let detachWindowPointer = null, observer = null, sync = null, tornDown = false
   let lastInputWasPointer = false, lastFrame = null, lastStepNow = 0
+  let reply = null
   let showShapes = el('back-toggle')?.checked !== false, showLabels = el('labels-toggle')?.checked !== false, lastInterleaved = false
   function applyShapesVis() {
     const vis = showShapes ? 'visible' : 'hidden'
@@ -1052,6 +1053,7 @@ export async function start(opts = {}) {
   function teardown() {
     if (tornDown) return
     tornDown = true
+    reply = null
     lastFrame = null
     lastInterleaved = false
     releasePointer()
@@ -1074,9 +1076,30 @@ export async function start(opts = {}) {
     fail(err)
   }
 
+  // A handler can replace the document or resize its container. Deliver only
+  // after send() has finished and discard queued work for retired replies.
+  function notifyReply(frame, current) {
+    const { replyAction, replyHeight } = frame
+    if (replyAction && opts.onReplyAction) {
+      queueMicrotask(() => {
+        if (current === reply) opts.onReplyAction(replyAction)
+      })
+    }
+    if (replyHeight > 0 && replyHeight !== current.height && opts.onReplyHeight) {
+      current.height = replyHeight
+      if (current.queued) return
+      current.queued = true
+      queueMicrotask(() => {
+        current.queued = false
+        if (current === reply) opts.onReplyHeight(current.height)
+      })
+    }
+  }
+
   function send(type = 0, mods = 0, a = 0, b = 0, now = sceneTime()) {
     if (tornDown || ui.dead) return null
     const mySeq = ++sendSeq
+    const currentReply = reply
     let frame
     lastFrame = null
     lastInterleaved = false
@@ -1094,6 +1117,7 @@ export async function start(opts = {}) {
       frame.pointerFocus = lastInputWasPointer
       paint(frame)
       sync(frame, type === ev.down)
+      if (currentReply && currentReply === reply) notifyReply(frame, currentReply)
     } catch (err) {
       failRuntime(err, serial === 0)
       return null
@@ -1378,9 +1402,12 @@ export async function start(opts = {}) {
       ui.selectExample(...args)
       send()
     }
-    teardown.setReply = (...args) => {
+    teardown.setReply = (format, text, dark, compact = false) => {
+      if (tornDown || ui.dead) return false
+      reply = null
       releasePointer()
-      const valid = ui.setReply(...args)
+      const valid = ui.setReply(format, text, dark, compact)
+      if (valid) reply = { height: 0, queued: false }
       send()
       return valid
     }

@@ -66,6 +66,7 @@ Use Node.js 22.7 or newer and Python 3.9 or newer. Run these checks after rebuil
 ```sh
 node web/smoke.mjs
 node web/gallery/smoke.mjs
+node web/stream_test.mjs
 python web/gallery/catalog.py --check
 python tools/web_tokens.py --check
 ```
@@ -80,7 +81,7 @@ python web/gallery/focus_test.py
 python -B web/replies_test.py
 ```
 
-The [visual replies test](replies_test.py) exercises both native input formats, the isolated HTML preview, disabled scripts and external resources, theme changes, CJK button widths and recovery from malformed replies. See the [desktop guide](../docs/genui.md) to embed the same formats in a Blood app.
+The [visual replies test](replies_test.py) exercises the mixed conversation, stream playback, cancellation, both native input formats, the isolated HTML preview, disabled scripts and external resources, theme changes, CJK button widths and recovery from malformed replies. The [stream suite](stream_test.mjs) feeds arbitrary byte boundaries into the same Blood decoder used by the desktop example. See the [integration guide](../docs/genui.md) for both APIs.
 
 ## Attribution
 

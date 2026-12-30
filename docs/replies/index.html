@@ -7,6 +7,7 @@
   <title>Visual replies · Dracula</title>
   <link rel="icon" href="../mark.svg">
   <link rel="alternate" type="text/markdown" href="../genui.md" title="Native integration guide">
+  <link rel="alternate" type="text/plain" href="prompt.txt" title="Mixed reply prompt">
   <link rel="stylesheet" href="replies.css">
   <script type="module" src="replies.js"></script>
 </head>
@@ -22,19 +23,29 @@
     <h1>Visual replies</h1>
     <p id="intro"></p>
     <div id="modes" role="group" aria-label="Format">
-      <button data-mode="html" aria-pressed="true">HTML</button>
+      <button data-mode="mixed" aria-pressed="true">Mixed</button>
+      <button data-mode="html" aria-pressed="false">HTML</button>
       <button data-mode="openui" aria-pressed="false">OpenUI Lang</button>
       <button data-mode="chatkit" aria-pressed="false">ChatKit JSON</button>
     </div>
     <div class="panels">
       <section class="editor">
-        <div class="bar"><label for="source" id="input-label"></label><button id="reset"></button></div>
+        <div class="bar"><label for="source" id="input-label"></label><button id="copy-prompt" aria-live="polite" hidden></button><button id="reset"></button></div>
+        <textarea id="instructions" readonly hidden aria-label="AI prompt"></textarea>
         <textarea id="source" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr"></textarea>
-        <div class="bar"><span id="shortcut"></span><button id="apply"></button></div>
+        <div class="bar controls">
+          <span id="shortcut"></span>
+          <button id="stream" hidden></button><button id="apply"></button>
+        </div>
       </section>
       <section class="thread">
         <div class="question" id="prompt"></div>
         <div class="author"><img src="../mark.svg" width="22" height="22" alt="">Dracula</div>
+        <div id="conversation" hidden></div>
+        <div id="reading" hidden>
+          <progress max="100" value="0"></progress>
+          <span role="status"></span>
+        </div>
         <div id="visual"></div>
         <div id="surface" data-component="genui" data-capture-scroll="true" data-manual hidden>
           <canvas id="back" aria-hidden="true"></canvas>

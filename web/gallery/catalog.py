@@ -916,7 +916,10 @@ Choose either a vendored package or a Git dependency for the same package name.
 
 ## Visual replies on main
 
-Use the [integration guide]({SITE}genui.md) and [playground]({SITE}replies/) for model-generated replies.
+Use the [integration guide]({SITE}genui.md), [mixed reply prompt]({SITE}replies/prompt.txt)
+and [playground]({SITE}replies/#mixed) for model-generated replies.
+Feed decoded UTF-8 message chunks to `dracula.ReplyStream` and wait for `finish()`
+before enabling actions. Plain text can surround fenced html, openui and chatkit blocks.
 Parse complete supported OpenUI Lang or ChatKit widget blocks with `dracula.GenUi.parse`,
 render with `dracula.generated`, and allowlist each action in the application.
 For self-contained HTML use the optional `dracula.web` package and [theme tokens]({SITE}live/blood/tokens.css).
