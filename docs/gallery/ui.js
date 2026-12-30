@@ -6,6 +6,7 @@ export const text = {
   adopt: ['Use the source package in an existing app', '將原始碼套件加入現有專案', '将源码包加入现有项目'],
   install: ['Install', '安裝', '安装'],
   docs: ['Docs', '文件', '文档'],
+  showcase: ['Showcase', '應用案例', '应用案例'],
   templates: ['Templates', '範本', '模板'],
   desktop: ['Desktop gallery', '桌面版展示', '桌面版展示'],
   start: ['Get started', '開始使用', '开始使用'],

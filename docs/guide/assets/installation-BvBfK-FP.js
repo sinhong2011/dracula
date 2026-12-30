@@ -1,0 +1,17 @@
+import{pn as e,tn as t}from"./quartzdocs-BqfYMiuE.js";import{n,t as r}from"./mdx-head-Cm7I2ix5.js";var i=[{depth:2,id:`windows-x64`,text:`Windows x64`},{depth:2,id:`macosapple-晶片`,text:`macOS（Apple 晶片）`},{depth:2,id:`確認安裝結果`,text:`確認安裝結果`}],a={group:`快速開始`,title:`安裝 CLI`,description:`在 Windows x64 或 Apple 晶片的 Mac 上設定 Dracula v0.5.0 和 Blood 0.0.26。`,order:2};function o(e){let i={a:`a`,code:`code`,h2:`h2`,p:`p`,pre:`pre`,span:`span`,...n(),...e.components};return[t(r,{title:`安裝 CLI · Dracula`,description:`在 Windows x64 或 Apple 晶片的 Mac 上設定 Dracula v0.5.0 和 Blood 0.0.26。`}),`
+`,t(i.p,{get children(){return[`兩個平台都需要 `,t(i.a,{href:`https://github.com/anomalyco/blood/releases/tag/v0.0.26`,children:`Blood 0.0.26`}),`、Git 和 PowerShell 7。請確認能從 `,t(i.code,{children:`PATH`}),` 找到 `,t(i.code,{children:`blood`}),`，或將環境變數 `,t(i.code,{children:`BLOOD_EXE`}),` 設為編譯器的完整路徑。`]}}),`
+`,t(i.h2,{id:`windows-x64`,children:`Windows x64`}),`
+`,t(i.p,{get children(){return[`安裝 Visual Studio Build Tools，勾選「使用 C++ 的桌面開發」和 Windows SDK。安裝 LLVM 時，請一併安裝 Clang 和 `,t(i.code,{children:`lld-link`}),`。在 PowerShell 7 執行以下指令。`]}}),`
+`,t(i.pre,{class:`shiki`,tabindex:`0`,"data-language":`powershell`,get children(){return t(i.code,{class:`language-powershell`,get children(){return[t(i.span,{class:`tok-keyword`,children:`Invoke-WebRequest`}),` https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 `,t(i.span,{class:`tok-keyword`,children:`-OutFile`}),` install.ps1
+`,t(i.span,{class:`tok-keyword`,children:`./install.ps1`})]}})}}),`
+`,t(i.p,{get children(){return[`安裝後開啟新的終端機，讓更新後的 `,t(i.code,{children:`PATH`}),` 生效。`]}}),`
+`,t(i.h2,{id:`macosapple-晶片`,children:`macOS（Apple 晶片）`}),`
+`,t(i.p,{get children(){return[`若尚未安裝 Xcode Command Line Tools，先執行 `,t(i.code,{children:`xcode-select --install`}),`。接著在終端機執行安裝程式，將 CLI 加入目前 shell 的 `,t(i.code,{children:`PATH`}),`。`]}}),`
+`,t(i.pre,{class:`shiki`,tabindex:`0`,"data-language":`sh`,get children(){return t(i.code,{class:`language-sh`,get children(){return[t(i.span,{class:`tok-keyword`,children:`curl`}),` `,t(i.span,{class:`tok-keyword`,children:`-fL`}),` https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh `,t(i.span,{class:`tok-keyword`,children:`-o`}),` install.sh
+`,t(i.span,{class:`tok-keyword`,children:`sh`}),` ./install.sh
+`,t(i.span,{class:`tok-keyword`,children:`export`}),` PATH=`,t(i.span,{class:`tok-string`,children:`"$HOME/.local/bin:$PATH"`})]}})}}),`
+`,t(i.p,{get children(){return[`將最後一行加入 shell 設定檔，之後開啟終端機就能直接使用 `,t(i.code,{children:`dracula`}),`。`]}}),`
+`,t(i.h2,{id:`確認安裝結果`,children:`確認安裝結果`}),`
+`,t(i.pre,{class:`shiki`,tabindex:`0`,"data-language":`sh`,get children(){return t(i.code,{class:`language-sh`,get children(){return[t(i.span,{class:`tok-keyword`,children:`dracula`}),` `,t(i.span,{class:`tok-keyword`,children:`--version`}),`
+`,t(i.span,{class:`tok-keyword`,children:`dracula`}),` doctor`]}})}}),`
+`,t(i.p,{get children(){return[`第一個指令應該會顯示 `,t(i.code,{children:`Dracula 0.5.0`}),`。第二個指令會檢查編譯器、Git 和平台工具。若看到 `,t(i.code,{children:`[fix]`}),`，請依照提示修正後再執行 `,t(i.code,{children:`dracula doctor`}),`。看到 `,t(i.code,{children:`Ready`}),` 後，就可以`,t(i.a,{href:`/dracula/guide/zh-hant/first-app`,children:`建立第一個應用程式`}),`。`]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

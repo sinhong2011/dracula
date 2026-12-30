@@ -4,6 +4,10 @@
 <p align="center"><a href="README.md">English</a> · <strong>繁體中文</strong> · <a href="README.zh-Hans.md">简体中文</a></p>
 
 <p align="center">
+  <a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml?query=branch%3Amain"><img src="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.26 在 Windows x64 與 macOS arm64 的檢查和原生測試"></a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/starter-zh-Hant-dark.png">
     <img src="docs/images/starter-zh-Hant-light.png" width="780" alt="Dracula 待辦清單範例，包含語言切換與深淺色主題">
@@ -12,7 +16,7 @@
 
 Dracula 負責管理視窗、文字輸入、轉場與剪貼簿回饋。你可以把應用程式的狀態放進 `Model`，用 Blood 的 `ui.View` 畫出介面，再由 `update` 處理操作。從[待辦清單](examples/starter/main.blood)就能看到這三者如何配合。
 
-[文件網站](https://sinhong2011.github.io/dracula/guide/zh-hant/) · [線上示範](https://sinhong2011.github.io/dracula/live/) · [下載版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安裝 Blood 套件](docs/package.md) · [CLI 指令](CLI-HELP.txt)
+[文件網站](https://sinhong2011.github.io/dracula/guide/zh-hant/) · [應用案例](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase/) · [線上示範](https://sinhong2011.github.io/dracula/live/) · [下載版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安裝 Blood 套件](docs/package.md) · [CLI 指令](CLI-HELP.txt)
 
 **[試用 48 個 WebAssembly 範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)**，支援繁中、簡中和英文。可以用鍵盤[搜尋檔案](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field)、[設定提醒時間](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#time-picker)或[切換分頁標籤](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs)。每個範例都附有可複製的 Blood 程式碼、API 參數說明與原始碼連結。v0.5.0 下載版包含 16 個範例，網頁和 `main` 分支已收錄全部 48 個。
 
@@ -128,6 +132,12 @@ pub fn main() -> u8 {
 ```
 
 想試跑計數器，可以用上面的程式碼取代新專案的 `app/main.blood`，並一併改寫 `app/main_tests.blood` 中針對待辦清單的測試。
+
+## 應用案例
+
+[MimoTrip](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase/#mimotrip) 在 Windows、macOS 和 Linux 上用 Dracula 繪製流量圖、處理請求清單分頁，Rust 引擎負責分流。
+
+[AshlarDisplay 開發版](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase/#ashlardisplay) 使用 Dracula 的亮度與音量滑桿、轉場和三語介面。Windows 常駐程式負責控制硬體。公開版 v0.7.4 尚未包含這次整合。
 
 ## 依功能找範例
 

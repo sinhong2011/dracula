@@ -1,0 +1,1 @@
+var e={description:`See how two desktop apps use Dracula alongside their own native code.`,toc:[{depth:2,id:`mimotrip`,text:`MimoTrip`},{depth:2,id:`ashlardisplay`,text:`AshlarDisplay`}]};export{e as default};

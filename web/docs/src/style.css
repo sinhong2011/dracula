@@ -168,6 +168,18 @@ nav [data-slot="collapsible-panel"] li > span[aria-hidden] { background: var(--p
 }
 .typeset li::marker { color: var(--primary-text) }
 .typeset img { max-width: 100%; border-radius: 12px }
+.typeset:has(#mimotrip) > h2 { margin-bottom: 4px; font-size: 24px }
+.typeset:has(#mimotrip) > h2 + p { margin-top: 0 }
+.typeset:has(#mimotrip) > h2 + p strong { color: var(--muted-foreground); font-size: 13px; font-weight: 520 }
+.typeset:has(#mimotrip) > h2:not(:first-of-type) { padding-top: 30px; border-top: 1px solid var(--border) }
+.typeset a:has(> img) {
+  display: grid; place-items: center; cursor: zoom-in; padding: clamp(12px, 3vw, 36px);
+  background: linear-gradient(145deg, #e6dafb, #a08ad8); border-radius: 16px;
+}
+.typeset a:has(> img[src$="ashlardisplay.png"]) { background: linear-gradient(145deg, #d7ebfc, #739bcd) }
+.typeset a > img { width: 100%; margin: 0; box-shadow: 0 8px 24px #15102e40; border-radius: 8px }
+.typeset a > img[src$="mimotrip.png"] { aspect-ratio: 2320 / 1496 }
+.typeset a > img[src$="ashlardisplay.png"] { aspect-ratio: 4 / 3 }
 article > nav a { border: 1px solid var(--border); border-radius: 14px }
 article > nav a:hover { border-color: var(--primary-border); background: var(--primary-subtle) }
 article > nav a > span:nth-child(2) { color: var(--primary-text); font-weight: 580 }
@@ -237,6 +249,10 @@ article:has(.guide-mark) [data-docs-intro] > :is(h1, p) { max-width: 68% }
   .repo-link { display: none }
   article:has(.guide-mark) [data-docs-intro] { padding-bottom: 18px }
   pre.shiki[data-language] > code { width: auto; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere }
+}
+@media (min-width: 768px) and (max-width: 1030px) {
+  [data-site-header] nav { gap: 0; margin-inline-start: 0 }
+  [data-site-header] nav a { padding-inline: 7px }
 }
 @media (max-width: 440px) {
   .languages summary svg:last-child { display: none }

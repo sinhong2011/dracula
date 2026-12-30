@@ -27,6 +27,7 @@
       <a class="brand" href="../"><img src="../mark.svg" alt="" width="28" height="28">Dracula</a>
       <div class="links">
         <a href="../guide/" data-t="docs"></a><a href="#" aria-current="page" data-t="components"></a>
+        <a href="../guide/showcase/" data-t="showcase"></a>
         <a href="../#templates" data-t="templates"></a><a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a><a href="../#ai" data-t="aiDocs">AI tools</a>
       </div>
       <div class="tools">
@@ -49,12 +50,13 @@
   <div class="layout">
     <aside id="side">
       <label class="filter"><span data-icon="search"></span><input type="search" id="query" autocomplete="off" data-label="filter"><kbd>/</kbd></label>
-      <nav id="groups" data-label="components"></nav>
-      <p class="empty" data-t="empty" hidden></p>
       <div class="mobile more">
         <a href="../guide/" data-t="docs"></a><a href="../#templates" data-t="templates"></a>
+        <a href="../guide/showcase/" data-t="showcase"></a>
         <a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a><a href="../#ai" data-t="aiDocs"></a>
       </div>
+      <nav id="groups" data-label="components"></nav>
+      <p class="empty" data-t="empty" hidden></p>
     </aside>
     <main>
       <noscript>
@@ -64,7 +66,7 @@
         <a lang="zh-Hant" href="../llms.zh-Hant.txt">繁體中文元件索引</a> · <a lang="zh-Hans" href="../llms.zh-Hans.txt">简体中文组件索引</a>
       </noscript>
       <div id="overview">
-        <h1 data-t="components"></h1>
+        <h1 data-t="components" tabindex="-1"></h1>
         <p class="lead" data-t="intro"></p>
         <div id="filters" role="group" data-label="categories"></div>
         <div id="grid"></div>
@@ -76,7 +78,7 @@
           <button class="icon" id="copy-page" data-copy="page" data-icon="copy" data-label="copyPage"><span data-t="copyPage"></span></button>
           <a class="icon" id="prev" data-icon="left"></a><a class="icon" id="next" data-icon="right"></a>
         </div>
-        <h1 id="heading"></h1>
+        <h1 id="heading" tabindex="-1"></h1>
         <p class="lead" id="summary"></p>
         <section id="preview" data-label="preview">
           <div class="row toolbar">

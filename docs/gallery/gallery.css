@@ -152,6 +152,8 @@ th { font-weight: 600 }
 #notification { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 22px; z-index: 6 }
 #notification:empty { display: none }
 @media (max-width: 1150px) {
+  .links { gap: 14px; margin-left: 20px }
+  .tools .primary { display: none }
   .layout:has(#detail:not([hidden])) { grid-template-columns: 192px minmax(0,1fr) }
   #outline { display: none }
   #grid { grid-template-columns: repeat(2,minmax(0,1fr)) }
@@ -162,10 +164,13 @@ th { font-weight: 600 }
   #nav-toggle { margin-right: 9px }
   .layout, .layout:has(#detail:not([hidden])) { display: block }
   #side { position: fixed; z-index: 4; background: var(--page); inset: var(--top) auto 0 0; width: min(308px,88vw); padding: 16px 22px 40px; display: none; overscroll-behavior: contain }
-  #side.open { display: block }
+  #side.open { display: flex; flex-direction: column; padding-bottom: 0 }
+  #side .filter { flex-shrink: 0; margin-bottom: 12px }
+  #groups { overflow-y: auto; scrollbar-width: thin; scroll-padding-block: 12px; padding: 6px 4px 24px; margin-inline: -4px }
   #scrim { position: fixed; inset: var(--top) 0 0; background: #12121b60; z-index: 3 }
   body:has(#side.open) { overflow: hidden }
-  .more { margin-top: 24px; gap: 15px; flex-wrap: wrap; padding-top: 20px; border-top: 1px solid var(--line) }
+  .more { gap: 10px 15px; flex-wrap: wrap; padding-block: 2px 14px; border-bottom: 1px solid var(--line); margin-bottom: 6px }
+  .more [data-t=docs] { color: var(--accent); font-weight: 600 }
 }
 @media (max-width: 600px) {
   :root { --gutter: 16px }

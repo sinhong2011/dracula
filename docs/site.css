@@ -170,18 +170,35 @@ pre { white-space:pre-wrap; border-radius:8px; padding:14px; font-size:12.5px; l
 .screen img { max-height:292px; border-radius:9px }
 .gallery { grid-template-columns:1.1fr 1fr }
 .gallery img { border-radius:11px }
+.app-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:24px }
+.app-grid a { display:block; min-width:0 }
+.app-grid a:hover { text-decoration:none }
+.app-grid a > span { display:grid; place-items:center; aspect-ratio:1.5; border-radius:16px; overflow:hidden; background:linear-gradient(145deg,#e6dafb,#a08ad8) }
+.app-grid a + a > span { background:linear-gradient(145deg,#d7ebfc,#739bcd) }
+.app-grid img { width:auto; height:auto; max-height:86%; max-width:89%; border-radius:8px; box-shadow:0 6px 18px #15102e40 }
+.app-grid strong { display:flex; align-items:center; gap:8px; margin-top:14px; color:var(--ink); font-size:18px; letter-spacing:-.025em; font-weight:620 }
+.app-grid a:is(:hover,:focus-visible) strong { color:var(--link) }
+.app-grid a p { margin:4px 0 0; font-weight:400 }
+@media (prefers-reduced-motion:no-preference) {
+  .app-grid img { transition:transform .22s ease-out }
+  .app-grid a:is(:hover,:focus-visible) img { transform:translateY(-2px) scale(1.018) }
+}
 dl { display:grid; grid-template-columns:230px 1fr; margin:0 0 20px }
 dt,dd { border-top:1px solid var(--edge); padding:14px 0 }
 dt { font-size:14px }
 footer { border-top:1px solid var(--edge); font-size:13px; gap:20px; color:var(--muted); padding-block:30px }
 footer .brand { margin-right:auto; color:var(--ink) }
 @media (max-width:1060px) {
+  .github span { display:none }
   header nav { gap:24px }
   #navLinks { gap:16px }
   .docs { grid-template-columns:minmax(0,1fr); margin-top:0 }
   .toc { display:none }
   .stageTitle h2 span { display:none }
   .playArea { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) }
+}
+@media (min-width:851px) and (max-width:960px) {
+  .navCta { display:none }
 }
 @media (max-width:850px) {
   #menu { display:grid }

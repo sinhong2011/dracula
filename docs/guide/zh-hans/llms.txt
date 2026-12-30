@@ -14,6 +14,7 @@
 - [接入现有项目](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption.md): 将 Dracula 源码加入工作区，保留原有的构建脚本和事件循环。
 - [流式渲染生成式界面](https://sinhong2011.github.io/dracula/guide/zh-hans/genui.md): 在同一条回复中，依次显示文字、HTML 图表和原生按钮。
 - [检查界面变更](https://sinhong2011.github.io/dracula/guide/zh-hans/ui-review.md): 检查常规模式和减少动态效果模式下的退场动画，再用离线报告对比修改前后的画面。
+- [应用案例](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase.md): 看看两款桌面应用如何将 Dracula 接入现有的原生程序。
 
 ## 控件
 

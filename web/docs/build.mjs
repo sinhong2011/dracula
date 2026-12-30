@@ -113,7 +113,7 @@ function build(lang) {
 
 // Keep links usable when Copy page is pasted into an editor or assistant.
 function absoluteLinks(text) {
-  return text.replaceAll("](/dracula/guide", "](https://sinhong2011.github.io/dracula/guide")
+  return text.replaceAll("](/dracula/", "](https://sinhong2011.github.io/dracula/")
 }
 
 rmSync(stage, { recursive: true, force: true })

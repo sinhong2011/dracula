@@ -14,6 +14,7 @@
 - [接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption.md): 將 Dracula 原始碼加入工作區，保留原有的建置腳本和事件迴圈。
 - [串流呈現生成式介面](https://sinhong2011.github.io/dracula/guide/zh-hant/genui.md): 在同一則回覆中，依序顯示文字、HTML 圖表和原生按鈕。
 - [檢查介面變更](https://sinhong2011.github.io/dracula/guide/zh-hant/ui-review.md): 檢查一般與減少動態效果兩種模式下的退場動畫，再用離線報告比對修改前後的畫面。
+- [應用案例](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase.md): 看看兩款桌面應用程式如何把 Dracula 接進既有的原生程式。
 
 ## 控制項
 

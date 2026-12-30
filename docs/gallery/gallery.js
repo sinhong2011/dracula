@@ -12,7 +12,7 @@ const all = selector => [...document.querySelectorAll(selector)]
 const groupOf = item => Object.keys(groups).find(key => groups[key].includes(item.id))
 // The order of WASM selectors is stable, even as categories gain new examples.
 const displayOrder = Object.values(groups).flat().map(id => items.findIndex(item => item.id === id))
-const repo = 'https://github.com/sinhong2011/dracula/blob/main/'
+const guideBase = () => '../guide/' + (lang ? locales[lang].toLowerCase() + '/' : '')
 const commands = {
   new: 'dracula new MyApp --template minimal\ncd MyApp\ndracula dev',
   git: 'blood pkg add github:sinhong2011/dracula@' + release + ' --path=pkg/dracula --allow-ffi\nblood check --frozen'
@@ -123,38 +123,57 @@ function filterItems() {
   $('#overview .empty').hidden = cards.some(a => !a.hidden)
 }
 
-function drawer(open) {
+let drawerOpener
+function drawer(open, opener) {
   const show = mobile.matches && open
+  if (show && $('#scrim').hidden) drawerOpener = opener || $('#nav-toggle')
   $('#scrim').hidden = !show
   $('#side').classList.toggle('open', show)
+  $('#side').inert = mobile.matches && !show
   $('#nav-toggle').setAttribute('aria-expanded', show)
   $('main').inert = show
+  $('.top .brand').inert = $('.tools').inert = show
+  if (show && !opener) {
+    const link = $('#groups [aria-current]:not([hidden])') || $('#all')
+    if (link.parentElement.tagName === 'DETAILS') link.parentElement.open = true
+    link.focus({ preventScroll: true })
+    link.scrollIntoView({ block: 'nearest' })
+  } else if (!show && drawerOpener) {
+    drawerOpener.focus({ preventScroll: true })
+    drawerOpener = null
+  }
+}
+function focusPage() {
+  $(current < 0 ? '#overview h1' : '#heading').focus({ preventScroll: true })
 }
 function search() {
-  drawer(true)
+  drawer(true, document.activeElement === document.body ? $('#search') : document.activeElement)
   $('#query').focus()
   $('#query').select()
 }
 $('#query').oninput = filterItems
 $('#query').onkeydown = e => {
-  if (e.key === 'Enter' && !e.isComposing) $('#groups details a:not([hidden])')?.click()
+  if (e.key !== 'Enter' || e.isComposing) return
+  e.preventDefault()
+  $('#groups details a:not([hidden])')?.click()
 }
 $('#search').onclick = search
 $('#nav-toggle').onclick = () => drawer($('#scrim').hidden)
 $('#scrim').onclick = () => drawer(false)
 $('#groups').onclick = e => {
-  if (!e.target.closest('a')) return
+  const link = e.target.closest('a')
+  if (!link) return
   $('#query').value = ''
   category = 'all'
   filterItems()
   drawer(false)
+  if (link.hasAttribute('aria-current')) focusPage()
 }
 mobile.onchange = () => drawer(false)
 document.addEventListener('keydown', e => {
   if (embedded || e.defaultPrevented || e.isComposing) return
   if (e.key === 'Escape' && !$('#scrim').hidden) {
     drawer(false)
-    $('#nav-toggle').focus()
   }
   if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') ||
       (e.key === '/' && !e.target.closest('input, textarea, #surface'))) {
@@ -289,14 +308,14 @@ function install() {
     $('#install-label').textContent = 'Git · main'
     $('#commands').textContent = 'git clone https://github.com/sinhong2011/dracula.git\ncd dracula\npwsh -NoProfile -File ./dracula.ps1 gallery'
     setup.replaceChildren(icon('external'), t('adopt'))
-    setup.href = repo + (lang === 1 ? 'docs/adoption.md' : 'docs/adoption.en.md')
+    setup.href = guideBase() + 'adoption/'
     return
   }
   pressed('#methods', $('[data-method="' + method + '"]'))
   $('#install-label').textContent = method === 'new' ? 'Dracula CLI' : 'Blood · Git'
   $('#commands').textContent = commands[method]
   setup.replaceChildren(icon('external'), t(method === 'new' ? 'prerequisites' : 'permissions'))
-  setup.href = method === 'new' ? '../#install' : repo + 'docs/package.md'
+  setup.href = guideBase() + (method === 'new' ? 'installation/' : 'package/')
 }
 for (const b of all('[data-method]')) b.onclick = () => {
   method = b.dataset.method
@@ -435,7 +454,8 @@ function route(translate = false) {
     } else if (changed || translate) detail()
     return
   }
-  const guide = '../guide/' + (lang ? locales[lang].toLowerCase() + '/' : '')
+  const guide = guideBase()
+  for (const anchor of all('a[data-t="showcase"]')) anchor.href = guide + 'showcase/'
   for (const anchor of all('a[data-t="docs"]')) {
     anchor.href = guide + (current < 0 ? '' : 'components/' + id + '/')
   }
@@ -444,6 +464,10 @@ function route(translate = false) {
   $('#detail').hidden = $('#outline').hidden = current < 0
   $('#groups [aria-current]')?.removeAttribute('aria-current')
   const link = current < 0 ? $('#all') : $('[data-item="' + current + '"]')
+  if (changed && link.hidden) {
+    $('#query').value = ''
+    filterItems()
+  }
   link.setAttribute('aria-current', 'page')
   if (link.parentElement.tagName === 'DETAILS') link.parentElement.open = true
   if (current < 0) {
@@ -457,6 +481,7 @@ function route(translate = false) {
     detail()
   }
   if (!translate) {
+    if (changed) focusPage()
     const target = all('#detail section').find(el => el.id === section)
     if (target) target.scrollIntoView()
     else window.scrollTo(0, 0)

@@ -4,8 +4,25 @@ import locales from "../site.json"
 
 const lang = __DOCS_LANG__
 
-// Keep the built-in navigation, theme picker and page controls.
-export const HeaderNav = undefined
+// Keep the current component when switching from its guide to the gallery.
+export function HeaderNav(props: { links: { title: string; href: string }[]; linkClass: string }) {
+  const location = useLocation()
+  const base = locales[lang].path
+  const current = () => location.pathname.replace(/\/$/, "") === base + "/showcase" ? base + "/showcase" : base
+  const component = () => location.pathname.match(/\/components\/([a-z0-9-]+)\/?$/)?.[1]
+  return (
+    <For each={props.links}>
+      {link => (
+        <a class={props.linkClass} aria-current={current() === link.href ? "page" : undefined}
+           rel={link.href.startsWith(base) ? undefined : "external"}
+           href={link.href + (component() && link.href.startsWith("/dracula/gallery/") ? "#" + component() : "")}>
+          {link.title}
+        </a>
+      )}
+    </For>
+  )
+}
+
 export const ThemeMenu = undefined
 export const HeaderEnd = undefined
 
@@ -14,7 +31,10 @@ export function HeaderActions() {
   let menu!: HTMLDetailsElement
   const title = { en: "Language", "zh-Hant": "語言", "zh-Hans": "语言" }
   const current = { en: "EN", "zh-Hant": "繁中", "zh-Hans": "简中" }
-  const page = () => location.pathname.slice(locales[lang].path.length).replace(/\/$/, "") + "/"
+  const page = () => {
+    const slug = location.pathname.slice(locales[lang].path.length).replace(/\/$/, "")
+    return slug + "/" + (slug === "/showcase" ? location.hash : "")
+  }
   onSettled(() => {
     document.documentElement.toggleAttribute("data-apple", /Mac|iPhone|iPad/.test(navigator.platform))
     const close = () => { menu.open = false }

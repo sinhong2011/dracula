@@ -68,6 +68,38 @@ def check(page, url, touch):
             expect(target).to_have_value("Budget")
 
 
+def check_navigation(page, url):
+    page.goto(url + "gallery/?lang=zh-Hans#swatch-picker")
+    expect(page.locator("#setup")).to_have_attribute("href", "../guide/zh-hans/adoption/")
+    toggle = page.locator("#nav-toggle")
+    current = page.locator("#groups a[aria-current]")
+    toggle.click()
+    expect(current).to_be_focused()
+    expect(current).to_be_in_viewport()
+    docs = page.locator('#side a[data-t="docs"]')
+    expect(docs).to_be_in_viewport()
+    expect(docs).to_have_attribute("href", "../guide/zh-hans/components/swatch-picker/")
+    page.keyboard.press("Escape")
+    expect(toggle).to_be_focused()
+    search = page.locator("#search")
+    search.click()
+    page.keyboard.press("Escape")
+    expect(search).to_be_focused()
+    page.keyboard.press("Control+k")
+    query = page.locator("#query")
+    expect(query).to_be_focused()
+    query.fill("switch")
+    query.press("Enter")
+    expect(page.locator("#heading")).to_be_focused()
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    page.set_viewport_size({"width": 1280, "height": 720})
+    query.fill("switch")
+    page.locator("#next").click()
+    expect(current).to_have_attribute("href", "#checkbox")
+    expect(current).to_be_in_viewport()
+    expect(query).to_have_value("")
+
+
 def check_playback(page):
     page.evaluate("location.hash = 'ring'")
     surface = page.locator('#surface[data-component="ring"]')
@@ -137,6 +169,10 @@ def main():
             with sync_playwright() as pw:
                 browser = pw.chromium.launch(channel="chrome")
                 url = f"http://127.0.0.1:{server.server_port}/"
+                page = browser.new_page(viewport={"width": 360, "height": 680})
+                check_navigation(page, url)
+                page.close()
+                print("gallery navigation passed")
                 for scale in (1, 1.25, 1.5, 1.8, 2, 3):
                     page = browser.new_page(device_scale_factor=scale, color_scheme="dark",
                                             viewport={"width": 1350, "height": 900})

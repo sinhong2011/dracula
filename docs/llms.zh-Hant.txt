@@ -8,6 +8,8 @@
 
 [畫面比對與動效檢查 (main, EN)](https://sinhong2011.github.io/dracula/ui-review.md)
 
+[MimoTrip · AshlarDisplay](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase.md)
+
 ## 控制項
 
 - [按鈕](https://sinhong2011.github.io/dracula/reference/zh-Hant/button.md) — `dracula.action`

@@ -14,6 +14,7 @@
 - [Add to an existing app](https://sinhong2011.github.io/dracula/guide/adoption.md): Copy Dracula into your workspace while keeping your build scripts and event loop.
 - [Stream generated UI](https://sinhong2011.github.io/dracula/guide/genui.md): Combine text, an HTML chart and a native button in one assistant reply.
 - [Review UI changes](https://sinhong2011.github.io/dracula/guide/ui-review.md): Test a dismissal with and without motion, then compare two screenshots in an offline report.
+- [App showcase](https://sinhong2011.github.io/dracula/guide/showcase.md): See how two desktop apps use Dracula alongside their own native code.
 
 ## Controls
 

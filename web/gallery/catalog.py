@@ -831,7 +831,8 @@ def chinese_index(by_id, lang):
              f"[{guide}]({SITE}guide/{LOCALES[lang].lower()}/llms.txt) · [JSON]({SITE}gallery/catalog.json) · "
              f"[English]({SITE}llms.txt) · [Full guide (EN)]({SITE}llms-full.txt)", "",
              f"[{replies} (main)]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", "",
-             f"[{review} (main, EN)]({SITE}ui-review.md)", ""]
+             f"[{review} (main, EN)]({SITE}ui-review.md)", "",
+             f"[MimoTrip · AshlarDisplay]({SITE}guide/{LOCALES[lang].lower()}/showcase.md)", ""]
     for group, slugs in GROUPS.items():
         lines.extend([f"## {groups[group][lang-1]}", ""])
         for slug in slugs:
@@ -866,6 +867,7 @@ def outputs():
 ## Getting started
 
 - [Documentation index]({SITE}guide/llms.txt) — guides and component pages, also available as [one Markdown file]({SITE}guide/llms-full.txt).
+- [App showcase]({SITE}guide/showcase.md) — MimoTrip and the AshlarDisplay development build.
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Visual replies on main]({SITE}genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
 - [UI review on main]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.

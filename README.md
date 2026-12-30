@@ -4,6 +4,10 @@
 <p align="center"><strong>English</strong> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.zh-Hans.md">简体中文</a></p>
 
 <p align="center">
+  <a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml?query=branch%3Amain"><img src="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.26 checks and native tests on Windows x64 and macOS arm64"></a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/starter-en-dark.png">
     <img src="docs/images/starter-en-light.png" width="780" alt="The Dracula starter showing a task list, theme switch and three language options">
@@ -12,7 +16,7 @@
 
 Dracula handles windows, input, transitions and clipboard feedback. You keep your app state in a `Model`, draw it with Blood’s `ui.View`, and handle messages in `update`. The [starter](examples/starter/main.blood) shows how those pieces fit together in a working task list.
 
-[Documentation](https://sinhong2011.github.io/dracula/guide/) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Releases](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [Git dependency](docs/package.md) · [CLI commands](CLI-HELP.txt)
+[Documentation](https://sinhong2011.github.io/dracula/guide/) · [App showcase](https://sinhong2011.github.io/dracula/guide/showcase/) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Releases](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [Git dependency](docs/package.md) · [CLI commands](CLI-HELP.txt)
 
 **[Try 48 WebAssembly examples](https://sinhong2011.github.io/dracula/gallery/)** in English, Traditional Chinese or Simplified Chinese. [Search files](https://sinhong2011.github.io/dracula/gallery/#search-field), [set a reminder](https://sinhong2011.github.io/dracula/gallery/#time-picker) or [switch tabs](https://sinhong2011.github.io/dracula/gallery/#tabs) with the keyboard. Each example includes a Blood snippet to copy, API parameters and a source link. The v0.5.0 downloads include 16 examples. The web gallery and `main` include all 48.
 
@@ -130,6 +134,12 @@ pub fn main() -> u8 {
 ```
 
 To try the counter, replace `app/main.blood` in a new project and update the task-specific tests in `app/main_tests.blood`.
+
+## App showcase
+
+See how [MimoTrip](https://sinhong2011.github.io/dracula/guide/showcase/#mimotrip) draws traffic charts and pages through requests on Windows, macOS and Linux. Its Rust engine handles routing.
+
+The [AshlarDisplay development build](https://sinhong2011.github.io/dracula/guide/showcase/#ashlardisplay) uses Dracula for brightness and volume sliders, transitions and localization. The app’s Windows process controls the hardware. The public v0.7.4 release predates this integration.
 
 ## Choose a starting point
 

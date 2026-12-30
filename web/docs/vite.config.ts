@@ -20,9 +20,13 @@ export default defineConfig({
       name: "dracula:integration",
       enforce: "pre",
       transform(code, id) {
+        if (id.endsWith("/quartzdocs/dist/components/mobile-nav.jsx")) {
+          // A lingering trigger tooltip can consume Escape inside the drawer.
+          return code.replace('<Button ref=', '<Button tooltip={false} ref=')
+        }
         if (/\/quartzdocs\/dist\/components\/(header|mobile-nav-drawer)\.jsx$/.test(id)) {
           return code.replace('href={href("/")}', 'href="/dracula/" rel="external"')
-            .replace('href={href(link.href)}', 'href={href(link.href)} rel={link.href === config.docs.base ? undefined : "external"}')
+            .replace('href={href(link.href)}', 'href={href(link.href)} rel={link.href.startsWith(config.docs.base) ? undefined : "external"}')
         }
         if (id.endsWith("/quartzdocs/dist/mdx.jsx")) {
           return code.replace('<a {...props} href=', '<a {...props} rel={props.href?.startsWith("https://") ? "external" : props.rel} href=')
@@ -42,6 +46,7 @@ export default defineConfig({
       links: [
         { title: links[0]!, href: path },
         { title: links[1]!, href: "/dracula/gallery/?lang=" + lang },
+        { title: links[3]!, href: path + "/showcase" },
         { title: links[2]!, href: "/dracula/live/?lang=" + lang },
       ],
       defaultGroup: groups[0],

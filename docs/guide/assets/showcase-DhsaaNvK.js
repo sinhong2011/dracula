@@ -1,0 +1,1 @@
+var e={description:`看看兩款桌面應用程式如何把 Dracula 接進既有的原生程式。`,toc:[{depth:2,id:`mimotrip`,text:`MimoTrip`},{depth:2,id:`ashlardisplay`,text:`AshlarDisplay`}]};export{e as default};

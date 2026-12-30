@@ -97,6 +97,12 @@ pub fn main() -> u8 {
 
 To try the counter, replace `app/main.blood` in a new project and update the task-specific tests in `app/main_tests.blood`.
 
+## App showcase
+
+See how [MimoTrip](https://sinhong2011.github.io/dracula/guide/showcase/#mimotrip) draws traffic charts and pages through requests on Windows, macOS and Linux. Its Rust engine handles routing.
+
+The [AshlarDisplay development build](https://sinhong2011.github.io/dracula/guide/showcase/#ashlardisplay) uses Dracula for brightness and volume sliders, transitions and localization. The app’s Windows process controls the hardware. The public v0.7.4 release predates this integration.
+
 ## CLI commands
 
 ```text
