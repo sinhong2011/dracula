@@ -2,7 +2,7 @@
 
 點選項目或使用方向鍵、Home、End 選取文字大小。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#listbox) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L30)
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#listbox) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L31)
 
 此範例需使用[原始碼套件](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下載版尚未收錄。
 

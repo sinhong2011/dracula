@@ -26,7 +26,7 @@ fn minutes(lang: dracula.Locale, value: u64) -> str {
 }
 
 fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
-    let p = dracula.palette(app.dark)
+    let p = dracula.palette(app.dark, app.state.lang)
     let lang = app.state.lang
     // Supply your own data here. The chart and summary share the same seven daily totals.
     let days = [20u64, 60, 35, 80, 50, 90, app.state.today]
@@ -77,8 +77,8 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
-        dracula.run(dracula.Window { title: TITLE, width: 760.0, height: 520.0, min_height: 460.0 },
+    provide { dracula.SystemFontHost, ui.WindowHost } {
+        dracula.run(dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 760.0, height: 520.0, min_height: 460.0 },
             dracula.App.new(Model {}), draw, update)
     }
 }

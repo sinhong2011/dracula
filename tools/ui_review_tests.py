@@ -354,7 +354,9 @@ class ReviewTests(unittest.TestCase):
 
     def test_mac_runner_preparation_changes_only_the_private_copy(self):
         runner = ROOT / "pkg/dracula/app.blood"
-        original = runner.read_bytes()
+        manifest = Path("pkg/dracula/package.blood")
+        main = Path("examples/traydemo/main.blood")
+        original = {path: path.read_bytes() for path in (runner, ROOT / manifest, ROOT / main)}
         for surface in ("window", "tray-menu"):
             work = self.project / surface
             work.mkdir()
@@ -363,7 +365,43 @@ class ReviewTests(unittest.TestCase):
             self.assertIn("options.screen_share_private", modified)
             self.assertEqual((root / "pkg/dracula/desktop_macos.m").exists(), surface == "tray-menu")
             self.assertFalse((root / ".git").exists())
-        self.assertEqual(original, runner.read_bytes())
+            if surface == "window":
+                self.assertEqual((root / manifest).read_bytes(), original[ROOT / manifest])
+                self.assertEqual((root / main).read_bytes(), original[ROOT / main])
+                continue
+            package = (root / manifest).read_text(encoding="utf-8")
+            self.assertEqual(package.count("ffi: Ffi"), 1)
+            self.assertEqual(package.count("symbols:"), 1)
+            self.assertIn('symbols: ["dracula_linux_font", "dracula_review_menu"]', package)
+            self.assertIn('linux: Link { c_sources: ["font_linux.c"], libs: ["fontconfig"] }', package)
+            self.assertIn('c_sources: ["desktop_macos.m"]', package)
+            program = (root / main).read_text(encoding="utf-8")
+            self.assertIn("dracula.SystemFontHost", program)
+            self.assertIn("ui.WindowHost, dracula.ReviewMenu,", program)
+        for path, data in original.items():
+            self.assertEqual(path.read_bytes(), data)
+
+    def test_mac_menu_supports_legacy_tray_and_no_ffi(self):
+        files = {
+            "workspace.blood": "", "package.lock": "", "pkg/dracula_tray/tray_mac.m": "",
+            "pkg/dracula/package.blood": 'Package {\n    name: "dracula"\n    deps: []\n}\n',
+            "pkg/dracula/app.blood": (ROOT / "pkg/dracula/app.blood").read_text(encoding="utf-8"),
+            "app/package.blood": 'Package { entry: "app.main" }',
+            "app/main.blood": "provide { ui.WindowHost, dracula.tray.Host } { dracula.tray.open(); dracula.next() }",
+        }
+        for name, content in files.items():
+            path = self.project / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+        root = desktop_macos.prepare(self.project, self.site, {"entry":"app.main", "surface":"tray-menu"})
+        manifest = (root / "pkg/dracula/package.blood").read_text(encoding="utf-8")
+        self.assertEqual(manifest.count("ffi: Ffi"), 1)
+        self.assertIn('symbols: ["dracula_review_menu"]', manifest)
+        self.assertIn('frameworks: ["AppKit"]', manifest)
+        self.assertIn("ui.WindowHost, dracula.ReviewMenu, dracula.tray.Host",
+                      (root / "app/main.blood").read_text(encoding="utf-8"))
+        with self.assertRaises(ValueError):
+            desktop_macos._menu_manifest(manifest)
 
     def test_capture_compare_accept_and_drift(self):
         self.web()

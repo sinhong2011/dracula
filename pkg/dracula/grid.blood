@@ -213,7 +213,8 @@ priv fn grid_view<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [Grid
                         }
                         let ink = if head && !sorted { p.muted } else { p.ink }
                         let face = if head { ui.FACE_MEDIUM } else { ui.FACE_REGULAR }
-                        let font = ui.Font.aligned(if head { 12.0 } else { 13.0 }, face, if right { .Right } else { .Left })
+                        let base = ui.Font.aligned(if head { 12.0 } else { 13.0 }, face, if right { .Right } else { .Left })
+                        let font = p.text_font(base, value)
                         let text = v.style(ui.Style { font, color: .Some(ink) })
                         let room = std.f32.max(0.0, width - pad * 2.0 - (if sorted { 14.0 } else { 0.0 }))
                         let short = grid_caption(mut v, value, font, room)

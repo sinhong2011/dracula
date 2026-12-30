@@ -6,11 +6,12 @@ pub fn button_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str
     if labels.len == 0 { return }
     let shell = v.style(ui.Style { bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 11.0 })
     let divider = v.style(ui.Style { bg: .Some(p.line) })
-    let text = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center), color: .Some(p.ink) })
+    let base = ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center)
     v.row(key, ui.Box { style: shell, h: .Fixed(38.0), pad: ui.Insets.all(3.0), align: .Center }) { mut v =>
         for i in 0u64..labels.len {
             if i > 0 { v.rect("divider-${i}", ui.Box { style: divider, w: .Fixed(1.0), h: .Fixed(20.0) }) }
             let id = "button-${i}"
+            let text = v.style(ui.Style { font: p.text_font(base, labels[i]), color: .Some(p.ink) })
             let style = hover_style(mut v, id, ui.Style {
                 bg: .Some(p.surface), hover_bg: .Some(ui.Color.over_srgb(p.surface, p.accent, 0.09))
                 pressed_bg: .Some(ui.Color.over_srgb(p.surface, p.accent, 0.18))

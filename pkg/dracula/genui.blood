@@ -130,7 +130,10 @@ priv fn gen_branch<Msg>(mut v: ui.View<Msg>, p: Palette, items: [GenNode],
             paragraph(mut v, reveal_ink(p, t), id, item.text, role)
             if t < 1.0 { let _ = v.slide_text(0.0, 4.0 * (1.0 - t), 0.0) }
         }
-        .Badge => badge(mut v, reveal_ink(p, t), id, fit(mut v, item.text, .Caption, width - 20.0), .Info)
+        .Badge => {
+            let font = p.text_font(TextRole.Caption.font(), item.text)
+            badge(mut v, reveal_ink(p, t), id, fit_font(mut v, item.text, font, width - 20.0), .Info)
+        }
         .Divider => {
             let line = v.style(ui.Style { bg: .Some(p.line.scale_alpha(t)) })
             v.rect(id, ui.Box { style: line, h: .Fixed(1.0) })
@@ -138,7 +141,8 @@ priv fn gen_branch<Msg>(mut v: ui.View<Msg>, p: Palette, items: [GenNode],
         .Progress => progress(mut v, id, "fill-$pos", ui.Size { w: width, h: 7.0 },
             p.line.scale_alpha(t), p.accent, item.value * t, 1.0, t < 1.0)
         .Button => {
-            let font = ui.Font.sized(14.0, ui.FACE_MEDIUM)
+            let base = if item.action == "" { TextRole.Muted.font() } else { ui.Font.sized(14.0, ui.FACE_MEDIUM) }
+            let font = p.text_font(base, item.text)
             let label = fit_font(mut v, item.text, font, width - 32.0)
             if item.action == "" { paragraph(mut v, p, id, label, .Muted) }
             else {

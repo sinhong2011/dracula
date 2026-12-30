@@ -85,14 +85,15 @@ priv fn grid_editor<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, lang: Lo
     width: f32, fallback: ui.Id, change: |move GridChange| -> Msg) {
     let cell = v.scope_id()
     let ink = if m.edit_invalid { p.danger } else { p.accent }
+    let hint = if m.edit_invalid { tr(lang, "Enter a number", "請輸入數字", "请输入数字") }
+        else { m.columns[col].label.clone() }
+    let base = ui.Font.sized(if width < 90.0 { 12.0 } else { 13.0 }, ui.FACE_REGULAR)
     let style = v.style(ui.Style {
-        font: ui.Font.sized(if width < 90.0 { 12.0 } else { 13.0 }, ui.FACE_REGULAR)
+        font: field_font(p, base, m.editor, hint)
         color: .Some(p.ink), caret_ink: .Some(p.ink), bg: .Some(p.surface)
         border: .Some(ink), pressed_border: .Some(ink), border_w: 1.0, radius: 3.0
         pad: ui.Insets.xy(if width < 60.0 { 2.0 } else { 5.0 }, 4.0)
     })
-    let hint = if m.edit_invalid { tr(lang, "Enter a number", "請輸入數字", "请输入数字") }
-        else { m.columns[col].label.clone() }
     v.text_field("editor", hint, m.editor, ui.FieldSpec { style, h: .Fixed(27.0) }) { move edit =>
         change(.EditChange(row, col, move edit))
     }
@@ -103,10 +104,12 @@ priv fn grid_editor<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, lang: Lo
     if m.edit_invalid {
         v.describe_live_polite()
         if width >= 48.0 && m.editor.value != "" {
-            let font = ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center)
-            let span = widget_width(mut v, hint, font, 12.0) + 8.0
+            let mark = ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center)
+            let hint_font = p.text_font(mark, hint)
+            let span = widget_width(mut v, hint, hint_font, 12.0) + 8.0
             let full = width > span + 76.0
             let label = if full { hint.clone() } else { "!" }
+            let font = if full { hint_font } else { mark }
             v.text_box("error", label, .Fixed(if full { span } else { 14.0 }), .Hug,
                 v.style(ui.Style { font, color: .Some(p.danger) }))
             v.decorative()

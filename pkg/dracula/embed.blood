@@ -10,6 +10,7 @@ pub struct Surface<S, Msg> {
     pub state: S
     pub scene: ui.Scene<Msg>
     priv window: ui.Window
+    priv fonts: Vec<ui.app.FontSpec>
     priv width: u32 = 0
     priv height: u32 = 0
     priv scale: u32 = 0
@@ -17,8 +18,11 @@ pub struct Surface<S, Msg> {
     priv last_ns: u64 = 0
 }
 
-pub fn Surface.new<S: std.Storable, Msg: std.Storable>(move state: S, capacity: u64 = 256) -> Surface<S, Msg> {
-    Surface { state: move state, scene: ui.Scene.open<Msg>(capacity, 10.0, 10.0), window: ui.Window.headless(.Light) }
+pub fn Surface.new<S: std.Storable, Msg: std.Storable>(
+    move state: S, capacity: u64 = 256, move fonts: Vec<ui.app.FontSpec> = [],
+) -> Surface<S, Msg> {
+    Surface { state: move state, scene: ui.Scene.open<Msg>(capacity, 10.0, 10.0),
+        window: ui.Window.headless(.Light), fonts: move fonts }
 }
 
 pub fn Surface.close<S, Msg>(mut item: Surface<S, Msg>) needs { ui.WindowHost } {
@@ -125,6 +129,9 @@ priv fn Surface.prepare<S, Msg>(mut item: Surface<S, Msg>, w: u32, h: u32, scale
         let base: ui.BackingScale = if retina { .Retina2x } else { .Scale1x }
         item.window = ui.Window.open(10.0, 10.0, "Dracula", theme, .Headless { scale: base })
         if !item.window.is_open() { return false }
+        for font in item.fonts {
+            let _ = item.window.font(font.face, font.spec, font.weight)
+        }
         let ratio = if retina { scale.to_u64() / 2 } else { scale.to_u64() }
         if ratio != 1000 && !item.window.set_ui_scale(ratio) { item.close(); return false }
         item.scale = scale

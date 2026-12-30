@@ -30,8 +30,8 @@ fn section_key(page: Section) -> str {
     }
 }
 
-fn colors(dark: bool, choice: i32) -> dracula.Palette {
-    let base = dracula.palette(dark)
+fn colors(dark: bool, choice: i32, lang: dracula.Locale = .En) -> dracula.Palette {
+    let base = dracula.palette(dark, lang)
     let accent = match choice {
         1 => base.success
         2 => ui.Color.from_rgb(if dark { 0xffad99 } else { 0xae3922 }, 1.0)
@@ -171,7 +171,7 @@ fn sidebar(mut v: ui.View<Msg>, app: dracula.App<Model>, p: dracula.Palette) {
             v.row(key, ui.Box { style, h: .Fixed(row_height),
                 gap: 12.0, pad: ui.Insets.xy(12.0, 0.0), align: .Center }) { mut v =>
                 page_icon(mut v, page, ink)
-                let fg = v.style(ui.Style { color: .Some(ink), font: ui.Font.sized(14.0, ui.FACE_MEDIUM) })
+                let fg = v.style(ui.Style { color: .Some(ink), font: p.text_font(ui.Font.sized(14.0, ui.FACE_MEDIUM), name) })
                 v.text("name", name, fg)
             }
             dracula.activate(mut v, name, .Inspect(first), .Radio(selected))

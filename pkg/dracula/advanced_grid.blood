@@ -234,7 +234,7 @@ priv fn grid_filter<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: Gr
             c.line(ui.canvas.Pt.new(6.5, 12.0), ui.canvas.Pt.new(9.5, 12.0), stroke)
         }
         v.decorative()
-        let font = ui.Font.sized(13.0, ui.FACE_REGULAR)
+        let font = p.text_font(ui.Font.sized(13.0, ui.FACE_REGULAR), label)
         let short = grid_caption(mut v, label, font, width - 30.0)
         let span = widget_width(mut v, short, font, 13.0) + 2.0
         v.text_box("label", short, .Fixed(span), .Hug, v.style(ui.Style { font, color: .Some(ink) }))
@@ -255,8 +255,9 @@ priv fn grid_footer<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, lang: Lo
             let clear = tr(lang, "Clear selection", "清除選取", "清除选择")
             v.row("clear", ui.Box { h: .Fill, align: .Center, gap: 3.0 }) { mut v =>
                 activate(mut v, "${clear} · ${text}", change(.ClearChecked))
-                let span = widget_width(mut v, text, plain, 12.0) + 2.0
-                v.text_box("count", text, .Fixed(span), .Hug, v.style(ui.Style { color: .Some(p.accent), font: plain }))
+                let font = p.text_font(plain, text)
+                let span = widget_width(mut v, text, font, 12.0) + 2.0
+                v.text_box("count", text, .Fixed(span), .Hug, v.style(ui.Style { color: .Some(p.accent), font }))
                 v.decorative()
                 v.canvas_static("cross", ui.Size { w: 14.0, h: 14.0 }) { mut c =>
                     let stroke = ui.canvas.StrokeStyle { ink: p.accent, width: 1.25, caps: ui.CAP_ROUND }
@@ -267,7 +268,7 @@ priv fn grid_footer<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, lang: Lo
             }
         } else {
             let text = tr(lang, "${total} rows", "共 ${total} 列", "共 ${total} 行")
-            v.text_box("count", text, .Fill, .Hug, v.style(ui.Style { font: plain, color: .Some(p.muted) }))
+            v.text_box("count", text, .Fill, .Hug, v.style(ui.Style { font: p.text_font(plain, text), color: .Some(p.muted) }))
         }
         page_arrow(mut v, p, "prev", tr(lang, "Previous page", "上一頁", "上一页"), false, page <= 1,
             change(.Page(if page > 1 { page - 1 } else { 1 })), true)

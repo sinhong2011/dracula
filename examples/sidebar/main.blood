@@ -46,7 +46,7 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
 }
 
 fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
-    let p = dracula.palette(app.dark)
+    let p = dracula.palette(app.dark, app.state.lang)
     let lang = app.state.lang
     let page = app.state.page
     let count = 0u64
@@ -86,8 +86,8 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
-        dracula.run(dracula.Window { title: TITLE, width: 760.0, height: 460.0 },
+    provide { dracula.SystemFontHost, ui.WindowHost } {
+        dracula.run(dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 760.0, height: 460.0 },
             dracula.App.new(Model {}), draw, update)
     }
 }

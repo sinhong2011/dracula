@@ -54,7 +54,7 @@ fn subscribe(app: dracula.App<Model>, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
 }
 
 fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
-    let p = dracula.palette(app.dark)
+    let p = dracula.palette(app.dark, app.state.lang)
     let lang = app.state.lang
     let bg = v.style(ui.Style { bg: .Some(p.canvas) })
     v.col("tray", ui.Box { h: .Fill, gap: 16.0, pad: ui.Insets.all(28.0), style: bg }) { mut v =>
@@ -88,12 +88,12 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) ne
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, dracula.tray.Host } {
+    provide { dracula.SystemFontHost, ui.WindowHost, dracula.tray.Host } {
         let lang = dracula.locale(LANGUAGE)
         let tray = dracula.tray.open(TITLE, show_label(lang), quit_label(lang))
         defer { if tray { dracula.tray.close() } }
         let app = dracula.App.new(Model { tray, lang })
-        let opts = dracula.Window { title: TITLE, width: 460.0, height: 220.0 }
+        let opts = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 460.0, height: 220.0 }
         let r = ui.app.Runner.open<ui.app.Main, Msg>()
         defer r.close()
         while dracula.next(mut r, opts, mut app, subscribe, draw,

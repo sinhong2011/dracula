@@ -2,13 +2,14 @@
 namespace gallery.preview
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
+    provide { dracula.SystemFontHost, ui.WindowHost } {
         let app = dracula.App.new(gallery.Model {})
         // Include all eight controls and the complete inspector in one capture.
         let height = 814.0f32
         let win = ui.Window.open(1040.0, height, "Dracula Gallery", .Dark, .Headless {})
         if !win.is_open() { return 2u8 }
         defer win.close()
+        for f in dracula.system_fonts() { let _ = win.font(f.face, f.spec, f.weight) }
         let scene = ui.Scene.open<gallery.Msg>(384, 1040.0, height)
         for _ in 0..3 {
             let kind = scene.step_host_with(app, mut win, gallery.draw)

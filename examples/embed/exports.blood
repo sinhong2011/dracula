@@ -9,7 +9,8 @@ pub fn abi_version() -> u32 { dracula.embed.ABI }
 pub fn open_view(params: [u8]) -> u64 {
     let .Some(json) = dracula.embed.text(params) else { return 0 }
     let .Some(state) = mount(json) else { return 0 }
-    let view = dracula.embed.Surface.new<Model, Msg>(move state)
+    let fonts = provide { dracula.SystemFontHost } { dracula.system_fonts() }
+    let view = dracula.embed.Surface.new<Model, Msg>(move state, 256, move fonts)
     match std.hot.try_box_new(move view) {
         .Ok { value } => value
         .Err { .. } => 0

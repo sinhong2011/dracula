@@ -88,6 +88,29 @@ static long number(const char *json, const char *field) {
     return p ? strtol(p + strlen(field), NULL, 10) : -1;
 }
 
+// The top third of the counter contains its title. If both languages fall
+// back to identical missing-glyph boxes, the two regions compare equal.
+static int check_language(DraculaView *view) {
+    char out[DRACULA_BUFFER];
+    DraculaFrame frame = dracula_render(view, 320, 192, 2);
+    CHECK(frame.pixels && frame.width == 640 && frame.height == 384);
+    size_t bytes = (size_t)frame.width * frame.height / 3 * 4;
+    uint8_t *traditional = malloc(bytes);
+    CHECK(traditional);
+    memcpy(traditional, frame.pixels, bytes);
+    CHECK(dracula_call(view, "{\"op\":\"locale\",\"locale\":\"zh-Hans\"}", out, sizeof out) > 0);
+    frame = dracula_render(view, 320, 192, 2);
+    CHECK(frame.pixels && memcmp(traditional, frame.pixels, bytes));
+    CHECK(dracula_call(view, "{\"op\":\"locale\",\"locale\":\"zh-Hant\"}", out, sizeof out) > 0);
+    CHECK(dracula_render(view, 320, 192, 1).pixels);
+    frame = dracula_render(view, 320, 192, 2);
+    CHECK(frame.pixels && !memcmp(traditional, frame.pixels, bytes));
+    free(traditional);
+    CHECK(dracula_take(view, out, sizeof out) == 0);
+    puts("Chinese title changed and restored across a backing-scale change.");
+    return 0;
+}
+
 static int run(const char *path) {
     CHECK(!dracula_open("relative-library"));
     DraculaModule *module = dracula_open(path);
@@ -172,6 +195,7 @@ static int run(const char *path) {
     CHECK(second.invalidations == 1 && dracula_active(b));
     CHECK(dracula_take(b, out, sizeof out) == 0);
     CHECK(dracula_render(b, 320, 192, 2).pixels && dracula_frames(b) == 2);
+    CHECK(!check_language(b));
     dracula_detach(b);
     CHECK(!second.child && second.removals == 1);
     CHECK(!dracula_close(module));

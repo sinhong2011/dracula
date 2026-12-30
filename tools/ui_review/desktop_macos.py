@@ -1,20 +1,17 @@
 """Capture the review child's own Blood window content or AppKit menu content."""
 
 from pathlib import Path
+import re
 import shutil
 import stat
 
 import native
 
 
-_TRAY_LINK = """    ffi: Ffi {
-        symbols: ["dracula_review_menu"]
-        macos: Link {
+_TRAY_LINK = """        macos: Link {
             c_sources: ["desktop_macos.m"], c_flags: ["-fobjc-arc"]
             frameworks: ["AppKit"]
-        }
-    }
-"""
+        }"""
 
 
 def _source(path: Path) -> None:
@@ -43,6 +40,19 @@ def _replace(text: str, marker: str, replacement: str) -> str:
     if text.count(marker) != 1:
         raise ValueError("Unsupported Dracula runner layout for macOS desktop review. Update the local Dracula package.")
     return text.replace(marker, replacement)
+
+
+def _menu_manifest(text: str) -> str:
+    # Older templates had no FFI. Keep all existing platform links in newer ones.
+    if not re.search(r"\bffi\s*:", text):
+        deps = "    deps: ["
+        text = _replace(text, deps, "    ffi: Ffi {\n        symbols: []\n    }\n" + deps)
+    symbols = re.findall(r"(?m)^        symbols: \[([^\]\n]*)\]$", text)
+    if len(symbols) != 1 or re.search(r"\bmacos\s*:", text) or "dracula_review_menu" in text:
+        raise ValueError("Unsupported Dracula FFI layout for macOS menu review.")
+    names = symbols[0].strip().rstrip(",")
+    names = (names + ", " if names else "") + '"dracula_review_menu"'
+    return _replace(text, f"        symbols: [{symbols[0]}]", f"        symbols: [{names}]\n{_TRAY_LINK}")
 
 
 def _workspace(project: Path, folder: Path, entry: str) -> tuple[Path, Path]:
@@ -92,16 +102,15 @@ def prepare(project: Path, folder: Path, screen: dict) -> Path:
         if "dracula.tray.open(" not in source or not (root / "pkg/dracula_tray/tray_mac.m").is_file():
             raise ValueError("macOS menu review requires a Dracula tray with AppKit support")
         manifest = package / "package.blood"
-        deps = "    deps: ["
-        manifest.write_text(_replace(manifest.read_text(encoding="utf-8-sig"), deps, _TRAY_LINK + deps),
-                            encoding="utf-8")
+        manifest.write_text(_menu_manifest(manifest.read_text(encoding="utf-8-sig")), encoding="utf-8")
         helper = Path(__file__).with_suffix(".m")
         _source(helper)
         shutil.copyfile(helper, package / helper.name)
         code += '\npub extern service ReviewMenu { fn capture() = "dracula_review_menu" }\n'
         code = code.replace("needs { ui.WindowHost }", "needs { ui.WindowHost, ReviewMenu }")
-        provide = "provide { ui.WindowHost,"
-        source = _replace(source, provide, "provide { ui.WindowHost, dracula.ReviewMenu,")
+        source, count = re.subn(r"(\bprovide\s*\{[^{}]*\bui\.WindowHost\b)", r"\1, dracula.ReviewMenu", source)
+        if count != 1:
+            raise ValueError("Expected one window host provider for macOS menu review.")
         (root / app / "main.blood").write_text(source, encoding="utf-8")
         capture = "ReviewMenu.capture()"
     hook = "    if !keep || runner.open_error_count() != 0 { return false }"

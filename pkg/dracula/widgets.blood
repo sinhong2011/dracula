@@ -25,7 +25,7 @@ priv fn choice_row<Msg>(
         bg: .Some(if checked { ink } else { p.surface }), border_w: 1.5
         border: .Some(if checked || hot { ink } else { p.muted })
     })
-    let font = TextRole.Body.font()
+    let font = p.text_font(TextRole.Body.font(), text)
     let label = v.style(ui.Style { font, color: .Some(p.ink) })
     let width = widget_width(mut v, text, font, 15.0)
     v.row(key, ui.Box { w: .Hug, h: .Fixed(32.0), align: .Center, gap: 9.0 }) { mut v =>
@@ -102,7 +102,7 @@ pub fn radio_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str]
 pub fn badge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone) {
     if text == "" { return }
     let ink = match tone { .Info => p.accent, .Success => p.success, .Warning => p.warning, .Error => p.danger }
-    let font = ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center)
+    let font = p.text_font(ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center), text)
     let width = widget_width(mut v, text, font, 13.0) + 18.0
     let style = v.style(ui.Style {
         corners: .Capsule, bg: .Some(ui.Color.over_srgb(p.surface, ink, 0.10))
@@ -120,9 +120,10 @@ pub fn avatar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, initials: str, nam
     if !(size > 0.0) || (initials == "" && name == "") { return }
     let text = if initials == "" { name[0..name.next_grapheme(0)] } else { initials }
     let em = size * 0.36
-    let measured = widget_width(mut v, text, ui.Font.sized(em, ui.FACE_SEMIBOLD), em)
+    let font = p.text_font(ui.Font.sized(em, ui.FACE_SEMIBOLD), text)
+    let measured = widget_width(mut v, text, font, em)
     let pt = em * std.f32.min(1.0, size * 0.74 / std.f32.max(1.0, measured))
-    let label = v.style(ui.Style { font: ui.Font.aligned(pt, ui.FACE_SEMIBOLD, .Center), color: .Some(p.accent) })
+    let label = v.style(ui.Style { font: ui.Font.aligned(pt, font.face, .Center), color: .Some(p.accent) })
     let style = v.style(ui.Style { corners: .Circle, bg: .Some(ui.Color.over_srgb(p.surface, p.accent, 0.14)) })
     v.row(key, ui.Box { style, w: .Fixed(size), h: .Fixed(size), align: .Center }) { mut v =>
         v.describe_image(if name == "" { initials } else { name })
@@ -152,7 +153,7 @@ priv fn nav_button<Msg>(
     let style = hover_style(mut v, key, ui.Style {
         radius: 8.0, bg: .Some(bg), hover_bg: .Some(hover), focus_for: v.scope_id().child(key)
     })
-    let font = ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center)
+    let font = p.text_font(ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center), text)
     let label = v.style(ui.Style { font, text_align: .Some(.Center), color: .Some(ink) })
     let span = widget_width(mut v, text, font, 14.0)
     v.row(key, ui.Box { style, w: .Fixed(width), h: .Fixed(32.0), align: .Center, justify: .Center }) { mut v =>
@@ -167,11 +168,11 @@ priv fn nav_button<Msg>(
 pub fn breadcrumb<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64, pick: |u64| -> Msg) {
     if labels.len == 0 { return }
     let last = std.num.min(current, labels.len - 1)
-    let font = ui.Font.sized(13.0, ui.FACE_MEDIUM)
+    let base = ui.Font.sized(13.0, ui.FACE_MEDIUM)
     v.row(key, ui.Box { w: .Hug, h: .Fixed(32.0), gap: 2.0, align: .Center }) { mut v =>
         for i in 0u64..(last + 1) {
             if i > 0 { chevron(mut v, "sep-${i}", p.muted, true) }
-            let width = widget_width(mut v, labels[i], font, 14.0) + 16.0
+            let width = widget_width(mut v, labels[i], p.text_font(base, labels[i]), 14.0) + 16.0
             nav_button(mut v, p, "part-${i}", labels[i], i == last, width, pick(i))
         }
     }

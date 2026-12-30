@@ -57,7 +57,7 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 }
 
 fn draw(id: Win, app: dracula.App<Model>, mut v: ui.View<Msg>) {
-    let p = dracula.palette(app.dark)
+    let p = dracula.palette(app.dark, app.state.lang)
     let lang = app.state.lang
     let (rgb, hex, name) = swatch(app.state.selected, lang)
     let main = id == .Main
@@ -114,11 +114,11 @@ fn draw(id: Win, app: dracula.App<Model>, mut v: ui.View<Msg>) {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
+    provide { dracula.SystemFontHost, ui.WindowHost } {
         let runner = ui.app.Runner.open<Win, Msg>()
         defer runner.close()
         let app = dracula.App.new(Model {})
-        let opts = dracula.Window { title: TITLE, width: 700.0, height: 460.0 }
+        let opts = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 700.0, height: 460.0 }
         while dracula.next_multi(mut runner, Win.Main, opts, mut app, subscribe, draw, update) {}
         if runner.open_error_count() != 0 { 2u8 } else { 0u8 }
     }

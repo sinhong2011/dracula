@@ -2,7 +2,7 @@
 
 Search 1,000 files, edit a name or size and select cells across columns. Scroll sideways to see who owns each file and which version you have.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L285)
+Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L286)
 
 Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.5.0 downloads do not include it.
 

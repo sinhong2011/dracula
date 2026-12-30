@@ -3,14 +3,14 @@
 namespace gallery.grid_preview
 
 fn draw(s: gallery.Model, mut v: ui.View<gallery.Msg>) {
-    let p = dracula.palette(true)
+    let p = dracula.palette(true, s.lang)
     v.col("page", ui.Box { h: .Fill, pad: ui.Insets.all(20.0), style: v.style(ui.Style { bg: .Some(p.canvas) }) }) { mut v =>
         gallery.file_grid(mut v, s, p, 620.0, 4)
     }
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
+    provide { dracula.SystemFontHost, ui.WindowHost } {
         let s = gallery.Model { lang: .ZhHant }
         gallery.prepare_files(mut s.files, s.lang)
         s.files.choose(0, 0, false)
@@ -18,6 +18,7 @@ pub fn main() -> u8 {
         let win = ui.Window.open(660.0, 304.0, "Grid", .Dark, .Headless {})
         if !win.is_open() { return 2u8 }
         defer win.close()
+        for f in dracula.system_fonts() { let _ = win.font(f.face, f.spec, f.weight) }
         let scene = ui.Scene.open<gallery.Msg>(384, 660.0, 304.0)
         scene.prefer(.Instant)
         for _ in 0..3 {

@@ -2,11 +2,12 @@
 namespace starter.preview
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
+    provide { dracula.SystemFontHost, ui.WindowHost } {
         let preview = dracula.App.new(starter.Model {})
         let win = ui.Window.open(880.0, 560.0, "Preview", .Dark, .Headless {})
         if !win.is_open() { return 2u8 }
         defer win.close()
+        for f in dracula.system_fonts() { let _ = win.font(f.face, f.spec, f.weight) }
         let scene = ui.Scene.open<starter.Msg>(128, 880.0, 560.0)
         for _ in 0..3 {
             let kind = scene.step_host_with(preview, mut win, starter.draw)

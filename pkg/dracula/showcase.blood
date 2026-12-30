@@ -41,8 +41,7 @@ pub fn swatch_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, colors: [ui
 /// Display a keyboard shortcut as keycaps. The host owns the shortcut binding.
 pub fn kbd<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, keys: [str]) {
     if keys.len == 0 { return }
-    let font = ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center)
-    let label = v.style(ui.Style { font, color: .Some(p.ink) })
+    let base = ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center)
     let face = v.style(ui.Style { bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 7.0 })
     let edge = v.style(ui.Style { bg: .Some(ui.Color.over_srgb(p.line, p.muted, 0.24)), radius: 7.0 })
     v.row(key, ui.Box { w: .Hug, gap: 6.0, align: .Center }) { mut v =>
@@ -55,6 +54,8 @@ pub fn kbd<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, keys: [str]) {
                 }
                 v.decorative()
             }
+            let font = p.text_font(base, keys[i])
+            let label = v.style(ui.Style { font, color: .Some(p.ink) })
             let width = std.f32.max(32.0, widget_width(mut v, keys[i], font, 14.0) + 18.0)
             v.col("cap-${i}", ui.Box { w: .Fixed(width), h: .Fixed(32.0), style: edge }) { mut v =>
                 v.row("face", ui.Box { h: .Fixed(29.0), style: face, align: .Center }) { mut v =>
@@ -91,8 +92,8 @@ pub fn stat_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, spec: StatSpec)
 /// A centered inbox illustration and message. Add recovery actions beneath it.
 pub fn empty_state<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str) {
     let tile = v.style(ui.Style { bg: .Some(ui.Color.over_srgb(p.surface, p.accent, 0.12)), radius: 14.0 })
-    let heading = v.style(ui.Style { font: ui.Font.aligned(17.0, ui.FACE_SEMIBOLD, .Center), color: .Some(p.ink) })
-    let body = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_REGULAR, .Center), color: .Some(p.muted) })
+    let heading = v.style(ui.Style { font: p.text_font(ui.Font.aligned(17.0, ui.FACE_SEMIBOLD, .Center), title), color: .Some(p.ink) })
+    let body = v.style(ui.Style { font: p.text_font(ui.Font.aligned(13.0, ui.FACE_REGULAR, .Center), detail), color: .Some(p.muted) })
     v.col(key, ui.Box { min_h: 106.0, gap: 5.0, align: .Center, justify: .Center }) { mut v =>
         v.row("icon", ui.Box { style: tile, w: .Fixed(46.0), h: .Fixed(44.0), align: .Center, justify: .Center }) { mut v =>
             v.decorative()
@@ -149,7 +150,7 @@ pub fn progress_tracker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: 
             let below = if i + 1 == labels.len { p.line.with_alpha(0.0) } else if done { p.success } else { p.line }
             let top = animated(mut v, .Control, ui.Style { bg: .Some(above) })
             let bottom = animated(mut v, .Control, ui.Style { bg: .Some(below) })
-            let font = ui.Font.sized(14.0, if active { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM })
+            let font = p.text_font(ui.Font.sized(14.0, if active { ui.FACE_SEMIBOLD } else { ui.FACE_MEDIUM }), labels[i])
             let width = widget_width(mut v, labels[i], font, 15.0)
             let text = animated(mut v, .Control, ui.Style { font, color: .Some(if active { p.accent } else if done { p.ink } else { p.muted }) })
             v.row("step-${i}", ui.Box { w: .Hug, h: .Fixed(38.0), gap: 10.0, align: .Center }) { mut v =>

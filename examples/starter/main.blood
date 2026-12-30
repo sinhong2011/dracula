@@ -79,7 +79,7 @@ fn page_title(lang: dracula.Locale, done: bool) -> str {
 }
 
 fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
-    let p = dracula.palette(app.dark)
+    let p = dracula.palette(app.dark, app.state.lang)
     let lang = app.state.lang
     let done = app.state.completed
     dracula.split(mut v, p, "desk", 188.0, { mut v =>
@@ -132,8 +132,8 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
-        dracula.run(dracula.Window { title: TITLE, width: 880.0, height: 560.0 },
+    provide { dracula.SystemFontHost, ui.WindowHost } {
+        dracula.run(dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 880.0, height: 560.0 },
             dracula.App.new(Model {}), draw, update)
     }
 }

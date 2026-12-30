@@ -25,7 +25,7 @@ fn mount(params: str) -> Option<Model> {
 }
 
 fn draw(model: Model, mut v: ui.View<Msg>) {
-    let p = dracula.palette(model.dark)
+    let p = dracula.palette(model.dark, model.lang)
     let count = model.count
     let surface = v.style(ui.Style { bg: .Some(p.canvas) })
     let title = dracula.tr(model.lang, "Counter", "計數器", "计数器")
@@ -86,11 +86,11 @@ fn app_update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
+    provide { dracula.SystemFontHost, ui.WindowHost } {
         let runner = ui.app.Runner.open<ui.app.Main, Msg>()
         defer runner.close()
         let app = dracula.App.new(Model {}, false)
-        let window = dracula.Window { title: TITLE, width: 320.0, height: 190.0 }
+        let window = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 320.0, height: 190.0 }
         while dracula.next(mut runner, window, mut app, { _, mut _sh => }, app_draw, app_update) {}
         if runner.open_error_count() == 0 { 0u8 } else { 1u8 }
     }

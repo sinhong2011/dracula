@@ -9,7 +9,7 @@ struct Model { count: u64 = 0, lang: dracula.Locale = .En }
 enum Msg { Add, Reset, Theme, Language(dracula.Locale) }
 
 fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
-    let p = dracula.palette(app.dark)
+    let p = dracula.palette(app.dark, app.state.lang)
     let lang = app.state.lang
     let bg = dracula.animated(mut v, .Control, ui.Style { bg: .Some(p.canvas) })
     v.col("root", ui.Box { h: .Fill, style: bg, pad: ui.Insets.all(24.0) }) { mut v =>
@@ -39,8 +39,8 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
-        dracula.run(dracula.Window { title: TITLE, width: 500.0, height: 320.0, min_width: 380.0, min_height: 260.0 },
+    provide { dracula.SystemFontHost, ui.WindowHost } {
+        dracula.run(dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 500.0, height: 320.0, min_width: 380.0, min_height: 260.0 },
             dracula.App.new(Model {}), draw, update)
     }
 }

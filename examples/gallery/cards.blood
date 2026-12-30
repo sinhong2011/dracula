@@ -77,7 +77,7 @@ fn card(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, key: str, item: Item,
         pad: ui.Insets.xy(20.0, if compact { 12.0 } else { 16.0 }) }) { mut v =>
         let button = v.style(ui.Style {
             color: .Some(if selected { p.accent } else { p.ink })
-            font: ui.Font.sized(15.0, ui.FACE_SEMIBOLD), text_align: .Some(.Left)
+            font: p.text_font(ui.Font.sized(15.0, ui.FACE_SEMIBOLD), name), text_align: .Some(.Left)
             bg: .Some(ui.Color.clear()), hover_color: .Some(p.accent)
             pad: ui.Insets.zero(), radius: 4.0
         })

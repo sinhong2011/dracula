@@ -93,6 +93,14 @@ pub fn rating<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, value: u64, lang: 
     }
 }
 
+// The IME preedit contains the entire displayed line, including any committed
+// text. A translated hint should only select the face while the field is empty.
+fn field_font(p: Palette, font: ui.Font, model: ui.TextField, hint: str) -> ui.Font {
+    if model.marked_line != "" { return p.text_font(font, model.marked_line) }
+    if model.value != "" { return p.text_font(font, model.value) }
+    p.text_font(font, hint)
+}
+
 /// The text field lives at key.child("input"). Clear receives that focus target.
 /// Keep the model's edit history and IME handling with TextField.apply_change.
 pub fn search_field<Msg>(
@@ -120,7 +128,7 @@ priv fn search_control<Msg>(
         }
         v.decorative()
         let field_style = v.style(ui.Style {
-            bg: .Some(p.surface), font: TextRole.Body.font(), pad: ui.Insets.xy(2.0, 8.0)
+            bg: .Some(p.surface), font: field_font(p, TextRole.Body.font(), model, hint), pad: ui.Insets.xy(2.0, 8.0)
             color: .Some(if model.value == "" { p.muted } else { p.ink }), caret_ink: .Some(p.ink)
         })
         styled_field(mut v, "input", hint, model, ui.FieldSpec { style: field_style, h: .Fixed(34.0) }, move submit) { move change =>
@@ -147,7 +155,7 @@ priv fn search_control<Msg>(
 /// One row of short independent choices. Return the zero-based index to toggle.
 pub fn tag_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: [bool], pick: |u64| -> Msg) {
     if labels.len == 0 || labels.len != selected.len { return }
-    let font = ui.Font.sized(13.0, ui.FACE_MEDIUM)
+    let base = ui.Font.sized(13.0, ui.FACE_MEDIUM)
     v.row(key, ui.Box { w: .Hug, gap: 6.0 }) { mut v =>
         for i in 0u64..labels.len {
             let on = selected[i]
@@ -161,6 +169,7 @@ pub fn tag_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], 
                 corners: .Capsule, border_w: 1.0, focus_for: v.scope_id().child(id)
                 border: .Some(ui.Color.mix_srgb(p.line, outline, mix))
             })
+            let font = p.text_font(base, labels[i])
             let width = widget_width(mut v, labels[i], font, 14.0)
             let label = v.style(ui.Style { font, color: .Some(ink) })
             v.row(id, ui.Box { style, w: .Hug, h: .Fixed(32.0), align: .Center, gap: 4.0, pad: ui.Insets.xy(9.0, 0.0) }) { mut v =>
@@ -203,7 +212,8 @@ pub fn accordion<Msg>(
                 activate(mut v, titles[i], pick(if expanded { .None } else { .Some(i) }))
                 if expanded { v.describe(ui.EXPANDED, "") }
                 let ink = ui.Color.mix_srgb(p.ink, p.accent, amount)
-                let label = v.style(ui.Style { font: ui.Font.sized(14.0, ui.FACE_MEDIUM), color: .Some(ink) })
+                let font = p.text_font(ui.Font.sized(14.0, ui.FACE_MEDIUM), titles[i])
+                let label = v.style(ui.Style { font, color: .Some(ink) })
                 v.text_box("title", titles[i], .Fill, .Hug, label)
                 v.decorative()
                 disclosure_arrow(mut v, ink, amount)
@@ -220,7 +230,7 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selec
     if labels.len == 0 { return }
     let active = std.num.min(selected, labels.len - 1)
     let width = std.f32.min(78.0, std.f32.max(1.0, v.width() - 32.0) / labels.len.to_f32())
-    let font = ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
+    let base = ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
     v.row(key, ui.Box.hug()) { mut v =>
         let group = v.scope_id()
         let cursor = std.f32.clamp(v.spring("cursor", active.to_f32(), motion.SNAP), 0.0, (labels.len - 1).to_f32())
@@ -235,6 +245,7 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selec
                 bg: .Some(ui.Color.clear()), hover_bg: .Some(ui.Color.over_srgb(p.surface, ink, 0.07))
                 radius: 6.0, focus_for: choice.id
             })
+            let font = p.text_font(base, labels[i])
             let label = animated(mut v, .Control, ui.Style { font, text_align: .Some(.Center), color: .Some(ink) })
             v.col(id, ui.Box { style, w: .Fixed(width), h: .Fixed(38.0), align: .Center }) { mut v =>
                 activate(mut v, labels[i], pick(choice))

@@ -2,7 +2,7 @@
    https://github.com/ashlarjs/ashlar-ui/tree/main/packages/tokens */
 :root {
   color-scheme: light;
-  --font-sans: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "PingFang TC", "PingFang SC", "Microsoft JhengHei", "Microsoft YaHei", sans-serif;
+  --font-system: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI";
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --spacing-related: .5rem;
   --spacing-group: 1rem;
@@ -47,6 +47,19 @@
   --chart-6: oklch(55.8% .288 302.32);
   --shadow-default: 0 1px 2px oklch(0% 0 0 / .04);
 }
+/* Keep Latin text in the OS interface font. Select local Chinese fallbacks
+   at each language boundary, including fragments inside a mixed reply. */
+:where(:root, [lang]) {
+  --font-sans: var(--font-system), "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+:where([lang]:lang(zh-Hans), [lang]:lang(zh-CN), [lang]:lang(zh-SG)) {
+  --font-sans: var(--font-system), "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+}
+:where([lang]:lang(zh-Hant), [lang]:lang(zh-TW), [lang]:lang(zh-HK), [lang]:lang(zh-MO)) {
+  --font-sans: var(--font-system), "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Microsoft YaHei UI", "Noto Sans CJK TC", sans-serif;
+}
+:where(button, input, select, textarea, option, optgroup) { font-family: inherit }
+:where([lang]:not(pre *, code *, kbd *)) { font-family: var(--font-sans) }
 :root.dark {
   color-scheme: dark;
   --progress-ink: oklch(79% .115 294);

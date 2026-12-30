@@ -54,7 +54,7 @@ fn detail(s: Model) -> str {
 }
 
 fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
-    let p = dracula.palette(app.dark)
+    let p = dracula.palette(app.dark, app.state.lang)
     let lang = app.state.lang
     let phase = app.state.phase
     let surface = dracula.animated(mut v, .Control, ui.Style { bg: .Some(p.canvas) })
@@ -105,11 +105,11 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     }
 }
 
-fn run(verify: bool) -> u8 needs { ui.WindowHost, dracula.updates.Host } {
+fn run(verify: bool) -> u8 needs { dracula.SystemFontHost, ui.WindowHost, dracula.updates.Host } {
     let runner = ui.app.Runner.open<ui.app.Main, Msg>()
     defer runner.close()
     defer dracula.updates.close()
-    let window = dracula.Window { title: TITLE, width: 530.0, height: 300.0, min_width: 440.0, min_height: 280.0, idle_ms: 50 }
+    let window = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 530.0, height: 300.0, min_width: 440.0, min_height: 280.0, idle_ms: 50 }
     let app = dracula.App.new(Model {}, false)
     let first = true
     let confirmed = false
@@ -157,5 +157,5 @@ fn run(verify: bool) -> u8 needs { ui.WindowHost, dracula.updates.Host } {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost, dracula.updates.Host } { run(false) }
+    provide { dracula.SystemFontHost, ui.WindowHost, dracula.updates.Host } { run(false) }
 }

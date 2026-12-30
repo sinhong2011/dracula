@@ -34,7 +34,7 @@ priv fn disclosure_body<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text_key
         // even on the first frame, when the panel is still transparent.
         let font = ui.Font {
             line_height: std.f32.max(0.0625, 19.0 * amount), trim_line_height: false
-            ..TextRole.Muted.font()
+            ..p.text_font(TextRole.Muted.font(), text)
         }
         let label = v.style(ui.Style { font, color: .Some(p.muted) })
         v.text_box(text_key, text, .Fill, .Hug, label)

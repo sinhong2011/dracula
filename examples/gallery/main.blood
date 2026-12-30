@@ -305,7 +305,7 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
 fn content_id() -> ui.Id { ui.key("root").child("gallery").child("content") }
 
 fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
-    let p = colors(app.dark, app.state.accent)
+    let p = colors(app.dark, app.state.accent, app.state.lang)
     let lang = app.state.lang
     let page = section(app.state.selected)
     v.stack("root", ui.Box.fill()) { mut v =>
@@ -345,7 +345,7 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
             let st = v.style(ui.Style { bg: .Some(p.surface), radius: 8.0 })
             dracula.floating_panel(mut v, "toast", "body", ui.Box { w: .Fixed(width), style: st },
                 dracula.PanelSpec { x, y }, .Passive) { mut v =>
-                dracula.notice(mut v, p, "notice", dracula.fit(mut v, app.message, .Body, width - 58.0),
+                dracula.notice(mut v, p, "notice", dracula.fit_font(mut v, app.message, p.text_font(dracula.TextRole.Body.font(), app.message), width - 58.0),
                     if app.error { .Error } else { .Success })
             }
         }
@@ -354,8 +354,8 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
-        dracula.run(dracula.Window {
+    provide { dracula.SystemFontHost, ui.WindowHost } {
+        dracula.run(dracula.Window { fonts: dracula.system_fonts(),
             title: "Dracula Gallery", width: 1040.0, height: 730.0
             min_width: 940.0, min_height: 560.0, capacity: 512
         }, dracula.App.new(Model {}), draw, update)

@@ -5,7 +5,7 @@ namespace dracula
 pub enum TooltipState { Hidden, Visible, Dismissed }
 
 priv fn tooltip_bubble<Msg>(mut v: ui.View<Msg>, p: Palette, text: str) {
-    let font = ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center)
+    let font = p.text_font(ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center), text)
     let limit = std.f32.clamp(v.width() - 40.0, 1.0, 240.0)
     let line = fit_font(mut v, text, font, limit)
     // OutlineText does not always have the browser's fallback CJK face.

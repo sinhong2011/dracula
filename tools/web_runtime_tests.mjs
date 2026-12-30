@@ -10,6 +10,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
 const runtime = read('web-runtime.js')
 const policy = /const APP_POLICY: str = r#"(.+)"#/.exec(read('../pkg/dracula_web/app.blood'))[1]
 const bridge = /const APP_RUNTIME: str = r#"([\s\S]+)"#/.exec(read('../pkg/dracula_web/runtime.blood'))[1]
+const theme = JSON.parse(/const THEME: str = (.+)/.exec(read('../pkg/dracula_web/tokens.blood'))[1])
 const html = `<section data-key=list><input id=title><input type=password id=secret>
 <input type=checkbox id=flag><select data-dracula-key=colors multiple>
 <option value="a">a</option><option value="b">b</option></select>
@@ -48,6 +49,34 @@ for (const name of ['chromium', 'webkit']) {
       executablePath: process.env['DRACULA_' + name.toUpperCase()]
     })
     t.after(() => browser.close())
+    await t.test('offline UI fonts follow local language changes and preserve code', async () => {
+      const page = await browser.newPage()
+      const requests = []
+      page.on('request', request => requests.push(request.url()))
+      await page.setContent(`<!doctype html><html lang="en">${policy}<style>${theme}</style>
+        <body><section lang="zh-Hant"><button>儲存</button>
+          <span lang="zh-Hans"><input value="保存"></span><i lang="en">Save</i>
+          <code><span lang="zh-Hans">example()</span></code>
+        </section></body>`)
+      const fonts = await page.evaluate(() => {
+        const family = selector => getComputedStyle(document.querySelector(selector)).fontFamily
+        const mixed = ['body', 'button', 'input', 'i', 'code', 'code span'].map(family)
+        document.querySelector('section').lang = 'zh-CN'
+        document.documentElement.lang = 'zh-TW'
+        return [...mixed, family('button'), family('body')]
+      })
+      const [english, traditional, simplified, nested, code, snippet, cn, tw] = fonts
+      assert.match(english, /^system-ui,/)
+      assert.match(traditional, /^system-ui,.*Microsoft JhengHei UI.*PingFang TC.*Noto Sans CJK TC/)
+      assert.match(simplified, /^system-ui,.*Microsoft YaHei UI.*PingFang SC.*Noto Sans CJK SC/)
+      assert.equal(nested, english)
+      assert.equal(cn, simplified)
+      assert.equal(tw, traditional)
+      assert.match(code, /monospace/)
+      assert.equal(snippet, code)
+      assert.deepEqual(requests, [])
+      await page.close()
+    })
     await t.test('production mount and disposal without the development hook', async () => {
       const page = await fixture(browser, {live:false})
       assert.deepEqual(await page.evaluate(() => {
@@ -61,7 +90,7 @@ for (const name of ['chromium', 'webkit']) {
     await t.test('style refresh keeps DOM and live tasks, then remount retains keyed state', async () => {
       const page = await fixture(browser)
       const next = {html, css:css + 'button{color:blue}', js}
-      assert.deepEqual(await page.evaluate(snapshot => {
+      assert.deepEqual(await page.evaluate(async snapshot => {
         const prev = window.previous = current
         window.input = document.querySelector('#title')
         input.value = '早安 Dracula'
@@ -71,6 +100,9 @@ for (const name of ['chromium', 'webkit']) {
         document.querySelector('#flag').checked = true
         document.querySelector('select').options[1].selected = true
         document.querySelector('textarea').value = 'draft'
+        // WebKit may scroll the focused selection into view on its next paint.
+        // Complete that step before simulating a user scrolling away.
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))
         document.querySelector('section').scrollTop = 85
         scrollTo(0, 213)
         window.caller = new AbortController()
