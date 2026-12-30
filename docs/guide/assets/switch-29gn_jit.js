@@ -1,0 +1,1 @@
+var e={description:`Turn automatic saving on or off.`,toc:[{depth:2,id:`draculatoggle`,text:`dracula.toggle`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

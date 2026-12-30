@@ -1,0 +1,1 @@
+var e={description:`開啟對話框，選擇確認或取消。`,toc:[{depth:2,id:`draculafloatingpanel`,text:`dracula.floating_panel`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

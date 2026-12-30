@@ -1,0 +1,1 @@
+var e={description:`Copy Dracula into your workspace while keeping your build scripts and event loop.`,toc:[{depth:2,id:`prepare-the-workspace`,text:`Prepare the workspace`},{depth:2,id:`copy-and-verify`,text:`Copy and verify`},{depth:2,id:`update-the-local-copy`,text:`Update the local copy`}]};export{e as default};

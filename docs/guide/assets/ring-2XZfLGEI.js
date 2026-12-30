@@ -1,0 +1,25 @@
+import{pn as e,tn as t}from"./quartzdocs-CYk77kmO.js";import{n,t as r}from"./mdx-head-D6OcuZ9i.js";var i=[{depth:2,id:`draculaprogressring`,text:`dracula.progress_ring`},{depth:2,id:`usage`,text:`Usage`}],a={title:`Progress ring`,description:`Press +10 to extend the arc clockwise or −10 to shorten it.`,group:`Charts`,order:39};function o(e){let i={a:`a`,code:`code`,h2:`h2`,li:`li`,p:`p`,pre:`pre`,span:`span`,ul:`ul`,...n(),...e.components};return[t(r,{title:`Progress ring · Dracula`,description:`Press +10 to extend the arc clockwise or −10 to shorten it.`}),`
+`,t(i.p,{get children(){return[`Blood 0.0.26 · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/gallery/?lang=en#ring`,children:`Interactive example`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4`,children:`Source`})]}}),`
+`,t(i.p,{get children(){return[`Run `,t(i.code,{children:`dracula gallery`}),` with the `,t(i.a,{href:`/dracula/guide/installation`,children:`CLI`}),` or `,t(i.a,{href:`/dracula/guide/package`,children:`add the Git dependency`}),`.`]}}),`
+`,t(i.h2,{id:`draculaprogressring`,children:`dracula.progress_ring`}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`pub fn progress_ring<Msg>(`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    mut v: ui.View<Msg>, key: str, size: ui.Size, track: ui.Color, ink: ui.Color,`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    value: f32, total: f32 = 1.0, width: f32 = 3.0, live: bool = false,`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`)`})}})]}})}}),`
+`,t(i.ul,{get children(){return[`
+`,t(i.li,{get children(){return[t(i.code,{children:`v`}),` (`,t(i.code,{children:`ui.View<Msg>`}),`) Current view passed to draw.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`key`}),` (`,t(i.code,{children:`str`}),`) Stable ID within the parent.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`size`}),` (`,t(i.code,{children:`ui.Size`}),`) Canvas dimensions in points.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`track`}),` (`,t(i.code,{children:`ui.Color`}),`) Color of the empty track.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`ink`}),` (`,t(i.code,{children:`ui.Color`}),`) Color of the completed portion.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`value`}),` (`,t(i.code,{children:`f32`}),`) Completed amount in the same units as total.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`total`}),` (`,t(i.code,{children:`f32`}),`) Full amount. Defaults to 1.0. Use 100.0 for percentages.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`width`}),` (`,t(i.code,{children:`f32`}),`) Stroke width in points. Defaults to 3.0.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`live`}),` (`,t(i.code,{children:`bool`}),`) On main, pass true during direct dragging or when the value already animates. Defaults to false.`]}}),`
+`]}}),`
+`,t(i.h2,{id:`usage`,children:`Usage`}),`
+`,t(i.p,{children:`Use a square canvas for an even margin. The ring fits the shorter side and starts at the top.`}),`
+`,t(i.p,{get children(){return[`This is a `,t(i.code,{children:`draw`}),` excerpt. Use `,t(i.code,{children:`v`}),` for the view, `,t(i.code,{children:`p = dracula.palette(app.dark)`}),` for colors and `,t(i.code,{children:`s`}),` for the gallery model. Adapt the `,t(i.code,{children:`Msg`}),` variants and handle them in `,t(i.code,{children:`update`}),`.`]}}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    p.line, p.accent, s.level.to_f32(), 100.0, 6.0)`})}})]}})}}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood`,children:`Desktop example`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/tree/main/web/gallery/app`,children:`WASM example`}),` · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/llms.txt`,children:`All components`})]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

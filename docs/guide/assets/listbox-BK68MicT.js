@@ -1,0 +1,1 @@
+var e={description:`点击选项或使用方向键、Home、End 选择文字大小。`,toc:[{depth:2,id:`draculalistbox`,text:`dracula.listbox`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -1,0 +1,1 @@
+var e={description:`Build native desktop apps for Windows and macOS in Blood.`,toc:[{depth:2,id:`start-a-project`,text:`Start a project`},{depth:2,id:`how-a-window-works`,text:`How a window works`},{depth:2,id:`choose-a-version`,text:`Choose a version`}]};export{e as default};

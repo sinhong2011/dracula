@@ -1,0 +1,1 @@
+var e={description:`在同一条回复中，依次显示文字、HTML 图表和原生按钮。`,toc:[{depth:2,id:`解析一条回复`,text:`解析一条回复`},{depth:2,id:`逐个显示区块`,text:`逐个显示区块`}]};export{e as default};

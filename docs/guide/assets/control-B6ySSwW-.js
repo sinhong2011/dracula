@@ -1,0 +1,20 @@
+import{pn as e,tn as t}from"./quartzdocs-0wlrCBs4.js";import{n,t as r}from"./mdx-head-BDOZkcR6.js";var i=[{depth:2,id:`draculaanimated`,text:`dracula.animated`},{depth:2,id:`用法`,text:`用法`}],a={title:`控制項`,description:`切換同一控制項的顏色與圓角半徑。`,group:`動效`,order:57};function o(e){let i={a:`a`,code:`code`,h2:`h2`,li:`li`,p:`p`,pre:`pre`,span:`span`,ul:`ul`,...n(),...e.components};return[t(r,{title:`控制項 · Dracula`,description:`切換同一控制項的顏色與圓角半徑。`}),`
+`,t(i.p,{get children(){return[`Blood 0.0.26 · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#control`,children:`互動範例`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31`,children:`原始碼`})]}}),`
+`,t(i.p,{get children(){return[`透過 `,t(i.a,{href:`/dracula/guide/zh-hant/installation`,children:`CLI`}),` 執行 `,t(i.code,{children:`dracula gallery`}),`，或`,t(i.a,{href:`/dracula/guide/zh-hant/package`,children:`加入 Git 相依套件`}),`。`]}}),`
+`,t(i.h2,{id:`draculaanimated`,children:`dracula.animated`}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return t(i.span,{class:`line`,get children(){return t(i.span,{children:`pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId`})}})}})}}),`
+`,t(i.ul,{get children(){return[`
+`,t(i.li,{get children(){return[t(i.code,{children:`v`}),` (`,t(i.code,{children:`ui.View<Msg>`}),`) 傳入 draw 的目前檢視。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`effect`}),` (`,t(i.code,{children:`Effect`}),`) .Control 使用 180 毫秒的彈簧動畫切換樣式，進場時沒有位移。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`base`}),` (`,t(i.code,{children:`ui.Style`}),`) 用 bg 和 radius 指定目標顏色與圓角半徑。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`immediate_input`}),` (`,t(i.code,{children:`bool`}),`) 此預設本身就會略過進場淡入。`]}}),`
+`]}}),`
+`,t(i.h2,{id:`用法`,children:`用法`}),`
+`,t(i.p,{children:`變更樣式時保留相同的識別碼。若換成新控制項，就無法從原本的形狀與顏色開始過渡。`}),`
+`,t(i.p,{get children(){return[`這段 `,t(i.code,{children:`draw`}),` 範例用 `,t(i.code,{children:`v`}),` 表示檢視，`,t(i.code,{children:`p = dracula.palette(app.dark)`}),` 取得色盤，`,t(i.code,{children:`s`}),` 表示模型。請依應用程式調整 `,t(i.code,{children:`Msg`}),`，並在 `,t(i.code,{children:`update`}),` 處理訊息。`]}}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`let ink = if s.rounded { p.success } else { p.accent }`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`let style = dracula.animated(mut v, .Control, ui.Style {`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    bg: .Some(ink), radius: if s.rounded { 26.0 } else { 10.0 }`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`})`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`v.rect("control", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })`})}})]}})}}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood`,children:`桌面版範例`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/tree/main/web/gallery/app`,children:`WASM 範例`}),` · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/llms.zh-Hant.txt`,children:`全部元件`})]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

@@ -10,6 +10,10 @@
   <link rel="alternate" href="../llms.zh-Hant.txt" type="text/plain" hreflang="zh-Hant" title="Dracula 元件索引">
   <link rel="alternate" href="../llms.zh-Hans.txt" type="text/plain" hreflang="zh-Hans" title="Dracula 组件索引">
   <link rel="alternate" href="catalog.json" type="application/json" title="Component catalog">
+  <script>
+    // Choose the preview-only layout before the first frame, while WASM loads.
+    if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.dataset.embed = ''
+  </script>
   <link rel="stylesheet" href="gallery.css">
   <link rel="stylesheet" href="../menu.css">
   <link rel="stylesheet" href="../tooltip.css">
@@ -22,7 +26,7 @@
       <button class="icon mobile" id="nav-toggle" data-label="browse" data-icon="menu" aria-expanded="false" aria-controls="side"></button>
       <a class="brand" href="../"><img src="../mark.svg" alt="" width="28" height="28">Dracula</a>
       <div class="links">
-        <a href="../#install" data-t="install"></a><a href="#" aria-current="page" data-t="components"></a>
+        <a href="../guide/" data-t="docs"></a><a href="#" aria-current="page" data-t="components"></a>
         <a href="../#templates" data-t="templates"></a><a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a><a href="../#ai" data-t="aiDocs">AI tools</a>
       </div>
       <div class="tools">
@@ -48,7 +52,7 @@
       <nav id="groups" data-label="components"></nav>
       <p class="empty" data-t="empty" hidden></p>
       <div class="mobile more">
-        <a href="../#install" data-t="install"></a><a href="../#templates" data-t="templates"></a>
+        <a href="../guide/" data-t="docs"></a><a href="../#templates" data-t="templates"></a>
         <a href="../#gallery" data-t="desktop"></a><a href="../#cli">CLI</a><a href="../#ai" data-t="aiDocs"></a>
       </div>
     </aside>
@@ -76,6 +80,7 @@
         <p class="lead" id="summary"></p>
         <section id="preview" data-label="preview">
           <div class="row toolbar">
+            <span class="embed-title" data-icon="eye"><span data-t="preview"></span></span>
             <div class="seg" id="modes">
               <button data-mode="preview" data-label="preview" data-icon="eye"><span data-t="preview"></span></button>
               <button data-mode="code" data-label="code" data-icon="code"><span data-t="code"></span></button>
@@ -92,6 +97,10 @@
               <button data-size="320px" data-icon="mobile" data-label="phone" aria-pressed="false"></button>
             </div>
             <button class="icon" data-copy="snippet" data-icon="copy" data-label="copyCode"></button>
+            <button class="icon" id="reset-preview" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3.4 10a9 9 0 1 1 1.2 7"/></svg>
+            </button>
+            <a class="icon" id="open-preview" data-icon="external" target="_blank" rel="noopener" href="./"></a>
           </div>
           <div id="frame">
             <div class="stage">

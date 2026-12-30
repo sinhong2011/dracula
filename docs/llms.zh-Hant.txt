@@ -2,7 +2,7 @@
 
 > Dracula 是使用 Blood 0.0.26 開發 Windows 和 macOS 桌面應用程式的框架。以下 48 份文件涵蓋函式簽名、參數與程式碼。標示 `main` 的元件需從原始碼使用，其餘元件已收錄於 v0.5.0。
 
-[安裝與開發](https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
+[安裝與開發](https://sinhong2011.github.io/dracula/guide/zh-hant/llms.txt) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
 
 [對話中的生成式介面 (main)](https://sinhong2011.github.io/dracula/genui.md) · [HTML / OpenUI / ChatKit](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hant)
 

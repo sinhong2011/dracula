@@ -1,0 +1,39 @@
+# 面包屑
+
+> 点击上级文件夹，再重置路径回到“照片”。
+
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#breadcrumb) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L167)
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.5.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.breadcrumb
+
+```blood
+pub fn breadcrumb<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64, pick: |u64| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 传入 draw 的当前视图。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 获取的主题色。
+- `key` (`str`) 在父级中保持不变的标识符。
+- `labels` (`[str]`) 从根目录开始的各层名称。
+- `current` (`u64`) 当前位置的索引，从 0 开始。
+- `pick` (`|u64| -> Msg`) 将目标位置索引转为消息。
+
+## 用法
+
+在模型中保留完整路径，更新当前索引即可显示通往所选文件夹的路径。
+
+这段 `draw` 示例用 `v` 表示视图，`p = dracula.palette(app.dark)` 获取调色板，`s` 表示模型。请根据应用调整 `Msg`，并在 `update` 中处理消息。
+
+```blood
+dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
+    s.folder) { index => Msg.Folder(index) }
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)

@@ -1,0 +1,1 @@
+var e={description:`重播導覽項目的短距離進場動畫。`,toc:[{depth:2,id:`draculaanimated`,text:`dracula.animated`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

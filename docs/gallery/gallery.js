@@ -20,15 +20,25 @@ const commands = {
 const mobile = matchMedia('(max-width: 940px)')
 const scheme = matchMedia('(prefers-color-scheme: dark)')
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const embedded = document.documentElement.hasAttribute('data-embed')
+// frameElement is null outside a same-origin preview. Standalone links keep
+// the gallery's own theme and never need access to a different origin.
+const frame = embedded ? window.frameElement : null
+const docsRoot = frame?.ownerDocument.documentElement
 function read(key) {
   try { return localStorage.getItem('dracula-' + key) } catch { return null }
 }
 function save(key, value) {
   try { localStorage.setItem('dracula-' + key, value) } catch { /* Storage can be disabled. */ }
 }
-const preferred = new URL(location.href).searchParams.get('lang') || read('lang')
+const preferred = new URL(location.href).searchParams.get('lang') || docsRoot?.lang || read('lang')
 let lang = Math.max(0, locales.indexOf(preferred))
-let dark = read('theme') ? read('theme') === 'dark' : scheme.matches
+function darkTheme() {
+  if (docsRoot) return docsRoot.classList.contains('dark')
+  const pref = read('theme')
+  return pref === 'dark' || (pref !== 'light' && scheme.matches)
+}
+let dark = darkTheme()
 let category = 'all', current = -1, method = 'new'
 const t = key => text[key][lang].replace('{count}', items.length)
 const name = i => items[i].name[lang]
@@ -45,7 +55,7 @@ function pressed(container, active) {
 }
 
 for (const el of all('[data-icon]')) el.prepend(icon(el.dataset.icon))
-const cards = items.map(({id}) => {
+const cards = embedded ? [] : items.map(({id}) => {
   const a = node('a')
   a.href = '#' + id
   const thumb = node('div')
@@ -56,7 +66,7 @@ const cards = items.map(({id}) => {
   a.append(thumb, node('strong'), node('small'))
   return a
 })
-$('#grid').append(...displayOrder.map(i => cards[i]))
+if (!embedded) $('#grid').append(...displayOrder.map(i => cards[i]))
 
 function navigation() {
   const links = $('#groups')
@@ -141,7 +151,7 @@ $('#groups').onclick = e => {
 }
 mobile.onchange = () => drawer(false)
 document.addEventListener('keydown', e => {
-  if (e.defaultPrevented || e.isComposing) return
+  if (embedded || e.defaultPrevented || e.isComposing) return
   if (e.key === 'Escape' && !$('#scrim').hidden) {
     drawer(false)
     $('#nav-toggle').focus()
@@ -258,7 +268,7 @@ function fitSizes() {
   if (!width) return
   const options = all('[data-size]')
   for (const b of options.slice(1)) {
-    b.hidden = parseInt(b.dataset.size, 10) >= width
+    b.hidden = (embedded && width <= 510) || parseInt(b.dataset.size, 10) >= width
     if (b.hidden && b.getAttribute('aria-pressed') === 'true') options[0].click()
   }
   $('#sizes').hidden = $('#frame').hidden || options.at(-1).hidden
@@ -319,6 +329,10 @@ function detail() {
   output.setAttribute('role', item.id === 'tabs' ? 'tabpanel' : 'status')
   output.removeAttribute('aria-labelledby')
   $('#heading').textContent = name(current)
+  if (embedded) {
+    preview()
+    return
+  }
   $('#group').textContent = t(groupOf(item))
   $('#summary').textContent = item.summary[lang]
   $('#hint').textContent = item.hint[lang]
@@ -410,6 +424,21 @@ function route(translate = false) {
   const changed = current !== index
   current = index
   document.title = (current < 0 ? t('components') : name(current)) + ' · Dracula'
+  if (embedded) {
+    $('#detail').hidden = false
+    $('#open-preview').href = './?lang=' + locales[lang] + (current < 0 ? '' : '#' + id)
+    $('#error').hidden = current >= 0
+    if (current < 0) {
+      $('#load').hidden = true
+      $('#error').textContent = t('unavailable')
+    } else if (changed || translate) detail()
+    return
+  }
+  const guide = '../guide/' + (lang ? locales[lang].toLowerCase() + '/' : '')
+  for (const anchor of all('a[data-t="docs"]')) {
+    anchor.href = guide + (current < 0 ? '' : 'components/' + id + '/')
+  }
+  $('.tools .primary').href = guide + 'installation/'
   $('#overview').hidden = current >= 0
   $('#detail').hidden = $('#outline').hidden = current < 0
   $('#groups [aria-current]')?.removeAttribute('aria-current')
@@ -462,7 +491,10 @@ function translate() {
   $('#llms-index').href = '../' + index
   $('#llms-index span').textContent = index
   theme()
-  navigation()
+  if (embedded) {
+    labelControl($('#open-preview'), ['Open in gallery', '在元件庫開啟', '在组件库中打开'][lang])
+    labelControl($('#reset-preview'), ['Reset preview', '重設預覽', '重置预览'][lang])
+  } else navigation()
   route(true)
 }
 function changeTheme(next) {
@@ -477,8 +509,29 @@ $('#theme').onclick = () => {
   save('theme', dark ? 'dark' : 'light')
 }
 function syncTheme() {
-  const pref = read('theme')
-  changeTheme(pref ? pref === 'dark' : scheme.matches)
+  changeTheme(darkTheme())
+}
+if (embedded) {
+  $('#reset-preview').onclick = async () => {
+    // Restart just the Blood window, keeping the selected width and playback.
+    const stop = await live?.catch(() => null)
+    if (!stop || !$('#error').hidden) return location.reload()
+    stop()
+    live = null
+    detail()
+  }
+  if (frame) {
+    // Keep dynamic theme changes in place without resetting the active example.
+    const observer = new MutationObserver(syncTheme)
+    const follow = () => observer.observe(docsRoot, { attributes: true, attributeFilter: ['class'] })
+    follow()
+    window.addEventListener('pagehide', () => observer.disconnect())
+    window.addEventListener('pageshow', follow)
+    new ResizeObserver(() => {
+      const height = $('#preview').offsetHeight
+      if (height) frame.style.height = height + 'px'
+    }).observe($('#preview'))
+  }
 }
 scheme.addEventListener('change', syncTheme)
 window.addEventListener('storage', syncTheme)
@@ -495,7 +548,7 @@ window.addEventListener('hashchange', () => route())
 $('#outline').onclick = e => {
   if (e.target.closest('a')?.hash === location.hash) route()
 }
-window.addEventListener('scroll', outline, { passive: true })
+if (!embedded) window.addEventListener('scroll', outline, { passive: true })
 translate()
 bindTooltips('.icon, #lang, #sizes button, #modes button, #playback button')
 if (location.hash.includes('/')) route()

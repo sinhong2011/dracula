@@ -1,0 +1,20 @@
+import{pn as e,tn as t}from"./quartzdocs-CYk77kmO.js";import{n,t as r}from"./mdx-head-D6OcuZ9i.js";var i=[{depth:2,id:`draculaaction`,text:`dracula.action`},{depth:2,id:`usage`,text:`Usage`}],a={title:`Buttons`,description:`Try Save, Cancel and Delete to compare button styles.`,group:`Controls`,order:10};function o(e){let i={a:`a`,code:`code`,h2:`h2`,li:`li`,p:`p`,pre:`pre`,span:`span`,ul:`ul`,...n(),...e.components};return[t(r,{title:`Buttons · Dracula`,description:`Try Save, Cancel and Delete to compare button styles.`}),`
+`,t(i.p,{get children(){return[`Blood 0.0.26 · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/gallery/?lang=en#button`,children:`Interactive example`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L113`,children:`Source`})]}}),`
+`,t(i.p,{get children(){return[`Run `,t(i.code,{children:`dracula gallery`}),` with the `,t(i.a,{href:`/dracula/guide/installation`,children:`CLI`}),` or `,t(i.a,{href:`/dracula/guide/package`,children:`add the Git dependency`}),`.`]}}),`
+`,t(i.h2,{id:`draculaaction`,children:`dracula.action`}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return t(i.span,{class:`line`,get children(){return t(i.span,{children:`pub fn action<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: ActionTone, move msg: Msg)`})}})}})}}),`
+`,t(i.ul,{get children(){return[`
+`,t(i.li,{get children(){return[t(i.code,{children:`v`}),` (`,t(i.code,{children:`ui.View<Msg>`}),`) Current view passed to draw.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`p`}),` (`,t(i.code,{children:`Palette`}),`) Theme colors from dracula.palette(app.dark).`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`key`}),` (`,t(i.code,{children:`str`}),`) Stable ID within the parent.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`text`}),` (`,t(i.code,{children:`str`}),`) Label shown on the button.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`tone`}),` (`,t(i.code,{children:`ActionTone`}),`) Choose .Primary, .Plain, .Quiet or .Danger.`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`msg`}),` (`,t(i.code,{children:`Msg`}),`) Message sent on activation.`]}}),`
+`]}}),`
+`,t(i.h2,{id:`usage`,children:`Usage`}),`
+`,t(i.p,{children:`Use .Primary for the main action and .Danger for destructive actions. Handle each message in update.`}),`
+`,t(i.p,{get children(){return[`This is a `,t(i.code,{children:`draw`}),` excerpt. Use `,t(i.code,{children:`v`}),` for the view, `,t(i.code,{children:`p = dracula.palette(app.dark)`}),` for colors and `,t(i.code,{children:`s`}),` for the gallery model. Adapt the `,t(i.code,{children:`Msg`}),` variants and handle them in `,t(i.code,{children:`update`}),`.`]}}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`dracula.action(mut v, p, "save", "Save", .Primary, Msg.Press(.Primary))`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Press(.Plain))`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))`})}})]}})}}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood`,children:`Desktop example`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/tree/main/web/gallery/app`,children:`WASM example`}),` · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/llms.txt`,children:`All components`})]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

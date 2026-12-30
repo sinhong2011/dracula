@@ -1,0 +1,1 @@
+var e={description:`Run a counter, trace a button click and change the increment from one to two.`,toc:[{depth:2,id:`run-the-counter`,text:`Run the counter`},{depth:2,id:`follow-a-click`,text:`Follow a click`},{depth:2,id:`change-the-increment`,text:`Change the increment`},{depth:2,id:`update-the-test`,text:`Update the test`}]};export{e as default};

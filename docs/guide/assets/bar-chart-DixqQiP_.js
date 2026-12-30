@@ -1,0 +1,1 @@
+var e={description:`Compare seven daily task counts across two weeks.`,toc:[{depth:2,id:`draculabarchart`,text:`dracula.bar_chart`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

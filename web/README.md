@@ -20,12 +20,27 @@ The gallery reads the same [JSON catalog](../docs/gallery/catalog.json) as exter
 curl -fsSL https://sinhong2011.github.io/dracula/reference/pagination.md
 ```
 
-## Preview locally
+## Build the documentation
 
-All three pages include compiled modules. Run the following command from the repository root and open the [gallery](http://127.0.0.1:8080/gallery/#button), [live demo](http://127.0.0.1:8080/live/) or [visual replies playground](http://127.0.0.1:8080/replies/).
+The [guide](https://sinhong2011.github.io/dracula/guide/) runs on [QuartzDocs](https://github.com/ashlarjs/quartzdocs) and AshlarJS. Edit the three translations in [docs/content](docs/content). The [builder](docs/build.mjs) generates component pages from the gallery catalog and its Markdown references. Each preview uses the same Blood WASM module as the [standalone gallery](https://sinhong2011.github.io/dracula/gallery/). It follows the reader’s theme and language.
+
+From the repository root, use Node.js 24, pnpm 11 and Python 3. The site builds a search index, Markdown pages, `llms.txt` and `llms-full.txt` for each language.
 
 ```sh
-python -m http.server 8080 --bind 127.0.0.1 --directory docs
+python web/gallery/catalog.py
+pnpm --dir web/docs install --frozen-lockfile
+pnpm --dir web/docs run build
+pnpm --dir web/docs run typecheck
+```
+
+GitHub Pages serves `docs/` from `main`. Commit the generated `docs/guide/` and `docs/guide.md` with their sources. The build replaces these outputs after all three languages pass validation. Keep hand-written content in `web/docs/content/`. The build also regenerates the ignored `web/docs/src/routes/` tree.
+
+## Preview locally
+
+Run the following command from the repository root. The server mounts the site under the same path as GitHub Pages. Open the [guide](http://127.0.0.1:8080/dracula/guide/), [gallery](http://127.0.0.1:8080/dracula/gallery/#button), [live demo](http://127.0.0.1:8080/dracula/live/) or [visual replies playground](http://127.0.0.1:8080/dracula/replies/).
+
+```sh
+python web/docs/serve.py
 ```
 
 ## Preview motion
@@ -79,11 +94,14 @@ The optional [Chrome test](gallery/focus_test.py) measures the vertical alignmen
 
 ```sh
 python -m pip install playwright
+python web/docs/smoke.py
 python web/gallery/focus_test.py
 python -B web/replies_test.py
 ```
 
-The [visual replies test](replies_test.py) checks progressive text, pending previews, scroll position, cancellation and reduced motion. It also covers native actions, the isolated HTML preview, disabled scripts and external resources, theme changes, CJK button widths and recovery from malformed replies. The [stream suite](stream_test.mjs) feeds arbitrary byte boundaries into the same Blood decoder used by the desktop example. See the [integration guide](../docs/genui.md) for both APIs.
+The [guide test](docs/smoke.py) serves local files to Chrome under the public origin to exercise same-origin links, search, language switching, Markdown copy and interactive previews. Run `python web/docs/smoke.py --live` after deployment to check GitHub Pages.
+
+The [visual replies test](replies_test.py) checks progressive text, pending previews, scroll position, cancellation and reduced motion. It also covers native actions, the isolated HTML preview, disabled scripts and external resources, theme changes, CJK button widths and recovery from malformed replies. The [stream suite](stream_test.mjs) feeds arbitrary byte boundaries into the same Blood decoder used by the desktop example. See the [integration guide](../docs/genui.md#stream-openai-events) for both APIs.
 
 ## Attribution
 

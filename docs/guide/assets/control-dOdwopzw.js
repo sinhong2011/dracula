@@ -1,0 +1,1 @@
+var e={description:`Toggle the color and corner radius of one control.`,toc:[{depth:2,id:`draculaanimated`,text:`dracula.animated`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

@@ -1,0 +1,1 @@
+var e={description:`Combine several tags or turn each one off independently.`,toc:[{depth:2,id:`draculataggroup`,text:`dracula.tag_group`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

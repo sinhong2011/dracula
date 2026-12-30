@@ -1,0 +1,1 @@
+var e={description:`Combine text, an HTML chart and a native button in one assistant reply.`,toc:[{depth:2,id:`decode-one-reply`,text:`Decode one reply`},{depth:2,id:`reveal-each-block`,text:`Reveal each block`}]};export{e as default};

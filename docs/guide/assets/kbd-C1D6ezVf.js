@@ -1,0 +1,1 @@
+var e={description:`切换 Windows 和 macOS 的快捷键标签。`,toc:[{depth:2,id:`draculakbd`,text:`dracula.kbd`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

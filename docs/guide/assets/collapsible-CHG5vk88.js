@@ -1,0 +1,1 @@
+var e={description:`点击标题展开或隐藏文件详情。`,toc:[{depth:2,id:`draculacollapsible`,text:`dracula.collapsible`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

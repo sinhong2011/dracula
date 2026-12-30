@@ -1,0 +1,2348 @@
+# Dracula
+
+---
+
+# 認識 Dracula
+
+> 用 Blood 開發 Windows 和 macOS 原生桌面應用程式。
+
+先在瀏覽器試試[開關](https://sinhong2011.github.io/dracula/guide/zh-hant/components/switch)，再做一個桌面計數器。切換語言或外觀時，計數器會保留目前的數字。
+
+## 建立專案
+
+1. [安裝 CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation)，執行 `dracula doctor` 檢查原生建置工具。
+2. 用 `minimal` 範本[建立第一個應用程式](https://sinhong2011.github.io/dracula/guide/zh-hant/first-app)，看看按下按鈕後，畫面上的數字如何更新。
+3. 瀏覽[元件庫](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)。每個範例都有互動預覽、Blood 程式碼和參數說明。
+
+已有 Blood 專案？請依照[接入指南](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)將 Dracula 加入現有工作區。
+
+## 視窗如何運作
+
+`Model` 儲存資料，`draw` 讀取資料並繪製畫面。使用者操作元件時，元件會送出訊息，由 `update` 更新資料。Dracula 負責管理視窗、輸入和轉場。
+
+[待辦清單](https://github.com/sinhong2011/dracula/blob/main/examples/starter/main.blood)展示了這些部分如何配合。也可以試試[輸入欄位](https://sinhong2011.github.io/dracula/guide/zh-hant/components/field)和[分頁](https://sinhong2011.github.io/dracula/guide/zh-hant/components/tabs)，看看其他元件如何沿用這套做法。
+
+## 選擇版本
+
+[v0.5.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)包含 16 個元件範例。線上元件庫和 `main` 分支共有 48 個。複製程式碼前，先確認元件頁面標示的版本是否適用於你的專案。
+
+
+---
+
+# 安裝 CLI
+
+> 在 Windows x64 或 Apple 晶片的 Mac 上設定 Dracula v0.5.0 和 Blood 0.0.26。
+
+兩個平台都需要 [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26)、Git 和 PowerShell 7。請確認能從 `PATH` 找到 `blood`，或將環境變數 `BLOOD_EXE` 設為編譯器的完整路徑。
+
+## Windows x64
+
+安裝 Visual Studio Build Tools，勾選「使用 C++ 的桌面開發」和 Windows SDK。安裝 LLVM 時，請一併安裝 Clang 和 `lld-link`。在 PowerShell 7 執行以下指令。
+
+```powershell
+Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
+./install.ps1
+```
+
+安裝後開啟新的終端機，讓更新後的 `PATH` 生效。
+
+## macOS（Apple 晶片）
+
+若尚未安裝 Xcode Command Line Tools，先執行 `xcode-select --install`。接著在終端機執行安裝程式，將 CLI 加入目前 shell 的 `PATH`。
+
+```sh
+curl -fL https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh -o install.sh
+sh ./install.sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+將最後一行加入 shell 設定檔，之後開啟終端機就能直接使用 `dracula`。
+
+## 確認安裝結果
+
+```sh
+dracula --version
+dracula doctor
+```
+
+第一個指令應該會顯示 `Dracula 0.5.0`。第二個指令會檢查編譯器、Git 和平台工具。若看到 `[fix]`，請依照提示修正後再執行 `dracula doctor`。看到 `Ready` 後，就可以[建立第一個應用程式](https://sinhong2011.github.io/dracula/guide/zh-hant/first-app)。
+
+
+---
+
+# 建立第一個應用程式
+
+> 執行計數器，追蹤按鈕送出的訊息，再讓每次點擊從加一改為加二。
+
+[安裝 CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 後，請選擇一個尚未建立 `Counter` 資料夾的位置。`minimal` 範本已包含可執行的計數器和測試。
+
+## 執行計數器
+
+```sh
+dracula new Counter --template minimal
+cd Counter
+dracula dev
+```
+
+按兩次 **Add one**，再將語言切換為繁體中文並變更外觀。數字應維持在 **2**，直到你按下「歸零」。
+
+## 追蹤按鈕訊息
+
+開啟 `app/main.blood`。以下程式碼都已包含在[範本](https://github.com/sinhong2011/dracula/blob/v0.5.0/examples/minimal/main.blood)中。`Model` 儲存數字和語言，`Msg` 列出應用程式能處理的操作。
+
+```blood
+@derive(Copy)
+struct Model { count: u64 = 0, lang: dracula.Locale = .En }
+
+@derive(Copy)
+enum Msg { Add, Reset, Theme, Language(dracula.Locale) }
+```
+
+在 `draw` 裡，[按鈕](https://sinhong2011.github.io/dracula/guide/zh-hant/components/button)的識別鍵是 `"add"`。按鈕文字會隨語言改變，按下時都會送出 `Msg.Add`。
+
+```blood
+dracula.action(mut v, p, "add", dracula.tr(lang, "Add one", "加一", "加一"), .Primary, Msg.Add)
+```
+
+`update` 收到訊息後，只會修改對應的狀態。下次繪製畫面時，`draw` 會讀取 `app.state.count`，顯示最新的數字。
+
+```blood
+fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Add => app.state.count += 1
+        .Reset => app.state.count = 0
+        .Theme => app.dark = !app.dark
+        .Language(next) => app.state.lang = next
+    }
+}
+```
+
+## 改成每次加二
+
+在 `update` 裡，將 `.Add => app.state.count += 1` 改成 `.Add => app.state.count += 2`。再用下面這行取代 `draw` 裡的加一按鈕，讓三種語言的按鈕文字都符合新的行為。
+
+```blood
+dracula.action(mut v, p, "add", dracula.tr(lang, "Add two", "加二", "加二"), .Primary, Msg.Add)
+```
+
+存檔後，建置成功就會重新啟動應用程式，計數器從零開始。按兩次「加二」，確認數字變成 **4**。若編譯失敗，`dracula dev` 會保留上次成功執行的視窗，讓你繼續修正程式碼。
+
+## 更新測試
+
+在 `app/main_tests.blood` 裡，將 `app.state.count == 1` 改成 `app.state.count == 2`。測試在切換外觀和語言前只送出一次 `Add`，所以預期結果是 2。歸零後的預期值仍是 0。
+
+按 Ctrl+C 停止 `dracula dev`，再從專案目錄執行測試。
+
+```sh
+dracula test
+```
+
+請將 `dracula.lock` 和 `package.lock` 納入版本控制，方便其他開發者用相同版本的相依套件建置。
+
+
+---
+
+# 加入 Git 依賴
+
+> 在 Blood 桌面應用程式中指定 Dracula v0.5.0，並用 package.lock 追蹤版本。
+
+這種做法讓 Blood 自動取得 Dracula。若想將框架原始碼放在工作區，請改用 [CLI 接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)。同時使用兩種方式會產生兩個名為 `dracula` 的套件。
+
+## 檢查原生權限
+
+Blood 0.0.26 會檢查應用程式呼叫原生程式碼和接收回呼的權限。在 `package.blood` 的 `deps` 中合併以下項目，並保留原有權限。
+
+```blood
+Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+```
+
+## 加入 Dracula
+
+在 `package.blood` 所在的目錄執行以下指令。
+
+```sh
+blood pkg add github:sinhong2011/dracula@v0.5.0 --path=pkg/dracula --allow-ffi
+blood check --frozen
+```
+
+檢查並一併提交 `package.blood` 和 `package.lock`。鎖定檔能讓其他開發者和 CI 使用相同版本。
+
+## 升級
+
+在 `package.blood` 修改 Git 標籤，再更新鎖定檔並執行原生測試。
+
+```sh
+blood pkg lock
+blood pkg fetch
+blood test --engine native --frozen
+```
+
+[完整套件指南（英文）](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)提供套件宣告範例、計數器範例和 Windows 系統匣套件的安裝方式。
+
+
+---
+
+# 接入現有專案
+
+> 將 Dracula 原始碼加入工作區，保留原有的建置腳本和事件迴圈。
+
+用 `adopt` 將框架原始碼和應用程式放在一起。若希望由 Blood 下載框架，請改用 [Git 依賴](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## 準備工作區
+
+以下範例使用 PowerShell 7 和 Blood 0.0.26。將 `MyApp` 和 Dracula 原始碼目錄放在同一層，確認 `MyApp` 根目錄下有 `workspace.blood` 和 `package.blood`。
+
+在 `workspace.blood` 保留既有成員，加入 `pkg/dracula`。若原本只有根套件，設定如下。
+
+```blood
+Workspace {
+    members: [".", "pkg/dracula"]
+    toolchain: "0.0.26"
+}
+```
+
+將以下項目合併到 `package.blood` 的 `deps`。已宣告的套件只需補齊權限，避免重複加入。
+
+```blood
+Dep { name: "dracula", allow_ffi: true }
+Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+```
+
+## 複製與驗證
+
+在 **Dracula 根目錄** 執行一次以下指令。
+
+```powershell
+./dracula.ps1 adopt ../MyApp
+```
+
+CLI 會將原始碼複製到 `pkg/dracula`，並把檔案雜湊值記錄在 `dracula.lock`。若任一項已存在，指令就會停止。先照原有流程建置原生依賴，再切換到應用程式目錄執行檢查。
+
+```powershell
+Set-Location -LiteralPath ../MyApp
+blood pkg lock
+blood pkg fetch
+blood check --frozen
+blood test --engine native --frozen
+```
+
+執行原有的發行建置。檢查並一併提交工作區和套件宣告、複製的原始碼、`package.lock` 和 `dracula.lock`。
+
+## 更新本機副本
+
+將 Dracula 切換到目標版本，再從 Dracula 根目錄執行以下指令。
+
+```powershell
+./dracula.ps1 sync ../MyApp
+```
+
+若 `sync` 偵測到本機修改，請先比對差異再重試。更新後重新執行上述檢查。[完整接入指南](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)也介紹了系統匣選單、鍵盤焦點和自訂事件迴圈的整合方式。
+
+
+---
+
+# 串流呈現生成式介面
+
+> 在同一則回覆中，依序顯示文字、HTML 圖表和原生按鈕。
+
+開啟[混合回覆範例](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hant#mixed)，按下「模擬串流」。文字會逐段出現，接著是圖表和按鈕。按下「比較兩週」，ChatKit 卡片就會列出上週完成的 40 項任務和這週的 48 項。範例在本機執行，無須 API 金鑰。
+
+## 解析一則回覆
+
+請使用 [main 分支](https://github.com/sinhong2011/dracula/tree/main)的程式碼。每則訊息都建立一個新的 `ReplyStream`。以下範例的 `chunks` 是用戶端解開傳輸格式後，分批收到的 UTF-8 訊息位元組。
+
+```blood
+let stream = dracula.ReplyStream.new()
+for chunk in chunks {
+    if !stream.push(chunk) { return 1 }
+}
+if !stream.finish() { return 1 }
+let blocks = dracula.ReplyStream.into_blocks(move stream)
+```
+
+若直接接收 OpenAI 的原始 SSE 事件，請將上面兩處 `dracula.ReplyStream` 都換成 `dracula.OpenAiStream`，並保留事件之間的空白行。API 金鑰只存放在伺服器端。
+
+## 逐一顯示區塊
+
+1. 每次 `push` 成功後，讀取 `stream.blocks()` 來顯示新增的文字。當 `stream.pending_kind()` 回報區塊類型時，先預留預覽空間。
+2. 收到區塊結尾標記後，用 `dracula.web.Html.parse` 解析 `html`，或把已解析的 `openui` 或 `chatkit` 元件樹交給 `dracula.generated` 繪製。同一張卡片沿用相同的鍵值，重繪時就不會重播進場動畫。
+3. 等 `finish()` 成功後才啟用按鈕。逐一確認動作和參數都在應用程式允許的範圍內。取消時呼叫 `stream.cancel()`，取消或解析失敗時都要清除預覽。
+
+參考[混合介面範例](https://github.com/sinhong2011/dracula/blob/main/examples/hybrid/main.blood)處理按鈕事件，或閱讀[完整接入指南](https://github.com/sinhong2011/dracula/blob/main/docs/genui.md)了解瀏覽器和桌面端的實作。也可以中途停止串流，[檢查退場動畫](https://sinhong2011.github.io/dracula/guide/zh-hant/ui-review)。
+
+
+---
+
+# 檢查介面變更
+
+> 檢查一般與減少動態效果兩種模式下的退場動畫，再用離線報告比對修改前後的畫面。
+
+請在 Windows 或 macOS 上使用 PowerShell 7，從可信任的 [main 分支](https://github.com/sinhong2011/dracula/tree/main)專案根目錄執行以下指令。v0.5.0 的 CLI 尚未提供介面檢查功能。首次使用時，請依照[環境設定步驟](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#try-it-in-this-checkout)安裝 Python 3.10 以上版本、Pillow、Playwright 和 Chromium。
+
+## 檢查退場動畫
+
+這[兩個測試情境](https://github.com/sinhong2011/dracula/blob/main/.ui-review/config.json)都會在圖表載入期間停止[串流回覆](https://sinhong2011.github.io/dracula/guide/zh-hant/genui)。
+
+```powershell
+./dracula.ps1 ui-review motion --screen 'sse-stop,sse-stop-reduced'
+```
+
+依照指令輸出的路徑開啟 `index.html`。在 `sse-stop` 中，回覆應該一邊縮小一邊淡出，退場期間按鈕無法操作。開啟「減少動態效果」的 `sse-stop-reduced` 則應立即移除回覆。即使最後的截圖相同，也要檢查兩次的動畫曲線。
+
+## 比對修改前後的畫面
+
+先擷取使用者關閉比較卡片後的對話畫面。請保持這個 PowerShell 視窗開啟，稍後會用到這次執行的識別碼。
+
+```powershell
+$before = ./dracula.ps1 ui-review capture --screen mixed-return --json | ConvertFrom-Json
+```
+
+修改介面，重新建置受影響的網頁資源。使用同一部電腦、相同的瀏覽器和字型，再擷取一次畫面。
+
+```powershell
+$after = ./dracula.ps1 ui-review capture --screen mixed-return --json | ConvertFrom-Json
+./dracula.ps1 ui-review compare --run-id $after.id --baseline $before.id
+```
+
+開啟第二次的報告，查看標示出來的像素差異。這次比對會保留已核准的基準圖。分享前請確認截圖沒有私人資料。[完整指南](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md)也介紹了原生視窗、系統匣選單和多步驟操作的測試方式。
+
+
+---
+
+# 按鈕
+
+> 試按儲存、取消與刪除，比較三種按鈕樣式。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#button) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L113)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.action
+
+```blood
+pub fn action<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: ActionTone, move msg: Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `text` (`str`) 按鈕上的文字。
+- `tone` (`ActionTone`) 可選 .Primary、.Plain、.Quiet 或 .Danger。
+- `msg` (`Msg`) 啟用按鈕時送出的訊息。
+
+## 用法
+
+主要操作用 .Primary，刪除等操作用 .Danger。請在 update 處理各個訊息。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.action(mut v, p, "save", "Save", .Primary, Msg.Press(.Primary))
+dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Press(.Plain))
+dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 按鈕群組
+
+> 用一組相連的按鈕縮小、重設或放大文字。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#button-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.button_group
+
+```blood
+pub fn button_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], press: |u64| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `labels` (`[str]`) 依顯示順序排列的指令名稱。
+- `press` (`|u64| -> Msg`) 將從 0 開始的指令索引轉為訊息。
+
+## 用法
+
+將每個索引對應到一個指令。兩側按鈕每次調整 10 個百分點，重設會回到 100%。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.button_group(mut v, p, "zoom", ["Zoom out", "Reset", "Zoom in"]) {
+    index => Msg.Zoom(index)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 開關
+
+> 開啟或關閉自動儲存。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#switch) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.toggle
+
+```blood
+pub fn toggle<Msg>(
+    mut v: ui.View<Msg>, key: str, label: str, checked: bool, move action: Msg,
+    spec: ToggleSpec,
+)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `label` (`str`) 供輔助技術讀取的開關名稱。
+- `checked` (`bool`) 目前的開關狀態。
+- `action` (`Msg`) 用於切換模型中布林值的訊息。
+- `spec` (`ToggleSpec`) 軌道顏色、滑塊、尺寸、點擊區高度與停用狀態。
+
+## 用法
+
+在開關旁顯示說明文字，並將相同文字傳給 label，供螢幕閱讀器使用。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
+    dracula.ToggleSpec { on: p.accent, off: p.line,
+        thumb: if s.auto_save { p.on_accent } else { p.surface } })
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 核取方塊
+
+> 選擇電子郵件更新、推播通知，或同時開啟兩者。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#checkbox) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.checkbox
+
+```blood
+pub fn checkbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str, checked: bool, move msg: Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `label` (`str`) 畫面與螢幕閱讀器共用的標籤。
+- `checked` (`bool`) 設為 true 時顯示勾號。
+- `msg` (`Msg`) 切換選項時送出的訊息。
+
+## 用法
+
+每個選項各用一個布林值。使用者點選方塊或文字時，在 update 切換對應的值。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
+    dracula.checkbox(mut v, p, "email", "Email updates", s.email, Msg.Email)
+    dracula.checkbox(mut v, p, "push", "Push notifications", s.push, Msg.Push)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 單選群組
+
+> 點選選項或使用方向鍵選擇通知頻率。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#radio-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.radio_group
+
+```blood
+pub fn radio_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `labels` (`[str]`) 依顯示順序排列的選項。
+- `selected` (`u64`) 選取項目的索引，從 0 開始。
+- `pick` (`|RadioPick| -> Msg`) 將索引和焦點識別碼轉成訊息。
+
+## 用法
+
+在 update 儲存 choice.index，並呼叫 choice.focus(mut cmds)，讓焦點移到選取的項目。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
+    s.frequency) { choice => Msg.Frequency(choice) }
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 分段選項
+
+> 切換日、週、月三種範圍。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#segmented) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L125)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.segmented
+
+```blood
+pub fn segmented<Msg>(mut v: ui.View<Msg>, key: str, labels: [str], values: [i32],
+    selected: i32, spec: SegmentSpec, pick: |i32| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `labels` (`[str]`) 依顯示順序排列的選項文字。
+- `values` (`[i32]`) 依相同順序為每個選項指定整數。
+- `selected` (`i32`) 要標示的值。找不到時不選取任何項目。
+- `spec` (`SegmentSpec`) 各段寬度、顏色與字型。
+- `pick` (`|i32| -> Msg`) 將選定的值轉換成訊息。
+
+## 用法
+
+每個選項配一個不重複的整數。切換語言時只更新文字，保留原值。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.segmented(mut v, "range", ["Day", "Week", "Month"], [0i32, 1i32, 2i32],
+    s.range, dracula.SegmentSpec { cell: 78.0, track: p.canvas, text: p.ink,
+        thumb: p.accent, selected: p.on_accent }) { value => Msg.Range(value) }
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 滑桿
+
+> 拖曳滑塊或用方向鍵調整百分比。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#slider) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.percent_slider
+
+```blood
+pub fn percent_slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: i32,
+    live: bool, spec: PercentSpec, change: |PercentChange| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `label` (`str`) 供輔助技術讀取的滑桿名稱。
+- `value` (`i32`) 整數百分比，限制在 0 到 100 之間。
+- `live` (`bool`) 拖曳時為 true，放開或取消時設為 false。
+- `spec` (`PercentSpec`) 寬度、顏色，以及選用的刻度與滾輪輸入。
+- `change` (`|PercentChange| -> Msg`) 將 .Set、.Drag 或 .Wheel 轉換成訊息。
+
+## 用法
+
+儲存 .Drag 的兩個欄位。下次繪製時傳回 live，讓滑塊在拖曳時緊跟指標。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
+    dracula.PercentSpec { width: 220.0, track: p.line, fill: p.accent }) { change =>
+    Msg.Slide(change)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 輸入框
+
+> 輸入訊息後按 Enter 送出。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L154)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.field
+
+```blood
+pub fn field<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, hint: str, model: ui.TextField,
+    move submit: Msg, edit: |move ui.FieldChange| -> Msg,
+)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 輸入框本身的識別碼，可用來要求焦點。
+- `hint` (`str`) 輸入框為空時顯示的提示文字。
+- `model` (`ui.TextField`) 文字、選取範圍與輸入法組字狀態。
+- `submit` (`Msg`) 完成組字後按 Enter 送出的訊息。
+- `edit` (`|move ui.FieldChange| -> Msg`) 將每次編輯包裝成應用程式訊息。
+
+## 用法
+
+用 s.draft.apply_change 套用編輯。若另設送出按鈕，先確認 marked_line 為空，避免中斷組字。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.field(mut v, p, "text", "Type a message", s.draft, Msg.Submit) { move change =>
+    Msg.Edit(move change)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 選單
+
+> 試著在選單中切換語言。這只會改變範例中的選項，文件語言會保持不變。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#menu) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.menu
+
+```blood
+pub fn menu<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], state: MenuState,
+    spec: MenuSpec, send: |MenuChange| -> Msg,
+)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `labels` (`[str]`) 依顯示順序排列的選項。翻譯時請保留原本的順序。
+- `state` (`MenuState`) 記錄選取項目的索引和選單開啟狀態。
+- `spec` (`MenuSpec`) 位置與寬度，單位為點。觸發按鈕預設水平置中。
+- `send` (`|MenuChange| -> Msg`) 將每次 MenuChange 轉成應用程式訊息。
+
+## 用法
+
+在模型中存放 dracula.MenuState，收到 Msg.Menu(change) 時呼叫 dracula.update_menu(mut app.state.menu, mut cmds, change)。使用上下鍵移動、Enter 選取、Esc 取消。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+v.stack("picker", ui.Box.fixed(220.0, 166.0)) { mut v =>
+    dracula.menu(mut v, p, "language", ["English", "繁體中文", "简体中文"],
+        s.menu, dracula.MenuSpec {}) { change => Msg.Menu(change) }
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 步進器
+
+> 將數量調整為 1 到 9，達到上下限時對應的按鈕會停用。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#stepper) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.stepper
+
+```blood
+pub fn stepper<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, value: i32, min: i32, max: i32,
+    lang: Locale, change: |i32| -> Msg,
+)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `value` (`i32`) 目前的整數值。
+- `min` (`i32`) 允許的最小值。
+- `max` (`i32`) 允許的最大值。
+- `lang` (`Locale`) 減少與增加按鈕的語言。
+- `change` (`|i32| -> Msg`) 將新數值轉成訊息。
+
+## 用法
+
+步進器會計算下一個數值。直接將 change 傳回的數字存入模型即可。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.stepper(mut v, p, "quantity", s.quantity, 1, 9, s.lang) { value =>
+    Msg.Quantity(value)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 評分
+
+> 點選星星或使用方向鍵評分。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#rating) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.rating
+
+```blood
+pub fn rating<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, value: u64, lang: Locale, pick: |RadioPick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `value` (`u64`) 填滿的星星數量，範圍為 0 到 5。
+- `lang` (`Locale`) 供螢幕閱讀器朗讀的星級標籤語言。
+- `pick` (`|RadioPick| -> Msg`) 索引代表 1 到 5 的分數，識別碼指向要聚焦的星星。
+
+## 用法
+
+用 0 表示尚未評分。在 update 將 choice.index 存為分數，再呼叫 choice.focus(mut cmds) 移動焦點。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.rating(mut v, p, "stars", s.stars, s.lang) { choice =>
+    Msg.Stars(choice)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 搜尋框
+
+> 輸入文字篩選檔案。按 Enter 選取第一筆結果，按 Esc 清空搜尋框。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L98)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.search_field
+
+```blood
+pub fn search_field<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, hint: str, model: ui.TextField, lang: Locale,
+    move submit: Msg, clear: |ui.Id| -> Msg, edit: |move ui.FieldChange| -> Msg,
+)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `hint` (`str`) 預留文字與無障礙名稱。
+- `model` (`ui.TextField`) 搜尋文字、選取範圍與輸入法組字狀態。
+- `lang` (`Locale`) 清除按鈕的語言。
+- `submit` (`Msg`) 完成組字後按 Enter 送出的訊息。
+- `clear` (`|ui.Id| -> Msg`) 將輸入框的焦點識別碼包裝成清除訊息。
+- `edit` (`|move ui.FieldChange| -> Msg`) 將每次文字變更轉成訊息。
+
+## 用法
+
+用 s.query.apply_change 套用編輯。清除時呼叫 s.query.set("") 和 cmds.focus(id)。由應用程式決定如何篩選及送出結果。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
+    Msg.Find, { id => Msg.ClearSearch(id) }) { move edit =>
+    Msg.SearchEdit(move edit)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 標籤群組
+
+> 同時選取多個標籤，也能逐一取消。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tag-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L138)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.tag_group
+
+```blood
+pub fn tag_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: [bool], pick: |u64| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `labels` (`[str]`) 依顯示順序排列的標籤簡稱。
+- `selected` (`[bool]`) 每個標籤的選取狀態。
+- `pick` (`|u64| -> Msg`) 將從 0 開始的標籤索引轉成訊息。
+
+## 用法
+
+依標籤順序儲存各自的布林值。只切換 pick 傳回的索引所對應的值。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.tag_group(mut v, p, "tags", ["Design", "Code", "Docs"],
+    s.tags) { index => Msg.Tag(index) }
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 色票選擇器
+
+> 點選色票或用方向鍵選色，查看對應的十六進位色碼。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#swatch-picker) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.swatch_picker
+
+```blood
+pub fn swatch_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, colors: [ui.Color], labels: [str], selected: u64, pick: |RadioPick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `colors` (`[ui.Color]`) 按顯示順序排列的顏色。
+- `labels` (`[str]`) 每個顏色的無障礙名稱。
+- `selected` (`u64`) 已選顏色的索引，從 0 開始。
+- `pick` (`|RadioPick| -> Msg`) 將選取結果轉為帶有 RadioPick 的訊息。
+
+## 用法
+
+為每個顏色提供名稱。在 update 中將 choice.index 存入 s.swatch，並呼叫 choice.focus(mut cmds)。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.swatch_picker(mut v, p, "colors",
+    [p.accent, p.success, p.warning, p.danger, p.ink],
+    ["Accent", "Success", "Warning", "Danger", "Text"],
+    s.swatch) { choice => Msg.Swatch(choice) }
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 清單方塊
+
+> 點選項目或使用方向鍵、Home、End 選取文字大小。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#listbox) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L30)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.listbox
+
+```blood
+pub fn listbox<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `labels` (`[str]`) 每個選項的名稱。
+- `selected` (`u64`) 選項索引，從 0 開始。
+- `pick` (`|RadioPick| -> Msg`) 將 RadioPick 轉為選取訊息。
+
+## 用法
+
+在 update 中將 choice.index 存入 s.size_index，並呼叫 choice.focus(mut cmds) 讓焦點隨鍵盤移動。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
+    s.size_index) { choice => Msg.Size(choice) }
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 時間選擇器
+
+> 分別調整每日提醒的小時和分鐘。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#time-picker) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L90)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.time_picker
+
+```blood
+pub fn time_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: u64, lang: Locale, pick: |u64| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `minutes` (`u64`) 從午夜起算的分鐘數，以 24 小時循環。
+- `lang` (`Locale`) 四個按鈕名稱的語言。
+- `pick` (`|u64| -> Msg`) 將新時間的分鐘數轉為訊息。
+
+## 用法
+
+用 s.minutes 記錄自午夜起算的分鐘數。上午 9:30 對應 570，收到 Msg.Time 時儲存新值。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes =>
+    Msg.Time(minutes)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 徽章
+
+> 將草稿送審再發佈，觀察狀態徽章的變化。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#badge) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.badge
+
+```blood
+pub fn badge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `text` (`str`) 狀態文字。
+- `tone` (`NoticeTone`) 可選 .Info、.Success、.Warning 或 .Error。
+
+## 用法
+
+搭配簡短的狀態文字與顏色，讓使用者在難以分辨顏色時也能讀懂狀態。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.badge(mut v, p, "draft", "Draft", .Info)
+dracula.badge(mut v, p, "review", "In review", .Warning)
+dracula.badge(mut v, p, "published", "Published", .Success)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 頭像
+
+> 切換人物，查看圓形頭像中的姓名縮寫。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#avatar) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.avatar
+
+```blood
+pub fn avatar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, initials: str, name: str, size: f32)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `initials` (`str`) 圓形內的簡短文字。
+- `name` (`str`) 供輔助技術讀取的全名。
+- `size` (`f32`) 直徑，單位為點。
+
+## 用法
+
+分別提供縮寫和全名，方便依語言選擇合適的簡稱。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.avatar(mut v, p, "user", "AC", "Ada Chen", 44.0)
+dracula.label(mut v, p, "name", "Ada Chen", .Body)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 頭像群組
+
+> 展開頭像群組，查看其餘成員的姓名縮寫。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#avatar-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L136)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.avatar_group
+
+```blood
+pub fn avatar_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, names: [str], limit: u64)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `names` (`[str]`) 依優先順序排列的成員姓名。
+- `limit` (`u64`) 顯示剩餘人數前，最多顯示幾個頭像。
+
+## 用法
+
+依顯示順序傳入全名。將上限設為 3 即可顯示三個頭像和其餘人數。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.avatar_group(mut v, p, "team",
+    ["Ada Chen", "Ben Lee", "Chloe Wu", "Dan Park", "Eva Lam"], 3u64)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 手風琴
+
+> 點選問題展開答案，再點一次即可收合。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#accordion) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L176)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.accordion
+
+```blood
+pub fn accordion<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, titles: [str], details: [str],
+    open: Option<u64>, pick: |Option<u64>| -> Msg,
+)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `titles` (`[str]`) 依顯示順序排列的區段標題。
+- `details` (`[str]`) 各標題對應的內文。
+- `open` (`Option<u64>`) 以 .Some(index) 指定從 0 開始的索引，或用 .None 全部收合。
+- `pick` (`|Option<u64>| -> Msg`) 將新的展開狀態轉成訊息。
+
+## 用法
+
+儲存 pick 回傳的選擇性索引，即可一次展開一個區段或全部收合。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
+    ["Open saved files offline.", "Check for updates on launch."],
+    s.expanded) { next => Msg.Expand(next) }
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 可收合區塊
+
+> 按一下標題來展開或隱藏檔案詳情。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#collapsible) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L203)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.collapsible
+
+```blood
+pub fn collapsible<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str, open: bool, move toggle: Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `title` (`str`) 持續顯示的標題。
+- `detail` (`str`) 展開時顯示的內容。
+- `open` (`bool`) 是否顯示內容。
+- `toggle` (`Msg`) 觸發標題時送出的訊息。
+
+## 用法
+
+在 update 收到 Msg.Details 時切換 s.details。收合內容後，標題仍會顯示。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.collapsible(mut v, p, "file", "File details", "Notes.txt · 24 KB",
+    s.details, Msg.Details)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 鍵帽
+
+> 切換 Windows 和 macOS 的快捷鍵標示。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#kbd) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.kbd
+
+```blood
+pub fn kbd<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, keys: [str])
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `keys` (`[str]`) 依閱讀順序排列的按鍵名稱，每個鍵帽一個。
+
+## 用法
+
+每個按鍵傳入一個標籤。請在應用程式中另外註冊快捷鍵。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 統計卡
+
+> 切換兩週的活躍使用者人數，查看各週增減幅度。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#stat-card) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L77)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.stat_card
+
+```blood
+pub fn stat_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, spec: StatSpec)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `spec` (`StatSpec`) StatSpec 必須提供 title 和 value。設定 change 即可顯示徽章，tone 控制顏色，預設為 .Info。
+
+## 用法
+
+先設定數值和變化量的顯示格式，再依變化的意義選擇顏色。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.stat_card(mut v, p, "users", dracula.StatSpec {
+    title: "Active users", value: "1,284", change: "+30.2%", tone: .Success
+})
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 空白狀態
+
+> 新增範例檔案，再將它移除以回到空白狀態。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#empty-state) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L92)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.empty_state
+
+```blood
+pub fn empty_state<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, detail: str)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `title` (`str`) 簡短說明目前缺少什麼。
+- `detail` (`str`) 建議的下一步操作。
+
+## 用法
+
+說明下一步操作。加入第一個檔案時，改為顯示檔案內容。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get started.")
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 麵包屑
+
+> 點選上層資料夾，再重設路徑回到「相片」。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#breadcrumb) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L167)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.breadcrumb
+
+```blood
+pub fn breadcrumb<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64, pick: |u64| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `labels` (`[str]`) 從根目錄開始的各層名稱。
+- `current` (`u64`) 目前位置的索引，從 0 開始。
+- `pick` (`|u64| -> Msg`) 將目的地索引轉成訊息。
+
+## 用法
+
+在模型中保留完整路徑，更新目前索引即可顯示通往所選資料夾的路徑。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
+    s.folder) { index => Msg.Folder(index) }
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 分頁
+
+> 點選頁碼直接跳頁，或用箭頭逐頁瀏覽。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#pagination) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L194)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.pagination
+
+```blood
+pub fn pagination<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, page: u64, total: u64, lang: Locale, pick: |u64| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `page` (`u64`) 目前頁碼，從 1 開始。
+- `total` (`u64`) 總頁數。
+- `lang` (`Locale`) 分頁控制項使用的語言。
+- `pick` (`|u64| -> Msg`) 將目標頁碼轉成訊息。
+
+## 用法
+
+頁碼從 1 開始。在 update 儲存所選頁碼，再載入該頁的資料。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
+    Msg.Page(number)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 分頁標籤
+
+> 點選分頁標籤或使用方向鍵切換信箱。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L209)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.tabs
+
+```blood
+pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: u64, pick: |RadioPick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `labels` (`[str]`) 每個面板的標籤。
+- `selected` (`u64`) 目前標籤的索引，從 0 開始。
+- `pick` (`|RadioPick| -> Msg`) 將新索引和焦點識別碼轉成訊息。
+
+## 用法
+
+在 update 儲存 choice.index 並呼叫 choice.focus(mut cmds)。在標籤列下方繪製對應面板，將面板狀態保留在模型中。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
+    dracula.tabs(mut v, p, "mail", ["Inbox", "Sent", "Drafts"],
+        s.mailbox) { choice => Msg.Mailbox(choice) }
+    let panels = ["3 new messages", "12 sent", "2 drafts"]
+    dracula.label(mut v, p, "summary", panels[s.mailbox], .Body)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 趨勢圖
+
+> 切換時間範圍，比較 17 筆樣本的高峰。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#sparkline) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.sparkline
+
+```blood
+pub fn sparkline<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size, samples: [u64], color: ui.Color, count: u64)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `size` (`ui.Size`) 圖表的寬度與高度，單位為點。
+- `samples` (`[u64]`) 依繪製順序排列的數值，以峰值決定比例。
+- `color` (`ui.Color`) 折線與下方漸層使用的顏色。
+- `count` (`u64`) 預期樣本數，請使用 2 到 65 個點。
+
+## 用法
+
+讓 count 與樣本數一致。資料不完整時只會畫出水平基線。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
+    [12u64, 23, 17, 29, 42, 30, 38, 32, 28, 39, 51, 38, 49, 45, 64, 58, 77],
+    p.accent, 17)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 雙向長條圖
+
+> 沿著同一條中軸比較傳入與傳出流量。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#bars) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.mirrored_bars
+
+```blood
+pub fn mirrored_bars<Msg>(mut v: ui.View<Msg>, key: str, size: ui.Size,
+    upper: [u64], lower: [u64], colors: BarColors, count: u64, active: bool = true)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `size` (`ui.Size`) 圖表的寬度與高度，單位為點。
+- `upper` (`[u64]`) 從中軸向上延伸的數值。
+- `lower` (`[u64]`) 從中軸向下延伸的數值。
+- `colors` (`BarColors`) 兩組長條、底軌與中軸的顏色。
+- `count` (`u64`) 每組資料的預期長度。
+- `active` (`bool`) 預設為 true。設為 false 時只顯示格線。
+
+## 用法
+
+依索引配對上下兩組資料。兩者共用峰值，數值相同的長條會等長。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.mirrored_bars(mut v, "traffic", ui.Size { w: 280.0, h: 96.0 },
+    [24u64, 14, 38, 28, 26, 16, 12, 22, 28, 37, 30, 22, 17, 15, 8, 12, 14, 10,
+        7, 11, 16, 28, 22, 29, 37, 32, 30, 45, 48, 37, 40, 28, 31, 21, 19, 10],
+    [12u64, 16, 25, 18, 31, 15, 19, 25, 21, 30, 14, 11, 9, 17, 28, 19, 15, 12,
+        18, 13, 20, 17, 11, 32, 24, 23, 17, 19, 12, 16, 29, 32, 25, 18, 12, 8],
+    dracula.BarColors { upper: p.accent, lower: p.warning,
+        track: p.canvas, axis: p.surface }, 36)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 進度環
+
+> 按 +10 讓圓弧順時針延伸，按 −10 縮短圓弧。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#ring) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.progress_ring
+
+```blood
+pub fn progress_ring<Msg>(
+    mut v: ui.View<Msg>, key: str, size: ui.Size, track: ui.Color, ink: ui.Color,
+    value: f32, total: f32 = 1.0, width: f32 = 3.0, live: bool = false,
+)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `size` (`ui.Size`) 畫布尺寸，單位為點。
+- `track` (`ui.Color`) 未填滿部分的顏色。
+- `ink` (`ui.Color`) 已完成部分的顏色。
+- `value` (`f32`) 完成量，單位與 total 相同。
+- `total` (`f32`) 總量預設為 1.0。使用百分比時傳入 100.0。
+- `width` (`f32`) 線寬預設為 3.0 點。
+- `live` (`bool`) 在 main 分支上，拖曳期間或數值已有動畫時傳入 true。預設為 false。
+
+## 用法
+
+使用正方形畫布可讓四邊留白一致。進度環會配合短邊縮放，從頂端開始繪製。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },
+    p.line, p.accent, s.level.to_f32(), 100.0, 6.0)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 進度條
+
+> 用 −10 和 +10 調整百分比，觀察進度條的長度。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#progress) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.progress
+
+```blood
+pub fn progress<Msg>(mut v: ui.View<Msg>, key: str, fill_key: str, size: ui.Size,
+    track: ui.Color, ink: ui.Color, value: f32, total: f32 = 1.0, live: bool = false)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `key` (`str`) 整條軌道的識別碼。
+- `fill_key` (`str`) 填滿區域的子識別碼，可在測試中量測寬度。
+- `size` (`ui.Size`) 進度條的總寬與厚度，單位為點。
+- `track` (`ui.Color`) 未填滿部分的顏色。
+- `ink` (`ui.Color`) 已完成部分的顏色。
+- `value` (`f32`) 完成量，單位與 total 相同。
+- `total` (`f32`) 總量預設為 1.0。使用百分比時傳入 100.0。
+- `live` (`bool`) 在 main 分支上，拖曳期間或數值已有動畫時傳入 true。預設為 false。
+
+## 用法
+
+直接傳入完成量與總量。進度條最長填至全寬，總量小於或等於零時顯示空白軌道。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.progress(mut v, "bar", "filled", ui.Size { w: 280.0, h: 8.0 },
+    p.line, p.accent, s.level.to_f32(), 100.0)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 長條圖
+
+> 切換兩週的資料，比較每天的任務數。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#bar-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.bar_chart
+
+```blood
+pub fn bar_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `size` (`ui.Size`) 繪圖尺寸，寬高至少各 12 點。
+- `values` (`[u64]`) 按顯示順序傳入最多 64 筆資料，以最大值決定比例。
+
+## 用法
+
+兩週都依相同順序傳入每日數值。沒有任務的日期請保留 0，避免其他日期錯位。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.bar_chart(mut v, p, "tasks", ui.Size { w: 240.0, h: 92.0 },
+    [12u64, 19, 14, 24, 22, 10, 7])
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 面積圖
+
+> 比較今年和去年每月的使用者人數。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#area-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.area_chart
+
+```blood
+pub fn area_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `size` (`ui.Size`) 繪圖尺寸，寬高至少各 12 點。
+- `values` (`[u64]`) 按顯示順序傳入最多 64 筆資料，以最大值決定比例。
+
+## 用法
+
+依時間先後傳入等間隔的樣本。範例中每個點都代表一個月的活躍使用者人數。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.area_chart(mut v, p, "users", ui.Size { w: 240.0, h: 92.0 },
+    [32u64, 45, 42, 68, 63, 79, 75, 94, 88, 106, 113, 124])
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 環圈圖
+
+> 比較個人與團隊空間中各類檔案的占比。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#donut-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.donut_chart
+
+```blood
+pub fn donut_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `size` (`ui.Size`) 繪圖尺寸，寬高至少各 12 點。
+- `values` (`[u64]`) 最多 64 個權重，依序循環使用強調、成功、警告和危險色。
+
+## 用法
+
+圖例與扇區的順序要一致。第一個扇區從頂端開始，其餘依順時針排列。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.donut_chart(mut v, p, "files", ui.Size { w: 92.0, h: 92.0 },
+    [55u64, 30, 15])
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 熱圖
+
+> 查看兩個專案在 48 天內的提交活動。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#heatmap) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.heatmap
+
+```blood
+pub fn heatmap<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64], columns: u64)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `size` (`ui.Size`) 繪圖尺寸，寬高至少各 12 點。
+- `values` (`[u64]`) 按顯示順序傳入最多 64 筆資料，以最大值決定比例。
+- `columns` (`u64`) 每列的格數，設為 0 時不繪製。
+
+## 用法
+
+逐列傳入數值。每列 12 個欄位，48 筆資料剛好填滿四列。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.heatmap(mut v, p, "activity", ui.Size { w: 240.0, h: 92.0 },
+    [0u64, 1, 3, 0, 2, 4, 1, 0, 4, 5, 3, 2,
+     1, 2, 0, 1, 5, 3, 2, 4, 2, 5, 4, 3,
+     3, 1, 0, 2, 3, 4, 0, 1, 3, 4, 1, 2,
+     1, 0, 3, 4, 1, 2, 3, 0, 1, 3, 5, 4], 12u64)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 儀表
+
+> 調整儲存空間用量，觀察半圓儀表的變化。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#gauge) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.gauge
+
+```blood
+pub fn gauge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, value: f32, total: f32)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `size` (`ui.Size`) 繪圖尺寸，寬高至少各 12 點。
+- `value` (`f32`) 目前數值，單位與 total 相同。
+- `total` (`f32`) 刻度上限。
+
+## 用法
+
+讀數與總量需使用相同單位。若使用百分比，請將總量設為 100，並在儀表旁顯示讀數。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.gauge(mut v, p, "storage", ui.Size { w: 152.0, h: 92.0 },
+    s.storage.to_f32(), 100.0)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 占比圖
+
+> 比較專注工作、會議與行政事務各占多少時間。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#breakdown-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.breakdown_chart
+
+```blood
+pub fn breakdown_chart<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, size: ui.Size, values: [u64])
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `size` (`ui.Size`) 繪圖尺寸，寬高至少各 12 點。
+- `values` (`[u64]`) 最多 64 個權重，依序循環使用強調、成功、警告和危險色。
+
+## 用法
+
+切換日期時保留分類順序，讓每段顏色保持一致。請在圖例中標明各類占比。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
+    [60u64, 25, 15])
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 行內提示
+
+> 比較一般、成功與錯誤提示在頁面中的樣式。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#notice) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L188)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.notice
+
+```blood
+pub fn notice<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `text` (`str`) 依可用寬度自動換行的訊息。
+- `tone` (`NoticeTone`) 可選 .Info、.Success、.Warning 或 .Error。
+
+## 用法
+
+每則提示使用不同的識別碼。圖示與顏色會配合提示類型，螢幕閱讀器會等到適當時機再朗讀。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.notice(mut v, p, "info", "Updates are available", .Info)
+dracula.notice(mut v, p, "ok", "All files are up to date", .Success)
+dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 橫幅
+
+> 關閉更新公告，再次顯示橫幅。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#banner) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L163)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.banner
+
+```blood
+pub fn banner<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone, lang: Locale, move close: Msg)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `text` (`str`) 公告內容。
+- `tone` (`NoticeTone`) 以 NoticeTone 指定圖示和顏色。
+- `lang` (`Locale`) 關閉按鈕的語言。
+- `close` (`Msg`) 關閉橫幅時送出的訊息。
+
+## 用法
+
+用 s.banner 控制顯示狀態。關閉時設為 false，有新版本時再顯示。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+if s.banner {
+    dracula.banner(mut v, p, "updates", "Updates available", .Info, s.lang, Msg.Banner)
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 短暫通知
+
+> 顯示儲存確認通知，2.4 秒後自動清除。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#toast) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L39)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.App.flash
+
+```blood
+pub fn App.flash<S>(mut app: App<S>, text: str, error: bool = false, ms: u64 = 2400)
+```
+
+- `app` (`App<S>`) 儲存這則訊息的應用程式實例。
+- `text` (`str`) 要顯示的訊息。傳入空字串即可清除。
+- `error` (`bool`) 設為 true 可將訊息標為錯誤。
+- `ms` (`u64`) 顯示時間預設為 2400 毫秒。設為零會持續顯示。
+
+## 用法
+
+在 update 呼叫 app.flash，在 draw 用 dracula.notice 顯示 app.message。新通知會取代前一則。
+
+在 `update` 中透過可變的 app 呼叫此方法。
+
+```blood
+app.flash("Your changes are saved")
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 對話框
+
+> 開啟對話框，選擇確認或取消。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#dialog) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.floating_panel
+
+```blood
+pub fn floating_panel<Msg>(
+    mut v: ui.View<Msg>, layer: str, key: str, box: ui.Box, spec: PanelSpec,
+    move backdrop: Backdrop<Msg>, body: |mut ui.View<Msg>| -> (),
+)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `layer` (`str`) 浮層與背景遮罩的識別碼。
+- `key` (`str`) 浮層中 position 節點下的面板識別碼。
+- `box` (`ui.Box`) 面板的尺寸、間距與樣式。
+- `spec` (`PanelSpec`) 位置、捲動、遮罩與陰影。預設置中。
+- `backdrop` (`Backdrop<Msg>`) 使用 .Dialog 攔截面板後方的點擊。
+- `body` (`|mut ui.View<Msg>| -> ()`) 在此繪製對話框內容與操作按鈕。
+
+## 用法
+
+在堆疊中顯示對話框，開啟時停用背景控制項，關閉後將焦點還給原按鈕。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+let style = v.style(ui.Style { bg: .Some(p.surface), radius: 16.0 })
+dracula.floating_panel(mut v, "layer", "panel",
+    ui.Box { style, w: .Fixed(380.0), pad: ui.Insets.all(24.0) },
+    dracula.PanelSpec {}, .Dialog) { mut v =>
+    dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Close(false))
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 工具提示
+
+> 將游標移到「儲存空間」、按 Tab 聚焦或輕觸按鈕，即可查看用量。按 Esc 關閉提示。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tooltip) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.tooltip
+
+```blood
+pub fn tooltip<Msg>(
+    mut v: ui.View<Msg>, p: Palette, key: str, text: str, state: TooltipState,
+    send: |TooltipState| -> Msg, trigger: |mut ui.View<Msg>| -> (),
+)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `text` (`str`) 簡短說明控制項的用途。傳入空字串可停用提示。
+- `state` (`TooltipState`) 可為 Hidden、Visible 或 Dismissed。按 Esc 後，在按鈕內移動游標不會再次開啟提示。
+- `send` (`|TooltipState| -> Msg`) 將提示狀態的變更轉成應用程式訊息。
+- `trigger` (`|mut ui.View<Msg>| -> ()`) 繪製一個可聚焦的按鈕。保留原本操作，或讓說明按鈕送出 .Visible。
+
+## 用法
+
+初始狀態設為 dracula.TooltipState.Hidden。在 update 收到 Msg.Tip(state) 時，將 state 寫入 app.state.tip。按鈕上方需預留 40 點顯示提示。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
+    { state => Msg.Tip(state) }) { mut v =>
+    dracula.action(mut v, p, "storage", "Storage", .Plain, Msg.Tip(.Visible))
+}
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 骨架畫面
+
+> 在載入中的骨架畫面和完整個人資料之間切換。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#skeleton) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L118)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.skeleton
+
+```blood
+pub fn skeleton<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, lines: u64)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `lines` (`u64`) 頭像旁的佔位行數。設為 0 時隱藏骨架畫面。
+
+## 用法
+
+讓骨架畫面與載入後的個人資料等高，避免周圍的控制項移位。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.skeleton(mut v, p, "placeholder", 3u64)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 進度追蹤
+
+> 逐步完成帳戶設定，再重設流程。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#progress-tracker) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L139)
+
+此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+pwsh -NoProfile -File ./dracula.ps1 gallery
+```
+
+## dracula.progress_tracker
+
+```blood
+pub fn progress_tracker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64)
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `p` (`Palette`) 由 dracula.palette(app.dark) 取得的主題色。
+- `key` (`str`) 在父層中保持不變的識別碼。
+- `labels` (`[str]`) 依完成順序排列的步驟名稱。
+- `current` (`u64`) 目前步驟的索引，從 0 開始。之前的步驟會標為完成。
+
+## 用法
+
+步驟從 0 開始。將 s.step 設為標籤總數即可標記所有步驟已完成。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+dracula.progress_tracker(mut v, p, "setup",
+    ["Account", "Profile", "Review"], s.step)
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 導覽
+
+> 重播導覽項目的短距離進場動畫。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#navigation) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.animated
+
+```blood
+pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `effect` (`Effect`) .Navigation 使用 250 毫秒的彈簧動畫向上移動 4 點。
+- `base` (`ui.Style`) 要套用動效的樣式，預設為空的 ui.Style。
+- `immediate_input` (`bool`) 設為 true 可略過淡入，第一格就能接受輸入。
+
+## 用法
+
+保留父層，切換目的地時再變更子項目的識別碼，讓進場動畫重新播放。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+let style = dracula.animated(mut v, .Navigation, ui.Style { bg: .Some(p.accent) })
+v.rect("navigation", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 面板
+
+> 重播內容面板向上滑動並淡入的效果。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#pane) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.animated
+
+```blood
+pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `effect` (`Effect`) .Pane 使用 300 毫秒的彈簧動畫向上移動 10 點。
+- `base` (`ui.Style`) 要套用動效的樣式，預設為空的 ui.Style。
+- `immediate_input` (`bool`) 設為 true 可略過淡入，第一格就能接受輸入。
+
+## 用法
+
+面板內有自動聚焦的輸入框時，將 immediate_input 設為 true，滑入期間就能打字。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+let style = dracula.animated(mut v, .Pane, ui.Style { bg: .Some(p.accent) })
+v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 彈出視窗
+
+> 重播彈出視窗從上方滑入的效果。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#popup) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.animated
+
+```blood
+pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `effect` (`Effect`) .Popup 使用 210 毫秒的彈簧動畫向下移動 6 點。
+- `base` (`ui.Style`) 要套用動效的樣式，預設為空的 ui.Style。
+- `immediate_input` (`bool`) 設為 true 可略過淡入，第一格就能接受輸入。
+
+## 用法
+
+開啟時掛載彈出視窗。此動效沒有退場淡出，移除視窗就會立即關閉。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+let style = dracula.animated(mut v, .Popup, ui.Style { bg: .Some(p.accent) })
+v.rect("popup", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)
+
+
+---
+
+# 控制項
+
+> 切換同一控制項的顏色與圓角半徑。
+
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#control) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+
+## dracula.animated
+
+```blood
+pub fn animated<Msg>(mut v: ui.View<Msg>, effect: Effect, base: ui.Style = ui.Style {}, immediate_input: bool = false) -> ui.StyleId
+```
+
+- `v` (`ui.View<Msg>`) 傳入 draw 的目前檢視。
+- `effect` (`Effect`) .Control 使用 180 毫秒的彈簧動畫切換樣式，進場時沒有位移。
+- `base` (`ui.Style`) 用 bg 和 radius 指定目標顏色與圓角半徑。
+- `immediate_input` (`bool`) 此預設本身就會略過進場淡入。
+
+## 用法
+
+變更樣式時保留相同的識別碼。若換成新控制項，就無法從原本的形狀與顏色開始過渡。
+
+這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
+
+```blood
+let ink = if s.rounded { p.success } else { p.accent }
+let style = dracula.animated(mut v, .Control, ui.Style {
+    bg: .Some(ink), radius: if s.rounded { 26.0 } else { 10.0 }
+})
+v.rect("control", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+```
+
+[桌面版範例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 範例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部元件](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)

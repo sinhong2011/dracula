@@ -1,0 +1,16 @@
+import{pn as e,tn as t}from"./quartzdocs-C6RQOa4w.js";import{n,t as r}from"./mdx-head-BL61cu2G.js";var i=[{depth:2,id:`draculaappflash`,text:`dracula.App.flash`},{depth:2,id:`用法`,text:`用法`}],a={title:`短时通知`,description:`显示保存确认通知，2.4 秒后自动清除。`,group:`状态反馈`,order:49};function o(e){let i={a:`a`,code:`code`,h2:`h2`,li:`li`,p:`p`,pre:`pre`,span:`span`,ul:`ul`,...n(),...e.components};return[t(r,{title:`短时通知 · Dracula`,description:`显示保存确认通知，2.4 秒后自动清除。`}),`
+`,t(i.p,{get children(){return[`Blood 0.0.26 · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#toast`,children:`交互示例`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L39`,children:`源代码`})]}}),`
+`,t(i.p,{get children(){return[`通过 `,t(i.a,{href:`/dracula/guide/zh-hans/installation`,children:`CLI`}),` 运行 `,t(i.code,{children:`dracula gallery`}),`，或`,t(i.a,{href:`/dracula/guide/zh-hans/package`,children:`添加 Git 依赖`}),`。`]}}),`
+`,t(i.h2,{id:`draculaappflash`,children:`dracula.App.flash`}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return t(i.span,{class:`line`,get children(){return t(i.span,{children:`pub fn App.flash<S>(mut app: App<S>, text: str, error: bool = false, ms: u64 = 2400)`})}})}})}}),`
+`,t(i.ul,{get children(){return[`
+`,t(i.li,{get children(){return[t(i.code,{children:`app`}),` (`,t(i.code,{children:`App<S>`}),`) 存储这条消息的应用实例。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`text`}),` (`,t(i.code,{children:`str`}),`) 要显示的消息。传入空字符串即可清除。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`error`}),` (`,t(i.code,{children:`bool`}),`) 设为 true 可将消息标为错误。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`ms`}),` (`,t(i.code,{children:`u64`}),`) 显示时间默认为 2400 毫秒。设为零会持续显示。`]}}),`
+`]}}),`
+`,t(i.h2,{id:`用法`,children:`用法`}),`
+`,t(i.p,{children:`在 update 中调用 app.flash，在 draw 中用 dracula.notice 显示 app.message。新通知会替换上一条。`}),`
+`,t(i.p,{get children(){return[`在 `,t(i.code,{children:`update`}),` 中通过可变的 app 调用此方法。`]}}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return t(i.span,{class:`line`,get children(){return t(i.span,{children:`app.flash("Your changes are saved")`})}})}})}}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood`,children:`桌面版示例`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/tree/main/web/gallery/app`,children:`WASM 示例`}),` · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/llms.zh-Hans.txt`,children:`全部组件`})]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

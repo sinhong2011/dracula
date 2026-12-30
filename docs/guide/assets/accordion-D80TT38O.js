@@ -1,0 +1,1 @@
+var e={description:`點選問題展開答案，再點一次即可收合。`,toc:[{depth:2,id:`draculaaccordion`,text:`dracula.accordion`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

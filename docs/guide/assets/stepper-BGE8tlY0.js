@@ -1,0 +1,28 @@
+import{pn as e,tn as t}from"./quartzdocs-C6RQOa4w.js";import{n,t as r}from"./mdx-head-BL61cu2G.js";var i=[{depth:2,id:`draculastepper`,text:`dracula.stepper`},{depth:2,id:`用法`,text:`用法`}],a={title:`步进器`,description:`将数量调整为 1 到 9，达到上下限时对应的按钮会禁用。`,group:`表单`,order:19};function o(e){let i={a:`a`,code:`code`,h2:`h2`,li:`li`,p:`p`,pre:`pre`,span:`span`,ul:`ul`,...n(),...e.components};return[t(r,{title:`步进器 · Dracula`,description:`将数量调整为 1 到 9，达到上下限时对应的按钮会禁用。`}),`
+`,t(i.p,{get children(){return[`Blood 0.0.26 · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#stepper`,children:`交互示例`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22`,children:`源代码`})]}}),`
+`,t(i.p,{get children(){return[`此示例需要使用`,t(i.a,{href:`/dracula/guide/zh-hans/adoption`,children:`源码包`}),`，v0.5.0 下载版尚未收录。`]}}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return[t(i.span,{style:{"--shiki-light":`#6F42C1`,"--shiki-dark":`#B392F0`},children:`git`}),t(i.span,{style:{"--shiki-light":`#032F62`,"--shiki-dark":`#9ECBFF`},children:` clone`}),t(i.span,{style:{"--shiki-light":`#032F62`,"--shiki-dark":`#9ECBFF`},children:` https://github.com/sinhong2011/dracula.git`})]}}),`
+`,t(i.span,{class:`line`,get children(){return[t(i.span,{style:{"--shiki-light":`#005CC5`,"--shiki-dark":`#79B8FF`},children:`cd`}),t(i.span,{style:{"--shiki-light":`#032F62`,"--shiki-dark":`#9ECBFF`},children:` dracula`})]}}),`
+`,t(i.span,{class:`line`,get children(){return[t(i.span,{style:{"--shiki-light":`#6F42C1`,"--shiki-dark":`#B392F0`},children:`pwsh`}),t(i.span,{style:{"--shiki-light":`#005CC5`,"--shiki-dark":`#79B8FF`},children:` -NoProfile`}),t(i.span,{style:{"--shiki-light":`#005CC5`,"--shiki-dark":`#79B8FF`},children:` -File`}),t(i.span,{style:{"--shiki-light":`#032F62`,"--shiki-dark":`#9ECBFF`},children:` ./dracula.ps1`}),t(i.span,{style:{"--shiki-light":`#032F62`,"--shiki-dark":`#9ECBFF`},children:` gallery`})]}})]}})}}),`
+`,t(i.h2,{id:`draculastepper`,children:`dracula.stepper`}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`pub fn stepper<Msg>(`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    mut v: ui.View<Msg>, p: Palette, key: str, value: i32, min: i32, max: i32,`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    lang: Locale, change: |i32| -> Msg,`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`)`})}})]}})}}),`
+`,t(i.ul,{get children(){return[`
+`,t(i.li,{get children(){return[t(i.code,{children:`v`}),` (`,t(i.code,{children:`ui.View<Msg>`}),`) 传入 draw 的当前视图。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`p`}),` (`,t(i.code,{children:`Palette`}),`) 由 dracula.palette(app.dark) 获取的主题色。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`key`}),` (`,t(i.code,{children:`str`}),`) 在父级中保持不变的标识符。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`value`}),` (`,t(i.code,{children:`i32`}),`) 当前的整数值。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`min`}),` (`,t(i.code,{children:`i32`}),`) 允许的最小值。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`max`}),` (`,t(i.code,{children:`i32`}),`) 允许的最大值。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`lang`}),` (`,t(i.code,{children:`Locale`}),`) 减少和增加按钮的语言。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`change`}),` (`,t(i.code,{children:`|i32| -> Msg`}),`) 将新数值转为消息。`]}}),`
+`]}}),`
+`,t(i.h2,{id:`用法`,children:`用法`}),`
+`,t(i.p,{children:`步进器会计算下一个数值。直接将 change 返回的数字存入模型即可。`}),`
+`,t(i.p,{get children(){return[`这段 `,t(i.code,{children:`draw`}),` 示例用 `,t(i.code,{children:`v`}),` 表示视图，`,t(i.code,{children:`p = dracula.palette(app.dark)`}),` 获取调色板，`,t(i.code,{children:`s`}),` 表示模型。请根据应用调整 `,t(i.code,{children:`Msg`}),`，并在 `,t(i.code,{children:`update`}),` 中处理消息。`]}}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`dracula.stepper(mut v, p, "quantity", s.quantity, 1, 9, s.lang) { value =>`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    Msg.Quantity(value)`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`}`})}})]}})}}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood`,children:`桌面版示例`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/tree/main/web/gallery/app`,children:`WASM 示例`}),` · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/llms.zh-Hans.txt`,children:`全部组件`})]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

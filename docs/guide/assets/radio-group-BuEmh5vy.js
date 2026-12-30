@@ -1,0 +1,1 @@
+var e={description:`点击选项或使用方向键选择通知频率。`,toc:[{depth:2,id:`dracularadiogroup`,text:`dracula.radio_group`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

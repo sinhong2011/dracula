@@ -1,0 +1,85 @@
+# Dracula
+
+> Build native Windows and macOS apps with Dracula and Blood.
+
+## Get started
+
+- [Introduction](https://sinhong2011.github.io/dracula/guide.md): Build native desktop apps for Windows and macOS in Blood.
+- [Install the CLI](https://sinhong2011.github.io/dracula/guide/installation.md): Set up Dracula v0.5.0 and Blood 0.0.26 on Windows x64 or Apple silicon.
+- [Build your first app](https://sinhong2011.github.io/dracula/guide/first-app.md): Run a counter, trace a button click and change the increment from one to two.
+
+## Guides
+
+- [Add a Git dependency](https://sinhong2011.github.io/dracula/guide/package.md): Pin Dracula v0.5.0 in a Blood desktop app and track updates in package.lock.
+- [Add to an existing app](https://sinhong2011.github.io/dracula/guide/adoption.md): Copy Dracula into your workspace while keeping your build scripts and event loop.
+- [Stream generated UI](https://sinhong2011.github.io/dracula/guide/genui.md): Combine text, an HTML chart and a native button in one assistant reply.
+- [Review UI changes](https://sinhong2011.github.io/dracula/guide/ui-review.md): Test a dismissal with and without motion, then compare two screenshots in an offline report.
+
+## Controls
+
+- [Buttons](https://sinhong2011.github.io/dracula/guide/components/button.md): Try Save, Cancel and Delete to compare button styles.
+- [Button group](https://sinhong2011.github.io/dracula/guide/components/button-group.md): Zoom out, reset the scale or zoom in with three connected buttons.
+- [Switch](https://sinhong2011.github.io/dracula/guide/components/switch.md): Turn automatic saving on or off.
+- [Checkbox](https://sinhong2011.github.io/dracula/guide/components/checkbox.md): Choose email updates, push notifications or both.
+- [Radio group](https://sinhong2011.github.io/dracula/guide/components/radio-group.md): Pick a delivery frequency with a click or the arrow keys.
+- [Segmented control](https://sinhong2011.github.io/dracula/guide/components/segmented.md): Switch between day, week and month.
+- [Slider](https://sinhong2011.github.io/dracula/guide/components/slider.md): Drag the thumb or use the arrow keys to adjust the percentage.
+- [Text field](https://sinhong2011.github.io/dracula/guide/components/field.md): Type a message and press Enter to submit it.
+- [Menu](https://sinhong2011.github.io/dracula/guide/components/menu.md): Choose a language for this preview. The documentation stays in your current language.
+
+## Forms
+
+- [Stepper](https://sinhong2011.github.io/dracula/guide/components/stepper.md): Adjust the quantity from 1 to 9. Each end disables its own button.
+- [Rating](https://sinhong2011.github.io/dracula/guide/components/rating.md): Choose a star rating with the pointer or arrow keys.
+- [Search field](https://sinhong2011.github.io/dracula/guide/components/search-field.md): Filter files as you type. Enter chooses the first match and Escape clears the query.
+- [Tag group](https://sinhong2011.github.io/dracula/guide/components/tag-group.md): Combine several tags or turn each one off independently.
+- [Swatch picker](https://sinhong2011.github.io/dracula/guide/components/swatch-picker.md): Pick a color with a click or the arrow keys and read its hex value.
+- [Listbox](https://sinhong2011.github.io/dracula/guide/components/listbox.md): Choose a text size with a click, the arrow keys, Home or End.
+- [Time picker](https://sinhong2011.github.io/dracula/guide/components/time-picker.md): Adjust the hour and minute of a daily reminder independently.
+
+## Display
+
+- [Badge](https://sinhong2011.github.io/dracula/guide/components/badge.md): Move a draft through review to publication and watch its status change.
+- [Avatar](https://sinhong2011.github.io/dracula/guide/components/avatar.md): Switch people to see their initials in a circular avatar.
+- [Avatar group](https://sinhong2011.github.io/dracula/guide/components/avatar-group.md): Expand a group of initials to reveal the remaining members.
+- [Accordion](https://sinhong2011.github.io/dracula/guide/components/accordion.md): Open a question to read its answer. Select it again to collapse it.
+- [Collapsible](https://sinhong2011.github.io/dracula/guide/components/collapsible.md): Expand or hide file details under one heading.
+- [Keycaps](https://sinhong2011.github.io/dracula/guide/components/kbd.md): Switch between Windows and macOS shortcut labels.
+- [Stat card](https://sinhong2011.github.io/dracula/guide/components/stat-card.md): Compare active users and weekly changes across two weeks.
+- [Empty state](https://sinhong2011.github.io/dracula/guide/components/empty-state.md): Add a sample file and remove it to return to the empty view.
+
+## Navigation
+
+- [Breadcrumb](https://sinhong2011.github.io/dracula/guide/components/breadcrumb.md): Go back to a parent folder, then reset the path to Photos.
+- [Pagination](https://sinhong2011.github.io/dracula/guide/components/pagination.md): Jump to a page or move one page at a time with the arrows.
+- [Tabs](https://sinhong2011.github.io/dracula/guide/components/tabs.md): Switch mailboxes with a click or the arrow keys.
+
+## Charts
+
+- [Sparkline](https://sinhong2011.github.io/dracula/guide/components/sparkline.md): Switch time ranges to compare peaks across 17 samples.
+- [Mirrored bars](https://sinhong2011.github.io/dracula/guide/components/bars.md): Compare incoming and outgoing traffic on one axis.
+- [Progress ring](https://sinhong2011.github.io/dracula/guide/components/ring.md): Press +10 to extend the arc clockwise or −10 to shorten it.
+- [Progress bar](https://sinhong2011.github.io/dracula/guide/components/progress.md): Adjust the percentage with −10 and +10 to see the bar fill.
+- [Bar chart](https://sinhong2011.github.io/dracula/guide/components/bar-chart.md): Compare seven daily task counts across two weeks.
+- [Area chart](https://sinhong2011.github.io/dracula/guide/components/area-chart.md): Compare monthly user counts this year and last year.
+- [Donut chart](https://sinhong2011.github.io/dracula/guide/components/donut-chart.md): Compare file types in personal and team storage.
+- [Heatmap](https://sinhong2011.github.io/dracula/guide/components/heatmap.md): Explore commit activity across two projects over 48 days.
+- [Gauge](https://sinhong2011.github.io/dracula/guide/components/gauge.md): Change storage usage to move the semicircular meter.
+- [Breakdown chart](https://sinhong2011.github.io/dracula/guide/components/breakdown-chart.md): Compare time spent on focus work, meetings and admin.
+
+## Feedback
+
+- [Inline notices](https://sinhong2011.github.io/dracula/guide/components/notice.md): Compare information, success and error messages in place.
+- [Banner](https://sinhong2011.github.io/dracula/guide/components/banner.md): Dismiss an update announcement and show it again.
+- [Toast](https://sinhong2011.github.io/dracula/guide/components/toast.md): Show a save confirmation that clears after 2.4 seconds.
+- [Dialog](https://sinhong2011.github.io/dracula/guide/components/dialog.md): Open the dialog and confirm or cancel the action.
+- [Tooltip](https://sinhong2011.github.io/dracula/guide/components/tooltip.md): Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.
+- [Skeleton](https://sinhong2011.github.io/dracula/guide/components/skeleton.md): Switch between a loading placeholder and the finished profile.
+- [Progress tracker](https://sinhong2011.github.io/dracula/guide/components/progress-tracker.md): Follow account setup from the first step to completion, then reset it.
+
+## Motion
+
+- [Navigation](https://sinhong2011.github.io/dracula/guide/components/navigation.md): Replay the short entrance for a navigation item.
+- [Pane](https://sinhong2011.github.io/dracula/guide/components/pane.md): Replay a content pane sliding up and fading in.
+- [Popup](https://sinhong2011.github.io/dracula/guide/components/popup.md): Replay a popup settling into place from above.
+- [Control](https://sinhong2011.github.io/dracula/guide/components/control.md): Toggle the color and corner radius of one control.

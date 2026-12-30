@@ -1,0 +1,1 @@
+var e={description:`在 Windows x64 或 Apple 晶片的 Mac 上設定 Dracula v0.5.0 和 Blood 0.0.26。`,toc:[{depth:2,id:`windows-x64`,text:`Windows x64`},{depth:2,id:`macosapple-晶片`,text:`macOS（Apple 晶片）`},{depth:2,id:`確認安裝結果`,text:`確認安裝結果`}]};export{e as default};

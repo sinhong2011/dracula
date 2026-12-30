@@ -1,0 +1,1 @@
+var e={description:`切换时间范围，比较 17 个样本的峰值。`,toc:[{depth:2,id:`draculasparkline`,text:`dracula.sparkline`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

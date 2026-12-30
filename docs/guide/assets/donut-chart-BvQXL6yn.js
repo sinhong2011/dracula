@@ -1,0 +1,1 @@
+var e={description:`比较个人和团队空间中各类文件的占比。`,toc:[{depth:2,id:`draculadonutchart`,text:`dracula.donut_chart`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

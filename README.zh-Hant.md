@@ -12,7 +12,7 @@
 
 Dracula 負責管理視窗、文字輸入、轉場與剪貼簿回饋。你可以把應用程式的狀態放進 `Model`，用 Blood 的 `ui.View` 畫出介面，再由 `update` 處理操作。從[待辦清單](examples/starter/main.blood)就能看到這三者如何配合。
 
-[文件網站](https://sinhong2011.github.io/dracula/) · [線上示範](https://sinhong2011.github.io/dracula/live/) · [下載版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安裝 Blood 套件](docs/package.md) · [CLI 指令](CLI-HELP.txt)
+[文件網站](https://sinhong2011.github.io/dracula/guide/zh-hant/) · [線上示範](https://sinhong2011.github.io/dracula/live/) · [下載版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安裝 Blood 套件](docs/package.md) · [CLI 指令](CLI-HELP.txt)
 
 **[試用 48 個 WebAssembly 範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)**，支援繁中、簡中和英文。可以用鍵盤[搜尋檔案](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field)、[設定提醒時間](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#time-picker)或[切換分頁標籤](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs)。每個範例都附有可複製的 Blood 程式碼、API 參數說明與原始碼連結。v0.5.0 下載版包含 16 個範例，網頁和 `main` 分支已收錄全部 48 個。
 

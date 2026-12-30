@@ -1,0 +1,19 @@
+import{pn as e,tn as t}from"./quartzdocs-0wlrCBs4.js";import{n,t as r}from"./mdx-head-BDOZkcR6.js";var i=[{depth:2,id:`draculanotice`,text:`dracula.notice`},{depth:2,id:`用法`,text:`用法`}],a={title:`行內提示`,description:`比較一般、成功與錯誤提示在頁面中的樣式。`,group:`狀態回饋`,order:47};function o(e){let i={a:`a`,code:`code`,h2:`h2`,li:`li`,p:`p`,pre:`pre`,span:`span`,ul:`ul`,...n(),...e.components};return[t(r,{title:`行內提示 · Dracula`,description:`比較一般、成功與錯誤提示在頁面中的樣式。`}),`
+`,t(i.p,{get children(){return[`Blood 0.0.26 · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#notice`,children:`互動範例`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L188`,children:`原始碼`})]}}),`
+`,t(i.p,{get children(){return[`透過 `,t(i.a,{href:`/dracula/guide/zh-hant/installation`,children:`CLI`}),` 執行 `,t(i.code,{children:`dracula gallery`}),`，或`,t(i.a,{href:`/dracula/guide/zh-hant/package`,children:`加入 Git 相依套件`}),`。`]}}),`
+`,t(i.h2,{id:`draculanotice`,children:`dracula.notice`}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return t(i.span,{class:`line`,get children(){return t(i.span,{children:`pub fn notice<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone)`})}})}})}}),`
+`,t(i.ul,{get children(){return[`
+`,t(i.li,{get children(){return[t(i.code,{children:`v`}),` (`,t(i.code,{children:`ui.View<Msg>`}),`) 傳入 draw 的目前檢視。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`p`}),` (`,t(i.code,{children:`Palette`}),`) 由 dracula.palette(app.dark) 取得的主題色。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`key`}),` (`,t(i.code,{children:`str`}),`) 在父層中保持不變的識別碼。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`text`}),` (`,t(i.code,{children:`str`}),`) 依可用寬度自動換行的訊息。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`tone`}),` (`,t(i.code,{children:`NoticeTone`}),`) 可選 .Info、.Success、.Warning 或 .Error。`]}}),`
+`]}}),`
+`,t(i.h2,{id:`用法`,children:`用法`}),`
+`,t(i.p,{children:`每則提示使用不同的識別碼。圖示與顏色會配合提示類型，螢幕閱讀器會等到適當時機再朗讀。`}),`
+`,t(i.p,{get children(){return[`這段 `,t(i.code,{children:`draw`}),` 範例用 `,t(i.code,{children:`v`}),` 表示檢視，`,t(i.code,{children:`p = dracula.palette(app.dark)`}),` 取得色盤，`,t(i.code,{children:`s`}),` 表示模型。請依應用程式調整 `,t(i.code,{children:`Msg`}),`，並在 `,t(i.code,{children:`update`}),` 處理訊息。`]}}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`dracula.notice(mut v, p, "info", "Updates are available", .Info)`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`dracula.notice(mut v, p, "ok", "All files are up to date", .Success)`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)`})}})]}})}}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood`,children:`桌面版範例`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/tree/main/web/gallery/app`,children:`WASM 範例`}),` · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/llms.zh-Hant.txt`,children:`全部元件`})]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

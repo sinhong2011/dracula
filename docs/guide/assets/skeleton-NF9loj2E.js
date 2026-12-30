@@ -1,0 +1,1 @@
+var e={description:`在載入中的骨架畫面和完整個人資料之間切換。`,toc:[{depth:2,id:`draculaskeleton`,text:`dracula.skeleton`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

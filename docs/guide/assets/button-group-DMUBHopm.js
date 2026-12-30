@@ -1,0 +1,1 @@
+var e={description:`用一組相連的按鈕縮小、重設或放大文字。`,toc:[{depth:2,id:`draculabuttongroup`,text:`dracula.button_group`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

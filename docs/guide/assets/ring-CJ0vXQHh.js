@@ -1,0 +1,1 @@
+var e={description:`Press +10 to extend the arc clockwise or −10 to shorten it.`,toc:[{depth:2,id:`draculaprogressring`,text:`dracula.progress_ring`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

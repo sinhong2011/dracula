@@ -1,0 +1,1 @@
+var e={description:`开启或关闭自动保存。`,toc:[{depth:2,id:`draculatoggle`,text:`dracula.toggle`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

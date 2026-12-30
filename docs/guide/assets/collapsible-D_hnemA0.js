@@ -1,0 +1,1 @@
+var e={description:`Expand or hide file details under one heading.`,toc:[{depth:2,id:`draculacollapsible`,text:`dracula.collapsible`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

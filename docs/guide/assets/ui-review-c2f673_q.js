@@ -1,0 +1,1 @@
+var e={description:`Test a dismissal with and without motion, then compare two screenshots in an offline report.`,toc:[{depth:2,id:`check-the-exit-animation`,text:`Check the exit animation`},{depth:2,id:`compare-a-change`,text:`Compare a change`}]};export{e as default};

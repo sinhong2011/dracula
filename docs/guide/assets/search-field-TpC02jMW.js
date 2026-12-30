@@ -1,0 +1,30 @@
+import{pn as e,tn as t}from"./quartzdocs-0wlrCBs4.js";import{n,t as r}from"./mdx-head-BDOZkcR6.js";var i=[{depth:2,id:`draculasearchfield`,text:`dracula.search_field`},{depth:2,id:`用法`,text:`用法`}],a={title:`搜尋框`,description:`輸入文字篩選檔案。按 Enter 選取第一筆結果，按 Esc 清空搜尋框。`,group:`表單`,order:21};function o(e){let i={a:`a`,code:`code`,h2:`h2`,li:`li`,p:`p`,pre:`pre`,span:`span`,ul:`ul`,...n(),...e.components};return[t(r,{title:`搜尋框 · Dracula`,description:`輸入文字篩選檔案。按 Enter 選取第一筆結果，按 Esc 清空搜尋框。`}),`
+`,t(i.p,{get children(){return[`Blood 0.0.26 · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field`,children:`互動範例`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L98`,children:`原始碼`})]}}),`
+`,t(i.p,{get children(){return[`此範例需使用`,t(i.a,{href:`/dracula/guide/zh-hant/adoption`,children:`原始碼套件`}),`，v0.5.0 下載版尚未收錄。`]}}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return[t(i.span,{style:{"--shiki-light":`#6F42C1`,"--shiki-dark":`#B392F0`},children:`git`}),t(i.span,{style:{"--shiki-light":`#032F62`,"--shiki-dark":`#9ECBFF`},children:` clone`}),t(i.span,{style:{"--shiki-light":`#032F62`,"--shiki-dark":`#9ECBFF`},children:` https://github.com/sinhong2011/dracula.git`})]}}),`
+`,t(i.span,{class:`line`,get children(){return[t(i.span,{style:{"--shiki-light":`#005CC5`,"--shiki-dark":`#79B8FF`},children:`cd`}),t(i.span,{style:{"--shiki-light":`#032F62`,"--shiki-dark":`#9ECBFF`},children:` dracula`})]}}),`
+`,t(i.span,{class:`line`,get children(){return[t(i.span,{style:{"--shiki-light":`#6F42C1`,"--shiki-dark":`#B392F0`},children:`pwsh`}),t(i.span,{style:{"--shiki-light":`#005CC5`,"--shiki-dark":`#79B8FF`},children:` -NoProfile`}),t(i.span,{style:{"--shiki-light":`#005CC5`,"--shiki-dark":`#79B8FF`},children:` -File`}),t(i.span,{style:{"--shiki-light":`#032F62`,"--shiki-dark":`#9ECBFF`},children:` ./dracula.ps1`}),t(i.span,{style:{"--shiki-light":`#032F62`,"--shiki-dark":`#9ECBFF`},children:` gallery`})]}})]}})}}),`
+`,t(i.h2,{id:`draculasearchfield`,children:`dracula.search_field`}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`pub fn search_field<Msg>(`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    mut v: ui.View<Msg>, p: Palette, key: str, hint: str, model: ui.TextField, lang: Locale,`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    move submit: Msg, clear: |ui.Id| -> Msg, edit: |move ui.FieldChange| -> Msg,`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`)`})}})]}})}}),`
+`,t(i.ul,{get children(){return[`
+`,t(i.li,{get children(){return[t(i.code,{children:`v`}),` (`,t(i.code,{children:`ui.View<Msg>`}),`) 傳入 draw 的目前檢視。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`p`}),` (`,t(i.code,{children:`Palette`}),`) 由 dracula.palette(app.dark) 取得的主題色。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`key`}),` (`,t(i.code,{children:`str`}),`) 在父層中保持不變的識別碼。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`hint`}),` (`,t(i.code,{children:`str`}),`) 預留文字與無障礙名稱。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`model`}),` (`,t(i.code,{children:`ui.TextField`}),`) 搜尋文字、選取範圍與輸入法組字狀態。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`lang`}),` (`,t(i.code,{children:`Locale`}),`) 清除按鈕的語言。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`submit`}),` (`,t(i.code,{children:`Msg`}),`) 完成組字後按 Enter 送出的訊息。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`clear`}),` (`,t(i.code,{children:`|ui.Id| -> Msg`}),`) 將輸入框的焦點識別碼包裝成清除訊息。`]}}),`
+`,t(i.li,{get children(){return[t(i.code,{children:`edit`}),` (`,t(i.code,{children:`|move ui.FieldChange| -> Msg`}),`) 將每次文字變更轉成訊息。`]}}),`
+`]}}),`
+`,t(i.h2,{id:`用法`,children:`用法`}),`
+`,t(i.p,{children:`用 s.query.apply_change 套用編輯。清除時呼叫 s.query.set("") 和 cmds.focus(id)。由應用程式決定如何篩選及送出結果。`}),`
+`,t(i.p,{get children(){return[`這段 `,t(i.code,{children:`draw`}),` 範例用 `,t(i.code,{children:`v`}),` 表示檢視，`,t(i.code,{children:`p = dracula.palette(app.dark)`}),` 取得色盤，`,t(i.code,{children:`s`}),` 表示模型。請依應用程式調整 `,t(i.code,{children:`Msg`}),`，並在 `,t(i.code,{children:`update`}),` 處理訊息。`]}}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    Msg.Find, { id => Msg.ClearSearch(id) }) { move edit =>`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`    Msg.SearchEdit(move edit)`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`}`})}})]}})}}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood`,children:`桌面版範例`}),` · `,t(i.a,{href:`https://github.com/sinhong2011/dracula/tree/main/web/gallery/app`,children:`WASM 範例`}),` · `,t(i.a,{href:`https://sinhong2011.github.io/dracula/llms.zh-Hant.txt`,children:`全部元件`})]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

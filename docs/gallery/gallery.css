@@ -102,6 +102,7 @@ section + section { margin-top: 40px }
 #playback [aria-pressed=true] { background: var(--panel); color: var(--ink); box-shadow: 0 1px 3px #0002 }
 #sizes button { width: 34px; padding: 0 }
 #frame { background: var(--soft); border-radius: 16px; overflow: hidden }
+.embed-title, #reset-preview, #open-preview { display: none }
 .stage { background-image: radial-gradient(var(--dot) .85px,transparent 1px); background-size: 18px 18px; margin: auto; width: 100%; transition: width .23s ease }
 #surface { width: min(100%, 790px); min-width: 0; height: 308px; touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow: hidden }
 #surface input { color: var(--ink); caret-color: var(--accent) }
@@ -191,6 +192,25 @@ th { font-weight: 600 }
   .tools { gap: 0 }
   #nav-toggle { margin-right: 4px }
   #lang { gap: 4px; padding-inline: 5px }
+}
+/* QuartzDocs owns the navigation, page title, example code and theme. */
+:root[data-embed] {
+  --top: 0px; scrollbar-gutter: auto; overflow: hidden; background: transparent;
+}
+[data-embed] :is(header, #side, #outline, #overview, #modes, .toolbar [data-copy]),
+[data-embed] #detail > :not(#preview) { display: none }
+[data-embed] .layout, [data-embed] main { display: block; padding: 0 }
+[data-embed] #preview { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--panel) }
+[data-embed] .toolbar { padding: 10px 12px; gap: 6px; margin: 0; border-bottom: 1px solid var(--line) }
+[data-embed] .embed-title { display: inline-flex; align-items: center; gap: 7px; padding-left: 4px; font-weight: 550 }
+[data-embed] #playback { margin-left: auto }
+[data-embed] :is(#reset-preview, #open-preview) { display: flex }
+[data-embed] #frame, [data-embed] .stage { border: none; border-radius: 0 }
+[data-embed] .stage:has(#error:not([hidden])) #surface { visibility: hidden }
+[data-embed] #sizes:not([hidden]) { margin-left: 4px }
+@media (max-width: 389px) {
+  [data-embed] .embed-title { display: none }
+  [data-embed] #playback { margin: 0 auto 0 0 }
 }
 /* Enter in place so a moving preview never shifts the pointer targets. */
 @media (prefers-reduced-motion: no-preference) {

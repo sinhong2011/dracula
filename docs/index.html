@@ -36,7 +36,7 @@
   <nav aria-label="Main">
     <a class="brand" href="#top"><img src="mark.svg" alt="" width="27" height="27">Dracula</a>
     <div id="navLinks">
-      <a href="#install">Install</a>
+      <a href="guide/">Docs</a>
       <a href="gallery/">Components</a>
       <a href="#templates">Templates</a>
       <a href="#gallery">Desktop gallery</a>
@@ -46,14 +46,14 @@
       <a class="github" href="https://github.com/sinhong2011/dracula" aria-label="Dracula on GitHub"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-github"/></svg><span>GitHub</span></a>
       <details id="language" class="doc-menu">
         <summary role="button" aria-label="Guide language" aria-haspopup="menu" aria-expanded="false" aria-controls="guides"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-globe"/></svg></summary>
-        <div role="menu" id="guides" aria-label="Read the guide on GitHub">
-          <a role="menuitem" href="https://github.com/sinhong2011/dracula/blob/main/README.md" lang="en">English<svg class="icon" width="14" height="14" aria-hidden="true"><use href="#ico-diag"/></svg></a>
-          <a role="menuitem" href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hant.md" lang="zh-Hant">繁體中文<svg class="icon" width="14" height="14" aria-hidden="true"><use href="#ico-diag"/></svg></a>
-          <a role="menuitem" href="https://github.com/sinhong2011/dracula/blob/main/README.zh-Hans.md" lang="zh-Hans">简体中文<svg class="icon" width="14" height="14" aria-hidden="true"><use href="#ico-diag"/></svg></a>
+        <div role="menu" id="guides" aria-label="Read the documentation">
+          <a role="menuitem" href="guide/" lang="en">English<svg class="icon" width="14" height="14" aria-hidden="true"><use href="#ico-diag"/></svg></a>
+          <a role="menuitem" href="guide/zh-hant/" lang="zh-Hant">繁體中文<svg class="icon" width="14" height="14" aria-hidden="true"><use href="#ico-diag"/></svg></a>
+          <a role="menuitem" href="guide/zh-hans/" lang="zh-Hans">简体中文<svg class="icon" width="14" height="14" aria-hidden="true"><use href="#ico-diag"/></svg></a>
         </div>
       </details>
       <button id="theme" aria-label="Switch color scheme"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-sun"/></svg><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-moon"/></svg></button>
-      <a class="navCta" href="#install">Get started</a>
+      <a class="navCta" href="guide/installation/">Get started</a>
       <button id="menu" aria-expanded="false" aria-controls="navLinks" aria-label="Navigation"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-menu"/></svg></button>
     </div>
   </nav>
@@ -64,7 +64,7 @@
     <h1 id="title">Native desktop apps<br><em>built with Blood.</em></h1>
     <p class="intro">Dracula gives you six app templates, reusable controls and a CLI for building on Windows and macOS.</p>
     <div class="actions">
-      <a class="primary" href="#install">Get started <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
+      <a class="primary" href="guide/installation/">Get started <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
       <a href="gallery/"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-box"/></svg> Browse components</a>
     </div>
     <div class="quick">
@@ -148,7 +148,7 @@
       <a href="#ai">AI tools</a>
       <strong>Explore</strong>
       <a href="gallery/#button">Component docs <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-diag"/></svg></a>
-      <a href="https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md">Integration guide <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-diag"/></svg></a>
+      <a href="guide/adoption/">Integration guide <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-diag"/></svg></a>
     </nav>
     <div class="chapters">
   <section id="install">
@@ -175,7 +175,7 @@ cd MyApp
 dracula dev</pre></div>
       </div>
     </div>
-    <aside>Already using Blood? <a href="https://github.com/sinhong2011/dracula/blob/main/docs/package.md">Install from Git</a> or <a href="https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md">adopt the local packages</a> in your workspace. For the browser example, <a href="https://github.com/sinhong2011/dracula/tree/main/web">see the WASM source</a>.</aside>
+    <aside>Already using Blood? <a href="guide/package/">Install from Git</a> or <a href="guide/adoption/">adopt the local packages</a> in your workspace. For the browser example, <a href="https://github.com/sinhong2011/dracula/tree/main/web">see the WASM source</a>.</aside>
   </section>
 
   <section id="templates">
@@ -218,7 +218,7 @@ dracula dev</pre></div>
       <dt>dracula dev</dt><dd>Fetch dependencies, build and restart on save. Use <code>--offline</code> with a warm cache.</dd>
       <dt>dracula add i18n</dt><dd>Create an editable translations file and test. Built-in helpers support English and both Chinese scripts.</dd>
       <dt>dracula add tray</dt><dd>Use the Windows tray or, on main, the macOS menu bar. Wire up <a href="https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood">open, poll and close</a> in your event loop.</dd>
-      <dt>dracula ui-review capture</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md">review screenshots and motion</a> offline. Use <code>--config desktop</code> in the checkout to capture the window and tray menu.</dd>
+      <dt>dracula ui-review capture</dt><dd>On main, <a href="guide/ui-review/">review screenshots and motion</a> offline. Use <code>--config desktop</code> in the checkout to capture the window and tray menu.</dd>
       <dt>dracula ui-review interact</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#verify-tray-interactions">test the Tray app</a> on Windows and macOS. Check hide, restore and quit in a six-step report.</dd>
       <dt>dracula ui-review journey</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#run-a-journey">run a task through a restart</a> in Blood or WebUI. Inspect each action, assertion and screenshot offline.</dd>
       <dt>dracula ui-review journey --config icons</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#check-for-blank-or-repeated-icons">check 42 native outline icons</a> at two sizes in light and dark mode. Flag blank or repeated shapes.</dd>
@@ -234,7 +234,7 @@ dracula dev</pre></div>
   <section id="ai">
     <small>AI tools</small>
     <h2>Share the docs with AI</h2>
-    <p><a href="replies/">Try visual replies</a> with inline HTML, OpenUI Lang and ChatKit widget JSON. <a href="https://github.com/sinhong2011/dracula/blob/main/docs/genui.md">Desktop integration guide ↗</a></p>
+    <p><a href="replies/">Try visual replies</a> with inline HTML, OpenUI Lang and ChatKit widget JSON. <a href="guide/genui/">Desktop integration guide ↗</a></p>
     <div class="columns">
       <div>
         <p>Give your coding assistant the <a href="llms.txt">index URL</a> to look up individual components. The full guide includes installation steps, CLI commands, a complete app and every gallery example.</p>

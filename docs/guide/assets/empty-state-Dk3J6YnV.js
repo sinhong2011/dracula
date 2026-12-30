@@ -1,0 +1,1 @@
+var e={description:`添加示例文件，再将它移除以返回空状态。`,toc:[{depth:2,id:`draculaemptystate`,text:`dracula.empty_state`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

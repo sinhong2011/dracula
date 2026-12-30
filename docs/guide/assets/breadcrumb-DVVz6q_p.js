@@ -1,0 +1,1 @@
+var e={description:`点击上级文件夹，再重置路径回到“照片”。`,toc:[{depth:2,id:`draculabreadcrumb`,text:`dracula.breadcrumb`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

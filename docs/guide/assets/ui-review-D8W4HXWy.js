@@ -1,0 +1,1 @@
+var e={description:`检查常规模式和减少动态效果模式下的退场动画，再用离线报告对比修改前后的画面。`,toc:[{depth:2,id:`检查退场动画`,text:`检查退场动画`},{depth:2,id:`对比修改前后的画面`,text:`对比修改前后的画面`}]};export{e as default};

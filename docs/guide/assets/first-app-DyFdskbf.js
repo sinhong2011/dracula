@@ -1,0 +1,1 @@
+var e={description:`运行计数器，跟踪按钮发出的消息，再让每次点击从加一改为加二。`,toc:[{depth:2,id:`运行计数器`,text:`运行计数器`},{depth:2,id:`跟踪按钮消息`,text:`跟踪按钮消息`},{depth:2,id:`改成每次加二`,text:`改成每次加二`},{depth:2,id:`更新测试`,text:`更新测试`}]};export{e as default};

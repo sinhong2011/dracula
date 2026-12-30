@@ -1,0 +1,1 @@
+var e={description:`Filter files as you type. Enter chooses the first match and Escape clears the query.`,toc:[{depth:2,id:`draculasearchfield`,text:`dracula.search_field`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

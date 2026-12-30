@@ -1,0 +1,1 @@
+var e={description:`显示保存确认通知，2.4 秒后自动清除。`,toc:[{depth:2,id:`draculaappflash`,text:`dracula.App.flash`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -1,0 +1,1 @@
+var e={description:`檢查一般與減少動態效果兩種模式下的退場動畫，再用離線報告比對修改前後的畫面。`,toc:[{depth:2,id:`檢查退場動畫`,text:`檢查退場動畫`},{depth:2,id:`比對修改前後的畫面`,text:`比對修改前後的畫面`}]};export{e as default};

@@ -1,0 +1,1 @@
+var e={description:`Compare file types in personal and team storage.`,toc:[{depth:2,id:`draculadonutchart`,text:`dracula.donut_chart`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

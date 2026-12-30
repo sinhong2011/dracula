@@ -1,0 +1,85 @@
+# Dracula
+
+> 使用 Dracula 和 Blood 開發 Windows 與 macOS 原生應用程式。
+
+## 快速開始
+
+- [認識 Dracula](https://sinhong2011.github.io/dracula/guide/zh-hant.md): 用 Blood 開發 Windows 和 macOS 原生桌面應用程式。
+- [安裝 CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation.md): 在 Windows x64 或 Apple 晶片的 Mac 上設定 Dracula v0.5.0 和 Blood 0.0.26。
+- [建立第一個應用程式](https://sinhong2011.github.io/dracula/guide/zh-hant/first-app.md): 執行計數器，追蹤按鈕送出的訊息，再讓每次點擊從加一改為加二。
+
+## 使用指南
+
+- [加入 Git 依賴](https://sinhong2011.github.io/dracula/guide/zh-hant/package.md): 在 Blood 桌面應用程式中指定 Dracula v0.5.0，並用 package.lock 追蹤版本。
+- [接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption.md): 將 Dracula 原始碼加入工作區，保留原有的建置腳本和事件迴圈。
+- [串流呈現生成式介面](https://sinhong2011.github.io/dracula/guide/zh-hant/genui.md): 在同一則回覆中，依序顯示文字、HTML 圖表和原生按鈕。
+- [檢查介面變更](https://sinhong2011.github.io/dracula/guide/zh-hant/ui-review.md): 檢查一般與減少動態效果兩種模式下的退場動畫，再用離線報告比對修改前後的畫面。
+
+## 控制項
+
+- [按鈕](https://sinhong2011.github.io/dracula/guide/zh-hant/components/button.md): 試按儲存、取消與刪除，比較三種按鈕樣式。
+- [按鈕群組](https://sinhong2011.github.io/dracula/guide/zh-hant/components/button-group.md): 用一組相連的按鈕縮小、重設或放大文字。
+- [開關](https://sinhong2011.github.io/dracula/guide/zh-hant/components/switch.md): 開啟或關閉自動儲存。
+- [核取方塊](https://sinhong2011.github.io/dracula/guide/zh-hant/components/checkbox.md): 選擇電子郵件更新、推播通知，或同時開啟兩者。
+- [單選群組](https://sinhong2011.github.io/dracula/guide/zh-hant/components/radio-group.md): 點選選項或使用方向鍵選擇通知頻率。
+- [分段選項](https://sinhong2011.github.io/dracula/guide/zh-hant/components/segmented.md): 切換日、週、月三種範圍。
+- [滑桿](https://sinhong2011.github.io/dracula/guide/zh-hant/components/slider.md): 拖曳滑塊或用方向鍵調整百分比。
+- [輸入框](https://sinhong2011.github.io/dracula/guide/zh-hant/components/field.md): 輸入訊息後按 Enter 送出。
+- [選單](https://sinhong2011.github.io/dracula/guide/zh-hant/components/menu.md): 試著在選單中切換語言。這只會改變範例中的選項，文件語言會保持不變。
+
+## 表單
+
+- [步進器](https://sinhong2011.github.io/dracula/guide/zh-hant/components/stepper.md): 將數量調整為 1 到 9，達到上下限時對應的按鈕會停用。
+- [評分](https://sinhong2011.github.io/dracula/guide/zh-hant/components/rating.md): 點選星星或使用方向鍵評分。
+- [搜尋框](https://sinhong2011.github.io/dracula/guide/zh-hant/components/search-field.md): 輸入文字篩選檔案。按 Enter 選取第一筆結果，按 Esc 清空搜尋框。
+- [標籤群組](https://sinhong2011.github.io/dracula/guide/zh-hant/components/tag-group.md): 同時選取多個標籤，也能逐一取消。
+- [色票選擇器](https://sinhong2011.github.io/dracula/guide/zh-hant/components/swatch-picker.md): 點選色票或用方向鍵選色，查看對應的十六進位色碼。
+- [清單方塊](https://sinhong2011.github.io/dracula/guide/zh-hant/components/listbox.md): 點選項目或使用方向鍵、Home、End 選取文字大小。
+- [時間選擇器](https://sinhong2011.github.io/dracula/guide/zh-hant/components/time-picker.md): 分別調整每日提醒的小時和分鐘。
+
+## 資料呈現
+
+- [徽章](https://sinhong2011.github.io/dracula/guide/zh-hant/components/badge.md): 將草稿送審再發佈，觀察狀態徽章的變化。
+- [頭像](https://sinhong2011.github.io/dracula/guide/zh-hant/components/avatar.md): 切換人物，查看圓形頭像中的姓名縮寫。
+- [頭像群組](https://sinhong2011.github.io/dracula/guide/zh-hant/components/avatar-group.md): 展開頭像群組，查看其餘成員的姓名縮寫。
+- [手風琴](https://sinhong2011.github.io/dracula/guide/zh-hant/components/accordion.md): 點選問題展開答案，再點一次即可收合。
+- [可收合區塊](https://sinhong2011.github.io/dracula/guide/zh-hant/components/collapsible.md): 按一下標題來展開或隱藏檔案詳情。
+- [鍵帽](https://sinhong2011.github.io/dracula/guide/zh-hant/components/kbd.md): 切換 Windows 和 macOS 的快捷鍵標示。
+- [統計卡](https://sinhong2011.github.io/dracula/guide/zh-hant/components/stat-card.md): 切換兩週的活躍使用者人數，查看各週增減幅度。
+- [空白狀態](https://sinhong2011.github.io/dracula/guide/zh-hant/components/empty-state.md): 新增範例檔案，再將它移除以回到空白狀態。
+
+## 導覽
+
+- [麵包屑](https://sinhong2011.github.io/dracula/guide/zh-hant/components/breadcrumb.md): 點選上層資料夾，再重設路徑回到「相片」。
+- [分頁](https://sinhong2011.github.io/dracula/guide/zh-hant/components/pagination.md): 點選頁碼直接跳頁，或用箭頭逐頁瀏覽。
+- [分頁標籤](https://sinhong2011.github.io/dracula/guide/zh-hant/components/tabs.md): 點選分頁標籤或使用方向鍵切換信箱。
+
+## 圖表
+
+- [趨勢圖](https://sinhong2011.github.io/dracula/guide/zh-hant/components/sparkline.md): 切換時間範圍，比較 17 筆樣本的高峰。
+- [雙向長條圖](https://sinhong2011.github.io/dracula/guide/zh-hant/components/bars.md): 沿著同一條中軸比較傳入與傳出流量。
+- [進度環](https://sinhong2011.github.io/dracula/guide/zh-hant/components/ring.md): 按 +10 讓圓弧順時針延伸，按 −10 縮短圓弧。
+- [進度條](https://sinhong2011.github.io/dracula/guide/zh-hant/components/progress.md): 用 −10 和 +10 調整百分比，觀察進度條的長度。
+- [長條圖](https://sinhong2011.github.io/dracula/guide/zh-hant/components/bar-chart.md): 切換兩週的資料，比較每天的任務數。
+- [面積圖](https://sinhong2011.github.io/dracula/guide/zh-hant/components/area-chart.md): 比較今年和去年每月的使用者人數。
+- [環圈圖](https://sinhong2011.github.io/dracula/guide/zh-hant/components/donut-chart.md): 比較個人與團隊空間中各類檔案的占比。
+- [熱圖](https://sinhong2011.github.io/dracula/guide/zh-hant/components/heatmap.md): 查看兩個專案在 48 天內的提交活動。
+- [儀表](https://sinhong2011.github.io/dracula/guide/zh-hant/components/gauge.md): 調整儲存空間用量，觀察半圓儀表的變化。
+- [占比圖](https://sinhong2011.github.io/dracula/guide/zh-hant/components/breakdown-chart.md): 比較專注工作、會議與行政事務各占多少時間。
+
+## 狀態回饋
+
+- [行內提示](https://sinhong2011.github.io/dracula/guide/zh-hant/components/notice.md): 比較一般、成功與錯誤提示在頁面中的樣式。
+- [橫幅](https://sinhong2011.github.io/dracula/guide/zh-hant/components/banner.md): 關閉更新公告，再次顯示橫幅。
+- [短暫通知](https://sinhong2011.github.io/dracula/guide/zh-hant/components/toast.md): 顯示儲存確認通知，2.4 秒後自動清除。
+- [對話框](https://sinhong2011.github.io/dracula/guide/zh-hant/components/dialog.md): 開啟對話框，選擇確認或取消。
+- [工具提示](https://sinhong2011.github.io/dracula/guide/zh-hant/components/tooltip.md): 將游標移到「儲存空間」、按 Tab 聚焦或輕觸按鈕，即可查看用量。按 Esc 關閉提示。
+- [骨架畫面](https://sinhong2011.github.io/dracula/guide/zh-hant/components/skeleton.md): 在載入中的骨架畫面和完整個人資料之間切換。
+- [進度追蹤](https://sinhong2011.github.io/dracula/guide/zh-hant/components/progress-tracker.md): 逐步完成帳戶設定，再重設流程。
+
+## 動效
+
+- [導覽](https://sinhong2011.github.io/dracula/guide/zh-hant/components/navigation.md): 重播導覽項目的短距離進場動畫。
+- [面板](https://sinhong2011.github.io/dracula/guide/zh-hant/components/pane.md): 重播內容面板向上滑動並淡入的效果。
+- [彈出視窗](https://sinhong2011.github.io/dracula/guide/zh-hant/components/popup.md): 重播彈出視窗從上方滑入的效果。
+- [控制項](https://sinhong2011.github.io/dracula/guide/zh-hant/components/control.md): 切換同一控制項的顏色與圓角半徑。

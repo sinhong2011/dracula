@@ -1,0 +1,1 @@
+var e={description:`用 Blood 開發 Windows 和 macOS 原生桌面應用程式。`,toc:[{depth:2,id:`建立專案`,text:`建立專案`},{depth:2,id:`視窗如何運作`,text:`視窗如何運作`},{depth:2,id:`選擇版本`,text:`選擇版本`}]};export{e as default};

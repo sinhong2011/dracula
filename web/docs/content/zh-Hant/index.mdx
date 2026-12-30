@@ -1,0 +1,25 @@
+---
+title: "認識 Dracula"
+description: "用 Blood 開發 Windows 和 macOS 原生桌面應用程式。"
+order: 1
+---
+
+先在瀏覽器試試[開關](@GUIDE@/components/switch)，再做一個桌面計數器。切換語言或外觀時，計數器會保留目前的數字。
+
+## 建立專案
+
+1. [安裝 CLI](@GUIDE@/installation)，執行 `dracula doctor` 檢查原生建置工具。
+2. 用 `minimal` 範本[建立第一個應用程式](@GUIDE@/first-app)，看看按下按鈕後，畫面上的數字如何更新。
+3. 瀏覽[元件庫](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)。每個範例都有互動預覽、Blood 程式碼和參數說明。
+
+已有 Blood 專案？請依照[接入指南](@GUIDE@/adoption)將 Dracula 加入現有工作區。
+
+## 視窗如何運作
+
+`Model` 儲存資料，`draw` 讀取資料並繪製畫面。使用者操作元件時，元件會送出訊息，由 `update` 更新資料。Dracula 負責管理視窗、輸入和轉場。
+
+[待辦清單](https://github.com/sinhong2011/dracula/blob/main/examples/starter/main.blood)展示了這些部分如何配合。也可以試試[輸入欄位](@GUIDE@/components/field)和[分頁](@GUIDE@/components/tabs)，看看其他元件如何沿用這套做法。
+
+## 選擇版本
+
+[v0.5.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)包含 16 個元件範例。線上元件庫和 `main` 分支共有 48 個。複製程式碼前，先確認元件頁面標示的版本是否適用於你的專案。

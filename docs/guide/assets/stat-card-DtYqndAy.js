@@ -1,0 +1,1 @@
+var e={description:`Compare active users and weekly changes across two weeks.`,toc:[{depth:2,id:`draculastatcard`,text:`dracula.stat_card`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

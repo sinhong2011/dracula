@@ -5,6 +5,7 @@ export const text = {
   sourceOnly: ['This component is available on the main branch. Run the gallery from source to try it before the next release.', '此元件已加入 main 分支。下一版發佈前，可從原始碼執行元件庫來試用。', '此组件已加入 main 分支。下一版发布前，可从源码运行组件库来试用。'],
   adopt: ['Use the source package in an existing app', '將原始碼套件加入現有專案', '将源码包加入现有项目'],
   install: ['Install', '安裝', '安装'],
+  docs: ['Docs', '文件', '文档'],
   templates: ['Templates', '範本', '模板'],
   desktop: ['Desktop gallery', '桌面版展示', '桌面版展示'],
   start: ['Get started', '開始使用', '开始使用'],

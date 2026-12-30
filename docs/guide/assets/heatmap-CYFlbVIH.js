@@ -1,0 +1,1 @@
+var e={description:`Explore commit activity across two projects over 48 days.`,toc:[{depth:2,id:`draculaheatmap`,text:`dracula.heatmap`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

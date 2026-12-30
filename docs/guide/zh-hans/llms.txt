@@ -1,0 +1,85 @@
+# Dracula
+
+> 使用 Dracula 和 Blood 开发 Windows 和 macOS 原生应用。
+
+## 快速开始
+
+- [认识 Dracula](https://sinhong2011.github.io/dracula/guide/zh-hans.md): 用 Blood 开发 Windows 和 macOS 原生桌面应用。
+- [安装 CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation.md): 在 Windows x64 或搭载 Apple 芯片的 Mac 上设置 Dracula v0.5.0 和 Blood 0.0.26。
+- [创建第一个应用](https://sinhong2011.github.io/dracula/guide/zh-hans/first-app.md): 运行计数器，跟踪按钮发出的消息，再让每次点击从加一改为加二。
+
+## 使用指南
+
+- [添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package.md): 在 Blood 桌面应用中指定 Dracula v0.5.0，并用 package.lock 跟踪版本。
+- [接入现有项目](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption.md): 将 Dracula 源码加入工作区，保留原有的构建脚本和事件循环。
+- [流式渲染生成式界面](https://sinhong2011.github.io/dracula/guide/zh-hans/genui.md): 在同一条回复中，依次显示文字、HTML 图表和原生按钮。
+- [检查界面变更](https://sinhong2011.github.io/dracula/guide/zh-hans/ui-review.md): 检查常规模式和减少动态效果模式下的退场动画，再用离线报告对比修改前后的画面。
+
+## 控件
+
+- [按钮](https://sinhong2011.github.io/dracula/guide/zh-hans/components/button.md): 试按保存、取消和删除，比较三种按钮样式。
+- [按钮组](https://sinhong2011.github.io/dracula/guide/zh-hans/components/button-group.md): 用一组相连的按钮缩小、重置或放大文字。
+- [开关](https://sinhong2011.github.io/dracula/guide/zh-hans/components/switch.md): 开启或关闭自动保存。
+- [复选框](https://sinhong2011.github.io/dracula/guide/zh-hans/components/checkbox.md): 选择邮件更新、推送通知，或同时开启两者。
+- [单选组](https://sinhong2011.github.io/dracula/guide/zh-hans/components/radio-group.md): 点击选项或使用方向键选择通知频率。
+- [分段控件](https://sinhong2011.github.io/dracula/guide/zh-hans/components/segmented.md): 切换日、周、月三种范围。
+- [滑块](https://sinhong2011.github.io/dracula/guide/zh-hans/components/slider.md): 拖动滑块或用方向键调整百分比。
+- [输入框](https://sinhong2011.github.io/dracula/guide/zh-hans/components/field.md): 输入消息后按 Enter 提交。
+- [菜单](https://sinhong2011.github.io/dracula/guide/zh-hans/components/menu.md): 试着在菜单中切换语言。这里只会改变示例中的选项，文档语言保持不变。
+
+## 表单
+
+- [步进器](https://sinhong2011.github.io/dracula/guide/zh-hans/components/stepper.md): 将数量调整为 1 到 9，达到上下限时对应的按钮会禁用。
+- [评分](https://sinhong2011.github.io/dracula/guide/zh-hans/components/rating.md): 点击星星或使用方向键评分。
+- [搜索框](https://sinhong2011.github.io/dracula/guide/zh-hans/components/search-field.md): 输入文字筛选文件。按 Enter 选择第一条结果，按 Esc 清空搜索框。
+- [标签组](https://sinhong2011.github.io/dracula/guide/zh-hans/components/tag-group.md): 同时选择多个标签，也能逐一取消。
+- [色板选择器](https://sinhong2011.github.io/dracula/guide/zh-hans/components/swatch-picker.md): 点击色板或使用方向键选色，查看对应的十六进制色值。
+- [列表框](https://sinhong2011.github.io/dracula/guide/zh-hans/components/listbox.md): 点击选项或使用方向键、Home、End 选择文字大小。
+- [时间选择器](https://sinhong2011.github.io/dracula/guide/zh-hans/components/time-picker.md): 分别调整每日提醒的小时和分钟。
+
+## 数据展示
+
+- [徽章](https://sinhong2011.github.io/dracula/guide/zh-hans/components/badge.md): 将草稿送审再发布，观察状态徽章的变化。
+- [头像](https://sinhong2011.github.io/dracula/guide/zh-hans/components/avatar.md): 切换人物，查看圆形头像中的姓名缩写。
+- [头像组](https://sinhong2011.github.io/dracula/guide/zh-hans/components/avatar-group.md): 展开头像组，查看其余成员的姓名缩写。
+- [折叠面板](https://sinhong2011.github.io/dracula/guide/zh-hans/components/accordion.md): 点击问题展开答案，再点一次即可收起。
+- [可折叠区块](https://sinhong2011.github.io/dracula/guide/zh-hans/components/collapsible.md): 点击标题展开或隐藏文件详情。
+- [键帽](https://sinhong2011.github.io/dracula/guide/zh-hans/components/kbd.md): 切换 Windows 和 macOS 的快捷键标签。
+- [统计卡](https://sinhong2011.github.io/dracula/guide/zh-hans/components/stat-card.md): 切换两周的活跃用户人数，查看每周的变化幅度。
+- [空状态](https://sinhong2011.github.io/dracula/guide/zh-hans/components/empty-state.md): 添加示例文件，再将它移除以返回空状态。
+
+## 导航
+
+- [面包屑](https://sinhong2011.github.io/dracula/guide/zh-hans/components/breadcrumb.md): 点击上级文件夹，再重置路径回到“照片”。
+- [分页](https://sinhong2011.github.io/dracula/guide/zh-hans/components/pagination.md): 点击页码直接跳页，或用箭头逐页浏览。
+- [选项卡](https://sinhong2011.github.io/dracula/guide/zh-hans/components/tabs.md): 点击选项卡或使用方向键切换邮箱。
+
+## 图表
+
+- [趋势图](https://sinhong2011.github.io/dracula/guide/zh-hans/components/sparkline.md): 切换时间范围，比较 17 个样本的峰值。
+- [双向柱状图](https://sinhong2011.github.io/dracula/guide/zh-hans/components/bars.md): 沿着同一条中轴比较传入与传出流量。
+- [进度环](https://sinhong2011.github.io/dracula/guide/zh-hans/components/ring.md): 按 +10 让圆弧顺时针延伸，按 −10 缩短圆弧。
+- [进度条](https://sinhong2011.github.io/dracula/guide/zh-hans/components/progress.md): 用 −10 和 +10 调整百分比，观察进度条的长度。
+- [柱状图](https://sinhong2011.github.io/dracula/guide/zh-hans/components/bar-chart.md): 切换两周的数据，比较每天的任务数。
+- [面积图](https://sinhong2011.github.io/dracula/guide/zh-hans/components/area-chart.md): 比较今年和去年每月的用户人数。
+- [环形图](https://sinhong2011.github.io/dracula/guide/zh-hans/components/donut-chart.md): 比较个人和团队空间中各类文件的占比。
+- [热力图](https://sinhong2011.github.io/dracula/guide/zh-hans/components/heatmap.md): 查看两个项目在 48 天内的提交活动。
+- [仪表](https://sinhong2011.github.io/dracula/guide/zh-hans/components/gauge.md): 调整存储空间用量，观察半圆仪表的变化。
+- [占比图](https://sinhong2011.github.io/dracula/guide/zh-hans/components/breakdown-chart.md): 比较专注工作、会议和行政事务各占多少时间。
+
+## 状态反馈
+
+- [行内提示](https://sinhong2011.github.io/dracula/guide/zh-hans/components/notice.md): 比较一般、成功和错误提示在页面中的样式。
+- [横幅](https://sinhong2011.github.io/dracula/guide/zh-hans/components/banner.md): 关闭更新公告，再次显示横幅。
+- [短时通知](https://sinhong2011.github.io/dracula/guide/zh-hans/components/toast.md): 显示保存确认通知，2.4 秒后自动清除。
+- [对话框](https://sinhong2011.github.io/dracula/guide/zh-hans/components/dialog.md): 打开对话框，选择确认或取消。
+- [工具提示](https://sinhong2011.github.io/dracula/guide/zh-hans/components/tooltip.md): 将鼠标移到“存储空间”、按 Tab 聚焦或轻触按钮，即可查看用量。按 Esc 关闭提示。
+- [骨架屏](https://sinhong2011.github.io/dracula/guide/zh-hans/components/skeleton.md): 在加载中的骨架屏和完整个人资料之间切换。
+- [进度跟踪](https://sinhong2011.github.io/dracula/guide/zh-hans/components/progress-tracker.md): 逐步完成账户设置，再重置流程。
+
+## 动效
+
+- [导航](https://sinhong2011.github.io/dracula/guide/zh-hans/components/navigation.md): 重播导航项的短距离入场动画。
+- [面板](https://sinhong2011.github.io/dracula/guide/zh-hans/components/pane.md): 重播内容面板向上滑动并淡入的效果。
+- [弹出窗口](https://sinhong2011.github.io/dracula/guide/zh-hans/components/popup.md): 重播弹出窗口从上方滑入的效果。
+- [控件](https://sinhong2011.github.io/dracula/guide/zh-hans/components/control.md): 切换同一控件的颜色与圆角半径。
