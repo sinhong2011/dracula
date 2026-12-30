@@ -34,7 +34,7 @@ const templates = {
   sidebar: ['Journal', 'sidebar', 'sidebar', 'A trail journal with animated navigation and a separate progress value for each trail.'],
   dashboard: ['Focus', 'dashboard', 'dashboard', 'A focus log with a weekly chart and a live progress summary.'],
   'multi-window': ['ColorDesk', 'multi_window', 'multi-window', 'A color picker with a floating panel that shares state with the main window.'],
-  tray: ['MyTimer', 'traydemo', '', 'A Windows utility with translated tray labels. If the tray is unavailable, closing the window quits the app.']
+  tray: ['MyTimer', 'traydemo', '', 'A localized Windows tray utility. The main branch also supports the macOS menu bar. Click the icon to restore the window or right-click for the menu.']
 };
 const choices = document.querySelectorAll('#choices button');
 for (const button of choices) {

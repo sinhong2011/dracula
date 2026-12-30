@@ -45,7 +45,9 @@ try {
             }
         }
     }
-    Copy-Item -LiteralPath "$root/pkg/dracula_tray/tray.c" -Destination "$kit/pkg/dracula_tray/tray.c"
+    foreach ($file in 'tray.c','tray_mac.m') {
+        Copy-Item -LiteralPath "$root/pkg/dracula_tray/$file" -Destination "$kit/pkg/dracula_tray/$file"
+    }
 
     Push-Location -LiteralPath "$root/cli"
     try {

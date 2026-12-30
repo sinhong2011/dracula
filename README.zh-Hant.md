@@ -90,7 +90,7 @@ Set-Location dracula
 | --- | --- |
 | `dracula gallery` | 開啟[元件庫](examples/gallery)，試用元件並複製範例。 |
 | `dracula add i18n` | 在 `app/translations.blood` 建立翻譯函式與測試。 |
-| `dracula add tray` | 安裝 Windows 系統匣套件，依[範例](examples/traydemo/main.blood)接上事件迴圈。 |
+| `dracula add tray` | 安裝 Windows 系統匣與 macOS 選單列套件（macOS 需用 main），依[範例](examples/traydemo/main.blood)接上事件迴圈。 |
 | `dracula update` | 從已安裝的 CLI 同步框架套件。升級 CLI 請重新執行新版安裝程式。 |
 | `dracula package` | 在 `dist/` 產生目前平台的發行 ZIP 與 SHA-256 校驗碼。 |
 
@@ -138,7 +138,7 @@ pub fn main() -> u8 {
 | 自訂原生事件迴圈與處理順序 | [Pump](pkg/dracula/pump.blood) · [事件測試](pkg/dracula/pump_tests.blood) |
 | 轉場、滑桿與圖表 | [動效](pkg/dracula/motion.blood) · [控制項](pkg/dracula/adjust.blood) · [圖表](pkg/dracula/charts.blood) |
 | 繁中、簡中與英文介面 | [語系與格式化](pkg/dracula/i18n.blood) · [翻譯測試](pkg/dracula/i18n_tests.blood) |
-| Windows 多語系統匣選單 | [系統匣範例](examples/traydemo/main.blood) · 在框架根目錄執行 `./dracula.ps1 run -Tray` |
+| Windows 系統匣與 macOS 選單列的多語選單（main） | [系統匣範例](examples/traydemo/main.blood) · 在框架根目錄執行 `./dracula.ps1 run -Tray` |
 
 ## 建置與分析
 
@@ -150,7 +150,7 @@ pub fn main() -> u8 {
 | `./dracula.ps1 build --watch --profile` | 存檔後自動建置，顯示編譯耗時與快取命中次數。要使用新版執行檔，請自行重啟程式。 |
 | `./dracula.ps1 cache stats` | 分別顯示工作區與共用快取的空間用量。 |
 | `./dracula.ps1 cache clean --dry-run` | 預估目前工作區可釋放的空間。 |
-| `./dracula.ps1 ui-review capture` | [擷取原生與 WebUI 畫面、比對像素並檢查動效](docs/ui-review.md)（main，英文指南）。 |
+| `./dracula.ps1 ui-review capture` | [擷取桌面視窗、系統選單、離屏畫面與 WebUI，並檢查動效](docs/ui-review.md)（main，英文指南）。 |
 
 回到 Dracula 根目錄執行 `./dracula.ps1 sync ../MyNotes`，即可更新框架套件。同步前會檢查本機修改，保留應用程式、建置腳本與 Blood 鎖檔。
 
@@ -171,7 +171,7 @@ pub fn main() -> u8 {
 
 ---
 
-[開發指南](docs/guide.zh-Hant.md) · [既有專案接入指南](docs/adoption.md) · [核心套件](pkg/dracula) · [Windows 系統匣外掛](pkg/dracula_tray)
+[開發指南](docs/guide.zh-Hant.md) · [既有專案接入指南](docs/adoption.md) · [核心套件](pkg/dracula) · [系統匣與選單列外掛](pkg/dracula_tray)
 
 Dracula 的桌面 API 與 CLI 設計參考了 [MyGo](https://github.com/egoist/mygo) 和 [Native Shell](https://github.com/longbridge/nsh)。
 

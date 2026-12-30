@@ -90,7 +90,7 @@ Set-Location dracula
 | --- | --- |
 | `dracula gallery` | 打开[组件库](examples/gallery)，试用组件并复制示例。 |
 | `dracula add i18n` | 在 `app/translations.blood` 创建翻译函数和测试。 |
-| `dracula add tray` | 安装 Windows 托盘包，按[示例](examples/traydemo/main.blood)接入事件循环。 |
+| `dracula add tray` | 安装 Windows 托盘与 macOS 菜单栏包（macOS 需使用 main），按[示例](examples/traydemo/main.blood)接入事件循环。 |
 | `dracula update` | 从已安装的 CLI 同步框架包。升级 CLI 请重新运行新版安装程序。 |
 | `dracula package` | 在 `dist/` 生成当前平台的发行 ZIP 和 SHA-256 校验值。 |
 
@@ -138,7 +138,7 @@ pub fn main() -> u8 {
 | 控制事件顺序或接入原生宿主的事件循环 | [Pump](pkg/dracula/pump.blood) · [事件测试](pkg/dracula/pump_tests.blood) |
 | 转场动画、滑块或图表 | [动效](pkg/dracula/motion.blood) · [控件](pkg/dracula/adjust.blood) · [图表](pkg/dracula/charts.blood) |
 | 英文、繁体中文和简体中文界面 | [语言选择和文本格式化](pkg/dracula/i18n.blood) · [翻译测试](pkg/dracula/i18n_tests.blood) |
-| 支持多语言的 Windows 系统托盘菜单 | [托盘示例](examples/traydemo/main.blood) · 在仓库根目录运行 `./dracula.ps1 run -Tray` |
+| Windows 托盘与 macOS 菜单栏的多语言菜单（main） | [托盘示例](examples/traydemo/main.blood) · 在仓库根目录运行 `./dracula.ps1 run -Tray` |
 
 ## 构建应用与查看缓存
 
@@ -150,7 +150,7 @@ pub fn main() -> u8 {
 | `./dracula.ps1 build --watch --profile` | 保存文件后自动重新构建，显示编译耗时和缓存命中情况。需手动重启应用才能运行新版本。 |
 | `./dracula.ps1 cache stats` | 分别显示当前工作区缓存和共享缓存的占用情况。 |
 | `./dracula.ps1 cache clean --dry-run` | 估算清理当前工作区缓存可释放的空间。 |
-| `./dracula.ps1 ui-review capture` | [截取原生和 WebUI 画面、比较像素并检查动效](docs/ui-review.md)（main，英文指南）。 |
+| `./dracula.ps1 ui-review capture` | [截取桌面窗口、系统菜单、离屏画面与 WebUI，并检查动效](docs/ui-review.md)（main，英文指南）。 |
 
 要更新框架包，请在 Dracula 仓库根目录运行 `./dracula.ps1 sync ../MyNotes`。同步前会检查本地修改，应用代码、构建脚本和 Blood 锁文件都会保留。
 
@@ -171,7 +171,7 @@ pub fn main() -> u8 {
 
 ---
 
-[接入指南（繁体中文）](docs/adoption.md) · [开发指南（繁体中文）](docs/guide.zh-Hant.md) · [核心包](pkg/dracula) · [Windows 托盘插件](pkg/dracula_tray)
+[接入指南（繁体中文）](docs/adoption.md) · [开发指南（繁体中文）](docs/guide.zh-Hant.md) · [核心包](pkg/dracula) · [托盘与菜单栏插件](pkg/dracula_tray)
 
 Dracula 的桌面 API 和命令行工具设计参考了 [MyGo](https://github.com/egoist/mygo) 和 [Native Shell](https://github.com/longbridge/nsh)。
 

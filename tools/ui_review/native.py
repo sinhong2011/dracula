@@ -12,10 +12,13 @@ import tempfile
 import zlib
 
 
-def validate(screen: dict) -> None:
-    entry = screen.get("entry")
+def validate_entry(entry: str) -> None:
     if not isinstance(entry, str) or not re.fullmatch(r"(?:[A-Za-z_][A-Za-z0-9_]*\.)+main", entry):
         raise ValueError("Native screens require a Blood entry such as app.preview.main")
+
+
+def validate(screen: dict) -> None:
+    validate_entry(screen.get("entry"))
     # Accept Unicode basenames but never a path, drive, wildcard or Windows device.
     for key, ext in (("png", "png"), ("traceFile", "json")):
         if key == "traceFile" and key not in screen:
@@ -104,10 +107,8 @@ def _png(path: Path) -> tuple[bytes, int, int]:
     raise ValueError(f"Corrupt or truncated screenshot in {path.name}")
 
 
-def capture(project: Path, config: dict, screen: dict, dest: Path) -> dict:
-    if config.get("target", {}).get("kind") != "native":
-        raise ValueError("To run a Blood preview, explicitly select a native target")
-    validate(screen)
+def build(project: Path, entry: str, exe: Path) -> None:
+    validate_entry(entry)
     project = project.resolve()
     if not (project / "workspace.blood").is_file():
         raise ValueError("Native capture requires a Blood workspace with workspace.blood")
@@ -115,12 +116,19 @@ def capture(project: Path, config: dict, screen: dict, dest: Path) -> dict:
     if not shell:
         raise RuntimeError("Native capture requires PowerShell 7 (pwsh)")
     worker = Path(__file__).resolve().parents[1] / "blood.ps1"
+    _run([shell, "-NoProfile", "-NonInteractive", "-File", worker, "-Command", "ui-review",
+          "-Workspace", project, "-Entry", entry, "-PreviewBinary", exe],
+         exe.parent, "Blood preview build", 300)
+
+
+def capture(project: Path, config: dict, screen: dict, dest: Path) -> dict:
+    if config.get("target", {}).get("kind") != "native":
+        raise ValueError("To run a Blood preview, explicitly select a native target")
+    validate(screen)
     with tempfile.TemporaryDirectory(prefix="dracula-review-") as folder:
         work = Path(folder).resolve()
         exe = work / ("preview.exe" if os.name == "nt" else "preview")
-        _run([shell, "-NoProfile", "-NonInteractive", "-File", worker, "-Command", "ui-review",
-              "-Workspace", project, "-Entry", screen["entry"], "-PreviewBinary", exe],
-             work, "Blood preview build", 300)
+        build(project, screen["entry"], exe)
         _run([exe], work, "Native preview", 30)
         data, width, height = _png(work / screen["png"])
         traces = _traces(work / screen["traceFile"]) if "traceFile" in screen else []

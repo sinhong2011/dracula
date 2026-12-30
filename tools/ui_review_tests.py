@@ -6,10 +6,13 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/ui_review"))
 import browser
+import desktop
+import desktop_macos
 import native
 from compare import pixels, score
 from report import write_report
@@ -46,11 +49,70 @@ class ReviewTests(unittest.TestCase):
         before = self.config.read_bytes()
         self.assertFalse(self.cli("init")["created"])
         self.cli("init", "--native", code=2)
+        self.cli("init", "--desktop", code=2)
         self.assertEqual(self.config.read_bytes(), before)
         self.cli("capture", "--screen", "typo", code=2)
         self.cli("init", "--config", "../file", code=2)
         self.cli("report", "--run-id", "../file", code=2)
         self.assertFalse((self.project / "file.json").exists())
+
+    def test_desktop_is_explicit_and_only_accepts_blood_entries(self):
+        folder = self.project / "app"
+        folder.mkdir()
+        (folder / "package.blood").write_text('Package { entry: "app.main" }')
+        (folder / "main.blood").write_text("dracula.tray.open(title, show, quit)")
+        self.assertEqual(self.cli("init")["target"]["kind"], "web")
+        created = self.cli("init", "--config", "desktop", "--desktop")
+        self.assertEqual(created["screens"], ["tray-window", "tray-menu"])
+        path = Path(created["config"])
+        config = json.loads(path.read_text())
+        menu = config["screens"]["tray-menu"]
+        desktop.validate(menu)
+        for change in ({"entry":"../external.main"}, {"entry":"--help"}, {"pid":123},
+                       {"surface":"monitor"}, {"command":"something"}, {"png":"elsewhere.png"}):
+            with self.assertRaises(ValueError):
+                desktop.validate({**menu, **change})
+        menu["entry"] = "invalid"
+        path.write_text(json.dumps(config))
+        run = self.cli("capture", "--config", "desktop", "--screen", "tray-menu", code=1)
+        self.assertEqual([s["status"] for s in run["screens"]], ["skipped", "failed"])
+        self.assertIn("Blood entry", run["screens"][1]["error"])
+
+    def test_desktop_reuses_binary_and_isolates_each_child(self):
+        from PIL import Image
+        calls = []
+        def launch(exe, work, screen, frame):
+            calls.append(work)
+            self.assertTrue(exe.parent.is_dir())
+            self.assertFalse(frame.exists())
+            Image.new("RGB", (3, 2), "red").save(frame)
+            return {"width": 3, "height": 2}
+
+        config = {"target": {"kind":"desktop"}}
+        with patch("desktop.sys.platform", "win32"), patch("desktop.native.build") as build:
+            with desktop.Desktop(self.project, config) as driver:
+                driver.launch = launch
+                for surface in ("window", "tray-menu"):
+                    screen = {"entry":"app.main", "surface":surface}
+                    result = driver.capture(surface, screen, self.project / f"{surface}.png")
+                    self.assertEqual(result["surface"], surface)
+                    self.assertFalse(result["content_only"])
+                build.assert_called_once()
+        self.assertNotEqual(*calls)
+        self.assertFalse(any(p.exists() for p in calls))
+
+    def test_mac_runner_preparation_changes_only_the_private_copy(self):
+        runner = ROOT / "pkg/dracula/app.blood"
+        original = runner.read_bytes()
+        for surface in ("window", "tray-menu"):
+            work = self.project / surface
+            work.mkdir()
+            root = desktop_macos.prepare(ROOT, work, {"entry":"traydemo.main", "surface":surface})
+            modified = (root / "pkg/dracula/app.blood").read_text(encoding="utf-8")
+            self.assertIn("options.screen_share_private", modified)
+            self.assertEqual((root / "pkg/dracula/desktop_macos.m").exists(), surface == "tray-menu")
+            self.assertFalse((root / ".git").exists())
+        self.assertEqual(original, runner.read_bytes())
 
     def test_capture_compare_accept_and_drift(self):
         self.web()

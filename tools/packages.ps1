@@ -45,7 +45,7 @@ foreach ($pkg in $packages) {
         if ($EnableTray -and $pkg -eq 'dracula_tray' -and $path -eq "$Target/$dir" -and !(Test-Path -LiteralPath $path)) { continue }
         if ((Get-Item -LiteralPath $path).LinkType) { throw "Linked folder: $path" }
     }
-    $sources = @(Get-ChildItem -LiteralPath "$root/$dir" -File | Where-Object Extension -In '.blood','.c','.h')
+    $sources = @(Get-ChildItem -LiteralPath "$root/$dir" -File | Where-Object Extension -In '.blood','.c','.h','.m')
     # Ship the framework notice inside the package, leaving the app's LICENSE alone.
     $sources += Get-Item -LiteralPath "$root/LICENSE"
     foreach ($file in $sources) {

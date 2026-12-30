@@ -21,7 +21,7 @@ if ($IsWindows) {
 & $env:DRACULA_PYTHON -m playwright install chromium
 ```
 
-Pillow is only needed for pixel comparison. Web capture uses Playwright with installed Chrome first and Playwright Chromium as a fallback. Native capture uses the project's Blood toolchain and the Python standard library. Normal app builds have no new Python requirements.
+Pillow is needed for pixel comparison and Windows desktop capture. Web capture uses Playwright with installed Chrome first and Playwright Chromium as a fallback. Headless capture uses the project's Blood toolchain and the Python standard library. Normal app builds have no new Python requirements.
 
 ```powershell
 # Capture the local WASM gallery, interactive replies and streaming states.
@@ -33,6 +33,8 @@ Pillow is only needed for pixel comparison. Web capture uses Playwright with ins
 # Run Blood's headless previews after setting up the native toolchain.
 ./dracula.ps1 fetch
 ./dracula.ps1 ui-review capture --config native
+# In a logged-in desktop session, launch the Starter and Tray examples.
+./dracula.ps1 ui-review capture --config desktop
 ```
 
 Open the printed `index.html` in a browser. Its screenshots and graphs work offline. The report can contain private UI content or diagnostic messages. Inspect it before sharing. Run only trusted projects, as capture runs page code or compiles and executes the selected Blood entry.
@@ -118,6 +120,30 @@ A new Starter app has `app.preview.main`, which writes `app.png`. For other apps
 For motion, `traceFile` names an additional JSON file written by the preview. [The motion example](https://github.com/sinhong2011/dracula/blob/main/examples/motion_preview/main.blood) sends input and ticks the real Blood scene every 16 ms. Each trace has `name`, `expect` and `frames`. Frame rows contain elapsed milliseconds, height in pixels, opacity from 0 to 1, and an inert boolean. Native ticks measure animation state, independent of display refresh rate.
 
 Both targets check dismissal from a visible element taller than 5 px to at most 5 px. `exit` requires an intermediate frame with both shrinking and fading, and inactive controls during dismissal. `instant` rejects intermediate motion. Use it to test reduced motion explicitly.
+
+### Desktop windows and tray menus
+
+Use a signed-in desktop session with the Blood toolchain. This mode launches each trusted entry in its own process. A window, system icon or menu can briefly appear. Use test data and an app that is safe to start and close. The process runs with your usual permissions and can access normal application data.
+
+The checkout includes [three desktop scenarios](https://github.com/sinhong2011/dracula/blob/main/.ui-review/desktop.json). In a generated project, create a separate configuration once.
+
+```powershell
+./dracula.ps1 ui-review init --desktop --config desktop
+./dracula.ps1 ui-review capture --config desktop
+# In a Tray template, recheck just the popup.
+./dracula.ps1 ui-review capture --config desktop --screen tray-menu
+```
+
+Use `target.kind` of `desktop`, an application `entry` such as `app.main` and a `surface` of `window` or `tray-menu`. Each screen can also declare `files`. Both adapters limit capture to the app that the CLI builds and starts. Keep baselines separate by platform, configuration and display settings.
+
+| Host | Window | Tray menu |
+| --- | --- | --- |
+| Windows | Captures the first visible Blood window, including its title bar, with PrintWindow. Waits for two matching painted frames. | Opens the app's own Dracula tray popup at a fixed anchor and captures that popup alone. |
+| macOS | Saves the primary window's Blood-rendered content from a live, hidden AppKit window. The system title bar and separately hosted views are excluded. | Captures the open NSMenu content against its system background color. macOS blur and shadows are excluded. |
+
+On macOS the CLI prepares a temporary copy of the local package sources and adds a one-shot capture to the Dracula runner. The original files stay untouched. Use a single-window `dracula.run` or `dracula.next` app with vendored Dracula sources. Custom runners, private windows, nested third-party packages and embedded WebViews are outside this adapter's scope. Use the WebUI configuration to review hosted HTML and the headless configuration for repeatable motion traces.
+
+The [Tray template](https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood) reopens the window on a primary click. Right-click the icon to show the localized menu. macOS also accepts Control-click. Keep the app event loop running after hiding the window and check that `dracula.tray.open` succeeded before hiding it.
 
 ## Limit the work
 

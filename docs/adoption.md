@@ -27,7 +27,7 @@ Dep { name: "ui.app", source: .Blood, allow_ffi: true }
 Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
 ```
 
-若要使用 Windows 系統匣外掛，另加工作區成員 `pkg/dracula_tray` 和 [traydemo/package.blood](../examples/traydemo/package.blood) 中的 `dracula.tray` 依賴，下一步使用 `-Tray`。若已有自訂原生選單，可沿用原有實作。
+若要使用 Windows 系統匣或 macOS 選單列外掛，另加工作區成員 `pkg/dracula_tray` 和 [traydemo/package.blood](../examples/traydemo/package.blood) 中的 `dracula.tray` 依賴，下一步使用 `-Tray`。若已有自訂原生選單，可沿用原有實作。
 
 ## 2. 安裝並驗證
 
@@ -68,7 +68,7 @@ let status = dracula.format_text(template, ["2", "9"])
 
 切換時用 `dracula.locale_tag(lang)` 取得 `en`、`zh-Hant` 或 `zh-Hans` 供應用程式儲存。原生選單、工具提示和通知應使用同一個語言設定，更新標題時保留命令 ID。測試時在選單開啟、視窗收起及重新啟動後分別檢查語言和未送出的輸入。
 
-[Windows 系統匣外掛](../pkg/dracula_tray/tray.blood) 每個 UI 執行緒支援一個圖示。在同一執行緒呼叫 `open`、`poll`、`close`，視窗收起後仍要輪詢。標籤長度為 1 到 127 個 UTF-16 編碼單元，且不可含 NUL。若語言變更，先關閉圖示，再用新標籤重新註冊。僅在 `open` 成功時允許收起視窗，註冊失敗時要讓使用者能回到主視窗。非 Windows 平台的 `supported()` 和 `open()` 都回傳 `false`。
+[系統匣外掛](../pkg/dracula_tray/tray.blood) 在 Windows 的每個 UI 執行緒支援一個圖示。macOS 需在主執行緒操作，隱藏視窗後仍須執行 AppKit 事件迴圈。在同一執行緒呼叫 `open`、`poll`、`close`，視窗收起後仍要輪詢。標籤長度為 1 到 127 個 UTF-16 編碼單元，且不可含 NUL。若語言變更，先關閉圖示，再用新標籤重新註冊。僅在 `open` 成功時允許收起視窗，註冊失敗時要讓使用者能回到主視窗。點選圖示可還原視窗，按右鍵可開啟選單。macOS 也支援按住 Control 點選。
 
 ### 頁面轉場與輸入焦點
 

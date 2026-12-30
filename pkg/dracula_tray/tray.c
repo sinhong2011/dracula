@@ -1,6 +1,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -44,15 +47,22 @@ static bool install(void) {
     return true;
 }
 
-static UINT menu(HWND owner) {
+static UINT menu(HWND owner, WPARAM anchor) {
     POINT point;
-    if (!GetCursorPos(&point)) return 0;
+    // The review runner sends a deterministic anchor to its own hidden owner.
+    // Ordinary clicks still open at the user's cursor and activate the owner.
+    WCHAR mode[2];
+    bool review = GetEnvironmentVariableW(L"DRACULA_UI_REVIEW", mode, 2) == 1 && mode[0] == L'1';
+    if (review) {
+        point.x = (short)LOWORD(anchor);
+        point.y = (short)HIWORD(anchor);
+    } else if (!GetCursorPos(&point)) return 0;
     HMENU popup = CreatePopupMenu();
     if (!popup) return 0;
     UINT command = 0;
     if (AppendMenuW(popup, MF_STRING, SHOW, tray.show) &&
         AppendMenuW(popup, MF_STRING, QUIT, tray.quit)) {
-        SetForegroundWindow(owner);
+        if (!review) SetForegroundWindow(owner);
         command = TrackPopupMenu(popup, TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
                                  point.x, point.y, 0, owner, NULL);
         PostMessageW(owner, WM_NULL, 0, 0);
@@ -75,7 +85,7 @@ static LRESULT CALLBACK receive(HWND hwnd, UINT message, WPARAM wp, LPARAM lp) {
         if (event == NIN_SELECT || event == NIN_KEYSELECT || event == WM_LBUTTONUP)
             command = SHOW;
         if (event == (tray.version4 ? WM_CONTEXTMENU : WM_RBUTTONUP))
-            command = menu(hwnd);
+            command = menu(hwnd, wp);
         if (command && tray.pending != QUIT) tray.pending = command;
         return 0;
     }
@@ -133,7 +143,7 @@ uint32_t dracula_tray_poll(void) {
     tray.pending = 0;
     return event;
 }
-#else
+#elif !defined(__APPLE__) || !TARGET_OS_OSX
 // Unsupported desktop hosts keep the same ABI so callers can explicitly branch.
 bool dracula_tray_supported(void) { return false; }
 bool dracula_tray_valid_label(const uint8_t *p, size_t n) { (void)p; (void)n; return false; }

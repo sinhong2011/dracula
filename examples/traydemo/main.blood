@@ -3,6 +3,7 @@ namespace traydemo
 const TITLE: str = "Dracula Tray"
 // Set the window and native tray menu language together at startup.
 const LANGUAGE: str = "zh-Hant"
+priv const OS_MACOS: u8 = 1u8
 
 @derive(Copy)
 struct Model {
@@ -28,13 +29,23 @@ fn count_label(lang: dracula.Locale, count: u64) -> str {
 }
 
 fn close_hint(lang: dracula.Locale, tray: bool) -> str {
-    if tray {
-        dracula.tr(lang, "Close to hide. Click the tray icon to reopen.",
-            "關閉視窗會收至系統匣，點選圖示即可還原。", "关闭窗口会最小化到托盘，点击图标即可还原。")
-    } else {
-        dracula.tr(lang, "Tray unavailable. Closing the window quits the app.",
-            "系統匣無法使用。關閉視窗會直接離開。", "系统托盘不可用。关闭窗口将退出应用。")
+    if !tray {
+        return dracula.tr(lang, "Icon unavailable. Closing the window quits the app.",
+            "無法建立圖示。關閉視窗會直接離開。", "无法创建图标。关闭窗口将退出应用。")
     }
+    if std.os.target_os() == OS_MACOS {
+        return dracula.tr(lang, "Click the menu bar icon to reopen. Control-click for options.",
+            "點選選單列圖示可還原視窗，按住 Control 點選可開啟選單。",
+            "点击菜单栏图标可还原窗口，按住 Control 点击可打开菜单。")
+    }
+    dracula.tr(lang, "Click the tray icon to reopen. Right-click for options.",
+        "點選系統匣圖示可還原視窗，按右鍵可開啟選單。",
+        "点击托盘图标可还原窗口，右键点击可打开菜单。")
+}
+
+fn hide_label(lang: dracula.Locale) -> str {
+    if std.os.target_os() == OS_MACOS { return dracula.tr(lang, "Hide window", "隱藏視窗", "隐藏窗口") }
+    dracula.tr(lang, "Hide to tray", "收至系統匣", "隐藏到托盘")
 }
 
 fn subscribe(app: dracula.App<Model>, mut sh: ui.app.Shell<ui.app.Main, Msg>) {
@@ -52,7 +63,7 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
         v.row("buttons", ui.Box { gap: 10.0 }) { mut v =>
             dracula.action(mut v, p, "add", dracula.tr(lang, "Add one", "加一", "加一"), .Primary, Msg.Count)
             if app.state.tray {
-                dracula.action(mut v, p, "hide", dracula.tr(lang, "Hide to tray", "收至系統匣", "隐藏到托盘"), .Plain, Msg.Close)
+                dracula.action(mut v, p, "hide", hide_label(lang), .Plain, Msg.Close)
             }
             dracula.action(mut v, p, "quit", quit_label(lang), .Quiet, Msg.Quit)
         }

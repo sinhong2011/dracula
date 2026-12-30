@@ -2,7 +2,7 @@
 
 [回到首頁](../README.zh-Hant.md) · [既有專案接入指南](adoption.md) · [建置分析與快取](#建置分析與快取) · [開發與驗證](#開發與驗證)
 
-用 Blood 寫原生桌面工具。新專案直接從 `app/main.blood` 的狀態、畫面與事件開始。視窗生命週期、主題、通知、剪貼簿回饋、輸入與測試工具由 `dracula` 提供。Windows 系統匣是獨立的 `dracula.tray` 套件。
+用 Blood 寫原生桌面工具。新專案直接從 `app/main.blood` 的狀態、畫面與事件開始。視窗生命週期、主題、通知、剪貼簿回饋、輸入與測試工具由 `dracula` 提供。Windows 系統匣與 macOS 選單列共用獨立的 `dracula.tray` 套件。
 
 以 [MyGo 的桌面 API 與 CLI](https://github.com/egoist/mygo) 和 [Native Shell 的共用元件與狀態](https://github.com/longbridge/nsh) 為設計參考。實作直接使用 Blood 的 `ui.View`、`ui.Scene` 與 `ui.app.Runner`。專案不依賴 Go、Rust、Node 或 WebView。
 
@@ -25,7 +25,7 @@ Set-Location ../MyNotes
 - 從 Dracula 根目錄執行 `./dracula.ps1 new ../MyTimer -Tray` 可建立[常駐工具](../examples/traydemo/main.blood)。按關閉會收至系統匣，點圖示可還原。若無法註冊圖示，關閉視窗會退出。
 - 在產生的專案執行 `./dracula.ps1 build -Release`，Windows 輸出為 `dist/MyNotes.exe`。視窗名稱在 `app/main.blood` 的 `TITLE`，版本和 Windows 產品資訊在 `app/package.blood`。
 
-[Blood **0.0.26**](https://github.com/anomalyco/blood/releases/tag/v0.0.26) 的桌面套件已在 Windows x64 和 Apple M1 Pro（macOS 27.3）執行原生測試。Windows 系統匣外掛只在 Windows 啟用。Windows 建置使用 LLVM Clang、lld-link、Visual Studio C++ x64 Build Tools 和 Windows SDK。指令先讀 `BLOOD_EXE`，再查找 `%LOCALAPPDATA%\Programs\Blood-0.0.26\bin\blood.exe` 與 PATH。初次使用若缺少鎖定的 Blood 套件，先執行 `./dracula.ps1 fetch`。
+[Blood **0.0.26**](https://github.com/anomalyco/blood/releases/tag/v0.0.26) 的桌面套件已在 Windows x64 和 Apple M1 Pro（macOS 27.3）執行原生測試。macOS 選單列支援需使用 main 分支，並在主執行緒執行 AppKit 事件迴圈。Windows 建置使用 LLVM Clang、lld-link、Visual Studio C++ x64 Build Tools 和 Windows SDK。指令先讀 `BLOOD_EXE`，再查找 `%LOCALAPPDATA%\Programs\Blood-0.0.26\bin\blood.exe` 與 PATH。初次使用若缺少鎖定的 Blood 套件，先執行 `./dracula.ps1 fetch`。
 
 在 macOS 上也可以直接使用 Blood 與 Xcode Command Line Tools。從框架根目錄執行下列指令。
 

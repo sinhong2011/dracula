@@ -102,6 +102,7 @@ foreach ($name in 'minimal','sidebar','dashboard','multi-window') {
         if ((Get-FileHash -LiteralPath "$dest/app/main.blood").Hash -ne $before -or
             (Get-FileHash -LiteralPath "$dest/app/translations.blood").Hash -ne $translations -or
             [regex]::Matches($manifest,'name: "dracula\.tray"').Count -ne 1 -or
+            !(Test-Path -LiteralPath "$dest/pkg/dracula_tray/tray_mac.m") -or
             !(Test-Path -LiteralPath "$dest/pkg/dracula_tray/tray.c")) {
             throw 'Feature installation changed app files or duplicated a dependency.'
         }

@@ -867,7 +867,7 @@ def outputs():
 
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Visual replies on main]({SITE}genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
-- [UI review on main]({SITE}ui-review.md) — native and WebUI screenshots, pixel comparison, motion checks and JSON results.
+- [UI review on main]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, motion and pixel comparisons.
 - [Component catalog]({SITE}gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Install and create an app]({SITE}#install) — native toolchains and templates.
 - [Git dependency]({REPO}/blob/main/docs/package.md) — package setup and UI permissions for {RELEASE}.
@@ -924,6 +924,11 @@ Run `dracula ui-review capture --json` in a configured project. Read `screens`, 
 and the saved run ID. Use `compare --run-id ID --baseline PREVIOUS_ID` for a temporary
 comparison or `motion --run-id ID` to inspect recorded traces. Approve baselines only
 after visual review. Open the standalone HTML at the path in `report`.
+
+Desktop capture is opt-in and starts real applications. In a trusted checkout, use
+`dracula ui-review capture --config desktop` to inspect the Starter window and the
+Tray example. A generated app can use `ui-review init --desktop --config desktop`.
+For macOS, expect window and menu content only. Use the main branch for menu bar support.
 
 ## Visual replies on main
 

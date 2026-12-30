@@ -12,22 +12,29 @@ test "closed tray can be polled and closed repeatedly" {
         close()
         assert poll() == Event.None
         assert !open("", "Show", "Quit")
+        assert !open("Tray", "", "Quit")
+        assert !open("Tray", "Show", "")
         close()
         assert poll() == Event.None
     }
 }
 
-@target(os: "windows")
-test "UTF-8 labels reject empty, NUL, broken encoding and UTF-16 overflow before creating an icon" {
-    provide { Host } {
-        assert supported()
-        assert Host.valid_label(std.bytes.of_str("打開視窗 🦇"))
-        assert !Host.valid_label(std.bytes.of_str(""))
-        assert !Host.valid_label([65u8, 0u8, 66u8])
-        assert !Host.valid_label([240u8, 159u8])
-        let part = "0123456789012345678901234"
-        let limit = "${part}${part}${part}${part}${part}🦇"
-        assert Host.valid_label(std.bytes.of_str(limit))
-        assert !Host.valid_label(std.bytes.of_str("${limit}x"))
-    }
+priv fn check_labels() needs { Host } {
+    assert supported()
+    assert Host.valid_label(std.bytes.of_str("打開視窗 🦇"))
+    assert !Host.valid_label(std.bytes.of_str(""))
+    assert !Host.valid_label([65u8, 0u8, 66u8])
+    assert !Host.valid_label([240u8, 159u8])
+    assert !Host.valid_label([237u8, 160u8, 128u8])
+    let part = "0123456789012345678901234"
+    let limit = "${part}${part}${part}${part}${part}🦇"
+    assert Host.valid_label(std.bytes.of_str(limit))
+    assert !Host.valid_label(std.bytes.of_str("${limit}x"))
+    assert !Host.valid_label(std.bytes.of_str("\u{feff}${limit}"))
 }
+
+@target(os: "windows")
+test "Windows tray rejects empty, NUL, malformed or overlong labels" { provide { Host } { check_labels() } }
+
+@target(os: "macos")
+test "macOS menu bar rejects empty, NUL, malformed or overlong labels" { provide { Host } { check_labels() } }

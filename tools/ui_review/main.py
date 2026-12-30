@@ -20,7 +20,7 @@ OUT = "dist/ui-review"
 
 def parser():
     root = argparse.ArgumentParser(prog="dracula ui-review", allow_abbrev=False,
-        description="Capture native Blood or local WebUI screens and produce an offline review.",
+        description="Capture headless Blood, desktop windows or local WebUI screens for offline review.",
         epilog="Python 3.10+. Web: pip install playwright, then playwright install chromium. "
                "Compare: pip install Pillow. Run capture only in trusted workspaces.")
     commands = root.add_subparsers(dest="action", required=True)
@@ -40,6 +40,7 @@ def parser():
         if action == "init":
             target = cmd.add_mutually_exclusive_group()
             target.add_argument("--native", action="store_true", help="Blood headless preview")
+            target.add_argument("--desktop", action="store_true", help="Launch a real Blood app and capture its window or tray menu")
             target.add_argument("--web", action="store_true", help="Local static site, including WASM")
         if action in ("capture", "motion", "compare"):
             cmd.add_argument("--screen", action="append", help="Screen name (repeat or comma-separate)")
@@ -85,11 +86,14 @@ def initialize(project, args):
     path = inside(project, ".ui-review", valid_name(args.config) + ".json")
     if path.exists():
         target = read_json(path)["target"]["kind"]
-        if (args.native and target != "native") or (args.web and target != "web"):
+        if any(getattr(args, kind) and target != kind for kind in ("native", "web", "desktop")):
             raise ValueError("Configuration already exists for a different target. Use --config NAME.")
         return {"config": str(path), "created": False}
     root = next((p for p in ("docs", "public", ".", "dist") if (project / p / "index.html").is_file()), None)
-    if args.web or (root and not args.native and not (project / "app/preview.blood").exists()):
+    if args.desktop:
+        from desktop import configuration
+        config = configuration(project)
+    elif args.web or (root and not args.native and not (project / "app/preview.blood").exists()):
         root = root or "."
         config = {"target": {"kind": "web", "root": root}, "viewport": [1440, 900],
                   "theme": "dark", "motion": "full", "screens": {
@@ -208,12 +212,17 @@ def capture(project, args):
         raise ValueError("Run dracula ui-review init first")
     config = read_json(config_path)
     target = config["target"]["kind"]
+    factory = None
     if target == "web":
         import browser as adapter
+        factory = adapter.Browser
+    elif target == "desktop":
+        import desktop as adapter
+        factory = adapter.Desktop
     elif target == "native":
         import native as adapter
     else:
-        raise ValueError("target.kind must be web or native")
+        raise ValueError("target.kind must be web, native or desktop")
     selected, unmapped = plan(project, config, args)
     threshold, tolerance = settings(config)
     now = datetime.now(timezone.utc)
@@ -228,7 +237,7 @@ def capture(project, args):
     run.mkdir(parents=True)
     with ExitStack() as stack:
         driver = None
-        browser_error = None
+        driver_error = None
         for name, screen in config["screens"].items():
             record = {"name": name, "target": target, "status": "skipped"}
             result["screens"].append(record)
@@ -238,14 +247,14 @@ def capture(project, args):
             image = run / f"{name}.png"
             try:
                 adapter.validate(screen)
-                if target == "web":
-                    if browser_error:
-                        raise RuntimeError(browser_error)
+                if factory:
+                    if driver_error:
+                        raise RuntimeError(driver_error)
                     if driver is None:
                         try:
-                            driver = stack.enter_context(adapter.Browser(project, config))
+                            driver = stack.enter_context(factory(project, config))
                         except Exception as exc:
-                            browser_error = str(exc) or type(exc).__name__
+                            driver_error = str(exc) or type(exc).__name__
                             raise
                     metadata = driver.capture(name, screen, image)
                 else:
@@ -357,6 +366,8 @@ def show(result, project):
         print(("Created " if result["created"] else "Kept existing ") + result["config"])
         if result.get("target", {}).get("kind") == "native":
             print("Confirm the headless entry and PNG name, then run dracula ui-review capture.")
+        if result.get("target", {}).get("kind") == "desktop":
+            print("Desktop capture starts real applications. Review each entry before running capture.")
         return
     if "accepted" in result:
         print(f"Approved for {result['platform']}: " + ", ".join(result["accepted"]))

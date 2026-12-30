@@ -217,7 +217,8 @@ dracula dev</pre></div>
     <dl>
       <dt>dracula dev</dt><dd>Fetch dependencies, build and restart on save. Use <code>--offline</code> with a warm cache.</dd>
       <dt>dracula add i18n</dt><dd>Create an editable translations file and test. Built-in helpers support English and both Chinese scripts.</dd>
-      <dt>dracula add tray</dt><dd>Add the Windows tray package to a generated app. Wire up <a href="https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood">open, poll and close</a> in your event loop.</dd>
+      <dt>dracula add tray</dt><dd>Use the Windows tray or, on main, the macOS menu bar. Wire up <a href="https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood">open, poll and close</a> in your event loop.</dd>
+      <dt>dracula ui-review capture</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md">review screenshots and motion</a> offline. Use <code>--config desktop</code> in the checkout to capture the window and tray menu.</dd>
       <dt>dracula test</dt><dd>Run native tests against the locked dependencies.</dd>
       <dt>dracula build --profile</dt><dd>Inspect compiler timings and object reuse. Add <code>--watch</code> to rebuild without launching.</dd>
       <dt>dracula cache stats</dt><dd>Compare project and shared caches. Preview cleanup with <code>dracula cache clean --dry-run</code>.</dd>

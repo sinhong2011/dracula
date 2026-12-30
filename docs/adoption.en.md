@@ -25,7 +25,7 @@ Dep { name: "ui.app", source: .Blood, allow_ffi: true }
 Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
 ```
 
-**Optional Windows tray support** requires the `pkg/dracula_tray` workspace member and the `dracula.tray` dependency from the [tray demo manifest](../examples/traydemo/package.blood). Append `-Tray` to the adoption command below.
+**Optional Windows tray and macOS menu bar support** requires the `pkg/dracula_tray` workspace member and the `dracula.tray` dependency from the [tray demo manifest](../examples/traydemo/package.blood). Append `-Tray` to the adoption command below.
 
 ## 2. Install and verify
 
@@ -51,7 +51,7 @@ Review the `package.lock` changes and run your normal release build. Commit the 
 
 ## 3. Try one feature
 
-- **Localized menus.** Use [`dracula.tr`](../pkg/dracula/i18n.blood) for built-in labels in English, Traditional Chinese, and Simplified Chinese. Keep user text unchanged. For the [Windows tray](../pkg/dracula_tray/tray.blood), close and reopen the icon with translated labels. Only hide the window if registration succeeds.
+- **Localized menus.** Use [`dracula.tr`](../pkg/dracula/i18n.blood) for built-in labels in English, Traditional Chinese, and Simplified Chinese. Keep user text unchanged. For the [tray plugin](../pkg/dracula_tray/tray.blood), close and reopen the icon with translated labels. Only hide the window if registration succeeds. On macOS, call the plugin on the main thread and keep the AppKit event loop running while hidden. A primary click restores the window. A right-click or Control-click opens the menu.
 - **Keyboard focus.** For a panel that needs input immediately, use [`dracula.transition(base, .Pane, true)`](../pkg/dracula/motion.blood). It keeps the slide and skips the fade so the field can take focus on the first frame.
 - **Custom event loops.** Call [`Pump.turn`](../pkg/dracula/pump.blood) after processing native timers and commands. Use `Pump.ordered()` when an editor needs to synchronize selection between individual input events.
 

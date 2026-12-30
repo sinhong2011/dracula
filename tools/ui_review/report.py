@@ -58,7 +58,7 @@ def _evidence(run: Path, manifest: dict) -> str:
 
     screens = []
     for source in manifest.get("screens") or []:
-        item = _fields(source, "name target theme reduced_motion status error reason")
+        item = _fields(source, "name target surface entry content_only theme reduced_motion status error reason")
         viewport = source.get("viewport") or [source.get("width"), source.get("height")]
         if isinstance(viewport, (list, tuple)) and len(viewport) == 2 and all(type(n) is int for n in viewport):
             item["viewport"] = viewport
@@ -312,8 +312,12 @@ function badge(parent, value) {
 function context(s) {
   const size = Array.isArray(s.viewport) && s.viewport.length === 2 && s.viewport.every(present)
     ? s.viewport.join(' × ') : ''
-  const target = s.target === 'web' ? 'Web' : s.target === 'native' ? 'Native' : s.target
-  return [target, s.theme, size, s.reduced_motion && 'Reduced motion'].filter(Boolean).join(' · ')
+  const desktop = s.surface === 'tray-menu'
+    ? (s.content_only ? 'Menu bar · AppKit content' : 'Tray menu')
+    : (s.content_only ? 'Desktop window · Blood content' : 'Desktop window')
+  const target = s.target === 'desktop' ? desktop
+    : s.target === 'web' ? 'Web' : s.target === 'native' ? 'Native' : s.target
+  return [target, s.target === 'desktop' && s.entry, s.theme, size, s.reduced_motion && 'Reduced motion'].filter(Boolean).join(' · ')
 }
 
 function metric(parent, label, value) {

@@ -92,7 +92,7 @@ The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a t
 | --- | --- |
 | `dracula gallery` | Open the [gallery](examples/gallery) and copy editable examples. |
 | `dracula add i18n` | Create a translation helper and test in `app/translations.blood`. |
-| `dracula add tray` | Install the Windows tray dependency. Connect it to your event loop as in the [tray example](examples/traydemo/main.blood). |
+| `dracula add tray` | Install the tray package for Windows or the macOS menu bar (macOS requires main). Connect it to your event loop as in the [tray example](examples/traydemo/main.blood). |
 | `dracula update` | Sync managed packages from your installed kit. Reinstall the CLI to get a newer kit. |
 | `dracula package` | Write a release ZIP and SHA-256 checksum under `dist/` on the current platform. |
 
@@ -140,7 +140,7 @@ To try the counter, replace `app/main.blood` in a new project and update the tas
 | Control over event ordering or a native host loop | [Pump](pkg/dracula/pump.blood) · [Event tests](pkg/dracula/pump_tests.blood) |
 | Transitions, sliders or charts | [Motion](pkg/dracula/motion.blood) · [Controls](pkg/dracula/adjust.blood) · [Charts](pkg/dracula/charts.blood) |
 | English, Traditional Chinese and Simplified Chinese | [Locale and formatting](pkg/dracula/i18n.blood) · [Translation tests](pkg/dracula/i18n_tests.blood) |
-| A localized system tray menu on Windows | [Tray demo](examples/traydemo/main.blood) · Run `./dracula.ps1 run -Tray` in the checkout |
+| Localized menus for Windows and macOS (main) | [Tray demo](examples/traydemo/main.blood) · Run `./dracula.ps1 run -Tray` in the checkout |
 
 ## Build and inspect
 
@@ -152,7 +152,7 @@ Use these commands from the checkout or a generated project.
 | `./dracula.ps1 build --watch --profile` | Rebuilds on save and reports compiler timings and cache hits. Restart the app yourself to run the new build. |
 | `./dracula.ps1 cache stats` | Shows workspace and shared cache usage separately. |
 | `./dracula.ps1 cache clean --dry-run` | Estimates how much space this workspace could free. |
-| `./dracula.ps1 ui-review capture` | [Capture native or WebUI screens, compare pixels and check motion offline](docs/ui-review.md) (main). |
+| `./dracula.ps1 ui-review capture` | [Review desktop windows, tray menus, headless Blood, WebUI and motion offline](docs/ui-review.md) (main). |
 
 From the original checkout, run `./dracula.ps1 sync ../MyNotes` to update the framework packages. Sync checks for local edits first and leaves your app, scripts and Blood lockfile in place.
 
@@ -173,7 +173,7 @@ Run these in the Dracula checkout. The preview renders the starter offscreen to 
 
 ---
 
-[Integration guide](docs/adoption.en.md) · [繁體中文開發指南](docs/guide.zh-Hant.md) · [Core package](pkg/dracula) · [Windows tray plugin](pkg/dracula_tray)
+[Integration guide](docs/adoption.en.md) · [繁體中文開發指南](docs/guide.zh-Hant.md) · [Core package](pkg/dracula) · [Tray plugin](pkg/dracula_tray)
 
 Dracula’s desktop API and CLI draw inspiration from [MyGo](https://github.com/egoist/mygo) and [Native Shell](https://github.com/longbridge/nsh).
 

@@ -117,7 +117,8 @@ Dracula | Native Blood desktop apps
   dracula package                        Create a release ZIP for the current platform
   dracula fetch | check | lint | test    Manage dependencies and verify code
   dracula cache stats | clean --dry-run  Inspect cache usage or preview a cleanup
-  dracula ui-review init                 Configure native or WebUI screenshots
+  dracula ui-review init                 Configure headless Blood or WebUI screenshots
+  dracula ui-review init --desktop       Configure live window and tray menu capture
   dracula ui-review capture              Save screenshots and an offline report
   dracula ui-review compare [--accept]   Compare to approved images or approve a run
   dracula ui-review motion | report      Check transitions or rebuild the HTML report
@@ -142,6 +143,11 @@ Run `dracula ui-review capture --json` in a configured project. Read `screens`, 
 and the saved run ID. Use `compare --run-id ID --baseline PREVIOUS_ID` for a temporary
 comparison or `motion --run-id ID` to inspect recorded traces. Approve baselines only
 after visual review. Open the standalone HTML at the path in `report`.
+
+Desktop capture is opt-in and starts real applications. In a trusted checkout, use
+`dracula ui-review capture --config desktop` to inspect the Starter window and the
+Tray example. A generated app can use `ui-review init --desktop --config desktop`.
+For macOS, expect window and menu content only. Use the main branch for menu bar support.
 
 ## Visual replies on main
 

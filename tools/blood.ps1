@@ -51,7 +51,7 @@ switch ($Command) {
     'lint'  { & $compiler lint --frozen; exit $LASTEXITCODE }
     'test'  { & $compiler test --engine native --frozen $mode; exit $LASTEXITCODE }
     'ui-review' {
-        # The adapter supplies a full headless entry and a private output path.
+        # The review adapter supplies a Blood entry and a private output path.
         & $compiler build $Entry --frozen --dev -o $PreviewBinary
         exit $LASTEXITCODE
     }
