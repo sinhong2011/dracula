@@ -36,6 +36,7 @@
       "collapsible",
       "kbd",
       "stat-card",
+      "data-grid",
       "empty-state"
     ],
     "navigation": [
@@ -4180,6 +4181,108 @@
         "en": "https://sinhong2011.github.io/dracula/reference/breakdown-chart.md",
         "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/breakdown-chart.md",
         "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/breakdown-chart.md"
+      }
+    },
+    {
+      "id": "data-grid",
+      "name": [
+        "Data grid",
+        "資料表格",
+        "数据表格"
+      ],
+      "summary": [
+        "Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.",
+        "點選欄位標題或在標題上按 Enter 排序，使用方向鍵在儲存格間移動。",
+        "点击列标题或在标题上按 Enter 排序，使用方向键在单元格间移动。"
+      ],
+      "hint": [
+        "Start with dracula.GridState {}. In update, store pick.state in s.grid and call pick.focus(mut cmds). Use dracula.table for a read-only table.",
+        "以 dracula.GridState {} 初始化。在 update 將 pick.state 存入 s.grid，再呼叫 pick.focus(mut cmds)。唯讀表格可用 dracula.table。",
+        "用 dracula.GridState {} 初始化。在 update 中将 pick.state 存入 s.grid，再调用 pick.focus(mut cmds)。只读表格可用 dracula.table。"
+      ],
+      "code": "let columns = [\n    dracula.GridColumn { label: \"Name\" },\n    dracula.GridColumn { label: \"Team\" },\n    dracula.GridColumn { label: \"Tasks\", numeric: true }\n]\nlet cells = [\"Ada\", \"Design\", \"12\", \"Ben\", \"Docs\", \"3\",\n             \"Dan\", \"Web\", \"24\", \"Chloe\", \"Design\", \"8\"]\ndracula.data_grid(mut v, p, \"tasks\", columns, cells, s.grid) { pick => Msg.Grid(pick) }\n// Read-only: dracula.table(mut v, p, \"tasks\", columns, cells)",
+      "aliases": [
+        "dracula.table",
+        "datagrid",
+        "data table",
+        "資料網格",
+        "数据网格"
+      ],
+      "fn": "dracula.data_grid",
+      "signature": "pub fn data_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [GridColumn], cells: [str],\n    state: GridState, pick: |GridPick| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme colors from dracula.palette(app.dark).",
+            "由 dracula.palette(app.dark) 取得的主題色。",
+            "由 dracula.palette(app.dark) 获取的主题色。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "columns",
+          "type": "[GridColumn]",
+          "description": [
+            "Give each GridColumn a label. Set numeric to true for right alignment and numeric sorting, or sortable to false to disable sorting.",
+            "為每個 GridColumn 設定 label。將 numeric 設為 true 可靠右對齊並按數值排序，將 sortable 設為 false 可停用排序。",
+            "为每个 GridColumn 设置 label。将 numeric 设为 true 可右对齐并按数值排序，将 sortable 设为 false 可禁用排序。"
+          ]
+        },
+        {
+          "name": "cells",
+          "type": "[str]",
+          "description": [
+            "Pass one flat list in row order. Missing values in the last row appear blank.",
+            "依列將資料放入同一份清單，最後一列缺少的儲存格會留白。",
+            "按行将数据放入同一份列表，最后一行缺少的单元格会留空。"
+          ]
+        },
+        {
+          "name": "state",
+          "type": "GridState",
+          "description": [
+            "GridState tracks the active column and sort order. selected is the original zero-based row index, even after sorting.",
+            "GridState 記錄目前欄位與排序方式。排序後 selected 仍為原始資料的列索引，從 0 開始。",
+            "GridState 记录当前列和排序方式。排序后 selected 仍为原始数据的行索引，从 0 开始。"
+          ]
+        },
+        {
+          "name": "pick",
+          "type": "|GridPick| -> Msg",
+          "description": [
+            "Map each GridPick to a message for sorting, selection or keyboard navigation.",
+            "將 GridPick 轉為訊息，處理排序、選取與鍵盤導覽。",
+            "将 GridPick 转为消息，处理排序、选择和键盘导航。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L217",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/data-grid.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#data-grid",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/data-grid.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/data-grid.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/data-grid.md"
       }
     }
   ]

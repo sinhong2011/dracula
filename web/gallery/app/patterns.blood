@@ -1,5 +1,18 @@
 namespace live
 
+fn tasks(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
+    let columns = [
+        dracula.GridColumn { label: dracula.tr(s.lang, "Name", "姓名", "姓名") },
+        dracula.GridColumn { label: dracula.tr(s.lang, "Team", "團隊", "团队") },
+        dracula.GridColumn { label: dracula.tr(s.lang, "Tasks", "任務", "任务"), numeric: true }
+    ]
+    let design = dracula.tr(s.lang, "Design", "設計", "设计")
+    let docs = dracula.tr(s.lang, "Docs", "文件", "文档")
+    let web = dracula.tr(s.lang, "Web", "網頁", "网页")
+    let cells = ["Ada", design.clone(), "12", "Ben", docs, "3", "Dan", web, "24", "Chloe", design, "8"]
+    dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => .Grid(pick) }
+}
+
 fn zoom_buttons(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
     let less = dracula.tr(s.lang, "Zoom out", "縮小", "缩小")
     let reset = dracula.tr(s.lang, "Reset", "重設", "重置")

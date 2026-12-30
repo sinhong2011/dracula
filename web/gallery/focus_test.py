@@ -17,7 +17,7 @@ def check(page, url, touch):
     for slug in ("tabs", "rating", "radio-group", "tag-group", "stepper", "accordion", "search-field",
                  "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker",
                  "button-group", "listbox", "time-picker", "avatar-group", "banner", "collapsible",
-                 "bar-chart", "area-chart", "donut-chart", "heatmap", "gauge", "breakdown-chart"):
+                 "bar-chart", "area-chart", "donut-chart", "heatmap", "gauge", "breakdown-chart", "data-grid"):
         page.evaluate("slug => location.hash = slug", slug)
         surface = page.locator(f'#surface[data-component="{slug}"]')
         control = surface.locator("#access input" if slug == "search-field" else "#access button")
@@ -46,7 +46,34 @@ def check(page, url, touch):
         if not touch:
             page.mouse.move(1, 1)
             expect(target).to_have_css("outline-style", "none")
-        if slug in ("tabs", "rating", "radio-group", "swatch-picker", "listbox"):
+        if slug == "data-grid":
+            expect(surface).to_have_attribute("role", "grid")
+            expect(surface.get_by_role("row")).to_have_count(5)
+            expect(surface.locator('#access [tabindex="0"]')).to_have_count(1)
+            expect(target).to_have_attribute("aria-sort", "ascending")
+            page.keyboard.press("End")
+            tasks = surface.get_by_role("columnheader", name="Tasks")
+            expect(tasks).to_be_focused()
+            page.keyboard.press("Enter")
+            expect(tasks).to_have_attribute("aria-sort", "ascending")
+            expect(surface.locator("[aria-sort]")).to_have_count(1)
+            page.keyboard.press("Space")
+            expect(tasks).to_have_attribute("aria-sort", "descending")
+            page.keyboard.press("ArrowDown")
+            first = surface.get_by_role("gridcell", name="Tasks 24")
+            expect(first).to_be_focused()
+            expect(first).to_have_attribute("aria-selected", "true")
+            expect(first).to_have_css("outline-style", "solid")
+            page.keyboard.press("Tab")
+            expect(first).not_to_be_focused()
+            page.keyboard.press("Shift+Tab")
+            expect(first).to_be_focused()
+            page.keyboard.press("Home")
+            expect(surface.get_by_role("gridcell", name="Name Dan")).to_be_focused()
+            expect(first).to_have_attribute("aria-selected", "false")
+            page.keyboard.press("ArrowUp")
+            expect(target).to_be_focused()
+        elif slug in ("tabs", "rating", "radio-group", "swatch-picker", "listbox"):
             page.keyboard.press("ArrowDown" if slug == "listbox" else "ArrowRight")
             following = control.nth(index + 1)
             expect(following).to_be_focused()
@@ -98,6 +125,11 @@ def check_navigation(page, url):
     expect(current).to_have_attribute("href", "#checkbox")
     expect(current).to_be_in_viewport()
     expect(query).to_have_value("")
+    for term in ("dracula.table", "datagrid", "資料網格", "数据表格"):
+        query.fill(term)
+        expect(page.locator('#groups a[href="#data-grid"]')).to_be_visible()
+    query.press("Enter")
+    expect(current).to_have_attribute("href", "#data-grid")
 
 
 def check_playback(page):

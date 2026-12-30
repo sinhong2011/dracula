@@ -8,7 +8,7 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 
 - [Documentation index](https://sinhong2011.github.io/dracula/guide/llms.txt) — guides and component pages, also available as [one Markdown file](https://sinhong2011.github.io/dracula/guide/llms-full.txt).
 - [App showcase](https://sinhong2011.github.io/dracula/guide/showcase.md) — MimoTrip and AshlarDisplay.
-- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 48 component examples.
+- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 49 component examples.
 - [Visual replies on main](https://sinhong2011.github.io/dracula/genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
 - [UI review on main](https://sinhong2011.github.io/dracula/ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
@@ -50,6 +50,7 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Collapsible](https://sinhong2011.github.io/dracula/reference/collapsible.md) — `dracula.collapsible` · `main only`
 - [Keycaps](https://sinhong2011.github.io/dracula/reference/kbd.md) — `dracula.kbd` · `main only`
 - [Stat card](https://sinhong2011.github.io/dracula/reference/stat-card.md) — `dracula.stat_card` · `main only`
+- [Data grid](https://sinhong2011.github.io/dracula/reference/data-grid.md) — `dracula.data_grid` · `main only`
 - [Empty state](https://sinhong2011.github.io/dracula/reference/empty-state.md) — `dracula.empty_state` · `main only`
 
 ## Navigation

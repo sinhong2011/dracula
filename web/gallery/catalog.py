@@ -17,7 +17,7 @@ LOCALES = ["en", "zh-Hant", "zh-Hans"]
 GROUPS = {
     "controls": ["button", "button-group", "switch", "checkbox", "radio-group", "segmented", "slider", "field", "menu"],
     "forms": ["stepper", "rating", "search-field", "tag-group", "swatch-picker", "listbox", "time-picker"],
-    "display": ["badge", "avatar", "avatar-group", "accordion", "collapsible", "kbd", "stat-card", "empty-state"],
+    "display": ["badge", "avatar", "avatar-group", "accordion", "collapsible", "kbd", "stat-card", "data-grid", "empty-state"],
     "navigation": ["breadcrumb", "pagination", "tabs"],
     "charts": ["sparkline", "bars", "ring", "progress", "bar-chart", "area-chart", "donut-chart",
                "heatmap", "gauge", "breakdown-chart"],
@@ -30,6 +30,10 @@ MAIN_ONLY = {
     "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker",
     "button-group", "listbox", "time-picker", "avatar-group", "banner", "collapsible",
     "bar-chart", "area-chart", "donut-chart", "heatmap", "gauge", "breakdown-chart",
+    "data-grid",
+}
+SEARCH_ALIASES = {
+    "data-grid": ["dracula.table", "datagrid", "data table", "資料網格", "数据网格"],
 }
 
 # English, Traditional Chinese, Simplified Chinese. Names come from cards.blood.
@@ -674,6 +678,26 @@ ENTRIES = [
          "比較專注工作、會議與行政事務各占多少時間。", "比较专注工作、会议和行政事务各占多少时间。"),
         None, {"size": PLOT, "values": SHARES},
     ),
+    (
+        "DataGrid", "data-grid", "grid", "data_grid",
+        ("Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.",
+         "點選欄位標題或在標題上按 Enter 排序，使用方向鍵在儲存格間移動。",
+         "点击列标题或在标题上按 Enter 排序，使用方向键在单元格间移动。"),
+        None,
+        {
+            "columns": ("Give each GridColumn a label. Set numeric to true for right alignment and numeric sorting, or sortable to false to disable sorting.",
+                        "為每個 GridColumn 設定 label。將 numeric 設為 true 可靠右對齊並按數值排序，將 sortable 設為 false 可停用排序。",
+                        "为每个 GridColumn 设置 label。将 numeric 设为 true 可右对齐并按数值排序，将 sortable 设为 false 可禁用排序。"),
+            "cells": ("Pass one flat list in row order. Missing values in the last row appear blank.",
+                      "依列將資料放入同一份清單，最後一列缺少的儲存格會留白。",
+                      "按行将数据放入同一份列表，最后一行缺少的单元格会留空。"),
+            "state": ("GridState tracks the active column and sort order. selected is the original zero-based row index, even after sorting.",
+                      "GridState 記錄目前欄位與排序方式。排序後 selected 仍為原始資料的列索引，從 0 開始。",
+                      "GridState 记录当前列和排序方式。排序后 selected 仍为原始数据的行索引，从 0 开始。"),
+            "pick": ("Map each GridPick to a message for sorting, selection or keyboard navigation.",
+                     "將 GridPick 轉為訊息，處理排序、選取與鍵盤導覽。", "将 GridPick 转为消息，处理排序、选择和键盘导航。"),
+        },
+    ),
 ]
 
 
@@ -723,6 +747,7 @@ def catalog():
             if len(translations) != 3 or not all(translations):
                 raise ValueError(f"Missing translation for {item}")
         yield dict(id=slug, name=name, summary=summary, hint=hint, code=snippets[item],
+                   **({"aliases": SEARCH_ALIASES[slug]} if slug in SEARCH_ALIASES else {}),
                    fn=f"dracula.{function}", signature=signature, params=params,
                    mainOnly=slug in MAIN_ONLY, source=f"{REPO}/blob/main/{source}#L{line}",
                    markdown=SITE + reference_path(slug, 0), preview=f"{SITE}gallery/#{slug}",

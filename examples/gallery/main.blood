@@ -15,6 +15,7 @@ enum Item {
     SwatchPicker, Kbd, StatCard, EmptyState, Skeleton, ProgressTracker
     ButtonGroup, Listbox, TimePicker, AvatarGroup, Banner, Collapsible
     BarChart, AreaChart, DonutChart, Heatmap, Gauge, BreakdownChart
+    DataGrid
 }
 
 fn section(item: Item) -> Section {
@@ -24,7 +25,7 @@ fn section(item: Item) -> Section {
         .Notice | .Toast | .Dialog | .Tooltip => .Feedback
         .Navigation | .Pane | .Popup | .Control => .Motion
         .Stepper | .Rating | .SearchField | .TagGroup => .Forms
-        .Badge | .Avatar | .Accordion => .Display
+        .Badge | .Avatar | .Accordion | .DataGrid => .Display
         .Breadcrumb | .Pagination | .Tabs => .Navigation
         .SwatchPicker | .Kbd | .StatCard | .EmptyState | .Skeleton | .ProgressTracker => .Showcase
         .ButtonGroup | .Listbox | .TimePicker | .AvatarGroup | .Banner | .Collapsible => .Patterns
@@ -77,6 +78,7 @@ struct Model {
     project_b: bool = false
     storage: i32 = 65
     yesterday: bool = false
+    grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
 }
 
 enum Msg {
@@ -90,6 +92,7 @@ enum Msg {
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
     Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
     Week, Year, Files, Project, Storage(i32), Day
+    Grid(dracula.GridPick)
 }
 
 fn matching_files(query: str) -> Vec<str> {
@@ -155,6 +158,11 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             app.state.storage = std.num.clamp(app.state.storage + delta, 0, 100)
         }
         .Day => { app.state.yesterday = !app.state.yesterday; app.state.selected = .BreakdownChart }
+        .Grid(pick) => {
+            app.state.selected = .DataGrid
+            app.state.grid = pick.state
+            pick.focus(mut cmds)
+        }
         .Swatch(choice) => {
             app.state.selected = .SwatchPicker
             app.state.swatch = choice.index

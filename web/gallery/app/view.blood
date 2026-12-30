@@ -110,7 +110,8 @@ fn effects(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 
 fn draw(s: Model, mut v: ui.View<Msg>) {
     let p = dracula.palette(s.dark)
-    let width = std.f32.min(340.0, std.f32.max(120.0, v.width() - 32.0))
+    let limit = if s.item == .DataGrid { 500.0f32 } else { 340.0f32 }
+    let width = std.f32.min(limit, std.f32.max(120.0, v.width() - 32.0))
     let lang = s.lang
     v.stack("root", ui.Box.fill()) { mut v =>
         if s.item == .Menu {
@@ -161,6 +162,7 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
                     .Heatmap => contributions(mut v, s, p, width)
                     .Gauge => disk_usage(mut v, s, p)
                     .BreakdownChart => workday(mut v, s, p, width)
+                    .DataGrid => tasks(mut v, s, p)
                     .Segments => choices(mut v, s, p, width)
                     .Slider => slider(mut v, s, p, width)
                     .Field => field(mut v, s, p)

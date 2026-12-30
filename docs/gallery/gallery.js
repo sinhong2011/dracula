@@ -109,7 +109,8 @@ function navigation() {
 
 function filterItems() {
   const q = $('#query').value.toLowerCase().trim()
-  const matches = items.map(item => [...item.name, item.fn, item.id].some(s => s.toLowerCase().includes(q)))
+  const matches = items.map(item =>
+    [...item.name, item.fn, item.id, ...(item.aliases ?? [])].some(s => s.toLowerCase().includes(q)))
   for (const a of all('[data-item]')) a.hidden = !matches[a.dataset.item]
   for (const d of all('#groups details')) {
     d.hidden = !d.querySelector('a:not([hidden])')
@@ -340,7 +341,7 @@ function detail() {
   $('#surface').dataset.component = item.id
   const role = {
     'radio-group': 'radiogroup', rating: 'radiogroup', 'swatch-picker': 'radiogroup',
-    tabs: 'tablist', listbox: 'listbox',
+    tabs: 'tablist', listbox: 'listbox', 'data-grid': 'grid',
   }[item.id]
   $('#surface').setAttribute('role', role || 'group')
   const output = $('#example-output')

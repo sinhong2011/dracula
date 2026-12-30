@@ -1,0 +1,220 @@
+namespace dracula
+
+/// A column shared by table and data_grid. Numeric values align right and
+/// sort as decimal numbers. Missing or nonnumeric values follow valid numbers.
+pub struct GridColumn {
+    pub label: str
+    pub numeric: bool = false
+    pub sortable: bool = true
+}
+
+/// All indexes are zero-based. Selection and cell keys refer to source rows,
+/// so changing sort order does not change the selected record.
+@derive(Copy, Eq)
+pub struct GridState {
+    pub selected: Option<u64> = .None
+    pub column: u64 = 0
+    pub sort: Option<u64> = .None
+    pub descending: bool = false
+}
+
+@derive(Copy, Eq)
+pub struct GridPick {
+    pub state: GridState
+    pub id: ui.Id
+    pub traversal: bool = false
+}
+
+/// Call after storing pick.state. Only keyboard traversal needs a focus command.
+pub fn GridPick.focus<Msg>(pick: GridPick, mut cmds: ui.Cmds<Msg>) {
+    if pick.traversal { cmds.focus(pick.id) }
+}
+
+priv fn grid_value(cells: [str], width: u64, row: u64, col: u64) -> str {
+    let at = row * width + col
+    if at < cells.len { cells[at].clone() } else { "" }
+}
+
+priv fn grid_number(text: str) -> Option<f64> {
+    if (try std.num.parse_f64(text.trim())).ok() is .Some(n) && std.f64.is_finite(n) { return .Some(n) }
+    .None
+}
+
+priv fn grid_number_order(x: Option<f64>, y: Option<f64>, descending: bool) -> std.Ordering {
+    if x is .Some(m) && y is .Some(n) {
+        if m == n { return .Equal }
+        return if (m < n) != descending { .Less } else { .Greater }
+    }
+    if x is .Some(_) { return .Less }
+    if y is .Some(_) { return .Greater }
+    .Equal
+}
+
+priv fn grid_order(columns: [GridColumn], cells: [str], state: GridState) -> Vec<u64> {
+    let order: Vec<u64> = []
+    let width = columns.len
+    if width == 0 || cells.len == 0 { return order }
+    for row in 0u64..(1 + (cells.len - 1) / width) { order.push(row) }
+    let .Some(col) = state.sort else { return order }
+    if col >= width || !columns[col].sortable { return order }
+    // Parse each number once, outside the O(n log n) sort. Source indexes
+    // break ties in both directions, including equivalent decimal spellings.
+    let numeric = columns[col].numeric
+    let numbers: Vec<Option<f64>> = []
+    if numeric {
+        for i in 0u64..order.len() { numbers.push(grid_number(grid_value(cells, width, i, col))) }
+    }
+    order.sort_by { a, b =>
+        let comparison = if numeric { grid_number_order(numbers[a], numbers[b], state.descending) }
+            else {
+                let x = a * width + col
+                let y = b * width + col
+                let first = if state.descending { y } else { x }
+                let last = if state.descending { x } else { y }
+                if first == last { std.Ordering.Equal }
+                else if first >= cells.len { "".cmp(cells[last]) }
+                else if last >= cells.len { cells[first].cmp("") }
+                else { cells[first].cmp(cells[last]) }
+            }
+        if comparison == .Equal { a.cmp(b) } else { comparison }
+    }
+    order
+}
+
+priv fn grid_target(root: ui.Id, state: GridState, row: Option<u64>, col: u64) -> GridPick {
+    let next = state
+    let key = if row is .Some(i) {
+        next.selected = row
+        next.column = col
+        "row-${i}"
+    } else { "header" }
+    GridPick { state: next, id: root.child(key).child("col-${col}"), traversal: true }
+}
+
+// A header is focusable only when it can sort. Down enters the first
+// displayed row. Home and End stay in the current row.
+priv fn grid_keys<Msg>(mut v: ui.View<Msg>, root: ui.Id, columns: [GridColumn], order: [u64],
+    state: GridState, pos: u64, col: u64, pick: |GridPick| -> Option<Msg>) {
+    let rtl = v.rtl()
+    v.on_input_masked(ui.InputMask.of(.Key)) { move e =>
+        let .Key { key, .. } = e.kind else { return .Pass }
+        if e.mods != (ui.Mods {}) { return .Pass }
+        let at = pos
+        let to = col
+        match key {
+            .Up => if at > 0 { at -= 1 }
+            .Down => if at < order.len { at += 1 }
+            .Left | .Right | .Home | .End => {
+                let forward = key == .Home || (key == .Right && !rtl) || (key == .Left && rtl)
+                if key == .Home { to = 0 }
+                else if key == .End { to = columns.len - 1 }
+                else if forward && to + 1 < columns.len { to += 1 }
+                else if !forward && to > 0 { to -= 1 }
+                while at == 0 && !columns[to].sortable {
+                    if forward && to + 1 < columns.len { to += 1 }
+                    else if !forward && to > 0 { to -= 1 }
+                    else { return .Pass }
+                }
+            }
+            _ => return .Pass
+        }
+        if at == 0 && !columns[to].sortable { return .Pass }
+        let row: Option<u64> = if at == 0 { .None } else { .Some(order[at - 1]) }
+        let .Some(msg) = pick(grid_target(root, state, row, to)) else { return .Pass }
+        .Send(move msg)
+    }
+}
+
+priv fn grid_view<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [GridColumn], cells: [str],
+    state: GridState, interactive: bool, pick: |GridPick| -> Option<Msg>) {
+    if columns.len == 0 { return }
+    let order = grid_order(columns, cells, state)
+    let shell = v.style(ui.Style {
+        bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 11.0, clip_children: true
+    })
+    let rule = v.style(ui.Style { bg: .Some(p.line.scale_alpha(0.62)) })
+    let width = (v.width() - 4.0) / columns.len.to_f32()
+    v.col(key, ui.Box { style: shell, pad: ui.Insets.all(2.0) }) { mut v =>
+        let root = v.scope_id()
+        for pos in 0u64..(order.len() + 1) {
+            let head = pos == 0
+            let index = if head { 0u64 } else { order[pos - 1] }
+            let row = if head { "header" } else { "row-${index}" }
+            let selected = !head && state.selected == .Some(index)
+            let shade = if head { 0.055f32 } else if pos % 2 == 0 { 0.018f32 } else { 0.0f32 }
+            let base = ui.Color.over_srgb(p.surface, p.ink, shade)
+            let t = if interactive && !head {
+                ui.clamp01(animated_value(mut v, "choice:${row}", if selected { 1.0 } else { 0.0 }))
+            } else { 0.0f32 }
+            let bg = ui.Color.over_srgb(base, p.accent, t * 0.10)
+            if !head { v.rect("rule-${index}", ui.Box { style: rule, h: .Fixed(1.0) }) }
+            let background = v.style(ui.Style { bg: .Some(bg) })
+            v.row(row, ui.Box { style: background, h: .Fixed(if head { 36.0 } else { 35.0 }) }) { mut v =>
+                for col in 0u64..columns.len {
+                    let id = "col-${col}"
+                    let active = selected && state.column == col
+                    let enabled = interactive && (!head || columns[col].sortable)
+                    let sorted = head && enabled && state.sort == .Some(col)
+                    let value = if head { columns[col].label.clone() } else { grid_value(cells, columns.len, index, col) }
+                    let fill = if active { ui.Color.over_srgb(bg, p.accent, 0.10) } else { bg }
+                    let base_style = ui.Style { bg: .Some(fill), clip_children: true }
+                    let style = if enabled {
+                        hover_style(mut v, id, ui.Style {
+                            hover_bg: .Some(ui.Color.over_srgb(fill, p.accent, 0.08))
+                            pressed_bg: .Some(ui.Color.over_srgb(fill, p.accent, 0.16))
+                            focus_for: v.scope_id().child(id), ..base_style
+                        })
+                    } else { v.style(base_style) }
+                    let right = columns[col].numeric
+                    v.row(id, ui.Box { style, h: .Fill, pad: ui.Insets.xy(8.0, 0.0), align: .Center,
+                        justify: if right { .End } else { .Start } }) { mut v =>
+                        if enabled {
+                            let next = if head {
+                                GridState { sort: .Some(col), descending: sorted && !state.descending, ..state }
+                            } else { GridState { selected: .Some(index), column: col, ..state } }
+                            if pick(GridPick { state: next, id: v.scope_id() }) is .Some(msg) {
+                                let name = if head { value.clone() } else { "${columns[col].label} ${value}" }
+                                activate(mut v, name, move msg)
+                                if !head { v.describe(if active { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "") }
+                                else if sorted { v.describe(ui.SELECTED, if state.descending { "↓" } else { "↑" }) }
+                            }
+                        }
+                        let ink = if sorted || active { p.accent } else if head { p.muted } else { p.ink }
+                        let face = if head { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }
+                        let font = ui.Font.aligned(if head { 12.0 } else { 13.0 }, face, if right { .Right } else { .Left })
+                        let text = v.style(ui.Style { font, color: .Some(ink) })
+                        let room = std.f32.max(0.0, width - (if sorted { 32.0 } else { 16.0 }))
+                        let short = fit_font(mut v, value, font, room)
+                        // Keep the caret beside the heading, reserving full
+                        // advances for the CJK fallback face on canvas hosts.
+                        let span: ui.Sizing = if sorted {
+                            .Fixed(std.f32.min(room, widget_width(mut v, short, font, 13.0) + 2.0))
+                        } else { .Fill }
+                        if sorted && right { menu_mark(mut v, ink, false, !state.descending) }
+                        v.text_box("text", short, span, .Hug, text)
+                        if enabled { v.decorative() }
+                        else { v.describe_label(value); if head { v.describe_heading() } }
+                        if sorted && !right { menu_mark(mut v, ink, false, !state.descending) }
+                    }
+                    // Masked input attaches to the just-closed cell. Attaching
+                    // while it is open loses the handler on pruned key probes.
+                    if enabled { grid_keys(mut v, root, columns, order.view_of(), state, pos, col, pick) }
+                }
+            }
+        }
+    }
+}
+
+/// Read-only table. Values are flat, in row-major order. An incomplete
+/// final row is padded with empty cells. No columns draws nothing.
+pub fn table<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [GridColumn], cells: [str]) {
+    grid_view(mut v, p, key, columns, cells, GridState {}, false) { _ => .None }
+}
+
+/// A sortable table with one selected cell and a highlighted row. Pass cells
+/// in source order. Store pick.state and call pick.focus(mut cmds) in update.
+/// Clicking the same header repeatedly alternates ascending and descending.
+pub fn data_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [GridColumn], cells: [str],
+    state: GridState, pick: |GridPick| -> Msg) {
+    grid_view(mut v, p, key, columns, cells, state, true) { event => .Some(pick(event)) }
+}

@@ -47,6 +47,7 @@
 - [可折叠区块](https://sinhong2011.github.io/dracula/guide/zh-hans/components/collapsible.md): 点击标题展开或隐藏文件详情。
 - [键帽](https://sinhong2011.github.io/dracula/guide/zh-hans/components/kbd.md): 切换 Windows 和 macOS 的快捷键标签。
 - [统计卡](https://sinhong2011.github.io/dracula/guide/zh-hans/components/stat-card.md): 切换两周的活跃用户人数，查看每周的变化幅度。
+- [数据表格](https://sinhong2011.github.io/dracula/guide/zh-hans/components/data-grid.md): 点击列标题或在标题上按 Enter 排序，使用方向键在单元格间移动。
 - [空状态](https://sinhong2011.github.io/dracula/guide/zh-hans/components/empty-state.md): 添加示例文件，再将它移除以返回空状态。
 
 ## 导航

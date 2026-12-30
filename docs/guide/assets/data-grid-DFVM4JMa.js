@@ -1,0 +1,1 @@
+var e={description:`Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculadatagrid`,text:`dracula.data_grid`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

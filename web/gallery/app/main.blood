@@ -10,6 +10,7 @@ enum Item {
     SwatchPicker, Kbd, StatCard, EmptyState, Skeleton, ProgressTracker
     ButtonGroup, Listbox, TimePicker, AvatarGroup, Banner, Collapsible
     BarChart, AreaChart, DonutChart, Heatmap, Gauge, BreakdownChart
+    DataGrid
 }
 
 @derive(Copy, Eq)
@@ -58,6 +59,7 @@ struct Model {
     second_project: bool = false
     storage: i32 = 65
     yesterday: bool = false
+    grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
     replay: u64 = 0
     feedback: Feedback = .None
     serial: u64 = 0
@@ -73,6 +75,7 @@ enum Msg {
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
     Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
     Week, Year, Collection, Project, Storage(i32), Day
+    Grid(dracula.GridPick)
 }
 
 /// Stable order shared by the page index and the WASM smoke test.
@@ -86,7 +89,8 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         Item.Stepper, Item.Rating, Item.SearchField, Item.TagGroup, Item.Accordion, Item.Tabs,
         Item.SwatchPicker, Item.Kbd, Item.StatCard, Item.EmptyState, Item.Skeleton, Item.ProgressTracker,
         Item.ButtonGroup, Item.Listbox, Item.TimePicker, Item.AvatarGroup, Item.Banner, Item.Collapsible,
-        Item.BarChart, Item.AreaChart, Item.DonutChart, Item.Heatmap, Item.Gauge, Item.BreakdownChart
+        Item.BarChart, Item.AreaChart, Item.DonutChart, Item.Heatmap, Item.Gauge, Item.BreakdownChart,
+        Item.DataGrid
     ]
     if index >= items.len().to_u32() || lang > 2 { return false }
     let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
@@ -176,6 +180,10 @@ fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> 
         .Project => s.second_project = !s.second_project
         .Storage(delta) => s.storage = std.num.min(100, std.num.max(0, s.storage + delta))
         .Day => s.yesterday = !s.yesterday
+        .Grid(pick) => {
+            s.grid = pick.state
+            pick.focus(mut cmds)
+        }
         .Range(n) => s.range = n
         .Slide(change) => match change {
             .Set(x) => { s.level = x; s.dragging = false }

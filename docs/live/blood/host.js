@@ -318,6 +318,8 @@ const navigationKeys = new Map([
 export function semantics(access, accessOverlay, send, commit, getPointerMode = null) {
   const containers = accessOverlay ? [access, accessOverlay] : [access]
   const nodes = new Map()
+  const gridRows = []
+  let gridFocus = 0n
   const pendingMoves = new Map()
   const pendingBlurDrops = new Map()
   const parked = new Set()
@@ -546,7 +548,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       return
     }
     const role = e.target.getAttribute?.('role')
-    const choice = ['radio', 'tab', 'option'].includes(role) && !['PageUp', 'PageDown'].includes(e.key)
+    const choice = ['radio', 'tab', 'option', 'gridcell', 'columnheader'].includes(role) && !['PageUp', 'PageDown'].includes(e.key)
     const component = access.parentNode?.dataset?.component
     const menu = component === 'menu' && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)
     const clock = component === 'time-picker' && ['ArrowUp', 'ArrowDown'].includes(e.key)
@@ -585,6 +587,8 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
     const component = surfaceEl?.dataset?.component
     const menu = component === 'menu'
     const tabs = component === 'tabs'
+    const grid = component === 'data-grid'
+    gridFocus = grid ? nextFocus || gridFocus || frame.controls[0]?.id : 0n
     const disclosure = component === 'accordion' || component === 'collapsible'
     const output = component && document.getElementById('example-output')
     const isSurfaceOwned = node => !!node && (inAccess(node) || (surfaceEl != null && node === surfaceEl))
@@ -608,11 +612,29 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
       else if (getPointerMode || frame.pointerFocus === false || frame.ring || !frame.focus) setClass('pointer-focus', false)
       const live = new Set()
       let baseIx = 0, ovIx = 0
+      let rowCount = 0, rowY, column = 0
       for (const c of frame.controls) {
         live.add(c.id)
         const isOverlay = !!(c.flags & CTRL_OVERLAY)
-        const host = (isOverlay && accessOverlay) ? accessOverlay : access
-        const idx = host === accessOverlay ? ovIx++ : baseIx++
+        let host = (isOverlay && accessOverlay) ? accessOverlay : access
+        let idx = host === accessOverlay ? ovIx++ : baseIx++
+        // Blood emits the gallery grid in display order. Group cells by
+        // their shared top edge so sorting keeps real rows in the mirror.
+        if (grid) {
+          if (rowY !== c.rect[1]) {
+            rowY = c.rect[1]
+            column = 0
+            if (!gridRows[rowCount]) {
+              const row = document.createElement('div')
+              row.setAttribute('role', 'row')
+              access.append(row)
+              gridRows.push(row)
+            }
+            rowCount++
+          }
+          host = gridRows[rowCount - 1]
+          idx = column++
+        }
         const input = c.role === ROLE.textField
         let b = nodes.get(c.id)
         if (b && input !== isInputElement(b)) { dropNode(c.id, b); b = null }
@@ -637,7 +659,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         }
         if (b.ariaLabel !== c.name) b.ariaLabel = c.name
         if (input) b.syncEditor(c, frame)
-        const isPlainButton = !input && !tabs && c.role !== ROLE.switch && c.role !== ROLE.radio
+        const isPlainButton = !input && !tabs && !grid && c.role !== ROLE.switch && c.role !== ROLE.radio
         const current = component === 'pagination' || component === 'breadcrumb'
         if (current && (c.flags & A11Y_FLAG.selected)) b.setAttribute('aria-current', component === 'pagination' ? 'page' : 'location')
         else b.removeAttribute('aria-current')
@@ -650,7 +672,17 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
         b.removeAttribute('aria-posinset')
         b.removeAttribute('aria-setsize')
         const isMixedSwitch = c.role === ROLE.switch && c.value === 'mixed'
-        if (tabs) {
+        if (grid) {
+          b.tabIndex = c.id === gridFocus ? 0 : -1
+          if (rowCount === 1) {
+            b.setAttribute('role', 'columnheader')
+            if (c.flags & A11Y_FLAG.selected) b.setAttribute('aria-sort', c.value === '↓' ? 'descending' : 'ascending')
+            else b.removeAttribute('aria-sort')
+          } else {
+            b.setAttribute('role', 'gridcell')
+            b.setAttribute('aria-selected', String(!!(c.flags & A11Y_FLAG.selected)))
+          }
+        } else if (tabs) {
           const selected = !!(c.flags & A11Y_FLAG.selected)
           b.id = 'example-tab-' + idx
           b.setAttribute('role', 'tab')
@@ -684,7 +716,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           b.setAttribute('aria-haspopup', 'menu')
           b.setAttribute('aria-expanded', 'false')
         } else b.removeAttribute('aria-haspopup')
-        const desc = !input && c.value && c.value !== c.name && !isMixedSwitch ? c.value : ''
+        const desc = !grid && !input && c.value && c.value !== c.name && !isMixedSwitch ? c.value : ''
         // ui.web v2 represents this demo's slider as a button with a numeric value.
         if (isPlainButton && /^\d{1,3}$/.test(desc)) {
           b.setAttribute('role', 'slider')
@@ -711,6 +743,7 @@ export function semantics(access, accessOverlay, send, commit, getPointerMode = 
           insertPreservingFocus(b, host, ref === b ? b.nextSibling : ref)
         }
       }
+      while (gridRows.length > rowCount) gridRows.pop().remove()
       // Canvas text outside a control (a tab panel, answer or live result)
       // is otherwise missing from the browser accessibility tree.
       if (output && (tabs || disclosure || [

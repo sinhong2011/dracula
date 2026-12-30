@@ -47,6 +47,7 @@
 - [Collapsible](https://sinhong2011.github.io/dracula/guide/components/collapsible.md): Expand or hide file details under one heading.
 - [Keycaps](https://sinhong2011.github.io/dracula/guide/components/kbd.md): Switch between Windows and macOS shortcut labels.
 - [Stat card](https://sinhong2011.github.io/dracula/guide/components/stat-card.md): Compare active users and weekly changes across two weeks.
+- [Data grid](https://sinhong2011.github.io/dracula/guide/components/data-grid.md): Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
 - [Empty state](https://sinhong2011.github.io/dracula/guide/components/empty-state.md): Add a sample file and remove it to return to the empty view.
 
 ## Navigation

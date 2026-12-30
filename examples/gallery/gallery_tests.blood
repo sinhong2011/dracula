@@ -342,6 +342,25 @@ test "display samples cycle independently and retain the chosen profile across s
     assert app.state.person == 1 && scene.a11y.speak(avatar.child("user")).contains("Kai Lee")
 }
 
+test "the data grid sorts by task count and navigates in displayed order" {
+    let app = dracula.App.new(Model { selected: .Badge })
+    let scene = ui.Scene.open<Msg>(384, 1040.0, 730.0)
+    let sh = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let grid = content_id().child("samples").child("display").child("data-grid").child("demo").child("tasks")
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut app, grid.child("header").child("col-2"), draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert app.state.selected == .DataGrid && app.state.grid.sort == .Some(2)
+    assert snippet(app.state.selected).contains("dracula.table(")
+    scene.input_with(mut app, .Key { key: .Down }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert scene.focused() == grid.child("row-1").child("col-2") && app.state.grid.selected == .Some(1)
+    scene.input_with(mut app, .Key { key: .Down }, draw, route)
+    let _ = scene.step_with(app, mut sh, ui.OutlineText {}, draw)
+    assert scene.focused() == grid.child("row-3").child("col-2") && app.state.grid.selected == .Some(3)
+}
+
 test "navigation resets the breadcrumb without changing the selected results page" {
     let app = dracula.App.new(Model { lang: .ZhHant })
     let scene = ui.Scene.open<Msg>(384, 940.0, 560.0)

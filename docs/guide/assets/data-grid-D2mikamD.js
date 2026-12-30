@@ -1,0 +1,1 @@
+var e={description:`点击列标题或在标题上按 Enter 排序，使用方向键在单元格间移动。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculadatagrid`,text:`dracula.data_grid`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

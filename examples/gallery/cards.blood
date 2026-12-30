@@ -50,6 +50,7 @@ fn item_name(item: Item, lang: dracula.Locale) -> str {
         .Heatmap => dracula.tr(lang, "Heatmap", "熱圖", "热力图")
         .Gauge => dracula.tr(lang, "Gauge", "儀表", "仪表")
         .BreakdownChart => dracula.tr(lang, "Breakdown chart", "占比圖", "占比图")
+        .DataGrid => dracula.tr(lang, "Data grid", "資料表格", "数据表格")
     }
 }
 
@@ -65,7 +66,7 @@ fn card(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, key: str, item: Item,
     })
     // Leave room for the code toolbar on pages with three or more rows.
     let compact = match section(item) {
-        .Controls | .Navigation | .Showcase | .Patterns | .Insights => true
+        .Controls | .Navigation | .Showcase | .Patterns | .Insights | .Display => true
         _ => false
     }
     let gap = if section(item) == .Insights { 5.0f32 } else if compact { 8.0f32 } else { 14.0f32 }
@@ -224,6 +225,18 @@ fn display(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
         let check = dracula.tr(lang, "Check for updates on launch.", "啟動時檢查更新。", "启动时检查更新。")
         dracula.accordion(mut v, p, "help", [offline, updates], [files, check],
             s.expanded) { next => .Expand(next) }
+    }
+    card(mut v, s, p, "data-grid", .DataGrid, 184.0) { mut v =>
+        let columns = [
+            dracula.GridColumn { label: dracula.tr(lang, "Name", "姓名", "姓名") },
+            dracula.GridColumn { label: dracula.tr(lang, "Team", "團隊", "团队") },
+            dracula.GridColumn { label: dracula.tr(lang, "Tasks", "任務", "任务"), numeric: true }
+        ]
+        let design = dracula.tr(lang, "Design", "設計", "设计")
+        let docs = dracula.tr(lang, "Docs", "文件", "文档")
+        let web = dracula.tr(lang, "Web", "網頁", "网页")
+        let cells = ["Ada", design.clone(), "12", "Ben", docs, "3", "Dan", web, "24", "Chloe", design, "8"]
+        dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => .Grid(pick) }
     }
 }
 

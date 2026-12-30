@@ -1,0 +1,1 @@
+var e={description:`點選欄位標題或在標題上按 Enter 排序，使用方向鍵在儲存格間移動。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculadatagrid`,text:`dracula.data_grid`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

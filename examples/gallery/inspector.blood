@@ -142,6 +142,15 @@ dracula.label(mut v, p, "name", "Ada Chen", .Body)"#
     s.storage.to_f32(), 100.0)"#
         .BreakdownChart => r#"dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
     [60u64, 25, 15])"#
+        .DataGrid => r#"let columns = [
+    dracula.GridColumn { label: "Name" },
+    dracula.GridColumn { label: "Team" },
+    dracula.GridColumn { label: "Tasks", numeric: true }
+]
+let cells = ["Ada", "Design", "12", "Ben", "Docs", "3",
+             "Dan", "Web", "24", "Chloe", "Design", "8"]
+dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(pick) }
+// Read-only: dracula.table(mut v, p, "tasks", columns, cells)"#
     }
 }
 
@@ -164,6 +173,10 @@ fn inspector(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 
 fn hint(item: Item, lang: dracula.Locale) -> str {
     match item {
+        .DataGrid => dracula.tr(lang,
+            "Start with dracula.GridState {}. In update, store pick.state in s.grid and call pick.focus(mut cmds). Use dracula.table for a read-only table.",
+            "以 dracula.GridState {} 初始化。在 update 將 pick.state 存入 s.grid，再呼叫 pick.focus(mut cmds)。唯讀表格可用 dracula.table。",
+            "用 dracula.GridState {} 初始化。在 update 中将 pick.state 存入 s.grid，再调用 pick.focus(mut cmds)。只读表格可用 dracula.table。")
         .ButtonGroup => dracula.tr(lang,
             "Map each index to a command. Here the outer buttons change zoom by 10 points and Reset returns to 100%.",
             "將每個索引對應到一個指令。兩側按鈕每次調整 10 個百分點，重設會回到 100%。",

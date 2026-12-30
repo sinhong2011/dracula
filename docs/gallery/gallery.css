@@ -109,6 +109,7 @@ section + section { margin-top: 40px }
 #surface input::placeholder { color: var(--text); opacity: 1 }
 /* Align the keyboard outline with the underlying Blood control. */
 #surface[data-component=tabs] button { border-radius: 6px }
+#surface[data-component=data-grid] button { border-radius: 5px }
 #surface[data-component=accordion] button { border-radius: 7px }
 #surface[data-component=collapsible] button { border-radius: 9px }
 #surface:is([data-component=tag-group], [data-component=search-field], [data-component=swatch-picker]) button { border-radius: 999px }

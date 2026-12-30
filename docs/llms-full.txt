@@ -265,6 +265,7 @@ struct Model {
     project_b: bool = false
     storage: i32 = 65
     yesterday: bool = false
+    grid: dracula.GridState = dracula.GridState { selected: .Some(1) }
 }
 
 enum Msg {
@@ -278,6 +279,7 @@ enum Msg {
     Swatch(dracula.RadioPick), Platform, Period, File, Profile, Advance
     Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
     Week, Year, Files, Project, Storage(i32), Day
+    Grid(dracula.GridPick)
 }
 ```
 
@@ -970,6 +972,43 @@ Format the value and change before passing them in. Choose a tone that reflects 
 dracula.stat_card(mut v, p, "users", dracula.StatSpec {
     title: "Active users", value: "1,284", change: "+30.2%", tone: .Success
 })
+```
+
+### Data grid · 資料表格 · 数据表格 · `main only`
+
+Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L217)
+
+#### dracula.data_grid
+
+```blood
+pub fn data_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [GridColumn], cells: [str],
+    state: GridState, pick: |GridPick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme colors from dracula.palette(app.dark).
+- `key` (`str`) Stable ID within the parent.
+- `columns` (`[GridColumn]`) Give each GridColumn a label. Set numeric to true for right alignment and numeric sorting, or sortable to false to disable sorting.
+- `cells` (`[str]`) Pass one flat list in row order. Missing values in the last row appear blank.
+- `state` (`GridState`) GridState tracks the active column and sort order. selected is the original zero-based row index, even after sorting.
+- `pick` (`|GridPick| -> Msg`) Map each GridPick to a message for sorting, selection or keyboard navigation.
+
+#### Usage
+
+Start with dracula.GridState {}. In update, store pick.state in s.grid and call pick.focus(mut cmds). Use dracula.table for a read-only table.
+
+```blood
+let columns = [
+    dracula.GridColumn { label: "Name" },
+    dracula.GridColumn { label: "Team" },
+    dracula.GridColumn { label: "Tasks", numeric: true }
+]
+let cells = ["Ada", "Design", "12", "Ben", "Docs", "3",
+             "Dan", "Web", "24", "Chloe", "Design", "8"]
+dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(pick) }
+// Read-only: dracula.table(mut v, p, "tasks", columns, cells)
 ```
 
 ### Empty state · 空白狀態 · 空状态 · `main only`

@@ -13,6 +13,7 @@ assert.deepEqual(items.map(i => i.id), [
   'swatch-picker', 'kbd', 'stat-card', 'empty-state', 'skeleton', 'progress-tracker',
   'button-group', 'listbox', 'time-picker', 'avatar-group', 'banner', 'collapsible',
   'bar-chart', 'area-chart', 'donut-chart', 'heatmap', 'gauge', 'breakdown-chart',
+  'data-grid',
 ], 'Catalog order must match the select_example ABI')
 
 // Check the same plain-text routes an assistant follows with JavaScript off.
@@ -75,6 +76,7 @@ const firstLabel = [
   ['Show all five', '顯示全部 5 人', '显示全部 5 人'], ['Dismiss', '關閉', '关闭'], ['File details', '檔案詳情', '文件详情'],
   ['Last week', '上週', '上周'], ['Last year', '去年', '去年'], ['Team files', '團隊檔案', '团队文件'],
   ['Switch project', '切換專案', '切换项目'], ['−10'], ['Yesterday', '昨天', '昨天'],
+  ['Name', '姓名', '姓名'],
 ]
 assert.equal(firstLabel.length, items.length)
 
@@ -582,6 +584,33 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
       assert.ok(has(after) && !has(before), items[id].id)
       assert.notDeepEqual(frame.strokes, first, items[id].id)
     }
+    select(48)
+    assert.ok(current('Name Ben') && !current('Name Ada'))
+    const tasks = () => frame.controls.filter(c => c.name.startsWith('Tasks ')).map(c => c.name.slice(6))
+    assert.deepEqual(tasks(), ['12', '3', '24', '8'])
+    press('Tasks')
+    assert.ok(current('Name Ben') && !frame.ring)
+    assert.deepEqual(tasks(), ['3', '8', '12', '24'])
+    key(13)
+    assert.deepEqual(tasks(), ['24', '12', '8', '3'])
+    key(63233) // Down enters the first displayed row.
+    assert.ok(frame.ring && current('Tasks 24') && frame.focus === control('Tasks 24').id)
+    key(63273) // Home
+    assert.ok(current('Name Dan'))
+    key(63233)
+    assert.ok(current('Name Ada'))
+    key(63275) // End
+    assert.ok(current('Tasks 12'))
+    press('Name')
+    assert.deepEqual(tasks(), ['12', '3', '8', '24'])
+    assert.ok(current('Tasks 12'))
+    select(48, 1, true)
+    assert.ok(current('任務 12') && has('設計'))
+    assert.ok(frame.runs.find(r => r.text === '姓名').w >= 24, 'The sort arrow must leave both CJK glyphs visible')
+    select(48, 2, true)
+    assert.ok(current('任务 12') && has('设计'))
+    press('任务')
+    assert.ok(frame.runs.find(r => r.text === '任务').w >= 24, 'Right-aligned sorted headers must also fit')
     console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()
