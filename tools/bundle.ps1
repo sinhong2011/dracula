@@ -30,11 +30,12 @@ try {
     foreach ($file in 'VERSION','CLI-HELP.txt','.gitignore','LICENSE','dracula.ps1','workspace.blood','package.lock','blood-lint.json') {
         Copy-Item -LiteralPath "$root/$file" -Destination "$kit/$file"
     }
-    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','signing','installer-win','installer-mac','bindings','webview2','bindings-native','bindings-contract','assets','web-pack','extensions') {
+    foreach ($tool in 'watch','cache','packages','add','doctor','blood','package','signing','installer-win','installer-mac','bindings','webview2','bindings-native','bindings-contract','assets','web-pack','extensions','embed','embed-copy') {
         Copy-Item -LiteralPath "$root/tools/$tool.ps1" -Destination "$kit/tools/$tool.ps1"
     }
     Copy-Item -LiteralPath "$root/tools/bindings-client.ts" -Destination "$kit/tools/bindings-client.ts"
     Copy-Item -LiteralPath "$root/tools/web-runtime.js" -Destination "$kit/tools/web-runtime.js"
+    & "$root/tools/embed-copy.ps1" -Target $kit
     . "$root/tools/updates.ps1"
     Copy-DraculaUpdaterTools "$kit/tools"
     & "$root/tools/ui_review/copy.ps1" -Destination "$kit/tools"

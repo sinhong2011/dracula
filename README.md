@@ -77,6 +77,8 @@ Use `--template services` on `main` to [monitor a file](docs/services.md). The n
 
 Use `--template extensions` on `main` for a [writing desk with a signed word counter](docs/extensions.md). Remove the tool, edit the draft and restore it without restarting the app.
 
+Use `--template embed` on `main` to [mount two Blood views](docs/embedding.md) in an existing Win32 or AppKit window. Resize either view, change its theme and read its events from the native toolbar.
+
 The `updates` template on `main` adds a [native update window](docs/update-client.md). Run the [local update test](docs/updates.md#try-it-without-publishing) to see an upgrade and an automatic rollback without publishing anything.
 
 Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](docs/adoption.en.md) for existing apps.
@@ -107,6 +109,7 @@ The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a t
 | `dracula add web` · `main` | Add the optional `dracula.web` package to a managed project. |
 | `dracula add watch` · `main` | Add the [file watcher](docs/services.md) for an app-selected local path. |
 | `dracula extensions pack` · `main` | Sign a [runtime extension](docs/extensions.md#sign-your-own-tool) for a trusted WebView. |
+| `dracula embed [--release]` · `main` | Build a [shared library and C SDK](docs/embedding.md) for Windows x64 or Apple silicon. |
 | `dracula bindings [--check]` · `main` | Generate the [Blood dispatcher and TypeScript client](docs/bridge.md#share-types-between-blood-and-typescript) from Blood records and a list of public methods and events, or check both for drift. |
 | `dracula assets [--check]` · `main` | Embed [HTML, CSS, scripts and images](docs/bridge.md#bundle-web-files) for offline use. In the bridge template, `dracula dev` refreshes the page without restarting Blood. |
 | `dracula add tray` | Install the tray package for Windows or the macOS menu bar (macOS requires main). Connect it to your event loop as in the [tray example](examples/traydemo/main.blood). |

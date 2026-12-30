@@ -53,6 +53,8 @@ Use `--template services` on `main` to [monitor a file](https://github.com/sinho
 
 Use `--template extensions` on `main` for a [writing desk with a signed word counter](https://github.com/sinhong2011/dracula/blob/main/docs/extensions.md). Remove the tool, edit the draft and restore it without restarting the app.
 
+Use `--template embed` on `main` to [mount two Blood views](https://github.com/sinhong2011/dracula/blob/main/docs/embedding.md) in an existing Win32 or AppKit window. Resize either view, change its theme and read its events from the native toolbar.
+
 The `updates` template on `main` adds a [native update window](https://github.com/sinhong2011/dracula/blob/main/docs/update-client.md). Run the [local update test](https://github.com/sinhong2011/dracula/blob/main/docs/updates.md#try-it-without-publishing) to see an upgrade and an automatic rollback without publishing anything.
 
 Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for existing apps.
@@ -121,7 +123,7 @@ Dracula | Native Blood desktop apps
   dracula new MyApp --run                Open the app after creation
   dracula gallery                        Browse components and copy Blood examples
 
-  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge, services, updates, extensions
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge, services, updates, extensions, embed
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
@@ -129,6 +131,7 @@ Dracula | Native Blood desktop apps
   dracula build [--release] [--profile]  Build to dist/ and optionally report timings
   dracula build --watch                  Rebuild on save without launching
   dracula package                        Create a release ZIP for the current platform
+  dracula embed [--release]              Build a desktop library and C SDK for a native host
   dracula extensions keygen KEYFILE      Create a private extension key and print its public key
   dracula extensions pack JSON OUT.dext  Sign a WebUI tool with DRACULA_EXTENSION_KEY_FILE
   dracula extensions verify FILE KEY     Verify and inspect a .dext using the public key
@@ -170,6 +173,10 @@ Dracula | Native Blood desktop apps
 Use `dracula package --installer` for a Windows per-user setup or a macOS disk image alongside the ZIP. See [signing and notarization](https://sinhong2011.github.io/dracula/signing.md) for prerequisites. Production signing is opt-in. The macOS `--notarize` flag sends the software to Apple.
 
 Use `--template updates` for a [native update window](https://sinhong2011.github.io/dracula/update-client.md) and `package --updates` to create a [signed update feed](https://sinhong2011.github.io/dracula/updates.md). The separate `dracula update` command synchronizes framework source files during development.
+
+## Native embedding on main
+
+Use `--template embed` and `dracula embed --release` to build the [C SDK](https://sinhong2011.github.io/dracula/embedding.md) for an existing Windows x64 or Apple silicon app. On the UI thread open the trusted local library, attach one child HWND or NSView per model, use dracula_call for requests and dracula_take for events, then detach each view before closing the module. The host owns the event loop. Windows keeps the library mapped until process exit.
 
 ## Runtime extensions on main
 

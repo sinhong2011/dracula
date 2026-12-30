@@ -75,6 +75,8 @@ dracula dev
 
 在 `main` 分支用 `--template extensions` 创建[内置字数统计工具的编辑器](docs/extensions.md)。可以移除工具、修改草稿，再加载已签名的版本，整个过程都不必重启。
 
+在 `main` 分支用 `--template embed` [将两个 Blood 视图放入现有窗口](docs/embedding.md)。Win32 或 AppKit 宿主可以调整视图大小、分别切换主题，并在原生工具栏显示两边的合计。
+
 在 `main` 分支用 `--template updates` 创建[原生更新窗口](docs/update-client.md)。[本地测试](docs/updates.md#try-it-without-publishing)会演示版本升级，并在新版本启动失败时自动回滚。
 
 请将 `dracula.lock` 与 `package.lock` 纳入版本控制。生成的项目也附有 `./dracula.ps1`，可以独立构建。已有 Blood 项目请参考[接入指南](docs/adoption.md)。
@@ -105,6 +107,7 @@ Set-Location dracula
 | `dracula add web` · `main` | 在受管理的项目中添加 `dracula.web` 包。 |
 | `dracula add watch` · `main` | 添加[文件监控服务](docs/services.md)，跟踪原生程序指定的本地文件。 |
 | `dracula extensions pack` · `main` | 为受信任的 WebView [签署运行时扩展包](docs/extensions.md#sign-your-own-tool)。 |
+| `dracula embed [--release]` · `main` | 为 Windows x64 或 Apple 芯片 Mac 构建[动态库和 C SDK](docs/embedding.md)。 |
 | `dracula bindings [--check]` · `main` | 从 Blood 数据结构和公开方法、事件列表生成 [Blood 分派代码和 TypeScript 客户端](docs/bridge.md#share-types-between-blood-and-typescript)，或检查两端是否同步。 |
 | `dracula assets [--check]` · `main` | 将 [HTML、CSS、脚本和图片](docs/bridge.md#bundle-web-files)嵌入程序供离线使用。在 bridge 模板中使用 `dracula dev` 可热更新页面并保留原生状态。 |
 | `dracula add tray` | 安装 Windows 托盘与 macOS 菜单栏包（macOS 需使用 main），按[示例](examples/traydemo/main.blood)接入事件循环。 |

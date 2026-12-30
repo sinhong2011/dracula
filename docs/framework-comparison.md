@@ -12,7 +12,7 @@ This comparison covers the source checkout. Check the [release notes](https://gi
 | Iterate on a running application | [Live refresh](bridge.md#refresh-a-running-page) keeps the process and native model alive on web edits. CSS preserves DOM identity. HTML and script remounts restore keyed inputs, focus, selection and scroll. Failed edits leave the last page running. | [NSH development](https://nsh.dev/docs/dev-server-and-debugging/) also covers other host platforms and debugging. Dracula restarts for native or contract changes. JavaScript module state and unkeyed fields can be lost on remount. |
 | Deliver an app | [Packaging and signing](signing.md) creates ZIPs, per-user Windows installers and macOS disk images. Distribution signing and Apple notarization are opt-in. | [MyGo distribution](https://github.com/egoist/mygo/blob/main/docs/distribution.md) also covers Linux packages, universal Mac apps, file associations, URL schemes and more extensive app metadata. Production credentials and clean-machine installation still need verification. |
 | Update an installed app | The [updater](updates.md) signs platform-specific feeds, checks in the background and asks before downloading and restarting. A failed startup triggers [rollback](#application-update-verification). | [MyGo updates](https://github.com/egoist/mygo/blob/main/docs/updates.md) also offer deltas, history, release notes, reminders, persistent skip preferences and hosted publishing options. Dracula uses direct feeds and full ZIPs. Key rotation and recovery from an interrupted replacement need further work. |
-| Embed a view in an existing app | Dracula owns its desktop windows and can host a WebView inside them. Browser demonstrations use Blood WASM. | [NSH embedding](https://nsh.dev/docs/embedding/) lets a host mount and resize independent child views, including an NSView on macOS and a child window on Windows. Existing-app embedding, Linux WebView and mobile runners still need implementation and platform tests. |
+| Embed a view in an existing app | The [embed template](embedding.md) builds a C SDK and shared library. A Win32 or AppKit host mounts multiple independent Blood scenes as child windows or views, resizes them and exchanges messages. [Desktop verification](#desktop-embedding-verification) covers both. | [NSH embedding](https://nsh.dev/docs/embedding/) also documents GTK 4, GPUI, iOS and Android. Dracula copies BGRA frames, lacks per-control native accessibility in the child and keeps the Windows DLL mapped until exit. Linux WebView and mobile runners remain open. |
 | Load optional features at runtime | [Signed tools](extensions.md) for trusted WebViews support bundled defaults, local files or bytes, API compatibility, activation trials, live replacement and uninstall with a retained minimum build. [Desktop verification](#extension-verification) covers both hosts. | [NSH extensions](https://nsh.dev/docs/extensions/) can use the native component runtime, delegated signing certificates, asset namespaces, runtime profiles and update feeds. Dracula runs a single JavaScript entry per tool in a trusted WebView and pins publisher keys directly. |
 
 ## Evidence to collect for each capability
@@ -38,6 +38,22 @@ The [bridge test guide](bridge.md#check-the-integration) covers the first three 
 | Fill the inbox and enqueue another 32 cancellations | FIFO order preserved | FIFO order preserved |
 
 Refresh times are one local sample per edit, measured from file write through receipt of the in-page state checks. They include watcher debounce and the native round trip. The macOS host logged a sandbox extension warning for the temporary extraction path. The app completed the acknowledgement exchange and exited successfully. This exercise covers local archives. Distribution signing, notarization and installation on a clean end-user machine remain separate checks.
+
+## Desktop embedding verification
+
+The [host smoke test](../tools/embed_smoke.ps1) starts with the CLI from a local archive. It generates an app, builds the SDK through the local script and installed CLI, then copies the release SDK into a separate directory containing spaces and a Chinese character. The native examples compile there with Clang and warnings treated as errors. The [core test](../tools/embed_core_tests.c) uses the same shared library with synchronous test parents to check frame counts and error handling independently of platform scheduling.
+
+| Scenario | Windows x64 | Mac M1 Pro |
+| --- | --- | --- |
+| Build a development and release SDK, relocate it and load the library | [Win32 child HWNDs](images/embed-windows.png) | [AppKit child NSViews](images/embed-macos.png), strict ad hoc signature check |
+| Two models, independent input, host updates, theme swap, toolbar sum, resize and click after resize | Passed, including Tab and Enter | Passed, including Space and marked text submission |
+| Remove one view, mount another, close the parent before releasing the remaining handles | Passed, including host reopen | Passed, including removal from the superview |
+| Render 320 × 192 points at 1×, 1.25× and 2× | 320 × 192, 400 × 240, 640 × 384 pixels | 320 × 192, 400 × 240, 640 × 384 pixels |
+| Read idle state and request another draw without advancing the frame count | Passed | Passed |
+| Reject malformed launches and calls, protect another view's queue and refuse closing a busy module | Passed | Passed |
+| [CLI tests](../tools/embed_tests.ps1) for ABI mismatch, edited outputs, linked paths and license selection | Passed, including rollback with a locked DLL | Passed |
+
+These tests use native event handlers and real rendered pixels. They do not cover physical IME candidate placement, a screen reader, a production signature, or sustained animation throughput. The [integration guide](embedding.md#limits-and-verification) describes the native trust boundary and resource limits.
 
 ## Extension verification
 

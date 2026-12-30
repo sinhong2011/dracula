@@ -82,13 +82,24 @@ foreach ($item in $owned) {
 Write-Host 'Scaffolding, adoption and sync checks passed.'
 
 # Exercise the public template names through the installed CLI's argument path.
-foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge','services','updates','extensions') {
+foreach ($name in 'minimal','sidebar','dashboard','multi-window','bridge','services','updates','extensions','embed') {
     $dest = Join-Path $work $name
     & $cli -GlobalCli new $dest --template $name --offline
     $manifest = Get-Content -LiteralPath "$dest/app/package.blood" -Raw
     $main = Get-Content -LiteralPath "$dest/app/main.blood" -Raw
     if ($manifest -notmatch 'entry: "app.main"' -or $main -notmatch '(?m)^namespace app\s*$' -or
         !$main.Contains("const TITLE: str = ""$name""")) { throw "Incorrect generated entry for $name." }
+    if ($name -eq 'embed') {
+        & $cli update --project $dest
+        foreach ($file in 'tools/embed.ps1','sdk/embed/dracula.h','sdk/embed/dracula_host.c','sdk/embed/dracula_win.c',
+                          'sdk/embed/dracula_mac.m','pkg/dracula/embed.blood','app/exports.blood','app/main_tests.blood') {
+            if (!(Test-Path -LiteralPath "$dest/$file" -PathType Leaf)) { throw "Missing embed file $file." }
+        }
+        $exports = [IO.File]::ReadAllText("$dest/app/exports.blood")
+        if ($exports -notmatch '(?m)^namespace app\s*$' -or !$exports.Contains('@export("dracula_embed_abi")')) {
+            throw 'Incorrect generated view exports.'
+        }
+    }
     if ($name -eq 'extensions') {
         & $cli update --project $dest
         foreach ($file in 'tools/extensions.ps1','pkg/dracula_web/extension_package.blood','pkg/dracula_web/extensions.c',

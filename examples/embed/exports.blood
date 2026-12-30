@@ -1,0 +1,79 @@
+/// Keep these C names stable when replacing the example's Model and Msg.
+/// The application entry points live in main.blood.
+namespace embed
+
+@export("dracula_embed_abi")
+pub fn abi_version() -> u32 { dracula.embed.ABI }
+
+@export("dracula_embed_open")
+pub fn open_view(params: [u8]) -> u64 {
+    let .Some(json) = dracula.embed.text(params) else { return 0 }
+    let .Some(state) = mount(json) else { return 0 }
+    let view = dracula.embed.Surface.new<Model, Msg>(move state)
+    match std.hot.try_box_new(move view) {
+        .Ok { value } => value
+        .Err { .. } => 0
+    }
+}
+
+@export("dracula_embed_close")
+pub fn close_view(id: u64) -> u32 {
+    let .Some(view) = std.hot.try_box_into_inner<dracula.embed.Surface<Model, Msg>>(id) else { return 0 }
+    provide { ui.WindowHost } { view.close() }
+    1
+}
+
+@export("dracula_embed_active")
+pub fn active(id: u64) -> u32 {
+    std.hot.try_with_box<dracula.embed.Surface<Model, Msg>, u32>(id, { view =>
+        if view.active() { 1u32 } else { 0u32 }
+    }) ?? 0u32
+}
+
+@export("dracula_embed_frame")
+pub fn frame(id: u64, width: u32, height: u32, scale: u32, now_ns: u64) -> u64 {
+    let .Some(view) = std.hot.try_box_take<dracula.embed.Surface<Model, Msg>>(id) else { return 0 }
+    let dark = view.state.dark
+    let result = provide { ui.WindowHost } { view.frame(width, height, scale, now_ns, dark, draw, update) }
+    std.hot.box_put(id, move view)
+    result
+}
+
+@export("dracula_embed_pixels")
+pub fn pixels(id: u64, mut out: [u8]) -> u64 {
+    let .Some(view) = std.hot.try_box_take<dracula.embed.Surface<Model, Msg>>(id) else { return 0 }
+    let result = provide { ui.WindowHost } { view.pixels(mut out) }
+    std.hot.box_put(id, move view)
+    result
+}
+
+@export("dracula_embed_input")
+pub fn dispatch(id: u64, kind: u32, x: f32, y: f32, dx: f32, dy: f32,
+    key: u32, mods: u32, text: [u8]) -> u32 {
+    let .Some(event) = dracula.embed.input(kind, x, y, dx, dy, key, mods, text) else { return 0 }
+    let .Some(view) = std.hot.try_box_take<dracula.embed.Surface<Model, Msg>>(id) else { return 0 }
+    view.scene.input_with(mut view.state, event, draw, update)
+    std.hot.box_put(id, move view)
+    1
+}
+
+@export("dracula_embed_call")
+pub fn invoke(id: u64, message: [u8], mut out: [u8]) -> i32 {
+    if out.len < dracula.embed.MESSAGE_LIMIT { return -1 }
+    let .Some(json) = dracula.embed.text(message) else { return -1 }
+    let .Some(view) = std.hot.try_box_take<dracula.embed.Surface<Model, Msg>>(id) else { return -1 }
+    let n = match try request(mut view.state, mut view.scene, json) {
+        .Ok { value } => dracula.embed.reply(value, mut out)
+        .Err { .. } => -1
+    }
+    std.hot.box_put(id, move view)
+    n
+}
+
+@export("dracula_embed_take")
+pub fn take_event(id: u64, mut out: [u8]) -> i32 {
+    let .Some(view) = std.hot.try_box_take<dracula.embed.Surface<Model, Msg>>(id) else { return -1 }
+    let n = view.state.events.take(mut out)
+    std.hot.box_put(id, move view)
+    n
+}

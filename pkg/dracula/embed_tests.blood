@@ -1,0 +1,58 @@
+namespace dracula.embed
+
+test "embedded messages have a hard byte limit and require complete UTF-8" {
+    let many = [65u8; 4097]
+    assert text(many) is .None
+    assert text(many[0..4096]) is .Some(_)
+    assert text([65u8, 0u8, 66u8]) is .None
+    assert text([0xe5u8, 0xadu8]) is .None
+    let bytes = [0u8; 3]
+    assert reply("字", mut bytes) == 3
+    assert text(bytes) == .Some("字")
+    assert reply("字a", mut bytes) == -1
+    assert text(bytes) == .Some("字")
+}
+
+test "each host drains its own bounded queue and may retry a short read" {
+    let a = Events.new()
+    let b = Events.new()
+    let bytes = [0u8; 16]
+    let short = [0u8; 1]
+    for i in 10i64..74i64 { assert a.emit(i) }
+    assert !a.emit(74i64)
+    assert b.take(mut bytes) == 0
+    assert a.take(mut short) == -1
+    for i in 10i64..74i64 {
+        assert a.take(mut bytes) == 2
+        assert text(bytes[0..2]) == .Some("$i")
+    }
+    assert a.take(mut bytes) == 0
+    assert a.emit("字")
+    assert a.take(mut bytes) == 5
+    assert text(bytes[0..5]) == .Some("\"字\"")
+}
+
+test "host input validates Unicode keys, modifiers and composition boundaries" {
+    let bytes = [0xe5u8, 0xadu8, 0x97u8]
+    assert input(8, 0.0, 3.0, 0.0, 0.0, 0, 0, bytes) is .Some(.Preedit { text: "字", cursor_start: 0, cursor_end: 3 })
+    assert input(8, 0.5, 3.0, 0.0, 0.0, 0, 0, bytes) is .None
+    assert input(8, 1.0, 3.0, 0.0, 0.0, 0, 0, bytes) is .None
+    assert input(8, 3.0, 0.0, 0.0, 0.0, 0, 0, bytes) is .None
+    assert input(8, 0.0, 4.0, 0.0, 0.0, 0, 0, bytes) is .None
+    assert input(6, 0.0, 0.0, 0.0, 0.0, 0, 0, bytes) is .Some(.Commit { text: "字" })
+    assert input(5, 0.0, 0.0, 0.0, 0.0, 0xd800, 0, bytes) is .None
+    assert input(5, 0.0, 0.0, 0.0, 0.0, 0x110000, 0, bytes) is .None
+    assert input(5, 0.0, 0.0, 0.0, 0.0, 1, 16, bytes) is .None
+    assert input(5, 0.0, 0.0, 0.0, 0.0, 1, 2, bytes) is .Some(.Key { key: .Tab, mods: ui.Mods { shift: true, .. } })
+}
+
+test "viewport checks include rounded pixel area and maximum texture side" {
+    assert viewport(3840, 2160, 1000)
+    assert viewport(2048, 2048, 2000)
+    assert !viewport(2048, 2049, 2000)
+    assert !viewport(4097, 10, 2000)
+    assert !viewport(8192, 8192, 3200)
+    assert !viewport(200, 200, 749)
+    assert !viewport(200, 200, 3201)
+    assert !viewport(9, 200, 1000)
+}

@@ -1,0 +1,97 @@
+/// The same Blood component runs in an existing host or in a standalone
+/// window. Each mounted copy owns its own model and outbound queue.
+namespace embed
+
+const TITLE: str = "Dracula · Embedded counter"
+
+struct Model {
+    count: i64 = 0
+    dark: bool = false
+    lang: dracula.Locale = .En
+    events: dracula.embed.Events = dracula.embed.Events.new()
+}
+
+@derive(Copy)
+enum Msg { Add, Subtract }
+
+@derive(std.Json)
+struct Launch { count: i64, dark: bool, locale: str }
+
+fn mount(params: str) -> Option<Model> {
+    if params == "{}" { return .Some(Model {}) }
+    let args = std.json.decode<Launch>(params) catch { std.json.Bad { .. } => return .None }
+    if args.count < 0 || args.count > 999999 { return .None }
+    .Some(Model { count: args.count, dark: args.dark, lang: dracula.locale(args.locale) })
+}
+
+fn draw(model: Model, mut v: ui.View<Msg>) {
+    let p = dracula.palette(model.dark)
+    let count = model.count
+    let surface = v.style(ui.Style { bg: .Some(p.canvas) })
+    let title = dracula.tr(model.lang, "Counter", "計數器", "计数器")
+    v.col("counter", ui.Box { h: .Fill, style: surface, justify: .Center, align: .Center, gap: 12.0 }) { mut v =>
+        dracula.label(mut v, p, "title", title, .Muted)
+        dracula.label(mut v, p, "value", "$count", .Title)
+        v.row("actions", ui.Box { h: .Fixed(40.0), justify: .Center, align: .Center, gap: 8.0 }) { mut v =>
+            dracula.action(mut v, p, "minus", "−1", .Plain, Msg.Subtract)
+            dracula.action(mut v, p, "plus", "+1", .Primary, Msg.Add)
+        }
+    }
+}
+
+@derive(std.Json)
+priv struct Change { event: str, count: i64 }
+
+fn update(mut model: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    let next = match msg { .Add => model.count + 1, .Subtract => model.count - 1 }
+    if next >= 0 && next <= 999999 {
+        model.count = next
+        let _ = model.events.emit(Change { event: "changed", count: next })
+    }
+    move cmds
+}
+
+@derive(Copy, std.Json)
+priv struct Snapshot { count: i64, dark: bool, x: u32, y: u32 }
+
+/// Application-defined protocol. Only the native host selects operations.
+fn request(mut model: Model, mut scene: ui.Scene<Msg>, json: str) -> str fails { std.json.Bad } {
+    let c = std.json.Cursor.new(json)
+    if c.raw()?.len != json.len() { return "" }
+    let op = c.field("op")?.as_str()?
+    match op {
+        "get" => {}
+        "set" => {
+            let n = c.field("count")?.as_i64()?
+            if n < 0 || n > 999999 { return "" }
+            model.count = n
+        }
+        "theme" => model.dark = c.field("dark")?.as_bool()?
+        "locale" => model.lang = dracula.locale(c.field("locale")?.as_str()?)
+        _ => return ""
+    }
+    if op != "get" { scene.invalidate() }
+    let out = Snapshot { count: model.count, dark: model.dark, x: 0, y: 0 }
+    if scene.rect_of(ui.key("counter").child("actions").child("plus")) is .Some(r) {
+        out.x = (r.x + r.w * 0.5).to_u32()
+        out.y = (r.y + r.h * 0.5).to_u32()
+    }
+    std.json.encode(out)
+}
+
+fn app_draw(app: dracula.App<Model>, mut v: ui.View<Msg>) { draw(app.state, mut v) }
+
+fn app_update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    cmds = update(mut app.state, move msg, move cmds)
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        let runner = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer runner.close()
+        let app = dracula.App.new(Model {}, false)
+        let window = dracula.Window { title: TITLE, width: 320.0, height: 190.0 }
+        while dracula.next(mut runner, window, mut app, { _, mut _sh => }, app_draw, app_update) {}
+        if runner.open_error_count() == 0 { 0u8 } else { 1u8 }
+    }
+}

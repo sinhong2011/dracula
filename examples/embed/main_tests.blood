@@ -1,0 +1,40 @@
+namespace embed
+
+test "host calls validate the counter range and do not echo user events" {
+    assert mount("[]") is .None
+    assert mount("{\"count\":-1,\"dark\":true,\"locale\":\"en\"}") is .None
+    let .Some(model) = mount("{\"count\":8,\"dark\":true,\"locale\":\"zh-Hant\"}") else { assert false; return }
+    assert model.dark && model.count == 8 && model.lang == .ZhHant
+    let scene = ui.Scene.open<Msg>(128, 320.0, 190.0)
+    for s in ["{\"op\":\"set\",\"count\":1000000}", "{\"op\":\"set\",\"count\":-1}", "{\"op\":\"other\"}"] {
+        let result = request(mut model, mut scene, s) catch { std.json.Bad { .. } => "error" }
+        assert result == "" && model.count == 8
+    }
+    let answer = request(mut model, mut scene, "{\"op\":\"set\",\"count\":17}") catch { std.json.Bad { .. } => { assert false; return } }
+    assert answer.len() > 0 && model.count == 17
+    let bytes = [0u8; 64]
+    assert model.events.take(mut bytes) == 0
+}
+
+test "embedded counter clicks emit one event per change and stop at both limits" {
+    let model = Model {}
+    let scene = ui.Scene.open<Msg>(128, 320.0, 190.0)
+    scene.prefer(.Instant)
+    let shell = ui.FakeShell {}
+    let keys = ui.key("counter").child("actions")
+    let bytes = [0u8; 64]
+    for button in ["minus", "plus", "plus"] {
+        let _ = scene.step_with(model, mut shell, ui.OutlineText {}, draw)
+        assert dracula.testing.click(mut scene, mut model, keys.child(button), draw, update)
+        let n = model.events.take(mut bytes)
+        if button == "minus" { assert n == 0 && model.count == 0 }
+        else if model.count == 1 {
+            assert n > 0
+            assert dracula.embed.text(bytes[0u64..n.to_u64()]) == .Some("{\"event\":\"changed\",\"count\":1}")
+            model.count = 999999
+            scene.invalidate()
+        } else { assert n == 0 && model.count == 999999 }
+        assert model.events.take(mut bytes) == 0
+    }
+    assert model.count == 999999
+}

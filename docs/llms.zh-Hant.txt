@@ -10,6 +10,8 @@
 
 [已簽署的執行期擴充套件 (main, EN)](https://sinhong2011.github.io/dracula/extensions.md)
 
+[在原生視窗嵌入 Blood 視圖 (main, EN)](https://sinhong2011.github.io/dracula/embedding.md)
+
 [應用程式更新與回復 (main, EN)](https://sinhong2011.github.io/dracula/updates.md)
 
 [安裝包與程式碼簽章 (main, EN)](https://sinhong2011.github.io/dracula/signing.md)

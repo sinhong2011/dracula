@@ -906,6 +906,7 @@ def chinese_index(by_id, lang):
     guide = "安裝與開發" if hant else "安装与开发"
     replies = "對話中的生成式介面" if hant else "对话中的生成式界面"
     services = "原生服務與外掛" if hant else "原生服务与插件"
+    embedding = "在原生視窗嵌入 Blood 視圖" if hant else "在原生窗口嵌入 Blood 视图"
     extensions = "已簽署的執行期擴充套件" if hant else "已签名的运行时扩展包"
     updates = "應用程式更新與回復" if hant else "应用更新与回滚"
     installers = "安裝包與程式碼簽章" if hant else "安装包与代码签名"
@@ -916,6 +917,7 @@ def chinese_index(by_id, lang):
              f"[{replies} (main)]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", "",
              f"[{services} (main, EN)]({SITE}services.md) · [WebView (main, EN)]({SITE}bridge.md)", "",
              f"[{extensions} (main, EN)]({SITE}extensions.md)", "",
+             f"[{embedding} (main, EN)]({SITE}embedding.md)", "",
              f"[{updates} (main, EN)]({SITE}updates.md)", "",
              f"[{installers} (main, EN)]({SITE}signing.md)", "",
              f"[{review} (main, EN)]({SITE}ui-review.md)", "",
@@ -958,6 +960,7 @@ def outputs():
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Trusted WebView on main]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
 - [Service plugins on main]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
+- [Native embedding on main]({SITE}embedding.md) — host independent Blood views in a Win32 or AppKit window with a shared library and C SDK.
 - [Runtime extensions on main]({SITE}extensions.md) — sign and embed a tool, install live, roll back failed activation and preserve removal.
 - [Application updates on main]({SITE}updates.md) — signed releases, native confirmation, startup checks and rollback. [Blood client]({SITE}update-client.md).
 - [Desktop distribution on main]({SITE}signing.md) — ZIPs, NSIS setup, disk images, signing and notarization.
@@ -1017,6 +1020,10 @@ Choose either a vendored package or a Git dependency for the same package name.
 Use `dracula package --installer` for a Windows per-user setup or a macOS disk image alongside the ZIP. See [signing and notarization]({SITE}signing.md) for prerequisites. Production signing is opt-in. The macOS `--notarize` flag sends the software to Apple.
 
 Use `--template updates` for a [native update window]({SITE}update-client.md) and `package --updates` to create a [signed update feed]({SITE}updates.md). The separate `dracula update` command synchronizes framework source files during development.
+
+## Native embedding on main
+
+Use `--template embed` and `dracula embed --release` to build the [C SDK]({SITE}embedding.md) for an existing Windows x64 or Apple silicon app. On the UI thread open the trusted local library, attach one child HWND or NSView per model, use dracula_call for requests and dracula_take for events, then detach each view before closing the module. The host owns the event loop. Windows keeps the library mapped until process exit.
 
 ## Runtime extensions on main
 

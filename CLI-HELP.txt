@@ -5,7 +5,7 @@ Dracula | Native Blood desktop apps
   dracula new MyApp --run                Open the app after creation
   dracula gallery                        Browse components and copy Blood examples
 
-  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge, services, updates, extensions
+  Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, bridge, services, updates, extensions, embed
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
@@ -13,6 +13,7 @@ Dracula | Native Blood desktop apps
   dracula build [--release] [--profile]  Build to dist/ and optionally report timings
   dracula build --watch                  Rebuild on save without launching
   dracula package                        Create a release ZIP for the current platform
+  dracula embed [--release]              Build a desktop library and C SDK for a native host
   dracula extensions keygen KEYFILE      Create a private extension key and print its public key
   dracula extensions pack JSON OUT.dext  Sign a WebUI tool with DRACULA_EXTENSION_KEY_FILE
   dracula extensions verify FILE KEY     Verify and inspect a .dext using the public key

@@ -66,6 +66,12 @@ function Sync-DraculaAssets([switch]$Check, [switch]$PassThru) {
         & "$PSScriptRoot/assets.ps1" -Root $Workspace -Managed -Check:$Check -PassThru:$PassThru
     }
 }
+if ($Command -eq 'embed') {
+    Sync-DraculaContract
+    Sync-DraculaAssets -Check
+    & "$PSScriptRoot/embed.ps1" -Workspace $Workspace -Compiler $compiler -Release:$Release
+    return
+}
 if ($Command -in 'check','lint','test') {
     Sync-DraculaContract
     Sync-DraculaAssets -Check

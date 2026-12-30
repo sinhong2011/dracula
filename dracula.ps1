@@ -114,7 +114,7 @@ for ($i=0; $i -lt $Options.Count; $i++) {
         default { throw "Unknown argument: $($Options[$i])" }
     }
 }
-if ($Command -notin 'new','sync','adopt','doctor','check','fetch','lint','test','build','cache','preview','run','dev','gallery','package','add','update','bindings','assets') {
+if ($Command -notin 'new','sync','adopt','doctor','check','fetch','lint','test','build','cache','preview','run','dev','gallery','package','add','update','bindings','assets','embed') {
     throw "Unknown command '$Command'. Run dracula help."
 }
 if (($Installer -or $Sign -or $Notarize -or $Updates) -and $Command -ne 'package') {
@@ -126,7 +126,7 @@ if ($Watch -and $Command -ne 'build') { throw 'Use --watch with build.' }
 if ($Linker -and $Command -notin 'build','dev','package') { throw 'Use --linker with build, dev or package.' }
 if ($Json -and $Command -ne 'cache' -and !($BuildProfile -and $Command -eq 'build')) { throw 'Use --json with cache or build --profile.' }
 if (($All -or $DryRun) -and ($Command -ne 'cache' -or $Path -ne 'clean')) { throw 'Use --all and --dry-run only with cache clean.' }
-if ($Project -and $Command -notin 'add','build','dev','package','cache','update','run','fetch','check','lint','test','bindings','assets') { throw 'This command does not accept --project.' }
+if ($Project -and $Command -notin 'add','build','dev','package','cache','update','run','fetch','check','lint','test','bindings','assets','embed') { throw 'This command does not accept --project.' }
 if ($Check -and $Command -notin 'bindings','assets') { throw 'Use --check with bindings or assets.' }
 if ($Project -and $Tray) { throw 'Use -Tray only with a framework example.' }
 if ($Tray -and $Command -notin 'new','adopt','run','build','dev','package') { throw 'Unexpected -Tray.' }
@@ -191,9 +191,9 @@ if ($Command -in 'new','adopt','sync','update','add') {
         & "$kit/tools/packages.ps1" -Target $target
         return
     }
-    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; bridge='bridge'; services='services'; updates='updates'; extensions='extensions'}
+    $choices = @{starter='starter'; minimal='minimal'; sidebar='sidebar'; dashboard='dashboard'; 'multi-window'='multi_window'; tray='traydemo'; bridge='bridge'; services='services'; updates='updates'; extensions='extensions'; embed='embed'}
     if ($Template) {
-        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, bridge, services, updates or extensions." }
+        if (!$choices.ContainsKey($Template)) { throw "Choose --template starter, minimal, sidebar, dashboard, multi-window, tray, bridge, services, updates, extensions or embed." }
         $example = $choices[$Template]
         $Tray = $example -in 'traydemo','services'
     }
@@ -208,9 +208,10 @@ if ($Command -in 'new','adopt','sync','update','add') {
     $null = New-Item -ItemType Directory -Path "$target/app","$target/pkg","$target/tools"
     $withWeb = $example -in 'bridge','services','extensions'
     & "$kit/tools/packages.ps1" -Target $target -Initialize -Tray:$Tray -Web:$withWeb -Watch:($example -eq 'services') -Updates:($example -eq 'updates')
-    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js','tools/extensions.ps1') {
+    foreach ($file in 'VERSION','CLI-HELP.txt','package.lock','.gitignore','dracula.ps1','tools/blood.ps1','tools/cache.ps1','tools/watch.ps1','tools/package.ps1','tools/signing.ps1','tools/installer-win.ps1','tools/installer-mac.ps1','tools/doctor.ps1','tools/bindings.ps1','tools/webview2.ps1','tools/bindings-native.ps1','tools/bindings-contract.ps1','tools/bindings-client.ts','tools/assets.ps1','tools/web-pack.ps1','tools/web-runtime.js','tools/extensions.ps1','tools/embed.ps1') {
         Copy-Item -LiteralPath "$kit/$file" -Destination "$target/$file"
     }
+    & "$kit/tools/embed-copy.ps1" -Target $target
     . "$kit/tools/updates.ps1"
     Copy-DraculaUpdaterTools "$target/tools"
     & "$kit/tools/ui_review/copy.ps1" -Destination "$target/tools"
@@ -254,6 +255,7 @@ if ($Command -in 'new','adopt','sync','update','add') {
     if ($Offline) { Write-Host "  $invocation fetch  # when online" }
     Write-Host "  $invocation test"
     Write-Host "  $invocation dev"
+    if ($example -eq 'embed') { Write-Host "  $invocation embed --release" }
     if (!$Offline) {
         try { & "$kit/dracula.ps1" fetch -Project $target }
         catch { throw "Project created. Run dracula doctor, then retry fetch in $target. $($_.Exception.Message)" }
@@ -271,6 +273,7 @@ if ($Tray -and ($generated -or $workspaceRoot -ne $kit)) { throw 'Use -Tray in t
 if ($Command -eq 'preview' -and ($Tray -or $generated)) { throw 'Preview is for the starter example.' }
 $entry = $example
 if ($Command -eq 'cache') { $entry = $Path }
+elseif ($Command -eq 'embed') { $entry = 'app' }
 elseif (Test-Path -LiteralPath "$workspaceRoot/app/package.blood" -PathType Leaf) { $entry = 'app' }
 elseif ($workspaceRoot -ne $kit) {
     if (Test-Path -LiteralPath "$workspaceRoot/package.blood" -PathType Leaf) {
