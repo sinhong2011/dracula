@@ -56,8 +56,15 @@ int main(void) {
             styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
         NSString *doc = @"<meta charset='utf-8'><script>"
             "const send = s => window.webkit.messageHandlers.dracula.postMessage(s);"
+            "const frame = (kind,i) => JSON.stringify({v:1,kind,id:String(i).padStart(24,'0'),name:'load',payload:{}});"
             "window.__draculaReceive = s => {"
-            " if(s==='burst'){ for(let i=0;i<33;i++) send(String(i)) } else send(s)"
+            " if(s==='burst'){ for(let i=0;i<33;i++) send(String(i)) }"
+            " else if(s==='cancelBurst') {"
+            "  for(let i=0;i<32;i++) send(frame('open',i));"
+            "  send(frame('ack',0));send(frame('cancel',0).replace(',\"id\"',' ,\"id\"'));"
+            "  send(frame('cancel',0).padEnd(257));send(frame('cancel',0).padEnd(254)+'界');"
+            "  for(let i=0;i<33;i++) send(frame('cancel',i).padEnd(i===0?256:0));"
+            " } else send(s)"
             "};"
             "send({});send('');send('a\\x00b');send('界'.repeat(30000));send('ready');"
             "</script>";
@@ -78,7 +85,27 @@ int main(void) {
         sendText(@"burst");
         NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5];
         while (first.inbox.messages.count < 32 && deadline.timeIntervalSinceNow > 0) pump();
+        NSDate *settle = [NSDate dateWithTimeIntervalSinceNow:0.2];
+        while (settle.timeIntervalSinceNow > 0) pump();
+        assert(first.inbox.messages.count == 32);
         for (int i = 0; i < 32; ++i) expectText(1, [@(i) stringValue]);
+        assert(!dracula_web_app_take(1, 1, NULL, 0));
+
+        // Only compact canonical cancels get the 32 extra slots. Check
+        // FIFO order and both the byte limit and the count limit.
+        sendText(@"cancelBurst");
+        deadline = [NSDate dateWithTimeIntervalSinceNow:5];
+        while (first.inbox.messages.count < 64 && deadline.timeIntervalSinceNow > 0) pump();
+        settle = [NSDate dateWithTimeIntervalSinceNow:0.2];
+        while (settle.timeIntervalSinceNow > 0) pump();
+        assert(first.inbox.messages.count == 64);
+        for (int i = 0; i < 64; ++i) {
+            NSString *s = [NSString stringWithFormat:
+                @"{\"v\":1,\"kind\":\"%@\",\"id\":\"%024d\",\"name\":\"load\",\"payload\":{}}",
+                i < 32 ? @"open" : @"cancel", i % 32];
+            if (i == 32) s = [s stringByPaddingToLength:256 withString:@" " startingAtIndex:0];
+            expectText(1, s);
+        }
         assert(!dracula_web_app_take(1, 1, NULL, 0));
 
         DraculaWebPane *second = load(YES, 2, doc);

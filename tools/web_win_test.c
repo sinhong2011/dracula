@@ -87,8 +87,15 @@ int main(void) {
     assert(window);
     const char doc[] = "<!doctype html><meta charset=utf-8><script>"
         "const web = window.chrome.webview, send = s => web.postMessage(s);"
+        "const frame = (kind,i) => JSON.stringify({v:1,kind,id:String(i).padStart(24,'0'),name:'load',payload:{}});"
         "web.addEventListener('message', e => {"
-        " if(e.data==='burst') { for(let i=0;i<40;i++) send(String(i)) } else send(e.data)"
+        " if(e.data==='burst') { for(let i=0;i<40;i++) send(String(i)) }"
+        " else if(e.data==='cancelBurst') {"
+        "  for(let i=0;i<32;i++) send(frame('open',i));"
+        "  send(frame('ack',0));send(frame('cancel',0).replace(',\"id\"',' ,\"id\"'));"
+        "  send(frame('cancel',0).padEnd(257));send(frame('cancel',0).padEnd(254)+'界');"
+        "  for(let i=0;i<33;i++) send(frame('cancel',i).padEnd(i===0?256:0));"
+        " } else send(e.data)"
         "});"
         "send({});send('');send('a\\x00b');send('界'.repeat(30000));send('ready');"
         "</script>";
@@ -118,6 +125,23 @@ int main(void) {
     for (int i = 0; i < 32; ++i) {
         char s[16];
         sprintf_s(s, sizeof(s), "%d", i);
+        expect_text(1, s);
+    }
+    assert(!dracula_web_app_take(1, 1, NULL, 0));
+    // The 32 opens plus 32 compact cancels fit in order across ring wrap.
+    // Other frames, a noncanonical prefix, 257-byte frames and cancel 33 drop.
+    send_text("cancelBurst");
+    wait_count(1, 64);
+    settle = GetTickCount64() + 200;
+    while (GetTickCount64() < settle) pump();
+    assert(find_panel(1, 1)->count == 64);
+    for (int i = 0; i < 64; ++i) {
+        char s[257];
+        int n = sprintf_s(s, sizeof(s),
+            "{\"v\":1,\"kind\":\"%s\",\"id\":\"%024d\",\"name\":\"load\",\"payload\":{}}",
+            i < 32 ? "open" : "cancel", i % 32);
+        assert(n > 0 && n < 256);
+        if (i == 32) { memset(s + n, ' ', 256 - n); s[256] = 0; }
         expect_text(1, s);
     }
     assert(!dracula_web_app_take(1, 1, NULL, 0));

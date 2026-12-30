@@ -27,7 +27,10 @@ try {
     $dispatcher = [IO.File]::ReadAllText($generated)
     $schema = [IO.File]::ReadAllText($manifest)
     if (!$dispatcher.Contains('namespace app') -or !$dispatcher.Contains('increment(mut state, move request)') -or
-        !$client.Contains('"delta": "i64"')) { throw 'Unexpected generated contract.' }
+        !$client.Contains('"delta": "i64"') -or !$dispatcher.Contains('count_up(mut state, move request, job.context)') -or
+        !$client.Contains('"counter.run": { input: "Sequence", output: "Count", chunk: "Count" }')) {
+        throw 'Unexpected generated contract.'
+    }
 
     # A drift check must detect a change on either side without fixing it.
     foreach ($target in $ts,$generated) {
@@ -59,6 +62,11 @@ try {
         'duplicate name' = $schema.Replace('"state":', '"state": "Other", "state":')
         'missing .*handler' = $schema.Replace('"handler": "increment",','')
         'unknown key' = $schema.Replace('"output":','"other": "Count", "output":')
+        'both call and stream' = $schema.Replace('"counter.run"', '"counter.add"')
+        'expected chunk or source' = $schema.Replace('"chunk": "Count",','')
+        'unknown contract record at streams.*source' = $schema.Replace('"chunk": "Count"', '"source": "Absent"')
+        'unknown contract record at streams.*chunk' = $schema.Replace('"chunk": "Count"', '"chunk": "Absent"')
+        'local Blood handler identifier at streams' = $schema.Replace('"count_up"', '"external.step()"')
     }
     foreach ($case in $cases.GetEnumerator()) {
         [IO.File]::WriteAllText($manifest,$case.Value)
@@ -77,10 +85,22 @@ try {
     & $generator -Schema $manifest -OutFile "$project/legacy.ts" -Managed
     if (Test-Path -LiteralPath "$project/legacy.ts") { throw 'Legacy client generated during a build.' }
     [IO.File]::Move("$generated.bak",$generated)
+    $legacy = $schema | ConvertFrom-Json -AsHashtable
+    $legacy.Remove('streams')
+    [IO.File]::WriteAllText($manifest,($legacy | ConvertTo-Json -Depth 8))
+    & $cli bindings --project $project
+    if (![IO.File]::ReadAllText($ts).Contains('const streams = {') -or
+        [IO.File]::ReadAllText($generated).Contains('BridgeApi.pump')) { throw 'V2 without streams is not compatible.' }
     [IO.File]::WriteAllText($manifest,$schema)
+    & $cli bindings --project $project
     & "$project/dracula.ps1" bindings --check
 
     if ($Build) {
+        & $cli check --project $project
+        $only = $schema | ConvertFrom-Json -AsHashtable
+        $only.calls = @{}
+        [IO.File]::WriteAllText($manifest,($only | ConvertTo-Json -Depth 8))
+        & $cli bindings --project $project
         & $cli check --project $project
         # A valid manifest can still refer to the wrong native signature.
         # Generate it, then require the actual compiler to reject dispatch.

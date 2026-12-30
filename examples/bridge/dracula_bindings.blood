@@ -11,11 +11,16 @@ fn BridgeApi.new() -> BridgeApi {
         dracula.web.RecordSpec { name: "Count", fields: [
             dracula.web.FieldSpec { name: "count", kind: "i64" },
         ] },
+        dracula.web.RecordSpec { name: "Sequence", fields: [
+            dracula.web.FieldSpec { name: "delay_ms", kind: "u64" },
+            dracula.web.FieldSpec { name: "steps", kind: "u64" },
+        ] },
     ] }
 }
 
 fn BridgeApi.handle(api: BridgeApi, mut state: Model, view: dracula.web.AppView,
     call: dracula.web.Call) -> bool needs { dracula.web.AppHost } {
+    if call.kind != "call" { return false }
     if call.name == "counter.add" {
         if !call.matches(api.records.view_of(), "Change") { return view.reject(call, "Invalid input") }
         let request = call.input<Change>() catch { std.json.Bad { .. } => return view.reject(call, "Invalid input") }
@@ -31,6 +36,43 @@ fn BridgeApi.handle(api: BridgeApi, mut state: Model, view: dracula.web.AppView,
         }
     }
     view.reject(call, "Unknown method")
+}
+
+fn BridgeApi.accept(api: BridgeApi, mut state: Model, mut view: dracula.web.AppView,
+    move frame: dracula.web.Call, now_ns: u64) -> bool needs { dracula.web.AppHost } {
+    if frame.kind != "open" && frame.kind != "call" {
+        view.control_stream(move frame, now_ns)
+        return true
+    }
+    if view.stream_active(frame.request_id()) { return true }
+    if frame.kind == "call" { return api.handle(mut state, view, frame) }
+    if view.stream_count() >= 32 { return view.reject(frame, "Too many streams") }
+    if frame.name == "counter.run" {
+        if !frame.matches(api.records.view_of(), "Sequence") { return view.reject(frame, "Invalid input") }
+        return view.start_stream(move frame, now_ns)
+    }
+    view.reject(frame, "Unknown stream")
+}
+
+fn BridgeApi.pump(api: BridgeApi, mut state: Model, mut view: dracula.web.AppView,
+    now_ns: u64) -> bool needs { dracula.web.AppHost } {
+    let count = view.stream_count()
+    let ok = true
+    for _ in 0u64..count {
+        let .Some(job) = view.next_stream(now_ns) else { continue }
+        if !api.step(mut state, mut view, move job, now_ns) { ok = false }
+    }
+    ok
+}
+
+priv fn BridgeApi.step(api: BridgeApi, mut state: Model, mut view: dracula.web.AppView,
+    move job: dracula.web.StreamJob, now_ns: u64) -> bool needs { dracula.web.AppHost } {
+    if job.request.name == "counter.run" {
+        let request = job.request.input<Sequence>() catch { std.json.Bad { .. } => return view.reject(job.request, "Invalid input") }
+        let step: dracula.web.StreamStep<Count, Count> = count_up(mut state, move request, job.context)
+        return view.advance_stream(move job, move step, api.records.view_of(), "Count", "Count", false, now_ns)
+    }
+    view.reject(job.request, "Unknown stream")
 }
 
 fn BridgeApi.emit_counter_changed(api: BridgeApi, view: dracula.web.AppView, payload: Count) -> bool needs { dracula.web.AppHost } {

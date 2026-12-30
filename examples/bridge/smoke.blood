@@ -4,17 +4,39 @@ namespace bridge.smoke
 
 pub fn main() -> u8 {
     provide { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
-        bridge.run(r#"<script>
+        let checks = r#"<script>
     ;(async () => {
-      const changed = new Promise(resolve => dracula.on('counter.changed', resolve))
+      function changed() {
+        return new Promise(resolve => {
+          const stop = dracula.on('counter.changed', value => { stop(); resolve(value) })
+        })
+      }
+      const auto = document.querySelector('#run')
+      const idle = () => new Promise(resolve => {
+        const timer = setInterval(() => {
+          if (auto.textContent === 'Auto +5') { clearInterval(timer); resolve() }
+        }, 20)
+      })
       for (const [name, input, expected] of [['unregistered', {}, 'Unknown method'], ['counter.add', {delta:9}, 'Invalid delta']]) {
         try { await dracula.call(name, input); return }
         catch (e) { if (e.message !== expected) return }
       }
-      const result = await dracula.call('counter.add', {delta:1})
-      const event = await changed
-      if (result.count === 1 && event.count === 1) await dracula.call('verify.done', event)
+      const first = changed()
+      auto.click()
+      if (auto.textContent !== 'Stop' || (await first).count !== 1) return
+      auto.click()
+      await idle()
+      if ((await dracula.call('counter.add', {delta:0})).count !== 1) return
+      auto.click()
+      await idle()
+      if (document.querySelector('output').textContent !== 'Web  ·  6') return
+      const last = changed()
+      document.querySelector('button').click()
+      const event = await last
+      if (event.count === 7) await dracula.call('verify.done', event)
     })()
-    </script>"#, true)
+    </script>"#
+        let page = bridge.PAGE
+        bridge.run("$page$checks", true)
     }
 }

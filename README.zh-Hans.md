@@ -69,7 +69,7 @@ dracula dev
 
 [minimal](examples/minimal/main.blood) · [starter](examples/starter/main.blood) · [sidebar](examples/sidebar/main.blood) · [dashboard](examples/dashboard/main.blood) · [multi-window](examples/multi_window/main.blood) · [tray](examples/traydemo/main.blood)
 
-在 `main` 分支用 `--template bridge` 创建[原生窗口与交互式 WebView](docs/bridge.md)。[计数器示例](examples/bridge/main.blood)演示内置网页调用 Blood，以及原生按钮将状态传回网页。AI 回复继续使用禁用脚本的预览。
+在 `main` 分支用 `--template bridge` 创建[原生窗口与交互式 WebView](docs/bridge.md)。[计数器示例](examples/bridge/main.blood)演示内置网页调用 Blood，以及原生按钮将状态传回网页。点击 **Auto +5** 再点击 **Stop**，即可试用[可取消的流式传输](docs/bridge.md#stream-records-and-cancel-work)。AI 回复继续使用禁用脚本的预览。
 
 请将 `dracula.lock` 与 `package.lock` 纳入版本控制。生成的项目也附有 `./dracula.ps1`，可以独立构建。已有 Blood 项目请参考[接入指南](docs/adoption.md)。
 

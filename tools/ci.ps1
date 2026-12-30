@@ -91,7 +91,7 @@ if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/app/main.blood"))
 if ($LASTEXITCODE) { throw 'Installed bridge template failed.' }
 & $launcher bindings --project "$work/Bridge App" --check
 if ($LASTEXITCODE) { throw 'Installed binding check failed.' }
-foreach ($file in 'web_win.c','web_mac.m','web_stub.c','app.blood','runtime.blood') {
+foreach ($file in 'web_win.c','web_mac.m','web_stub.c','app.blood','runtime.blood','contract.blood','streams.blood') {
     if (!(Test-Path -LiteralPath "$work/Bridge App/pkg/dracula_web/$file")) { throw "Missing WebView source $file." }
 }
 foreach ($file in 'main.py','browser.py','native.py','compare.py','report.py','journey.py','journey_web.py','regions.py',

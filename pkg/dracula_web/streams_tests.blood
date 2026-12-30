@@ -1,0 +1,117 @@
+namespace dracula.web
+
+// Use real 24-character IDs. The envelope tests cover decoding separately.
+priv fn stream_key(index: u64) -> str {
+    let suffix = index + 10
+    "0000000000000000000000$suffix"
+}
+
+priv fn stream_frame(kind: str, index: u64, name: str = "files.scan", body: str = "{}") -> Call {
+    Call { kind: kind.clone(), id: stream_key(index), name: name.clone(), body: body.clone() }
+}
+
+test "stream admission requires a ready view and reserves each active ID once" {
+    let view = AppView.new(42)
+    assert !view.start_stream(stream_frame("open", 0), 1)
+    view.ready = true
+    assert !view.start_stream(stream_frame("call", 0), 1)
+    assert view.start_stream(stream_frame("open", 0), 1)
+    assert !view.start_stream(stream_frame("open", 0), 2)
+    assert !view.start_stream(stream_frame("open", 0, "other.scan"), 2)
+    assert view.stream_count() == 1 && view.streams[0].opened_ns == 1
+    for i in 1u64..32 { assert view.start_stream(stream_frame("open", i), 3) }
+    assert !view.start_stream(stream_frame("open", 32), 4)
+    assert view.stream_count() == 32 && !view.stream_active(stream_key(32))
+    view.control_stream(stream_frame("cancel", 8), 5)
+    assert view.stream_count() == 31 && !view.stream_active(stream_key(8))
+    assert view.start_stream(stream_frame("open", 8, "other.scan"), 6)
+    assert view.streams[31].opened_ns == 6 && view.streams[31].request.name == "other.scan"
+}
+
+test "stream controls match both method and request and grant a single acknowledgement" {
+    let view = AppView { slot: 42, ready: true }
+    assert view.start_stream(stream_frame("open", 0), 1)
+    assert view.start_stream(stream_frame("open", 1), 1)
+    view.streams[0].credit = .AwaitAck
+    view.streams[1].credit = .AwaitAck
+    view.control_stream(stream_frame("cancel", 0, "other.scan"), 2)
+    view.control_stream(stream_frame("ack", 0, "other.scan"), 3)
+    view.control_stream(stream_frame("ack", 9), 4)
+    view.control_stream(stream_frame("source", 0), 5)
+    view.control_stream(stream_frame("end", 0), 6)
+    assert view.stream_count() == 2 && view.streams[0].credit == .AwaitAck
+    assert view.streams[0].progress_ns == 1 && !view.streams[0].context.ended
+    assert view.streams[0].item is .None && view.streams[0].context.received == 0
+    view.control_stream(stream_frame("ack", 0), 7)
+    view.control_stream(stream_frame("ack", 0), 8)
+    assert view.streams[0].credit == .Ready && view.streams[0].progress_ns == 7
+    view.control_stream(stream_frame("cancel", 0), 9)
+    view.control_stream(stream_frame("cancel", 0), 10)
+    view.control_stream(stream_frame("ack", 0), 11)
+    assert view.stream_count() == 1 && view.stream_active(stream_key(1))
+    assert view.streams[0].credit == .AwaitAck && view.streams[0].progress_ns == 1
+}
+
+test "stream source accepts one item or end per pull" {
+    let view = AppView { slot: 42, ready: true }
+    assert view.start_stream(stream_frame("open", 0), 10)
+    view.control_stream(stream_frame("source", 0), 11)
+    assert view.streams[0].item is .None && view.streams[0].progress_ns == 10
+    view.streams[0].credit = .AwaitItem
+    view.control_stream(stream_frame("ack", 0), 12)
+    assert view.streams[0].credit == .AwaitItem
+    view.control_stream(stream_frame("source", 0, "files.scan", r#"{"n":1}"#), 13)
+    view.control_stream(stream_frame("source", 0, "files.scan", r#"{"n":2}"#), 14)
+    view.control_stream(stream_frame("end", 0), 15)
+    assert view.streams[0].item is .Some(value) && value.body == r#"{"n":1}"#
+    assert view.streams[0].credit == .Ready && view.streams[0].progress_ns == 13
+    assert view.streams[0].context.received == 1 && !view.streams[0].context.ended
+    view.streams[0].item = .None
+    view.streams[0].credit = .AwaitItem
+    view.control_stream(stream_frame("end", 0), 16)
+    view.control_stream(stream_frame("source", 0), 17)
+    view.control_stream(stream_frame("end", 0), 18)
+    assert view.streams[0].credit == .Ready && view.streams[0].progress_ns == 16
+    assert view.streams[0].item is .None && view.streams[0].context.ended
+    assert view.streams[0].context.received == 1
+}
+
+test "stream timeout is measured from real progress and cannot be revived at the cutoff" {
+    let view = AppView { slot: 42, ready: true }
+    assert view.start_stream(stream_frame("open", 0), 10)
+    view.streams[0].credit = .AwaitAck
+    view.control_stream(stream_frame("ack", 0), 30000000009u64)
+    assert view.streams[0].credit == .Ready && view.streams[0].progress_ns == 30000000009u64
+    view.streams[0].credit = .AwaitItem
+    view.control_stream(stream_frame("source", 0), 60000000009u64)
+    assert view.streams[0].credit == .AwaitItem && view.streams[0].item is .None
+    assert view.streams[0].context.received == 0 && view.streams[0].progress_ns == 30000000009u64
+}
+
+test "stream scheduler rotates blocked jobs and consumes an item exactly once before close" {
+    provide { AppHost, Host } {
+        let view = AppView { slot: 42, ready: true }
+        assert view.start_stream(stream_frame("open", 0), 10)
+        assert view.start_stream(stream_frame("open", 1), 10)
+        view.streams[0].credit = .AwaitAck
+        view.streams[1].credit = .AwaitItem
+        view.control_stream(stream_frame("source", 1), 15)
+        let now = 2500010u64
+        assert view.next_stream(now) is .None
+        let .Some(job) = view.next_stream(now) else { assert false; return }
+        assert job.context.id == stream_key(1) && job.context.elapsed_ms == 2
+        assert job.item is .Some(_) && job.context.received == 1
+        let records: Vec<RecordSpec> = []
+        assert view.advance_stream<ExampleDelta, ExampleDelta>(move job, .Wait, records.view_of(), "", "", true, now)
+        assert view.stream_count() == 2 && view.streams[1].item is .None
+        assert view.streams[1].progress_ns == 15 && view.streams[1].context.received == 1
+        assert view.next_stream(now) is .None
+        let .Some(old) = view.next_stream(now) else { assert false; return }
+        view.close()
+        assert view.stream_count() == 0 && !view.ready
+        assert view.next_stream(now) is .None
+        view.ready = true
+        assert !view.advance_stream<ExampleDelta, ExampleDelta>(move old, .Wait, records.view_of(), "", "", true, now)
+        assert view.stream_count() == 0
+    }
+}

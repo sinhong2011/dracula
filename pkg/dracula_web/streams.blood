@@ -1,0 +1,131 @@
+/// Cooperative streams owned by one application view. A handler takes one
+/// bounded step per UI tick, and only when the peer has supplied credit.
+namespace dracula.web
+
+pub enum StreamStep<C, R> {
+    Send(C)
+    Pull
+    Wait
+    Done(R)
+    Error(str)
+}
+
+pub struct StreamContext {
+    pub id: str
+    pub sent: u64 = 0
+    pub received: u64 = 0
+    pub ended: bool = false
+    pub elapsed_ms: u64 = 0
+}
+
+@derive(Copy, Eq)
+priv enum Credit { Ready, AwaitAck, AwaitItem }
+
+pub struct StreamJob {
+    pub request: Call
+    pub context: StreamContext
+    pub item: Option<Call> = .None
+    priv credit: Credit = .Ready
+    priv opened_ns: u64
+    priv progress_ns: u64
+    priv host: u64
+    priv slot: u32
+    priv generation: u64
+}
+
+pub fn AppView.stream_count(view: AppView) -> u64 { view.streams.len() }
+
+pub fn AppView.stream_active(view: AppView, id: str) -> bool {
+    for job in view.streams.view_of() {
+        if job.context.id == id { return true }
+    }
+    false
+}
+
+/// Only dispatchers which have checked the declared method and record can
+/// start work. Never replace a live request when the peer reuses its ID.
+pub fn AppView.start_stream(mut view: AppView, move frame: Call, now_ns: u64) -> bool {
+    if !view.ready || frame.kind != "open" || view.streams.len() >= 32 || view.stream_active(frame.id) { return false }
+    let context = StreamContext { id: frame.request_id() }
+    view.streams.push(StreamJob { request: move frame, context: move context, opened_ns: now_ns,
+        progress_ns: now_ns, host: view.host, slot: view.slot, generation: view.generation })
+    true
+}
+
+priv fn StreamJob.expired(job: StreamJob, now_ns: u64) -> bool {
+    now_ns >= job.progress_ns && now_ns - job.progress_ns >= 30000000000u64
+}
+
+/// Unknown or late frames never affect another method, even with the same ID.
+/// Ignoring a repeated acknowledgement cannot create a second unit of credit.
+pub fn AppView.control_stream(mut view: AppView, move frame: Call, now_ns: u64) {
+    for i in 0u64..view.streams.len() {
+        if view.streams[i].context.id != frame.id || view.streams[i].request.name != frame.name { continue }
+        if frame.kind == "cancel" {
+            let _ = view.streams.remove(i) catch { NotFound {} => return }
+            return
+        }
+        if view.streams[i].expired(now_ns) { return }
+        let credit = view.streams[i].credit
+        if credit == .AwaitItem && frame.kind == "source" {
+            view.streams[i].context.received += 1
+            view.streams[i].item = .Some(move frame)
+        } else if credit == .AwaitItem && frame.kind == "end" {
+            view.streams[i].context.ended = true
+        } else if credit != .AwaitAck || frame.kind != "ack" { return }
+        view.streams[i].credit = .Ready
+        view.streams[i].progress_ns = now_ns
+        return
+    }
+}
+
+/// Visit exactly the number of jobs present at the start of the tick. The
+/// queue is bounded to 32, and a blocked job rotates past ready jobs.
+pub fn AppView.next_stream(mut view: AppView, now_ns: u64) -> Option<StreamJob> needs { AppHost } {
+    if !view.ready { return .None }
+    let job = view.streams.remove(0u64) catch { NotFound {} => return .None }
+    if job.expired(now_ns) {
+        let _ = view.reject(job.request, "Stream timed out")
+        return .None
+    }
+    if job.credit != .Ready {
+        view.streams.push(move job)
+        return .None
+    }
+    if now_ns >= job.opened_ns { job.context.elapsed_ms = (now_ns - job.opened_ns) / 1000000 }
+    .Some(move job)
+}
+
+/// A step consumes its input at most once. Terminal steps, invalid wire
+/// values and transport failures release all per-request state.
+pub fn AppView.advance_stream<C: std.Json, R: std.Json>(mut view: AppView, move job: StreamJob,
+    move step: StreamStep<C, R>, records: [RecordSpec], chunk: str, output: str,
+    has_source: bool, now_ns: u64) -> bool needs { AppHost } {
+    if !view.ready || job.host != view.host || job.slot != view.slot || job.generation != view.generation {
+        return false
+    }
+    job.item = .None
+    match move step {
+        .Error(reason) => return view.reject(job.request, reason)
+        .Done(value) => {
+            if !matches_record(value, records, output) { return view.reject(job.request, "Invalid output") }
+            return view.reply(job.request, value)
+        }
+        .Send(value) => {
+            if chunk == "" || !matches_record(value, records, chunk) { return view.reject(job.request, "Invalid chunk") }
+            if !view.chunk(job.request, value) { return view.reject(job.request, "Chunk delivery failed") }
+            job.context.sent += 1
+            job.credit = .AwaitAck
+            job.progress_ns = now_ns
+        }
+        .Pull => {
+            if !has_source || job.context.ended { return view.reject(job.request, "Source unavailable") }
+            if !view.pull(job.request) { return false }
+            job.credit = .AwaitItem
+            job.progress_ns = now_ns
+        }
+        .Wait => {}
+    }
+    view.streams.push(move job)
+    true
+}

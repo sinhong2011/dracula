@@ -25,10 +25,14 @@ pub fn AppPage.trusted(fragment: str, dark: bool = false) -> Option<AppPage> {
 /// Each call has an opaque request ID scoped to one page. Only a successful
 /// parse produces a Call. Decode arguments into the method's own Blood type.
 pub struct Call {
+    pub kind: str
     pub name: str
     priv id: str
     priv body: str
 }
+
+/// A stable key for matching stream frames within the current document.
+pub fn Call.request_id(call: Call) -> str { call.id.clone() }
 
 priv fn channel(name: str) -> bool {
     if name.len() == 0 || name.len() > 96 || !std.text.is_ascii_alpha(name.byte(0)) { return false }
@@ -38,7 +42,7 @@ priv fn channel(name: str) -> bool {
     true
 }
 
-priv fn parse_call(text: str) -> Option<Call> fails { std.json.Bad } {
+priv fn parse_call(text: str, extended: bool) -> Option<Call> fails { std.json.Bad } {
     let c = std.json.Cursor.new(text)
     if c.raw()?.len != text.len() { return .None }
     // Require exactly these five fields, including when keys use JSON escapes.
@@ -53,22 +57,33 @@ priv fn parse_call(text: str) -> Option<Call> fails { std.json.Bad } {
         if bit == 0 || (mask & bit) != 0 { return .None }
         mask = mask | bit
     }
-    if mask != 31 || c.field("v")?.as_u64()? != 1 || c.field("kind")?.as_str()? != "call" { return .None }
+    if mask != 31 || c.field("v")?.as_u64()? != 1 { return .None }
+    let kind = c.field("kind")?.as_str()?
+    let control = kind == "ack" || kind == "cancel" || kind == "end"
+    if kind != "call" && (!extended || (!control && kind != "open" && kind != "source")) { return .None }
     let name = c.field("name")?.as_str()?
     let id = c.field("id")?.as_str()?
     if !channel(name) || id.len() != 24 { return .None }
     for b in std.bytes.of_str(id) {
         if !(b >= 'a' && b <= 'f') && !(b >= '0' && b <= '9') { return .None }
     }
-    let raw = c.field("payload")?.raw()?
+    let payload = c.field("payload")?
+    let raw = payload.raw()?
     if raw.len == 0 || raw[0] != '{' { return .None }
-    .Some(Call { name: move name, id: move id, body: std.text.from_utf8_lossy(raw) })
+    if control && payload.next_field()? is .Some(_) { return .None }
+    .Some(Call { kind: move kind, name: move name, id: move id, body: std.text.from_utf8_lossy(raw) })
 }
 
-pub fn Call.parse(text: str) -> Option<Call> {
+priv fn read_frame(text: str, extended: bool) -> Option<Call> {
     if text.len() > 65536 || text.len() == 0 { return .None }
-    parse_call(text.trim()) catch { std.json.Bad { .. } => .None }
+    parse_call(text.trim(), extended) catch { std.json.Bad { .. } => .None }
 }
+
+/// Existing unary handlers never receive stream data or control frames.
+pub fn Call.parse(text: str) -> Option<Call> { read_frame(text, false) }
+
+/// Decode a unary call or an open, source, ack, end or cancel frame.
+pub fn Call.parse_frame(text: str) -> Option<Call> { read_frame(text, true) }
 
 pub fn Call.input<T: std.Json>(call: Call) -> T fails { std.json.Bad } {
     std.json.decode<T>(call.body)?
@@ -89,6 +104,20 @@ priv fn result_text<T: std.Json>(call: Call, output: T) -> str {
     bounded_reply(call, "{\"v\":1,\"kind\":\"result\",\"id\":\"$id\",\"payload\":$body}")
 }
 
+priv fn pull_text(call: Call) -> str {
+    let id = call.id
+    "{\"v\":1,\"kind\":\"pull\",\"id\":\"$id\"}"
+}
+
+priv fn chunk_text<T: std.Json>(call: Call, output: T) -> str {
+    let body = std.json.encode(output)
+    if !body.starts_with("{") { return "" }
+    let id = call.id
+    let text = "{\"v\":1,\"kind\":\"chunk\",\"id\":\"$id\",\"payload\":$body}"
+    if text.len() > 65536 { return "" }
+    move text
+}
+
 priv fn error_text(call: Call, reason: str) -> str {
     let msg = std.json.encode(reason)
     let id = call.id
@@ -107,11 +136,15 @@ pub struct AppView {
     pub slot: u32
     priv host: u64 = 0
     priv ready: bool = false
+    priv generation: u64 = 0
+    priv streams: Vec<StreamJob> = []
 }
 
 pub fn AppView.new(slot: u32) -> AppView { AppView { slot } }
 
 pub fn AppView.close(mut view: AppView) needs { Host } {
+    view.generation += 1
+    view.streams.clear()
     if view.host != 0 { Host.close_view(view.host, view.slot) }
     view.host = 0
     view.ready = false
@@ -133,6 +166,12 @@ pub fn AppView.sync<Msg: std.Storable>(mut view: AppView, mut runner: ui.app.Run
             let code = AppHost.sync_view(host, view.slot, std.bytes.of_str(page.document),
                 r.x, r.y, r.w, r.h, c.x, c.y, c.w, c.h)
             view.ready = code == 2
+            // A replacement page always starts in Loading. No work from
+            // the previous script context may outlive that transition.
+            if !view.ready {
+                view.generation += 1
+                view.streams.clear()
+            }
             return match code { 1 => .Loading, 2 => .Visible, _ => .Unavailable }
         }
     }
@@ -142,7 +181,7 @@ pub fn AppView.sync<Msg: std.Storable>(mut view: AppView, mut runner: ui.app.Run
 
 /// Drain a bounded number of messages per tick on the UI thread. Empty
 /// polling does not allocate a large buffer. Skip malformed envelopes.
-pub fn AppView.take(view: AppView) -> Option<Call> needs { AppHost } {
+priv fn AppView.receive(view: AppView, extended: bool) -> Option<Call> needs { AppHost } {
     if !view.ready { return .None }
     for _ in 0..32 {
         let probe = std.bytes.Bytes.zeroed(0)
@@ -152,9 +191,19 @@ pub fn AppView.take(view: AppView) -> Option<Call> needs { AppHost } {
         let n = AppHost.take(view.host, view.slot, mut data.slice_mut(0, size))
         if n != size { return .None }
         let text = std.bytes.Bytes.into_str(move data) catch { std.Malformed { .. } => continue }
-        if Call.parse(text) is .Some(call) { return .Some(move call) }
+        if read_frame(text, extended) is .Some(call) { return .Some(move call) }
     }
     .None
+}
+
+/// Consume unary calls only, skipping all stream frames.
+pub fn AppView.take(view: AppView) -> Option<Call> needs { AppHost } {
+    view.receive(false)
+}
+
+/// Use this in place of take when dispatching both calls and streams.
+pub fn AppView.take_frame(view: AppView) -> Option<Call> needs { AppHost } {
+    view.receive(true)
 }
 
 priv fn AppView.post(view: AppView, text: str) -> bool needs { AppHost } {
@@ -163,6 +212,16 @@ priv fn AppView.post(view: AppView, text: str) -> bool needs { AppHost } {
 
 pub fn AppView.reply<T: std.Json>(view: AppView, call: Call, output: T) -> bool needs { AppHost } {
     view.post(result_text(call, output))
+}
+
+/// Request one source item for the current stream.
+pub fn AppView.pull(view: AppView, call: Call) -> bool needs { AppHost } {
+    view.post(pull_text(call))
+}
+
+/// Deliver one chunk. The dispatcher handles a failed send and any rejection.
+pub fn AppView.chunk<T: std.Json>(view: AppView, call: Call, output: T) -> bool needs { AppHost } {
+    view.post(chunk_text(call, output))
 }
 
 pub fn AppView.reject(view: AppView, call: Call, reason: str) -> bool needs { AppHost } {

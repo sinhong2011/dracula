@@ -28,6 +28,8 @@ try {
 struct Item { name: str, checked: bool, weight: f64, serial: u64 }
 @derive(std.Json)
 struct Batch { items: Vec<Item>, note: Option<str> }
+@derive(Copy, std.Json)
+struct Report { reads: u64 }
 '@ | Add-Content -LiteralPath "$project/app/contract.blood" -Encoding utf8NoBOM
     @'
 
@@ -40,17 +42,46 @@ fn echo_batch(mut _model: Model, move batch: Batch) -> Result<Batch, str> {
     }
     .Ok { value: move batch }
 }
+
+fn echo_items(mut _model: Model, move _input: Count, ctx: dracula.web.StreamContext,
+    move item: Option<Item>) -> dracula.web.StreamStep<Item, Report> {
+    if ctx.ended { return .Done(Report { reads: ctx.received }) }
+    if move item is .Some(value) {
+        if value.name == "unsafe" { value.serial = 9007199254740992 }
+        return .Send(move value)
+    }
+    .Pull
+}
+
+fn read_items(mut _model: Model, move _input: Count, ctx: dracula.web.StreamContext,
+    move _item: Option<Item>) -> dracula.web.StreamStep<Report, Report> {
+    if ctx.ended { return .Done(Report { reads: ctx.received }) }
+    .Pull
+}
 '@ | Add-Content -LiteralPath "$project/app/main.blood" -Encoding utf8NoBOM
     $schema = Get-Content -Raw -LiteralPath "$project/dracula.bridge.json" | ConvertFrom-Json -AsHashtable
     $schema.calls['items.echo'] = @{ handler='echo_batch'; input='Batch'; output='Batch' }
+    $schema.streams['items.stream'] = @{ handler='echo_items'; input='Count'; output='Report'; source='Item'; chunk='Item' }
+    $schema.streams['items.read'] = @{ handler='read_items'; input='Count'; output='Report'; source='Item' }
     $schema | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath "$project/dracula.bridge.json" -Encoding utf8NoBOM
     & "$project/dracula.ps1" bindings
     & "$project/dracula.ps1" bindings --check
 
     # Compile the real client and its consumer as one inline ES module. Only
-    # verify.done and the unregistered method are outside the application schema.
+    # Test-only lifecycle acknowledgements are outside the application schema.
     $probe = @'
-declare const dracula: { call(name: string, input: object): Promise<unknown> }
+declare const dracula: {
+  call(name: string, input: object): Promise<unknown>
+  stream(name: string, input: object, options?: object): { result: Promise<unknown> }
+}
+
+async function expectFailure(result: Promise<unknown>, message: string) {
+  try { await result } catch (error) {
+    if (error instanceof Error && error.message === message) return
+    throw error
+  }
+  throw new Error('Expected ' + message)
+}
 
 async function verifyBridge() {
   await dracula.call('unregistered', {}).then(
@@ -88,7 +119,51 @@ async function verifyBridge() {
   const result = await call('counter.add', {delta: 1})
   const event = await changed
   if (result.count !== 1 || event !== 1) throw new Error('Result and event did not match')
-  await dracula.call('verify.done', {count: event})
+  await expectFailure(dracula.stream('counter.add', {delta:1}).result, 'Unknown stream')
+  await expectFailure(dracula.stream('counter.run', {steps:1}).result, 'Invalid input')
+  await expectFailure(stream('counter.run', {steps:101, delay_ms:0}).result, 'Invalid sequence')
+  const first = stream('counter.run', {steps:20, delay_ms:0})
+  const second = stream('counter.run', {steps:3, delay_ms:0})
+  const counts: number[] = []
+  for await (const value of first) { counts.push(value.count); break }
+  await first.result.then(() => { throw new Error('Break did not cancel') },
+    e => { if (e.name !== 'AbortError') throw e })
+  for await (const value of second) counts.push(value.count)
+  if ((await second.result).count !== 5 || counts.sort().join(',') !== '2,3,4,5')
+    throw new Error('Crossed streams or extra step')
+
+  const stop = new AbortController()
+  const idle = stream('counter.run', {steps:3, delay_ms:5000}, {signal:stop.signal})
+  const blocked = idle.next()
+  await call('counter.add', {delta:0})
+  stop.abort(new Error('Stopped by consumer'))
+  await expectFailure(blocked, 'Stopped by consumer')
+  await expectFailure(idle.result, 'Stopped by consumer')
+
+  let reads = 0
+  async function* items() {
+    reads++; yield item
+    reads++; yield {...item, name:'二'}
+  }
+  const echo = stream('items.stream', {count:0}, {source:items()})
+  const names: string[] = []
+  for await (const value of echo) {
+    names.push(value.name)
+    if (reads !== names.length) throw new Error('Read ahead')
+  }
+  if ((await echo.result).reads !== 2 || names.join() !== '檔案 📁,二') throw new Error('Item mismatch')
+  const upload = stream('items.read', {count:0}, {source:[item,item,item]})
+  if ((await upload.result).reads !== 3) throw new Error('Incorrect upload count')
+  await expectFailure(dracula.stream('items.read', {count:0}, {source:[{...item, checked:1}]}).result, 'Invalid source')
+  await expectFailure(stream('items.stream', {count:0}, {source:[{...item, name:'unsafe'}]}).result, 'Invalid chunk')
+  const final = await call('counter.add', {delta:0})
+  if (final.count !== 5) throw new Error('A canceled job changed native state')
+  await dracula.call('verify.idle', final)
+  const pending = stream('counter.run', {steps:10, delay_ms:0})
+  const next = await pending.next()
+  if (next.done || next.value.count !== 6) throw new Error('Missing pending stream')
+  // Leave pending unacknowledged. The host must discard it on navigation.
+  await dracula.call('verify.replace', next.value)
 }
 verifyBridge().catch(() => dracula.call('verify.done', {count: -1}))
 '@
@@ -101,6 +176,42 @@ verifyBridge().catch(() => dracula.call('verify.done', {count: -1}))
     $main = "$project/app/main.blood"
     $code = [IO.File]::ReadAllText($main)
     if (!$code.Contains('run(PAGE, false)')) { throw 'Unexpected bridge template entry point.' }
+    # Instrument only this private project. Check the job count in Blood
+    # after replacing the same slot and after closing another live stream.
+    $anchor = 'if verify && call.kind == "call" && call.name == "verify.done" {'
+    if (!$code.Contains($anchor)) { throw 'Missing verification hook.' }
+    $lifecycle = @'
+if verify && call.kind == "call" && call.name == "verify.idle" {
+                if view.stream_count() != 0 || app.state.count != 5 { return 10 }
+                if !view.reply(call, Count { count: app.state.count }) { return 11 }
+                continue
+            }
+            if verify && call.kind == "call" && call.name == "verify.replace" {
+                if view.stream_count() != 1 || app.state.count != 6 { return 12 }
+                let .Some(next_page) = dracula.web.AppPage.trusted(r#"<script>
+                ;(async () => {
+                  await dracula.call('verify.new', {})
+                  const last = dracula.stream('counter.run', {steps:10, delay_ms:0})
+                  const item = await last.next()
+                  if (!item.done && item.value.count === 7) await dracula.call('verify.close', item.value)
+                })()
+                </script>"#) else { return 13 }
+                page = move next_page
+                runner.wake_now()
+                break
+            }
+            if verify && call.kind == "call" && call.name == "verify.new" {
+                if view.stream_count() != 0 || app.state.count != 6 { return 14 }
+                if !view.reply(call, Count { count: app.state.count }) { return 15 }
+                continue
+            }
+            if verify && call.kind == "call" && call.name == "verify.close" {
+                if view.stream_count() != 1 || app.state.count != 7 || sent != 7 { return 16 }
+                view.close()
+                return if view.stream_count() == 0 { 0u8 } else { 17u8 }
+            }
+'@
+    $code = $code.Replace($anchor, $lifecycle + [Environment]::NewLine + '            ' + $anchor)
     $entry = 'run(r#"<script type="module">' + $js + '</script>"#, true)'
     [IO.File]::WriteAllText($main, $code.Replace('run(PAGE, false)', $entry))
     & "$project/dracula.ps1" package
@@ -140,7 +251,7 @@ verifyBridge().catch(() => dracula.call('verify.done', {count: -1}))
     try {
         if (!$child.WaitForExit(1000 * $TimeoutSeconds)) { throw 'Packaged bridge timed out.' }
         if ($child.ExitCode -ne 0) { throw "Packaged bridge verification failed (exit $($child.ExitCode))." }
-        Write-Host "Verified $($archives[0].Name) with a typed call, error responses, an event and a native acknowledgement."
+        Write-Host "Verified $($archives[0].Name) with typed calls, events, concurrent streams, cancellation, duplex records, page replacement and close."
     } finally {
         if (!$child.HasExited) { $child.Kill($true); $child.WaitForExit() }
         $child.Dispose()

@@ -39,7 +39,10 @@ static uint32_t prepareRules(void) {
 }
 @end
 
-enum { MaxMessageBytes = 65536, MaxMessages = 32 };
+// App pages can cancel a full burst before the next UI tick. Keep cancels
+// behind their opens in the same FIFO. Blood still validates each frame.
+enum { MaxMessageBytes = 65536, MaxMessages = 32, InboxCapacity = MaxMessages + 32, MaxCancelBytes = 256 };
+static const char cancelPrefix[] = "{\"v\":1,\"kind\":\"cancel\",";
 
 // Blood's event loop consumes application-defined events as wakeups. Do not
 // call into the app while WebKit is dispatching a script message.
@@ -61,11 +64,15 @@ static void wakeHost(void) {
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
     if (!NSThread.isMainThread || !_sender || message.webView != _sender ||
             !message.frameInfo.mainFrame || ![message.name isEqualToString:@"dracula"] ||
-            ![message.body isKindOfClass:NSString.class] || _messages.count >= MaxMessages) return;
+            ![message.body isKindOfClass:NSString.class] || _messages.count >= InboxCapacity) return;
+    BOOL reserved = _messages.count >= MaxMessages;
+    NSUInteger limit = reserved ? MaxCancelBytes : MaxMessageBytes;
     NSString *text = message.body;
-    if (text.length == 0 || text.length > MaxMessageBytes) return;
+    if (text.length == 0 || text.length > limit) return;
     NSData *data = [text dataUsingEncoding:NSUTF8StringEncoding];
-    if (!data.length || data.length > MaxMessageBytes || memchr(data.bytes, 0, data.length)) return;
+    if (!data.length || data.length > limit || memchr(data.bytes, 0, data.length)) return;
+    if (reserved && (data.length < sizeof(cancelPrefix)-1 ||
+            memcmp(data.bytes, cancelPrefix, sizeof(cancelPrefix)-1))) return;
     [_messages addObject:data];
     if (_messages.count == 1) wakeHost();
 }

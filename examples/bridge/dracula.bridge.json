@@ -8,6 +8,14 @@
       "output": "Count"
     }
   },
+  "streams": {
+    "counter.run": {
+      "handler": "count_up",
+      "input": "Sequence",
+      "chunk": "Count",
+      "output": "Count"
+    }
+  },
   "events": {
     "counter.changed": "Count"
   }

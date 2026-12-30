@@ -20,7 +20,10 @@
 extern void *blood_win_hwnd_for_host(uint64_t);
 extern void blood_win_wake_ui(void);
 
-enum { MESSAGE_LIMIT = 65536, INBOX_LIMIT = 32 };
+// Keep one FIFO so a cancel cannot overtake its open. Only the compact
+// runtime envelope can use the reserve. Blood still validates each frame.
+enum { MESSAGE_LIMIT = 65536, INBOX_LIMIT = 32, INBOX_CAPACITY = INBOX_LIMIT + 32, CANCEL_LIMIT = 256 };
+static const char cancel_prefix[] = "{\"v\":1,\"kind\":\"cancel\",";
 typedef struct Message {
     uint8_t *bytes;
     uint32_t len;
@@ -33,7 +36,7 @@ typedef struct Panel {
     HWND parent, child;
     RECT bounds, clip;
     BOOL shown, wanted, pending, dirty, app;
-    Message inbox[INBOX_LIMIT];
+    Message inbox[INBOX_CAPACITY];
     uint32_t head, count;
     uint8_t *html;
     WCHAR *expected;
@@ -246,21 +249,25 @@ static BOOL valid_string(const WCHAR *json) {
 // the inbox to Blood after the exact host-issued navigation succeeds.
 EVENT(WebMessageReceived, L"57213f19-00e6-49fa-8e07-898ea01ecbd2") {
     (void)sender;
-    if (!p || !p->app || !p->navigation || !p->state || p->count == INBOX_LIMIT) return S_OK;
+    if (!p || !p->app || !p->navigation || !p->state || p->count >= INBOX_CAPACITY) return S_OK;
     LPWSTR source = NULL, json = NULL, text = NULL;
     if (SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_get_Source(args, &source)) &&
         source && !wcscmp(source, L"about:blank") &&
         SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_get_WebMessageAsJson(args, &json)) &&
         valid_string(json) &&
         SUCCEEDED(ICoreWebView2WebMessageReceivedEventArgs_TryGetWebMessageAsString(args, &text)) && text) {
-        int n = (int)wcsnlen(text, MESSAGE_LIMIT + 1);
-        int len = n > 0 && n <= MESSAGE_LIMIT ? WideCharToMultiByte(CP_UTF8,
+        BOOL reserved = p->count >= INBOX_LIMIT;
+        int limit = reserved ? CANCEL_LIMIT : MESSAGE_LIMIT;
+        int n = (int)wcsnlen(text, limit + 1);
+        int len = n > 0 && n <= limit ? WideCharToMultiByte(CP_UTF8,
             WC_ERR_INVALID_CHARS, text, n, NULL, 0, NULL, NULL) : 0;
-        if (len > 0 && len <= MESSAGE_LIMIT) {
+        if (len > 0 && len <= limit) {
             uint8_t *bytes = malloc((size_t)len);
             if (bytes && WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS,
-                    text, n, (char *)bytes, len, NULL, NULL) == len) {
-                p->inbox[(p->head + p->count) % INBOX_LIMIT] = (Message){bytes, (uint32_t)len};
+                    text, n, (char *)bytes, len, NULL, NULL) == len &&
+                    (!reserved || ((size_t)len >= sizeof(cancel_prefix)-1 &&
+                        !memcmp(bytes, cancel_prefix, sizeof(cancel_prefix)-1)))) {
+                p->inbox[(p->head + p->count) % INBOX_CAPACITY] = (Message){bytes, (uint32_t)len};
                 ++p->count;
                 blood_win_wake_ui();
             } else free(bytes);
@@ -462,7 +469,7 @@ void dracula_web_close(uint64_t host, uint32_t slot) {
         if (p->view) ICoreWebView2_18_Release(p->view);
         if (p->env) ICoreWebView2Environment_Release(p->env);
         if (p->child && GetParent(p->child) == p->parent) DestroyWindow(p->child);
-        for (size_t i = 0; i < INBOX_LIMIT; ++i) free(p->inbox[i].bytes);
+        for (size_t i = 0; i < INBOX_CAPACITY; ++i) free(p->inbox[i].bytes);
         free(p->expected);
         free(p->html);
         free(p);
@@ -574,7 +581,7 @@ uint64_t dracula_web_app_take(uint64_t host, uint32_t slot, uint8_t *out, uint64
         memcpy(out, m->bytes, n);
         free(m->bytes);
         *m = (Message){0};
-        p->head = (p->head + 1) % INBOX_LIMIT;
+        p->head = (p->head + 1) % INBOX_CAPACITY;
         --p->count;
     }
     return n;

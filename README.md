@@ -71,7 +71,7 @@ Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--te
 
 [minimal](examples/minimal/main.blood) · [starter](examples/starter/main.blood) · [sidebar](examples/sidebar/main.blood) · [dashboard](examples/dashboard/main.blood) · [multi-window](examples/multi_window/main.blood) · [tray](examples/traydemo/main.blood)
 
-On `main`, use `--template bridge` for [a native window with an interactive WebView](docs/bridge.md). The [counter example](examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Keep AI replies in the script-disabled preview.
+On `main`, use `--template bridge` for [a native window with an interactive WebView](docs/bridge.md). The [counter](examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Try **Auto +5** and **Stop** to see [a cancellable stream](docs/bridge.md#stream-records-and-cancel-work). Keep AI replies in the script-disabled preview.
 
 Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](docs/adoption.en.md) for existing apps.
 

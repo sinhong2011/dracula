@@ -11,6 +11,7 @@ on:
       - 'package.lock'
       - 'tools/blood.ps1'
       - 'tools/bindings*'
+      - 'tools/bridge_runtime_tests.mjs'
       - 'tools/watch.ps1'
       - 'tools/ci.ps1'
       - 'dracula.ps1'
@@ -23,6 +24,7 @@ on:
       - 'package.lock'
       - 'tools/blood.ps1'
       - 'tools/bindings*'
+      - 'tools/bridge_runtime_tests.mjs'
       - 'tools/watch.ps1'
       - 'tools/ci.ps1'
       - 'dracula.ps1'
@@ -51,3 +53,5 @@ jobs:
       - name: Verify the pinned compiler and run frozen checks and native tests
         shell: pwsh
         run: ./tools/ci.ps1 -TestOnly
+      - name: Check WebView message ordering, flow control and cancellation
+        run: node --unhandled-rejections=strict --test tools/bridge_runtime_tests.mjs

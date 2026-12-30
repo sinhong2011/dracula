@@ -2,7 +2,7 @@
 
 Available on `main` with Blood 0.0.26. The v0.5.0 download predates this template.
 
-The [shared counter](../examples/bridge/main.blood) keeps one value in Blood. Press **+1 from web** to invoke a native method, then press **Reset** in the native toolbar. Both counts change. An HTML chart from a model belongs in the [isolated reply preview](genui.md), which keeps scripts and messaging disabled.
+The [shared counter](../examples/bridge/main.blood) keeps one value in Blood. Press **+1 from web** to invoke a native method, then press **Reset** in the native toolbar. Both counts change. **Auto +5** starts a stream. Press **Stop** before the fifth update to cancel it. An HTML chart from a model belongs in the [isolated reply preview](genui.md), which keeps scripts and messaging disabled.
 
 ## Run the example
 
@@ -32,10 +32,10 @@ Both use self-contained documents. The app policy disallows remote resources, fr
 1. Bundle a trusted fragment once. It receives the Dracula theme and `window.dracula` before its own scripts run. Declare a transparent `v.surface` where the web content should go.
 2. Provide `ui.WindowHost`, `dracula.web.Host` and `dracula.web.AppHost` in `main`. Create `dracula.web.AppView.new(slot)` on the UI thread and defer its close before the runner shuts down. Use a single owner for each slot.
 3. Call `view.sync(mut runner, page)` after each committed frame. The view follows the clip and position. Omitting the slot hides the page. Changing the trusted document resets its script context and discards queued messages.
-4. Construct `let api = BridgeApi.new()` once. When `.Visible`, drain a bounded number of calls with `view.take()` and pass each one to `api.handle(mut app.state, view, call)`. The generated dispatcher checks the request and serializes the result. The application handler owns permissions and business rules.
+4. Construct `let api = BridgeApi.new()` once. When `.Visible`, drain frames with `view.take_frame()`, dispatch with `api.accept`, then run `api.pump` once. The generated dispatcher checks each request and serializes the result. The application handler owns permissions and business rules.
 5. When the native count changes, send `api.emit_counter_changed(view, Count { count: app.state.count })` and invalidate the native UI. The send result reports acceptance by the host. For delivery confirmation, send an explicit acknowledgement from the page.
 
-The [implementation](../pkg/dracula_web/app.blood) caps a document fragment at 512 KiB, each UTF-8 message at 64 KiB and the incoming queue at 32 messages per view. The [page client](../pkg/dracula_web/runtime.blood) allows 32 pending calls and rejects after 30 seconds without a response. Each call carries its own opaque ID. Avoid routing high-frequency updates through one request per frame.
+The [implementation](../pkg/dracula_web/app.blood) caps a document fragment at 512 KiB and each UTF-8 message at 64 KiB. Each view queues 32 messages, plus 32 reserved slots for short cancellation frames. The [page client](../pkg/dracula_web/runtime.blood) allows 32 pending requests across calls and streams. It rejects a request after 30 seconds without progress. Each request carries its own opaque ID.
 
 ## Share types between Blood and TypeScript
 
@@ -49,6 +49,9 @@ struct Change { delta: i64 }
 
 @derive(Copy, std.Json)
 struct Count { count: i64 }
+
+@derive(Copy, std.Json)
+struct Sequence { steps: u64, delay_ms: u64 }
 ```
 
 List the operations that the page may use in [`dracula.bridge.json`](../examples/bridge/dracula.bridge.json). The state stays on the native side. Only the named input, output and event records cross the bridge.
@@ -60,11 +63,14 @@ List the operations that the page may use in [`dracula.bridge.json`](../examples
   "calls": {
     "counter.add": { "handler": "increment", "input": "Change", "output": "Count" }
   },
+  "streams": {
+    "counter.run": { "handler": "count_up", "input": "Sequence", "chunk": "Count", "output": "Count" }
+  },
   "events": { "counter.changed": "Count" }
 }
 ```
 
-Implement the method in `app/main.blood`. The compiler checks the handler's arguments and return type when it checks the generated dispatcher. The example uses a zero delta to read the initial value.
+Implement methods in [`app/main.blood`](../examples/bridge/main.blood). The compiler checks the handler's arguments and return type when it checks the generated dispatcher. The example uses a zero delta to read the initial value.
 
 ```blood
 fn increment(mut model: Model, move change: Change) -> Result<Count, str> {
@@ -112,11 +118,79 @@ stop()
 
 For example, `struct Batch { items: Vec<Item>, note: Option<str> }` accepts a list with `"note": null`. Omitting `note` fails. Both the client and the native dispatcher validate data. Calling `window.dracula.call` directly still reaches the same native checks. A reply that exceeds 64 KiB after adding its envelope returns a short error with the original request ID.
 
-Keep `contract.blood` limited to the namespace, line comments and `@derive(std.Json)` records. `Copy` is optional for eligible records. Use PascalCase names and keep methods, defaults and other declarations outside the file. The generator rejects recursive records and directly nested options. It allows 64 KiB of contract source, 128 records, 64 fields per record, 16 levels of type nesting and 256 calls and events combined.
+Keep `contract.blood` limited to the namespace, line comments and `@derive(std.Json)` records. `Copy` is optional for eligible records. Use PascalCase names and keep methods, defaults and other declarations outside the file. The generator rejects recursive records and directly nested options. It allows 64 KiB of contract source, 128 records, 64 fields per record, 16 levels of type nesting and 256 calls, streams and events combined.
+
+## Stream records and cancel work
+
+An event reaches every subscriber on the page. A stream belongs to one request. Its iterator yields records in order. Its `result` promise carries a separate final record. Consume all chunks before awaiting the result, since native code waits for the next read before producing another chunk.
+
+```ts
+import { stream } from './dracula.js'
+
+const controller = new AbortController()
+const updates = stream('counter.run', { steps: 5, delay_ms: 500 }, { signal: controller.signal })
+const stop = document.querySelector('button#run')!
+const cancel = () => controller.abort()
+stop.addEventListener('click', cancel)
+try {
+  for await (const { count } of updates) console.log('Count', count)
+  console.log('Finished', (await updates.result).count)
+} catch (error) {
+  if (!controller.signal.aborted) throw error
+} finally {
+  stop.removeEventListener('click', cancel)
+}
+```
+
+Calling `updates.cancel()`, breaking out of the loop or aborting the signal stops delivery. The page rejects pending reads and the result, then the native UI drops that request on receipt of the cancellation. `call(name, input, { signal })` also stops waiting for a single response. A synchronous Blood method already executing can finish and its state changes remain. Use a stream for work that must stop between steps.
+
+Inside the native frame loop, process control messages before advancing work. The template checks send failures during verification.
+
+```blood
+let now = runner.now_ns()
+for _ in 0..64 {
+    let .Some(frame) = view.take_frame() else { break }
+    let _ = api.accept(mut app.state, mut view, move frame, now)
+}
+let _ = api.pump(mut app.state, mut view, now)
+```
+
+The [scheduler](../pkg/dracula_web/streams.blood) visits each job at most once per pump. A handler receives the typed request and a `StreamContext` with `id`, `elapsed_ms`, `sent`, `received` and `ended`. Keep steps short. The handler runs on the UI thread.
+
+| Return value | What happens next |
+| --- | --- |
+| `.Send(chunk)` | Wait for the next consumer read. At most one chunk per stream remains unacknowledged. |
+| `.Pull` | Request one source record. The next invocation receives an item or observes `ctx.ended`. |
+| `.Wait` | Try again on a later tick. Waiting alone does not reset the idle timer. |
+| `.Done(output)` | Resolve the result and release the job. |
+| `.Error(message)` | Reject outstanding reads and the result, then release the job. |
+
+Replacing the page or closing its view discards queued work. Hiding the view pauses pumping. A cancellation stops future steps. If the handler launches external work, the application must also stop that work. Use `view.stream_active(id)` after pumping to track the request and release application-owned resources.
+
+### Send records to Blood
+
+Declare `source` for a page-to-native stream and `chunk` for native-to-page updates. Either or both may be present. The [packaged test](../tools/bridge_smoke.ps1) extends the template with an `items.stream` operation that echoes records, then returns the number received.
+
+```json
+{ "handler": "echo_items", "input": "Count", "source": "Item", "chunk": "Item", "output": "Report" }
+```
+
+The generated client requires `{ source }` for this operation. Pass an iterable or async iterable. Blood asks for one item at a time. Each item is validated on both sides. Reaching the end of input sets `ctx.ended`. A canceled stream calls the producer's optional `return()` method.
+
+```blood
+fn echo_items(mut _model: Model, move _input: Count, ctx: dracula.web.StreamContext,
+    move item: Option<Item>) -> dracula.web.StreamStep<Item, Report> {
+    if ctx.ended { return .Done(Report { reads: ctx.received }) }
+    if move item is .Some(value) { return .Send(move value) }
+    .Pull
+}
+```
+
+Source-only handlers use `StreamStep<Report, Report>` when their output is `Report`. Use `.Pull` and `.Done` in that case and await the result directly. The client exports `StreamInput`, `StreamSource`, `StreamChunk` and `StreamOutput` for method-specific types.
 
 ### Existing clients
 
-Version 1 still generates a TypeScript client on request from flat JSON declarations with required string, finite number and boolean fields. Its build does not require a generated dispatcher. For manual dispatch, match `call.name`, decode `call.input<T>()`, validate the payload, and use `view.reply`, `view.reject` and `view.emit`. Return a JSON object for each successful request.
+The `streams` section is optional in v2. Without it, continue using `view.take()` and `api.handle(mut app.state, view, call)`. They accept only single calls. Version 1 still generates a TypeScript client on request from flat JSON declarations with required string, finite number and boolean fields. Its build does not require a generated dispatcher. For manual dispatch, match `call.name`, decode `call.input<T>()`, validate the payload, and use `view.reply`, `view.reject` and `view.emit`. Return a JSON object for each successful request.
 
 ## Check the integration
 
@@ -127,9 +201,24 @@ From the framework root with a populated Blood cache, PowerShell 7, Node and the
 ./tools/bindings_tests.ps1
 ./tools/bindings_contract_tests.ps1
 ./tools/bindings_client_tests.ps1
+node --unhandled-rejections=strict --test tools/bridge_runtime_tests.mjs
 ./tools/bindings_native_tests.ps1 -Build
 ./tools/bridge_watch_tests.ps1
 ./tools/bridge_smoke.ps1
 ```
 
-The native test deliberately assigns the wrong return type and checks the compiler diagnostic. The watcher test edits both inputs, verifies recovery after invalid edits and checks for extra builds. The last test creates a disposable project, compiles the generated client, packages the app, verifies the archive and launches the extracted binary. It round-trips nested lists, Unicode and null values, bypasses the client to try malformed requests, and checks oversized replies, native events and a final acknowledgement. The [Windows](../tools/web_win_test.c) and [macOS](../tools/web_mac_test.m) harnesses cover host isolation, startup messages, size limits, queue order and view replacement. Their build commands are at the top of each file.
+The native test deliberately assigns the wrong return type and checks the compiler diagnostic. The watcher test edits both inputs, verifies recovery after invalid edits and checks for extra builds. The last test compiles the generated client, packages a disposable app, verifies the archive and launches the extracted binary. It checks nested values, malformed requests, oversized replies, events, cancellation during a pending read, concurrent streams and duplex records. It then replaces the page and closes the view with live jobs, checking the native job count each time.
+
+The [button test](../examples/bridge/smoke.blood) runs the actual counter page, clicks **Auto +5**, stops at one, restarts, then checks **+1 from web** reaches seven. To run it directly, use a developer shell with Blood 0.0.26 and cached dependencies.
+
+```powershell
+$null = New-Item -ItemType Directory -Path ./dist -Force
+if ($IsWindows) { ./tools/webview2.ps1 -Destination ./dist }
+$exe = if ($IsWindows) { './dist/bridge-smoke.exe' } else { './dist/bridge-smoke' }
+blood build bridge.smoke.main --dev --frozen -o $exe
+if ($LASTEXITCODE) { throw 'Build failed' }
+& $exe
+if ($LASTEXITCODE) { throw "Button check failed ($LASTEXITCODE)" }
+```
+
+The [Windows](../tools/web_win_test.c) and [macOS](../tools/web_mac_test.m) harnesses cover host isolation, startup messages, size limits, queue order and view replacement. Their build commands are at the top of each file.

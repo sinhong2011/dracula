@@ -33,6 +33,50 @@ test "bridge accepts a typed request and quotes errors as data" {
 @derive(std.Json)
 priv struct ExampleBlob { x: str }
 
+priv fn sample_frame(kind: str, payload: str) -> str {
+    "{\"v\":1,\"kind\":\"$kind\",\"id\":\"0123456789abcdef01234567\",\"name\":\"files.scan\",\"payload\":$payload}"
+}
+
+test "stream decoder preserves unary dispatch and validates control frames" {
+    let unary = sample_frame("call", "{}")
+    assert Call.parse(unary) is .Some(_)
+    let .Some(call) = Call.parse_frame(unary) else { assert false; return }
+    assert call.kind == "call" && call.request_id() == "0123456789abcdef01234567"
+    for kind in ["open", "source"] {
+        let text = sample_frame(kind, r#"{"delta":9}"#)
+        assert Call.parse(text) is .None
+        let .Some(frame) = Call.parse_frame(text) else { assert false; return }
+        assert frame.kind == kind && frame.name == "files.scan" && frame.request_id() == call.request_id()
+        let input = frame.input<ExampleDelta>() catch { std.json.Bad { .. } => { assert false; return } }
+        assert input.delta == 9
+        assert Call.parse_frame(sample_frame(kind, "[]")) is .None
+    }
+    for kind in ["ack", "cancel", "end"] {
+        let text = sample_frame(kind, "{ \n }")
+        assert Call.parse(text) is .None
+        let .Some(frame) = Call.parse_frame(text) else { assert false; return }
+        assert frame.kind == kind && frame.request_id() == call.request_id()
+        assert Call.parse_frame(sample_frame(kind, r#"{"delta":0}"#)) is .None
+        assert Call.parse_frame(sample_frame(kind, "null")) is .None
+    }
+    for kind in ["", "pull", "chunk", "result", "error", "event", "OPEN", "unknown"] {
+        assert Call.parse_frame(sample_frame(kind, "{}")) is .None
+    }
+    assert Call.parse_frame(r#"{"v":1,"kind":"ack","\u006bind":"open","id":"0123456789abcdef01234567","name":"x","payload":{}}"#) is .None
+    assert Call.parse_frame(sample_frame("open", std.text.repeat(" ", 65536))) is .None
+}
+
+test "stream replies use the initiating ID and count the entire chunk envelope" {
+    let .Some(frame) = Call.parse_frame(sample_frame("open", "{}")) else { assert false; return }
+    assert pull_text(frame) == r#"{"v":1,"kind":"pull","id":"0123456789abcdef01234567"}"#
+    assert chunk_text(frame, ExampleDelta { delta: 1 }) == r#"{"v":1,"kind":"chunk","id":"0123456789abcdef01234567","payload":{"delta":1}}"#
+    assert chunk_text(frame, 3u64) == ""
+    let overhead = chunk_text(frame, ExampleBlob { x: "" }).len()
+    assert chunk_text(frame, ExampleBlob { x: std.text.repeat("a", 65536 - overhead) }).len() == 65536
+    assert chunk_text(frame, ExampleBlob { x: std.text.repeat("a", 65537 - overhead) }) == ""
+    assert chunk_text(frame, ExampleBlob { x: std.text.repeat("\n", 32768) }) == ""
+}
+
 test "bridge bounds the encoded reply and preserves the pending call ID" {
     let text = r#"{"v":1,"kind":"call","id":"0123456789abcdef01234567","name":"x","payload":{}}"#
     let .Some(call) = Call.parse(text) else { assert false; return }

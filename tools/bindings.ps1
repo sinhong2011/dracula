@@ -40,14 +40,14 @@ function Write-DraculaBindings([Collections.IDictionary]$Outputs) {
 
 # JsonDocument preserves duplicate properties, which ConvertFrom-Json would
 # silently overwrite. Sort ordinally so the order and locale cannot affect output.
-function Get-DraculaBindingMap($Element, [string]$At, [string[]]$Required = @()) {
+function Get-DraculaBindingMap($Element, [string]$At, [string[]]$Required = @(), [string[]]$Optional = @()) {
     if ($Element.ValueKind -ne 'Object') { throw "Expected an object at $At." }
     $map = [Collections.Generic.SortedDictionary[string,Text.Json.JsonElement]]::new([StringComparer]::Ordinal)
     foreach ($item in $Element.EnumerateObject()) {
         $key = $item.Name
         if ($key -cnotmatch '\A[A-Za-z][A-Za-z0-9_.-]{0,95}\z') { throw "Invalid name in $At." }
         if ($map.ContainsKey($key)) { throw "Duplicate name $At.$key." }
-        if ($Required.Count -and $key -cnotin $Required) { throw "Unknown key $At.$key." }
+        if ($Required.Count -and $key -cnotin $Required -and $key -cnotin $Optional) { throw "Unknown key $At.$key." }
         $map.Add($key, $item.Value)
     }
     foreach ($key in $Required) {

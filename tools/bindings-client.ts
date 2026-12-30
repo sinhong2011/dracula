@@ -1,4 +1,4 @@
-// The generated records, calls and events above retain their literal types.
+// The generated records, calls, streams and events retain their literal types.
 // Option<T> is a required JSON key whose value can be null.
 type Wire<T> =
   T extends 'str' ? string :
@@ -17,8 +17,28 @@ export type CallInput<N extends keyof typeof calls> = RecordData<(typeof calls)[
 export type CallOutput<N extends keyof typeof calls> = RecordData<(typeof calls)[N]['output']>
 export type EventData<N extends keyof typeof events> = RecordData<(typeof events)[N]>
 
+type StreamName = keyof typeof streams
+type StreamItem<S, K extends string> =
+  S extends Record<K, infer T extends keyof typeof records> ? RecordData<T> : never
+export type StreamInput<N extends StreamName> = RecordData<(typeof streams)[N]['input']>
+export type StreamOutput<N extends StreamName> = RecordData<(typeof streams)[N]['output']>
+export type StreamChunk<N extends StreamName> = StreamItem<(typeof streams)[N], 'chunk'>
+export type StreamSource<N extends StreamName> = StreamItem<(typeof streams)[N], 'source'>
+export type CallOptions = { signal?: AbortSignal }
+export type StreamOptions<N extends StreamName> = CallOptions & ([StreamSource<N>] extends [never]
+  ? { source?: never }
+  : { source: Iterable<StreamSource<N>> | AsyncIterable<StreamSource<N>> })
+
+export interface Stream<Chunk, Output> extends AsyncIterableIterator<Chunk, void, void> {
+  readonly result: Promise<Output>
+  cancel(reason?: unknown): void
+  return(): Promise<IteratorReturnResult<void>>
+  throw(reason?: unknown): Promise<never>
+}
+
 interface Bridge {
-  call(name: string, payload: object): Promise<unknown>
+  call(name: string, payload: object, options?: CallOptions): Promise<unknown>
+  stream(name: string, payload: object, options: CallOptions & { source?: AsyncIterable<object> }): Stream<unknown, unknown>
   on(name: string, receive: (payload: unknown) => void): () => void
 }
 
@@ -78,11 +98,81 @@ function record(type: string, data: unknown, path: string): Record<string, unkno
   return Object.fromEntries(names.map(key => [key, field(data, key, shape[key]!, path + '.' + key)]))
 }
 
-export async function call<N extends keyof typeof calls>(name: N, payload: CallInput<N>): Promise<CallOutput<N>> {
+export async function call<N extends keyof typeof calls>(
+  name: N, payload: CallInput<N>, options?: CallOptions
+): Promise<CallOutput<N>> {
   const spec = lookup<{ input: string, output: string }>(calls, name)
   const input = record(spec.input, payload, name)
-  const result = await bridge().call(name, input)
+  const result = await bridge().call(name, input, options)
   return record(spec.output, result, name) as CallOutput<N>
+}
+
+// A native pull advances the producer by one item. Forward return() directly
+// so cancellation reaches a producer even while its next() is unresolved.
+function checkedSource(type: string, source: unknown, name: string): AsyncIterable<object> {
+  const open = (source as AsyncIterable<unknown>)?.[Symbol.asyncIterator]
+    ?? (source as Iterable<unknown>)?.[Symbol.iterator]
+  if (typeof open !== 'function') throw new TypeError('Expected an iterable source for ' + name)
+  return {
+    [Symbol.asyncIterator]() {
+      const iterator: AsyncIterator<unknown> | Iterator<unknown> = open.call(source)
+      return {
+        async next() {
+          const item = await iterator.next()
+          if (!item || typeof item !== 'object') throw new TypeError('Invalid iterator for ' + name)
+          if (item.done) return { done: true, value: undefined }
+          return { done: false, value: record(type, item.value, name + '.source') }
+        },
+        async return() {
+          await iterator.return?.()
+          return { done: true, value: undefined }
+        }
+      }
+    }
+  }
+}
+
+export function stream<N extends StreamName>(
+  name: N, payload: StreamInput<N>,
+  ...args: [StreamSource<N>] extends [never] ? [options?: StreamOptions<N>] : [options: StreamOptions<N>]
+): Stream<StreamChunk<N>, StreamOutput<N>> {
+  const spec = lookup<{ input: string, output: string, source?: string, chunk?: string }>(streams, name)
+  const input = record(spec.input, payload, name)
+  const options: CallOptions & { source?: unknown } = args[0] ?? {}
+  const request: CallOptions & { source?: AsyncIterable<object> } = {}
+  if (options.signal !== undefined) request.signal = options.signal
+  if (spec.source) request.source = checkedSource(spec.source, options.source, name)
+  else if ('source' in options) throw new TypeError('Unexpected source for ' + name)
+  const raw = bridge().stream(name, input, request)
+  const result = raw.result.then(data => record(spec.output, data, name) as StreamOutput<N>)
+  // Iteration and result both observe cancellation. Either may be used alone.
+  result.catch(() => {})
+  let reading = false
+  return {
+    result,
+    [Symbol.asyncIterator]() { return this },
+    cancel: reason => raw.cancel(reason),
+    return: () => raw.return(),
+    throw: reason => raw.throw(reason),
+    async next() {
+      if (reading) throw new TypeError('Already reading from ' + name)
+      reading = true
+      try {
+        const item = await raw.next()
+        if (item.done) return item
+        try {
+          if (!spec.chunk) throw new TypeError('Unexpected chunk for ' + name)
+          const value = record(spec.chunk, item.value, name + '.chunk') as StreamChunk<N>
+          return { done: false, value }
+        } catch (error) {
+          raw.cancel(error)
+          throw error
+        }
+      } finally {
+        reading = false
+      }
+    }
+  }
 }
 
 export function on<N extends keyof typeof events>(name: N, receive: (payload: EventData<N>) => void): () => void {

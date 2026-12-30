@@ -7,10 +7,12 @@ const APP_RUNTIME: str = r#"(() => {
   const edge = window.chrome?.webview
   const kit = window.webkit?.messageHandlers?.dracula
   const waiting = new Map(), events = new Map()
+  const utf8 = new TextEncoder()
+  const oversized = raw => raw.length > 65536 || utf8.encode(raw).length > 65536
   const valid = name => typeof name === 'string' && /^[A-Za-z][A-Za-z0-9_.-]{0,95}$/.test(name)
   const record = value => !!value && typeof value === 'object' && !Array.isArray(value)
   function receive(raw) {
-    if (typeof raw !== 'string' || raw.length > 65536) return
+    if (typeof raw !== 'string' || oversized(raw)) return
     let msg
     try { msg = JSON.parse(raw) } catch { return }
     if (!record(msg) || msg.v !== 1) return
@@ -20,13 +22,7 @@ const APP_RUNTIME: str = r#"(() => {
       }
       return
     }
-    const task = waiting.get(msg.id)
-    if (!task) return
-    if (msg.kind === 'result' && record(msg.payload)) task.resolve(msg.payload)
-    else if (msg.kind === 'error' && typeof msg.error === 'string') task.reject(new Error(msg.error))
-    else return
-    clearTimeout(task.timer)
-    waiting.delete(msg.id)
+    waiting.get(msg.id)?.receive(msg)
   }
   function on(name, fn) {
     if (!valid(name) || typeof fn !== 'function') throw new TypeError('Invalid event')
@@ -37,33 +33,148 @@ const APP_RUNTIME: str = r#"(() => {
       if (group.delete(fn) && !group.size) events.delete(name)
     }
   }
-  async function call(name, payload = {}) {
+  function pending() {
+    let resolve, reject
+    const promise = new Promise((yes, no) => { resolve = yes; reject = no })
+    return {promise, resolve, reject}
+  }
+  function start(name, payload, streaming, {signal, source} = {}) {
     if (!valid(name) || !record(payload)) throw new TypeError('Expected a method name and an object')
+    if (signal != null && (typeof signal.addEventListener !== 'function' ||
+        typeof signal.removeEventListener !== 'function')) throw new TypeError('Expected an AbortSignal')
     if (waiting.size >= 32) throw new Error('Too many pending calls')
     // A replacement document cannot consume an old document's delayed reply.
     const id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2,'0')).join('')
-    const raw = JSON.stringify({v:1, kind:'call', id, name, payload})
-    if (new TextEncoder().encode(raw).length > 65536) throw new RangeError('Request exceeds 64 KiB')
-    if (!record(JSON.parse(raw).payload)) throw new TypeError('Expected an object payload')
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        waiting.delete(id)
-        reject(new Error('Native call timed out'))
-      }, 30000)
-      waiting.set(id, {resolve, reject, timer})
-      try {
-        if (edge) edge.postMessage(raw)
-        else if (kit) kit.postMessage(raw)
-        else throw new Error('Native bridge unavailable')
-      } catch (error) {
-        clearTimeout(timer)
-        waiting.delete(id)
-        reject(error)
+    if (waiting.has(id)) throw new Error('Duplicate request ID')
+    const result = pending()
+    // Iteration observes errors even if the caller never awaits .result.
+    if (streaming) result.promise.catch(() => {})
+    let timer, reader, buffered, input, failure
+    let settled = false, failed = false, unacked = false, pulling = false, exhausted = false
+
+    function post(kind, payload) {
+      if (!record(payload)) throw new TypeError('Expected an object payload')
+      const raw = JSON.stringify({v:1, kind, id, name, payload})
+      if (oversized(raw)) throw new RangeError('Request exceeds 64 KiB')
+      if (!record(JSON.parse(raw).payload)) throw new TypeError('Expected an object payload')
+      if (settled && kind !== 'cancel') return
+      if (edge) edge.postMessage(raw)
+      else if (kit) kit.postMessage(raw)
+      else throw new Error('Native bridge unavailable')
+    }
+    function resetTimer() {
+      clearTimeout(timer)
+      timer = setTimeout(() => cancel(new Error('Native call timed out')), 30000)
+    }
+    function finish(ok, value, notify = false) {
+      if (settled) return
+      settled = true
+      waiting.delete(id)
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', abort)
+      if (notify) {
+        try { post('cancel', {}) } catch {}
       }
-    })
+      if (input && !exhausted) {
+        // A pending source read may never finish. Do not block cancellation.
+        try { Promise.resolve(input.return?.()).catch(() => {}) } catch {}
+      }
+      if (ok) {
+        result.resolve(value)
+        reader?.resolve({done:true})
+      } else {
+        failed = true
+        failure = value
+        result.reject(value)
+        reader?.reject(value)
+      }
+      reader = buffered = input = undefined
+    }
+    function cancel(reason = new DOMException('Canceled', 'AbortError')) {
+      finish(false, reason, true)
+    }
+    function abort() { cancel(signal.reason) }
+
+    // Native pulls one source record at a time. Never drain a producer ahead
+    // of demand, or post a late read after cancellation or document teardown.
+    async function pull() {
+      try {
+        if (!input || pulling || exhausted) throw new Error('Unexpected source request')
+        pulling = true
+        resetTimer()
+        const item = await input.next()
+        if (settled) return
+        if (!record(item)) throw new TypeError('Invalid source iterator result')
+        exhausted = !!item.done
+        const payload = exhausted ? {} : await item.value
+        if (settled) return
+        pulling = false
+        resetTimer()
+        post(exhausted ? 'end' : 'source', payload)
+      } catch (error) { cancel(error) }
+    }
+    function receive(msg) {
+      if (msg.kind === 'error' && typeof msg.error === 'string') return finish(false, new Error(msg.error))
+      if (msg.kind === 'result' && record(msg.payload) && !unacked) return finish(true, msg.payload)
+      if (streaming && msg.kind === 'pull') return void pull()
+      if (streaming && msg.kind === 'chunk' && record(msg.payload) && !unacked) {
+        resetTimer()
+        unacked = true
+        if (reader) {
+          reader.resolve({done:false, value:msg.payload})
+          reader = undefined
+        } else buffered = msg.payload
+        return
+      }
+      cancel(new TypeError('Invalid bridge response'))
+    }
+    async function next() {
+      if (failed) throw failure
+      if (settled) return {done:true}
+      if (reader) throw new Error('A stream read is already pending')
+      if (buffered) {
+        const value = buffered
+        buffered = undefined
+        return {done:false, value}
+      }
+      const read = reader = pending()
+      // Acknowledge only when the consumer asks for another value. Breaking
+      // out of a loop cancels the producer without triggering another step.
+      if (unacked) {
+        unacked = false
+        resetTimer()
+        try { post('ack', {}) } catch (error) { cancel(error) }
+      }
+      return read.promise
+    }
+    waiting.set(id, {receive, cancel})
+    try {
+      if (!signal?.aborted && streaming && source !== undefined) {
+        input = (source[Symbol.asyncIterator] ?? source[Symbol.iterator]).call(source)
+        if (typeof input?.next !== 'function') throw new TypeError('Invalid stream source')
+      }
+      if (signal?.aborted) finish(false, signal.reason === undefined ? new DOMException('Canceled', 'AbortError') : signal.reason)
+      else if (!settled) {
+        signal?.addEventListener('abort', abort, {once:true})
+        resetTimer()
+        post(streaming ? 'open' : 'call', payload)
+      }
+    } catch (error) { finish(false, error) }
+    if (!streaming) return result.promise
+    return {
+      result:result.promise, cancel, next,
+      [Symbol.asyncIterator]() { return this },
+      async return(value) { cancel(); return {done:true, value} },
+      async throw(error) { cancel(error); throw error }
+    }
   }
+  async function call(name, payload = {}, options) { return start(name, payload, false, options) }
+  function stream(name, payload = {}, options) { return start(name, payload, true, options) }
   if (edge) edge.addEventListener('message', e => receive(e.data))
   if (kit) Object.defineProperty(window, '__draculaReceive', {value:receive})
+  window.addEventListener('pagehide', () => {
+    for (const task of [...waiting.values()]) task.cancel()
+  })
   // Keep file selection in native, app-authorized controls. The application
   // document is trusted code. This convenience guard is not a sandbox.
   for (const name of ['showOpenFilePicker','showSaveFilePicker','showDirectoryPicker']) {
@@ -73,5 +184,5 @@ const APP_RUNTIME: str = r#"(() => {
   document.addEventListener('click', e => {
     if (e.target?.matches?.('input[type=file]')) e.preventDefault()
   }, true)
-  Object.defineProperty(window, 'dracula', {value:Object.freeze({call, on})})
+  Object.defineProperty(window, 'dracula', {value:Object.freeze({call, on, stream})})
 })()"#

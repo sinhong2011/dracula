@@ -11,7 +11,7 @@ output{flex:1;font-weight:500;font-variant-numeric:tabular-nums}
 button{color:inherit;background:var(--fill-hover);padding:9px 14px;border:1px solid var(--border);border-radius:var(--radius-md);font:inherit;cursor:pointer;transition:background var(--duration-quick) var(--ease-ash)}
 button:hover{background:var(--fill-active)}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
-</style><main><output>Web</output><button>+1 from web</button></main>
+</style><main><output>Web</output><button>+1 from web</button><button id="run">Auto +5</button></main>
 <script>
 const render = ({count}) => document.querySelector('output').textContent = 'Web  ·  ' + count
 dracula.on('counter.changed', render)
@@ -20,6 +20,22 @@ async function add(delta) {
   catch (error) { document.querySelector('output').textContent = error.message }
 }
 document.querySelector('button').onclick = () => add(1)
+const run = document.querySelector('#run')
+let current
+run.onclick = async () => {
+  if (current) { current.cancel(); return }
+  try {
+    current = dracula.stream('counter.run', {steps:5, delay_ms:500})
+    run.textContent = 'Stop'
+    for await (const value of current) render(value)
+    render(await current.result)
+  } catch (error) {
+    if (error.name !== 'AbortError') document.querySelector('output').textContent = error.message
+  } finally {
+    current = undefined
+    run.textContent = 'Auto +5'
+  }
+}
 add(0)
 </script>"#
 
@@ -70,6 +86,16 @@ fn increment(mut model: Model, move change: Change) -> Result<Count, str> {
     .Ok { value: Count { count: model.count } }
 }
 
+// A bounded step never blocks the UI. No further step runs after a cancel.
+fn count_up(mut model: Model, move sequence: Sequence, ctx: dracula.web.StreamContext) -> dracula.web.StreamStep<Count, Count> {
+    if sequence.steps > 100 || sequence.delay_ms > 5000 { return .Error("Invalid sequence") }
+    if ctx.sent >= sequence.steps { return .Done(Count { count: model.count }) }
+    if ctx.elapsed_ms < (ctx.sent + 1) * sequence.delay_ms { return .Wait }
+    if model.count >= 1000000 { return .Error("Counter limit") }
+    model.count += 1
+    .Send(Count { count: model.count })
+}
+
 fn run(fragment: str, verify: bool) -> u8 needs { ui.WindowHost, dracula.web.Host, dracula.web.AppHost } {
     let .Some(page) = dracula.web.AppPage.trusted(fragment) else { return 1 }
     let runner = ui.app.Runner.open<ui.app.Main, Msg>()
@@ -97,14 +123,16 @@ fn run(fragment: str, verify: bool) -> u8 needs { ui.WindowHost, dracula.web.Hos
             }
         }
         if status != .Visible { continue }
-        for _ in 0..32 {
-            let .Some(call) = view.take() else { break }
-            if verify && call.name == "verify.done" {
+        let now = runner.now_ns()
+        for _ in 0..64 {
+            let .Some(call) = view.take_frame() else { break }
+            if verify && call.kind == "call" && call.name == "verify.done" {
                 let ack = call.input<Count>() catch { std.json.Bad { .. } => return 7 }
-                return if app.state.count == 1 && ack.count == 1 && sent == 1 { 0u8 } else { 8u8 }
+                return if app.state.count == ack.count && ack.count > 0 && sent == ack.count && view.stream_count() == 0 { 0u8 } else { 8u8 }
             }
-            if !api.handle(mut app.state, view, call) && verify { return 3 }
+            if !api.accept(mut app.state, mut view, move call, now) && verify { return 3 }
         }
+        if !api.pump(mut app.state, mut view, now) && verify { return 9 }
         if sent != app.state.count {
             if api.emit_counter_changed(view, Count { count: app.state.count }) { sent = app.state.count }
             else if verify { return 4 }
