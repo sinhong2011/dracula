@@ -365,7 +365,8 @@ def show(result, project):
         comp = record.get("comparison", {})
         detail = record.get("error") or comp.get("reason", "")
         if "ratio" in comp:
-            detail = f"{comp['changed']} changed pixels ({comp['ratio']:.3%})"
+            percent = "<0.001%" if 0 < comp["ratio"] < 0.00001 else f"{comp['ratio']:.3%}"
+            detail = f"{comp['changed']} changed pixels ({percent})"
         print(f"{record['status']:9} {record['name']}  {detail}".rstrip())
         for trace in record.get("motion", []):
             print(f"  {trace['name']} {trace['status']} ({trace['intermediate']} intermediate frames) {trace['reason']}".rstrip())
