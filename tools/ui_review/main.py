@@ -28,6 +28,7 @@ def parser():
         ("init", "Create .ui-review/config.json without replacing existing scenarios"),
         ("capture", "Capture configured screens and write a new report"),
         ("interact", "Launch each configured tray app and verify hide, restore and quit"),
+        ("journey", "Exercise native or web scenarios with isolated fixtures and step screenshots"),
         ("compare", "Compare screenshots with approved baselines"),
         ("motion", "Capture exit scenarios or inspect --run-id latest"),
         ("report", "Rebuild the offline HTML report from saved evidence"),
@@ -38,6 +39,11 @@ def parser():
         if action == "interact":
             cmd.add_argument("--config", metavar="NAME",
                              help="Use .ui-review/NAME.json (default: desktop if present, otherwise config)")
+        elif action == "journey":
+            cmd.add_argument("--config", default="journeys", metavar="NAME",
+                             help="Use .ui-review/NAME.json (default: journeys)")
+            cmd.add_argument("--scenario", "--screen", dest="screen", action="append",
+                             help="Scenario name (repeat or comma-separate)")
         elif action in ("init", "capture", "motion"):
             cmd.add_argument("--config", default="config", metavar="NAME",
                              help="Use .ui-review/NAME.json (default: config)")
@@ -48,7 +54,7 @@ def parser():
             target.add_argument("--web", action="store_true", help="Local static site, including WASM")
         if action in ("capture", "motion", "compare", "interact"):
             cmd.add_argument("--screen", action="append", help="Screen name (repeat or comma-separate)")
-        if action in ("capture", "motion", "interact"):
+        if action in ("capture", "motion", "interact", "journey"):
             scope = cmd.add_mutually_exclusive_group()
             scope.add_argument("--changed", action="store_true", help="Select screens affected by local Git changes")
             scope.add_argument("--since", metavar="REV", help="Select screens affected since a Git commit")
@@ -67,7 +73,7 @@ def project_path(given):
         raise ValueError("Expected a project directory")
     if not given:
         for folder in (path, *path.parents):
-            if (folder / ".ui-review/config.json").is_file() or (folder / "workspace.blood").is_file():
+            if any((folder / f).is_file() for f in (".ui-review/config.json", ".ui-review/journeys.json", "workspace.blood")):
                 return folder
     return path
 
@@ -122,7 +128,8 @@ def initialize(project, args):
 
 
 def read_json(path):
-    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    from journey import unique_mapping
+    data = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_mapping)
     if not isinstance(data, dict) or data.get("version") != 1:
         raise ValueError(f"Expected a version 1 JSON object: {path}")
     return data
@@ -181,7 +188,10 @@ def plan(project, config, args):
     for name, screen in screens.items():
         if not isinstance(screen, dict):
             raise ValueError(f"Expected an object for {name}")
-        hits = matches(changed or set(), screen.get("files", []))
+        patterns = screen.get("files", [])
+        if args.action == "journey" and "scenario" in screen:
+            patterns = patterns + [f".ui-review/{screen['scenario']}"]
+        hits = matches(changed or set(), patterns)
         unmapped -= hits
         if name not in chosen or (changed is not None and not hits and not shared):
             continue
@@ -219,11 +229,18 @@ def capture(project, args):
         args.config = "desktop" if inside(project, ".ui-review", "desktop.json").is_file() else "config"
     config_path = inside(project, ".ui-review", valid_name(args.config) + ".json")
     if not config_path.is_file():
+        if args.action == "journey":
+            raise ValueError(f"Create {config_path} with native or web journey scenarios first")
         if interact:
             raise ValueError("Configure your tray app with dracula ui-review init --desktop --config desktop")
         raise ValueError("Run dracula ui-review init first")
     config = read_json(config_path)
     target = config["target"]["kind"]
+    if args.action == "journey":
+        if target not in ("web", "native"):
+            raise ValueError("Journeys require a native or web target")
+    elif any("scenario" in s or "journey" in s for s in config["screens"].values() if isinstance(s, dict)):
+        raise ValueError("Use ui-review journey for scenario configurations")
     if interact:
         if target != "desktop":
             raise ValueError("Interaction checks require a desktop configuration. Select one with --config NAME.")
@@ -255,6 +272,10 @@ def capture(project, args):
               "threshold": threshold, "tolerance": tolerance, "unmapped": unmapped,
               "report": f"{OUT}/{key}/index.html", "screens": []}
     run.mkdir(parents=True)
+    if args.action == "journey":
+        import journey
+        journey.run(project, config, run, selected, result)
+        return run, result
     with ExitStack() as stack:
         driver = None
         driver_error = None
@@ -306,6 +327,11 @@ def load_run(project, requested):
     result = read_json(inside(run, "manifest.json"))
     if result["id"] != run.name or not isinstance(result["screens"], list):
         raise ValueError("Invalid review manifest")
+    if result.get("action") == "journey":
+        import journey
+        for record in result["screens"]:
+            journey.verify(run, valid_name(record["name"]), record)
+        return run, result
     if result.get("action") == "interact":
         return run, result
     for record in result["screens"]:
@@ -320,6 +346,8 @@ def load_run(project, requested):
 
 
 def review(project, run, result, args):
+    if result.get("action") == "journey":
+        raise ValueError("Journey runs contain step evidence. Select a capture with --run-id.")
     if result.get("action") == "interact":
         raise ValueError("Interaction runs have no screenshots or motion samples. Select a capture with --run-id.")
     entries = [r for r in result["screens"] if r["status"] != "skipped"]
@@ -339,6 +367,8 @@ def review(project, run, result, args):
     previous = None
     if args.baseline:
         folder, previous = load_run(project, args.baseline)
+        if previous.get("action") == "journey":
+            raise ValueError("A journey cannot be used as a screenshot baseline")
         if previous.get("action") == "interact":
             raise ValueError("An interaction run cannot be used as a screenshot baseline")
         if folder == run or previous["platform"] != result["platform"]:
@@ -368,7 +398,7 @@ def execute(args):
     if args.action == "init":
         return initialize(project, args)
     selected = None
-    if args.action in ("capture", "interact") or (args.action == "motion" and not args.run_id):
+    if args.action in ("capture", "interact", "journey") or (args.action == "motion" and not args.run_id):
         run, result = capture(project, args)
     else:
         if args.action == "motion" and (args.since or args.changed or args.config != "config"):
@@ -411,6 +441,11 @@ def show(result, project):
             percent = "<0.001%" if 0 < comp["ratio"] < 0.00001 else f"{comp['ratio']:.3%}"
             detail = f"{comp['changed']} changed pixels ({percent})"
         print(f"{record['status']:9} {record['name']}  {detail}".rstrip())
+        if result.get("action") == "journey":
+            for i, step in enumerate(record["steps"], 1):
+                timing = f"  {step['ms']} ms" if "ms" in step else ""
+                info = step.get("detail") or step.get("observed") or step["argument"]
+                print(f"  {i:2} {step['status']:8} {step['action']:12} {info}{timing}")
         if record.get("interaction") == "tray":
             for step in record["steps"]:
                 outcome = step.get("observed", "")

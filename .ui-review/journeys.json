@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "target": {"kind": "native"},
+  "blast_radius": ["pkg/dracula/**", "tools/ui_review/**", "examples/journey_demo/**"],
+  "fixtures": {
+    "empty": {"files": {"tasks.txt": ""}},
+    "backlog": {"files": {
+      "tasks.txt": "確認需求\n建立專案\n設定主題\n建立輸入欄位\n加入按鈕\n支援中文輸入\n檢查鍵盤操作\n支援捲動\n儲存任務\n重啟測試\n整合測試\n驗證截圖\n整理文件\n發佈前檢查\n"
+    }}
+  },
+  "screens": {
+    "create-task": {"entry": "journey_demo.main", "scenario": "scenarios/create-task.yaml"},
+    "checklist": {
+      "entry": "journey_demo.main",
+      "fixture": "backlog",
+      "journey": [
+        {"expect": "count=14"},
+        {"click": "toggle:0"},
+        {"expect": "done=1"},
+        {"scroll": "list:120"},
+        {"expect": "scrolled"},
+        {"restart": true},
+        {"expect": "done=1"},
+        {"expect": {"file": "tasks.txt", "contains": "確認需求"}}
+      ]
+    }
+  }
+}

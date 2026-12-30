@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>待辦事項 · Dracula</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #191a21; color: #f8f8f2; font: 16px/1.5 system-ui, sans-serif }
+  main { max-width: 680px; margin: 0 auto; padding: clamp(16px, 5vw, 42px) }
+  header, form, label { display: flex; align-items: center; gap: 12px }
+  header { margin-bottom: 24px; justify-content: space-between }
+  h1 { font-size: 26px; margin: 0; letter-spacing: -.03em }
+  output { color: #cdb3ff; font-size: 14px }
+  button, input { color: inherit; border-radius: 10px; font: inherit; border: 0 }
+  input[type=text] { padding: 12px 16px; background: #282a36; flex: 1; min-width: 0; border: 1px solid #44475a }
+  button { padding: 12px 22px; background: #c6a8ff; font-weight: 650; color: #26183d; cursor: pointer }
+  button:hover { background: #d5bdff }
+  :focus-visible { outline: 2px solid #bd93f9; outline-offset: 3px }
+  label { margin-top: 10px; border-radius: 10px; padding: 16px; background: #282a36; overflow-wrap: anywhere }
+  label:has(:checked) { text-decoration: line-through; color: #acaec1 }
+  input[type=checkbox] { flex: none; width: 20px; height: 20px; accent-color: #bd93f9 }
+  #notice { padding: 32px 0; text-align: center; color: #b6b9cf; border: 1px dashed #44475a; border-radius: 12px }
+  #notice:empty { display: none }
+  form[hidden], output[hidden] { display: none }
+  @media (prefers-reduced-motion: no-preference) {
+    label { animation: enter .18s ease-out }
+    @keyframes enter { from { opacity: 0; transform: translateY(4px) } }
+  }
+</style>
+<main>
+  <header><h1>待辦事項</h1><output hidden></output></header>
+  <form hidden>
+    <input type="text" aria-label="新待辦事項" placeholder="輸入待辦事項" required>
+    <button>新增</button>
+  </form>
+  <p role="status" id="notice">載入中…</p>
+  <section aria-label="清單"></section>
+</main>
+<script type="module">
+  const form = document.querySelector("form")
+  const field = form.querySelector("input")
+  const summary = document.querySelector("output")
+  const list = document.querySelector("section")
+  const notice = document.querySelector("#notice")
+  const saved = localStorage.getItem("tasks")
+  let tasks = []
+  function render() {
+    list.replaceChildren()
+    form.hidden = summary.hidden = false
+    summary.textContent = "已完成 " + tasks.filter(t => t.done).length + " / " + tasks.length
+    notice.textContent = tasks.length ? "" : "還沒有待辦事項"
+    for (const task of tasks) {
+      const label = document.createElement("label")
+      const check = document.createElement("input")
+      check.type = "checkbox"
+      check.checked = task.done
+      check.onchange = () => { task.done = check.checked; save() }
+      label.append(check, task.text)
+      list.append(label)
+    }
+  }
+  function save() {
+    localStorage.setItem("tasks", JSON.stringify(tasks))
+    render()
+  }
+  form.onsubmit = event => {
+    event.preventDefault()
+    if (!field.value.trim()) return
+    tasks.push({text: field.value.trim(), done: false})
+    field.value = ""
+    save()
+  }
+  async function open() {
+    if (saved !== null) tasks = JSON.parse(saved)
+    else {
+      let response
+      try { response = await fetch("/api/tasks") }
+      catch { notice.textContent = "目前離線，請檢查網路連線"; return }
+      if (!response.ok) { notice.textContent = "暫時無法載入待辦事項"; return }
+      tasks = await response.json()
+    }
+    render()
+  }
+  open()
+</script>
+</html>

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "target": {"kind": "web", "root": "web/journeys"},
+  "viewport": [680, 420],
+  "motion": "reduced",
+  "blast_radius": ["web/journeys/**", "tools/ui_review/**"],
+  "fixtures": {
+    "empty": {"responses": {"/api/tasks": []}},
+    "cached": {"storage": {"tasks": "[{\"text\":\"驗證截圖\",\"done\":false}]"}, "responses": {"/api/tasks": {"offline": true}}},
+    "loading": {"responses": {"/api/tasks": {"loading": true}}},
+    "error": {"responses": {"/api/tasks": {"status": 503, "json": {"error": "unavailable"}}}},
+    "offline": {"responses": {"/api/tasks": {"offline": true}}}
+  },
+  "screens": {
+    "create-task": {
+      "route": "index.html",
+      "scenario": "scenarios/create-task.yaml",
+      "steps": [{"action": "wait", "selector": "form:visible"}],
+      "selectors": {"new-task": "form input"},
+      "assertions": {
+        "task-created": {"selector": "section label", "count": 1, "text": "完成 Dracula 開發", "visible": true},
+        "task-persisted": {"selector": "section label", "count": 1, "text": "完成 Dracula 開發", "visible": true}
+      }
+    },
+    "cached": {
+      "route": "index.html", "fixture": "cached",
+      "journey": [
+        {"expect": {"selector": "label", "text": "驗證截圖"}},
+        {"click": "label"},
+        {"expect": {"storage": "tasks", "value": "[{\"text\":\"驗證截圖\",\"done\":true}]"}},
+        {"restart": true},
+        {"expect": {"selector": "input:checked", "count": 1, "visible": true}}
+      ]
+    },
+    "loading": {
+      "route": "index.html", "fixture": "loading",
+      "journey": [{"expect": {"selector": "#notice", "text": "載入中…", "visible": true}}, {"expect": {"selector": "form", "hidden": true}}]
+    },
+    "error": {
+      "route": "index.html", "fixture": "error",
+      "journey": [{"expect": {"selector": "#notice", "text": "暫時無法載入待辦事項", "visible": true}}]
+    },
+    "offline": {
+      "route": "index.html", "fixture": "offline",
+      "journey": [{"expect": {"selector": "#notice", "text": "目前離線，請檢查網路連線", "visible": true}}]
+    }
+  }
+}

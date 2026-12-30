@@ -1,0 +1,10 @@
+name: create-task
+fixture: empty
+steps:
+  - click: new-task
+  - type: "完成 Dracula 開發"
+  - press: Enter
+  - expect: task-created
+  - screenshot: after-create
+  - restart: true
+  - expect: task-persisted

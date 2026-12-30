@@ -83,12 +83,15 @@ def _traces(path: Path) -> list:
 
 
 def _png(path: Path) -> tuple[bytes, int, int]:
-    data = _read(path, 128 << 20)
+    return validate_png(_read(path, 128 << 20), path.name)
+
+
+def validate_png(data: bytes, filename: str) -> tuple[bytes, int, int]:
     if not data.startswith(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR") or len(data) < 45:
-        raise ValueError(f"Invalid PNG header in {path.name}")
+        raise ValueError(f"Invalid PNG header in {filename}")
     width, height = struct.unpack_from(">II", data, 16)
     if not width or not height or width * height > 32_000_000:
-        raise ValueError(f"Invalid or excessive screenshot dimensions in {path.name}")
+        raise ValueError(f"Invalid or excessive screenshot dimensions in {filename}")
     # Check the chunk boundaries and CRCs without requiring an image library.
     view = memoryview(data)
     pos, pixels = 8, 0
@@ -104,7 +107,7 @@ def _png(path: Path) -> tuple[bytes, int, int]:
             if pixels and not size and pos == len(data):
                 return data, width, height
             break
-    raise ValueError(f"Corrupt or truncated screenshot in {path.name}")
+    raise ValueError(f"Corrupt or truncated screenshot in {filename}")
 
 
 def build(project: Path, entry: str, exe: Path) -> None:

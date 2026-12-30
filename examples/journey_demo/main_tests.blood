@@ -1,0 +1,52 @@
+namespace journey_demo
+
+priv fn action(mut scene: ui.Scene<Msg>, mut state: Model, name: str, arg: str) -> bool {
+    let sh = ui.FakeShell {}
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, draw)
+    act(mut scene, mut state, dracula.testing.Step { number: 1, action: name.clone(), argument: arg.clone() }).0
+}
+
+test "journey uses field focus and real commits, submit, toggle and persisted task state" {
+    let scene = ui.Scene.open<Msg>(192, 640.0, 460.0)
+    scene.prefer(.Instant)
+    let state = Model {}
+    assert !action(mut scene, mut state, "type", "missing focus")
+    assert !action(mut scene, mut state, "click", "unknown")
+    assert action(mut scene, mut state, "click", "new-task")
+    assert action(mut scene, mut state, "type", "完成 Dracula 開發x")
+    assert !action(mut scene, mut state, "press", "unknown")
+    assert action(mut scene, mut state, "press", "Backspace")
+    assert action(mut scene, mut state, "expect", "draft=完成 Dracula 開發")
+    assert action(mut scene, mut state, "press", "Enter")
+    assert action(mut scene, mut state, "expect", "task-created")
+    assert !action(mut scene, mut state, "expect", "task-persisted")
+    assert !action(mut scene, mut state, "expect", "count=2")
+    assert action(mut scene, mut state, "click", "toggle:0")
+    assert !action(mut scene, mut state, "click", "toggle:1")
+    provide { std.sys.MemFs } {
+        save_tasks(state)?
+        let tasks = std.sys.Fs.read_text("tasks.txt")?
+        let flags = std.sys.Fs.read_text("done.txt")?
+        let receipt = std.sys.Fs.read_text("created.txt")?
+        let next = load_tasks(tasks, flags, receipt)
+        assert expect(next, "task-persisted", 0.0).0
+        assert expect(next, "contains=完成 Dracula 開發", 0.0).0
+        assert expect(next, "done=1", 0.0).0
+        assert !expect(next, "task-created", 0.0).0
+        assert !expect(load_tasks("different", flags, receipt), "task-persisted", 0.0).0
+        assert !expect(load_tasks(tasks, flags, ""), "task-persisted", 0.0).0
+    }
+}
+
+test "journey wheel input must move the selected list" {
+    let scene = ui.Scene.open<Msg>(192, 640.0, 460.0)
+    scene.prefer(.Instant)
+    let rows = ""
+    for i in 0..20 { rows.push("Item $i\n") }
+    let state = load_tasks(rows, "", "")
+    assert !action(mut scene, mut state, "scroll", "list:-120")
+    assert action(mut scene, mut state, "scroll", "list:120")
+    assert action(mut scene, mut state, "expect", "scrolled")
+    assert action(mut scene, mut state, "scroll", "list:-120")
+    assert !action(mut scene, mut state, "expect", "scrolled")
+}

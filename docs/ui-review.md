@@ -17,11 +17,11 @@ if ($IsWindows) {
     python3 -m venv $venv
     $env:DRACULA_PYTHON = "$venv/bin/python"
 }
-& $env:DRACULA_PYTHON -m pip install Pillow "playwright>=1.48"
+& $env:DRACULA_PYTHON -m pip install Pillow "playwright>=1.48" PyYAML
 & $env:DRACULA_PYTHON -m playwright install chromium
 ```
 
-Pillow is needed for pixel comparison and Windows desktop capture. Web capture uses Playwright with installed Chrome first and Playwright Chromium as a fallback. Headless capture uses the project's Blood toolchain and the Python standard library. Normal app builds have no new Python requirements.
+Pillow is needed for pixel comparison and Windows desktop capture. Web capture uses Playwright with installed Chrome first and Playwright Chromium as a fallback. Headless capture uses the project's Blood toolchain and the Python standard library. Only YAML scenarios require PyYAML. Normal app builds have no new Python requirements.
 
 ```powershell
 # Capture the local WASM gallery, interactive replies and streaming states.
@@ -40,6 +40,76 @@ Pillow is needed for pixel comparison and Windows desktop capture. Web capture u
 ```
 
 Open the printed `index.html` in a browser. Its screenshots and graphs work offline. The report can contain private UI content or diagnostic messages. Inspect it before sharing. Run only trusted projects, as capture runs page code or compiles and executes the selected Blood entry.
+
+## Run a journey
+
+A journey tests a sequence of actions against a known starting state. Use the same [create-task scenario](https://github.com/sinhong2011/dracula/blob/main/.ui-review/scenarios/create-task.yaml) with a headless Blood app or a local WebUI. Both need to show the new task again after a restart.
+
+```powershell
+./dracula.ps1 ui-review journey
+./dracula.ps1 ui-review journey --config web-journeys
+./dracula.ps1 ui-review journey --config reply-journeys
+# Limit the native run to one case and save its ID.
+$run = ./dracula.ps1 ui-review journey --scenario create-task --json | ConvertFrom-Json
+./dracula.ps1 ui-review report --run-id $run.id
+```
+
+```yaml
+name: create-task
+fixture: empty
+steps:
+  - click: new-task
+  - type: "完成 Dracula 開發"
+  - press: Enter
+  - expect: task-created
+  - screenshot: after-create
+  - restart: true
+  - expect: task-persisted
+```
+
+The report starts on the first failure when one occurs. Select any step or use the arrow keys to inspect its result. Compare the previous state with the current one at the same zoom. The initial capture and each completed action get a PNG. `screenshot` adds a named checkpoint. A failure stops that scenario and leaves later steps marked `skipped`. Other selected scenarios still run.
+
+Use `--json` for automation. Read `screens[].steps[]` for the argument, status, observation, expected value, optional elapsed milliseconds and image digest. Exit code 1 signals a failed run, including a missing or changed screenshot when rebuilding a report. Exit code 2 indicates a CLI or configuration error. The manifest and PNGs stay together in `dist/ui-review/<id>/`. Rebuilding checks image hashes against the local manifest. Keep a trusted copy of that manifest if provenance matters. Journey runs are separate from `compare` and `motion` captures.
+
+### Connect a project
+
+Create `.ui-review/journeys.json` in the project. Each screen uses one external `scenario` under `.ui-review/scenarios/` or an inline `journey` array. External scenarios accept YAML or JSON and contain the fixture name and 1–100 steps. If you specify `name`, it must match the screen. For inline journeys, put `fixture` beside `journey`. Only named fixtures in this config are available. An omitted fixture starts with no seed data.
+
+```json
+{
+  "version": 1,
+  "target": {"kind": "native"},
+  "fixtures": {"empty": {"files": {"tasks.txt": ""}}},
+  "screens": {
+    "create-task": {
+      "entry": "journey_demo.main",
+      "scenario": "scenarios/create-task.yaml",
+      "files": ["examples/journey_demo/**"]
+    }
+  }
+}
+```
+
+Select by name with `--scenario` or `--screen`. Use `--changed` or `--since REV` to select by source paths. Changes to a referenced scenario select that screen automatically. Use `--project DIR` for another trusted checkout. The command compiles or runs the configured app with your account's permissions. Keep secrets and production paths out of fixtures, actions and reports.
+
+| Target | Setup and behavior |
+| --- | --- |
+| [Native](https://github.com/sinhong2011/dracula/blob/main/.ui-review/journeys.json) | Map stable control names and model checks in a [Blood test entry](https://github.com/sinhong2011/dracula/tree/main/examples/journey_demo). Each scenario gets a new working directory. Seed UTF-8 data files once with plain `.txt`, `.json` or `.csv` names. `restart` launches a fresh process in the same directory. The harness must use that directory for app data. |
+| [WebUI](https://github.com/sinhong2011/dracula/blob/main/.ui-review/web-journeys.json) | Set a local static `target.root` and a screen `route`. Use `selectors` and `assertions` for aliases. Optional screen `steps` run once before the initial capture. Each scenario has its own browser context. `restart` opens a new context with the previous cookies and local storage. Session storage and in-memory variables are discarded. |
+| [WASM replies](https://github.com/sinhong2011/dracula/blob/main/.ui-review/reply-journeys.json) | For an accessible overlay inside an iframe, use `{"click":{"frame":"#card","selector":"#access button","canvas":true}}`. This clicks the center of the corresponding canvas control. The example opens a follow-up card, closes it and verifies that the original action remains available. |
+
+**Native checks.** Native click, type, press, scroll and expect arguments are single-line strings interpreted by your adapter. The [task example](https://github.com/sinhong2011/dracula/blob/main/examples/journey_demo/README.md) uses `scroll: list:120` and `expect: done=1`. To inspect persisted data independently, add `{"expect":{"file":"tasks.txt","contains":"完成 Dracula 開發"}}` at the end or just before a restart. `equals` compares the complete UTF-8 content. This host check uses the last rendered frame at process exit.
+
+**Web checks.** Use a CSS selector or alias for `click`. A bare `type` inserts text into the focused editor. Use `{"type":{"selector":"#title","text":"Plan"}}` to replace its value. `press` takes a key name. `scroll` accepts a selector or vertical pixel count. `wait` accepts a selector or milliseconds. For `expect`, use a named assertion, a selector, or one of these objects.
+
+```jsonl
+{"selector":"li","count":1,"text":"Plan","visible":true,"timeout":3000}
+{"selector":"#title","value":""}
+{"selector":"#loading","state":"detached"}
+{"storage":"draft","value":null}
+```
+
+The default assertion timeout is 3 seconds. Text matches trimmed text content. A storage value of `null` checks for a missing key. Set `fixture.storage` to an object of string values. In `fixture.responses`, map local fetch or XHR paths to JSON data or to `{"status":503,"json":{}}`, `{"loading":true}` or `{"offline":true}`. Wrap a literal response that resembles a control object in `{"json":...}`. The browser blocks remote requests. Only the designated endpoint is stalled or disconnected for loading and offline fixtures.
 
 ## Compare a change
 

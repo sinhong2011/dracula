@@ -15,6 +15,7 @@ import desktop
 import desktop_macos
 import main as review
 import native
+import journey
 from compare import pixels, score
 from report import write_report
 
@@ -162,6 +163,171 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.cli("report")["screens"], result["screens"])
         self.cli("compare", "--accept", code=2)
         self.assertFalse((self.config.parent / "baselines").exists())
+
+    def journeys(self, screens, fixtures=None, web=False):
+        self.config.parent.mkdir(exist_ok=True)
+        config = {"version": 1, "target": {"kind": "web", "root": "public"} if web else {"kind": "native"},
+                  "viewport": [320, 220], "screens": screens, "fixtures": fixtures or {}}
+        (self.config.parent / "journeys.json").write_text(json.dumps(config))
+
+    def test_journey_isolated_native_restarts_and_saved_evidence(self):
+        from io import BytesIO
+        from PIL import Image
+        image = BytesIO()
+        Image.new("RGB", (8, 8)).save(image, "PNG")
+        data = image.getvalue()
+        actions = [{"type": "開發"}, {"restart": True}, {"expect": "saved"},
+                   {"expect": {"file": "tasks.txt", "equals": "開發"}}]
+        screen = {"entry": "app.test.main", "fixture": "blank", "journey": actions}
+        self.journeys({"one": screen, "two": screen}, {"blank": {"files": {"tasks.txt": ""}}})
+        dirs = []
+
+        def app(cmd, cwd, stage, timeout):
+            dirs.append(cwd)
+            self.assertFalse((cwd / "start.png").exists())
+            (cwd / "start.png").write_bytes(data)
+            i, action, arg = (cwd / "steps.txt").read_text(encoding="utf-8").rstrip("\n").split("\t")
+            tasks = cwd / "tasks.txt"
+            if action == "type":
+                self.assertEqual(i, "1")
+                self.assertEqual(tasks.read_bytes(), b"")
+                tasks.write_bytes(arg.encode())
+            else:
+                self.assertEqual((i, action, arg), ("3", "expect", "saved"))
+                self.assertEqual(tasks.read_bytes().decode(), "開發")
+            (cwd / f"{i}.png").write_bytes(data)
+            (cwd / f"{i}.txt").write_bytes("pass\t開發\t9".encode())
+
+        args = review.parser().parse_args(["journey", "--project", str(self.project)])
+        with patch("native.build") as build, patch("native._run", side_effect=app):
+            result = review.execute(args)
+        build.assert_called_once()
+        self.assertEqual([s["status"] for s in result["screens"]], ["passed", "passed"])
+        self.assertEqual(dirs, [dirs[0], dirs[0], dirs[2], dirs[2]])
+        self.assertNotEqual(dirs[0], dirs[2])
+        self.assertTrue(all(not p.exists() for p in dirs))
+        self.assertEqual(result["screens"][0]["steps"][0]["ms"], 9)
+        self.assertEqual(result["screens"], self.cli("report")["screens"])
+        self.cli("compare", "--accept", code=2)
+        self.cli("motion", "--run-id", "latest", code=2)
+        self.cli("capture", "--config", "journeys", code=2)
+        folder = (self.project / result["report"]).parent
+        (folder / "one.start.png").unlink()
+        (folder / "two.03.png").write_bytes(data + b"changed")
+        one, two = self.cli("report", code=1)["screens"]
+        self.assertIn("missing", one["error"])
+        self.assertEqual(two["steps"][2]["status"], "failed")
+        self.assertNotIn("image", two["steps"][2])
+
+    def test_journey_native_failure_keeps_evidence_and_prevents_restart(self):
+        import base64
+        png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+                               "+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+        self.journeys({"demo": {"entry": "app.test.main", "journey": [
+            {"expect": "count=1"}, {"restart": True}, {"expect": "saved"}]}})
+        args = review.parser().parse_args(["journey", "--project", str(self.project)])
+        for receipt in ("fail\tcount=0\t3", "pass\nfail", None):
+            def app(cmd, cwd, stage, timeout):
+                (cwd / "start.png").write_bytes(png)
+                (cwd / "1.png").write_bytes(png)
+                if receipt:
+                    (cwd / "1.txt").write_bytes(receipt.encode())
+            with self.subTest(receipt=receipt), patch("native.build"), patch("native._run", side_effect=app) as run:
+                screen = review.execute(args)["screens"][0]
+                run.assert_called_once()
+                self.assertEqual([s["status"] for s in screen["steps"]], ["failed", "skipped", "skipped"])
+                self.assertEqual(screen["steps"][0]["image"], "demo.01.png")
+                if receipt and receipt.startswith("fail"):
+                    self.assertEqual(screen["steps"][0]["observed"], "count=0")
+
+    def test_journey_rejects_invalid_inputs_before_native_launch(self):
+        def screen(actions):
+            return {"entry": "app.test.main", "journey": actions}
+        screens = {
+            "escape": {"entry": "app.test.main", "scenario": "../test.yaml"},
+            "unknown": {**screen([{"click": "save"}]), "fixture": "unknown"},
+            "multi": screen([{"click": "save", "expect": "saved"}]),
+            "injected": screen([{"type": "x\n2\tclick\tother"}]),
+            "bad-restart": screen([{"restart": 1}]),
+            "early": screen([{"expect": {"file": "data.txt", "equals": ""}}, {"type": "a"}]),
+            "path": screen([{"expect": {"file": "../data.txt", "equals": ""}}]),
+        }
+        seeds = {f"seed-{i}": {"files": {name: ""}} for i, name in
+                 enumerate(["1.txt", "Steps.txt", "NUL.txt", "../outside.txt", "a:b.json", "a.exe"])}
+        screens.update({k: {**screen([{"expect": "ready"}]), "fixture": k} for k in seeds})
+        self.journeys(screens, seeds)
+        with patch("native.build") as build:
+            result = review.execute(review.parser().parse_args(["journey", "--project", str(self.project)]))
+        build.assert_not_called()
+        self.assertTrue(all(s["status"] == "failed" and s["error"] for s in result["screens"]))
+
+    def test_journey_json_selection_and_yaml_guards(self):
+        self.journeys({"demo": {"entry": "app.test.main", "scenario": "scenarios/demo.json"},
+                       "other": {"entry": "app.test.main", "journey": [{"click": "save"}]}})
+        folder = self.config.parent / "scenarios"
+        folder.mkdir()
+        src = folder / "demo.json"
+        src.write_text('{"name":"demo","steps":[{"expect":"ready"}]}')
+        def git(*words):
+            subprocess.run(["git", "-c", "user.name=Dracula Test", "-c", "user.email=test@example.invalid",
+                            "-c", "commit.gpgsign=false", *words], cwd=self.project, check=True, capture_output=True)
+        git("init", "-q")
+        git("add", ".")
+        git("commit", "-qm", "fixture")
+        self.assertEqual(journey._scenario(self.project, "scenarios/demo.json")["name"], "demo")
+        src.write_text('{"steps":[{"click":"ok","click":"other"}]}')
+        failed, skip = self.cli("journey", "--changed", code=1)["screens"]
+        self.assertIn("unique", failed["error"])
+        self.assertEqual(skip["status"], "skipped")
+        self.cli("journey", "--scenario", "unknown", code=2)
+        (self.config.parent / "journeys.json").write_text(
+            '{"version":1,"screens":{"a":{"journey":[{"expect":"ok","expect":"lost"}]}}}')
+        self.assertIn("unique", self.cli("journey", code=2)["error"])
+        try:
+            import yaml
+        except ModuleNotFoundError:
+            return
+        for raw in ("steps: &x [*x]", "steps: [{click: ok, click: other}]", "!!python/name:os.system"):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                (folder / "bad.yaml").write_text(raw)
+                journey._scenario(self.project, "scenarios/bad.yaml")
+
+    def test_journey_web_storage_restart_and_failure_isolation(self):
+        self.page.write_text("""<meta charset=utf-8><input><output></output><div style="height:440px"></div>
+            <script>const field = document.querySelector('input')
+            field.value = localStorage.getItem('draft') || ''
+            field.onkeydown = e => { if(e.key === 'Enter') localStorage.setItem('draft',field.value) }
+            fetch('/api').then(r => r.ok ? r.json() : 'error').catch(() => 'offline')
+                .then(v => document.querySelector('output').textContent = v)</script>""")
+        fixtures = {"saved": {"storage": {"draft": "old"}, "responses": {"/api": "done"}},
+                    "error": {"responses": {"/api": {"status": 503}}},
+                    "offline": {"responses": {"/api": {"offline": True}}},
+                    "plain": {"responses": {"/api": {"status": "ok"}}}}
+        def screen(key, *steps):
+            return {"route": "index.html", "fixture": key, "journey": list(steps)}
+        def output(text):
+            return {"expect": {"selector": "output", "text": text}}
+        self.journeys({
+            "fail": screen("error", output("error"), {"expect": {"selector": "input", "count": 0, "timeout": 0}},
+                           {"restart": True}),
+            "draft": screen("saved", output("done"), {"expect": {"selector": "input", "value": "old"}},
+                            {"type": {"selector": "input", "text": ""}}, {"click": "input"}, {"type": "開發"},
+                            {"press": "Enter"},
+                            {"scroll": 100}, {"restart": True}, {"expect": {"storage": "draft", "value": "開發"}},
+                            {"expect": {"selector": "input", "value": "開發"}}),
+            "isolated": screen("offline", output("offline"), {"expect": {"storage": "draft", "value": None}}),
+            "no-focus": screen("plain", output("[object Object]"), {"type": "lost"}),
+        }, fixtures, web=True)
+        run = self.cli("journey", code=1)
+        failed, draft, isolated, unfocused = run["screens"]
+        self.assertIn("editable", unfocused["steps"][1]["detail"])
+        self.assertEqual([s["status"] for s in failed["steps"]], ["passed", "failed", "skipped"])
+        self.assertEqual(failed["steps"][1]["observed"], '{"count": 1}')
+        self.assertIn("image", failed["steps"][1])
+        self.assertNotIn("image", failed["steps"][2])
+        self.assertEqual([draft["status"], isolated["status"]], ["passed", "passed"])
+        self.assertIn("data:image/png", (self.project / run["report"]).read_text(encoding="utf-8"))
+        self.assertEqual(self.cli("report", code=1)["screens"], run["screens"])
 
     def test_mac_runner_preparation_changes_only_the_private_copy(self):
         runner = ROOT / "pkg/dracula/app.blood"

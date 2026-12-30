@@ -1,0 +1,152 @@
+/// A task app driven entirely through its real controls in a headless window.
+/// The review host owns the temporary working directory and process restarts.
+namespace journey_demo
+
+struct Task { text: str, done: bool = false }
+
+struct Model {
+    draft: ui.TextField = ui.TextField {}
+    tasks: Vec<Task> = []
+    created: str = ""
+    persisted: str = ""
+    dirty: bool = false
+}
+
+enum Msg { Edit(ui.FieldChange), Add, Toggle(u64) }
+
+fn update(mut state: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match move msg {
+        .Edit(change) => { let _ = state.draft.apply_change(change) }
+        .Add => {
+            let text = state.draft.value.trim().clone()
+            if text != "" && state.draft.marked_line == "" {
+                state.created = text.clone()
+                state.persisted = ""
+                state.tasks.push(Task { text: move text })
+                state.draft.set("")
+                state.dirty = true
+            }
+        }
+        .Toggle(index) => {
+            if index < state.tasks.len() {
+                state.tasks[index].done = !state.tasks[index].done
+                state.dirty = true
+            }
+        }
+    }
+    move cmds
+}
+
+fn completed(state: Model) -> u64 {
+    let count = 0u64
+    for task in state.tasks { if task.done { count += 1 } }
+    count
+}
+
+fn draw(state: Model, mut v: ui.View<Msg>) {
+    let p = dracula.palette(true)
+    let bg = v.style(ui.Style { bg: .Some(p.canvas) })
+    let card = v.style(ui.Style { bg: .Some(p.surface), radius: 10.0 })
+    let total = state.tasks.len()
+    let done = completed(state)
+    v.col("tasks", ui.Box { style: bg, h: .Fill, pad: ui.Insets.all(32.0), gap: 20.0 }) { mut v =>
+        v.row("heading", ui.Box { align: .Center, gap: 14.0 }) { mut v =>
+            dracula.label(mut v, p, "title", "待辦事項", .Title)
+            dracula.badge(mut v, p, "count", "已完成 $done / $total", .Info)
+        }
+        v.row("editor", ui.Box { align: .Center, gap: 12.0 }) { mut v =>
+            dracula.field(mut v, p, "new-task", "輸入待辦事項", state.draft, Msg.Add) { move change =>
+                Msg.Edit(move change)
+            }
+            dracula.action(mut v, p, "add", "新增", .Primary, Msg.Add)
+        }
+        if total == 0 {
+            v.col("empty", ui.Box { style: card, h: .Fill, align: .Center, justify: .Center, gap: 10.0 }) { mut v =>
+                dracula.label(mut v, p, "message", "尚無待辦事項", .Heading)
+                dracula.label(mut v, p, "hint", "輸入第一個任務，按 Enter 新增", .Muted)
+            }
+        } else {
+            v.scroll("list", ui.Box { h: .Fill, gap: 8.0 }) { mut v =>
+                for i in 0u64..total {
+                    v.row_ix(i, ui.Box { style: card, pad: ui.Insets.xy(16.0, 9.0), align: .Center }) { mut v =>
+                        let text = dracula.fit(mut v, state.tasks[i].text, .Body, 470.0)
+                        dracula.checkbox(mut v, p, "toggle", text, state.tasks[i].done, Msg.Toggle(i))
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn expect(state: Model, query: str, offset: f32) -> (bool, str) {
+    if query == "task-created" {
+        if state.created == "" { return (false, "No task added in this session") }
+        return (true, state.created.clone())
+    }
+    if query == "task-persisted" {
+        if state.persisted == "" { return (false, "No matching task from a previous session") }
+        return (true, state.persisted.clone())
+    }
+    if query == "scrolled" { return (offset > 0.0, "scroll=$offset") }
+    if query.starts_with("contains=") {
+        let wanted = query[9..query.len()]
+        for task in state.tasks {
+            if task.text == wanted { return (true, task.text.clone()) }
+        }
+        return (false, "Task not found")
+    }
+    let actual = if query.starts_with("count=") {
+        "count=${state.tasks.len()}"
+    } else if query.starts_with("done=") {
+        "done=${completed(state)}"
+    } else if query.starts_with("draft=") {
+        "draft=${state.draft.value}"
+    } else { return (false, "Unknown assertion") }
+    (query == actual, move actual)
+}
+
+fn act(mut scene: ui.Scene<Msg>, mut state: Model, step: dracula.testing.Step) -> (bool, str) {
+    let root = ui.key("tasks")
+    let list = root.child("list")
+    let arg = step.argument
+    match step.action {
+        "click" => {
+            let editor = root.child("editor")
+            if arg == "new-task" {
+                let field = editor.child(arg)
+                let sent = dracula.testing.click(mut scene, mut state, field, draw, update)
+                return (sent && scene.focused() == field, "new-task")
+            }
+            if arg == "add" {
+                let count = state.tasks.len()
+                let sent = dracula.testing.click(mut scene, mut state, editor.child(arg), draw, update)
+                return (sent && state.tasks.len() > count, state.created.clone())
+            }
+            if arg.starts_with("toggle:") && (try std.num.parse_u64(arg[7..arg.len()])).ok() is .Some(i) {
+                if i >= state.tasks.len() { return (false, "Task not found") }
+                let before = state.tasks[i].done
+                let sent = dracula.testing.click(mut scene, mut state, list.index(i).child("toggle"), draw, update)
+                return (sent && before != state.tasks[i].done, "done=${completed(state)}")
+            }
+            (false, "Unknown control")
+        }
+        "type" => {
+            let sent = dracula.testing.type_text(mut scene, mut state, arg, draw, update)
+            if sent { (true, state.draft.value.clone()) } else { (false, "No focused field") }
+        }
+        "press" => {
+            let sent = dracula.testing.press(mut scene, mut state, arg, draw, update)
+            (sent, arg.clone())
+        }
+        "scroll" => {
+            if arg.starts_with("list:") && (try std.num.parse_i64(arg[5..arg.len()])).ok() is .Some(dy) {
+                let moved = dracula.testing.scroll(mut scene, mut state, list, dy.to_f32(), draw, update)
+                return (moved, "scroll=${scene.scroll_of(list)}")
+            }
+            (false, "Expected list:points")
+        }
+        "expect" => expect(state, arg, scene.scroll_of(list))
+        "screenshot" => (true, arg.clone())
+        _ => (false, "Unknown action")
+    }
+}

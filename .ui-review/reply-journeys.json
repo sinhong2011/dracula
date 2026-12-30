@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "target": {"kind": "web", "root": "docs"},
+  "viewport": [1280, 860],
+  "blast_radius": ["docs/live/blood/**", "pkg/dracula/**", "pkg/dracula_web/**", "tools/ui_review/**"],
+  "screens": {
+    "mixed-return": {
+      "route": "replies/?lang=zh-Hant#mixed",
+      "files": ["docs/replies/**", "web/replies/**"],
+      "selectors": {
+        "first": "#conversation > .message:first-child iframe.native-card",
+        "next": "#conversation .follow iframe.native-card",
+        "action": "#access button"
+      },
+      "steps": [
+        {"action": "wait", "frame": "#conversation .html iframe", "selector": "i b"},
+        {"action": "wait", "frame": "#conversation > .message:first-child iframe.native-card", "selector": "#access button"}
+      ],
+      "journey": [
+        {"expect": {"frame": "first", "selector": "action", "visible": true}},
+        {"click": {"frame": "first", "selector": "action", "canvas": true}},
+        {"expect": {"frame": "next", "selector": "action", "visible": true}},
+        {"click": {"frame": "next", "selector": "action", "canvas": true}},
+        {"expect": {"selector": "#conversation .follow", "state": "detached"}},
+        {"expect": {"frame": "first", "selector": "action", "visible": true}}
+      ]
+    }
+  }
+}

@@ -58,15 +58,29 @@ def _evidence(run: Path, manifest: dict) -> str:
             images.append(base64.b64encode(data).decode("ascii"))
         return lookup[digest]
 
+    def verified(record, name, checksum):
+        expected = record.get(checksum)
+        if record.get("status") == "skipped" or not isinstance(expected, str) or len(expected) != 64:
+            return None
+        return embed(record.get(name), expected.lower())
+
     screens = []
     for source in manifest.get("screens") or []:
         item = _fields(source, "name target surface entry content_only theme reduced_motion status error reason")
-        if manifest.get("action") == "interact":
-            item.update(_fields(source, "interaction"))
-            item["steps"] = [
-                _fields(step, "action expected observed ms status detail")
-                for step in source.get("steps") or [] if isinstance(step, dict)
-            ]
+        if manifest.get("action") in ("interact", "journey"):
+            journey = manifest["action"] == "journey"
+            item.update(_fields(source, "fixture route" if journey else "interaction"))
+            if journey:
+                item["initial"] = verified(source, "initial", "initial_sha256")
+            item["steps"] = []
+            for step in source.get("steps") or []:
+                if not isinstance(step, dict):
+                    continue
+                row = _fields(step, "action expected observed ms status detail")
+                if journey:
+                    row.update(_fields(step, "argument"))
+                    row["image"] = verified(step, "image", "sha256")
+                item["steps"].append(row)
             screens.append(item)
             continue
         viewport = source.get("viewport") or [source.get("width"), source.get("height")]
@@ -216,6 +230,28 @@ th { position:sticky; top:0; background:var(--panel); font-weight:550 }
 .single { max-width:1024px; padding-top:clamp(18px,4vw,48px) }
 .single .grid { display:block }
 .single :is(aside,#stepper,#filters) { display:none }
+.journeys.single { max-width:1250px }
+#journey { overflow-wrap:anywhere; border-bottom:1px solid var(--line) }
+#journey #totals { --gutter:18px; padding-block:14px }
+.track { display:flex; align-items:center; padding:0 6px; gap:2px }
+.track>button { font-size:22px; padding:3px 8px }
+#trail { display:flex; gap:5px; overflow:auto; scrollbar-width:thin; padding:5px 4px; flex:1 }
+#trail button {
+  display:flex; flex:1 0 auto; align-items:center; gap:7px; padding:8px 11px; font-size:13px;
+  border:1px solid var(--line); justify-content:center
+}
+#trail button[aria-current=step] { color:var(--brand); background:var(--tint); border-color:var(--brand) }
+#trail small { color:var(--status,var(--soft)); font-size:12px; font-weight:700 }
+#outcome { padding:12px 18px 16px }
+#outcome code { white-space:pre-wrap; padding:3px 7px; background:var(--bg); border-radius:5px; font-size:13px }
+#outcome p { white-space:pre-wrap; margin-top:9px }
+#outcome dl { display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; margin:12px 0 0 }
+#outcome dt { font-size:12px; color:var(--soft) }
+#outcome dd { margin:2px 0 0; white-space:pre-wrap; font-weight:550 }
+#outcome .failed dd { color:var(--bad) }
+#outcome .line { gap:6px 12px }
+#journeyViews { gap:3px }
+.journeys #zoom { margin-left:auto }
 #timeline { --gutter:clamp(14px,2vw,24px); --lead:42px; overflow-wrap:anywhere }
 #totals { padding:18px var(--gutter); gap:10px 22px }
 #totals .line { gap:8px 16px }
@@ -287,6 +323,11 @@ th { position:sticky; top:0; background:var(--panel); font-weight:550 }
   .toolbar button { padding:7px 8px }
 }
 @media(max-width:540px) {
+  #journey #totals { --gutter:12px }
+  .track { padding-inline:2px }
+  #outcome { padding:10px 12px 14px }
+  #journeyViews { gap:0 }
+  #journeyViews button { padding-inline:6px }
   #stage { flex-direction:column }
   figure+figure { border-left:0; border-top:1px solid var(--line) }
   #views { gap:0 }
@@ -330,7 +371,21 @@ th { position:sticky; top:0; background:var(--panel); font-weight:550 }
       <p id="error" hidden></p>
       <section class="panel" id="timeline" aria-labelledby="flow-title" hidden></section>
       <section class="panel" id="screenshots" aria-label="Screenshot evidence">
-        <div class="line split toolbar">
+        <section id="journey" aria-labelledby="flow-title" hidden>
+          <div id="overview"></div>
+          <div class="track">
+            <button id="back" aria-label="Previous step">‹</button>
+            <div id="trail" role="group" aria-label="Journey steps"></div>
+            <button id="forward" aria-label="Next step">›</button>
+          </div>
+          <div id="outcome" aria-live="polite" aria-atomic="true"></div>
+        </section>
+        <div class="line split toolbar" id="imageTools">
+          <div id="journeyViews" class="line" role="group" aria-label="Compare steps" hidden>
+            <button data-mode="before">Before</button>
+            <button data-mode="after">After</button>
+            <button data-mode="pair">Side by side</button>
+          </div>
           <div id="views" class="line" role="group" aria-label="Image view">
             <button data-mode="actual">Actual</button>
             <button data-mode="frame" hidden>With frame</button>
@@ -358,6 +413,7 @@ _SCRIPT = r"""
 const $ = id => document.getElementById(id)
 const { screens, images, commit, dirty, platform, created, action } = JSON.parse($('evidence').textContent)
 const interactive = action === 'interact'
+const journey = action === 'journey'
 const titles = { all:'All', failed:'Failed', passed:'Passed', captured:'Uncompared', skipped:'Skipped' }
 const status = value => ['passed','failed','captured','skipped'].includes(value) ? value : 'captured'
 const num = n => n.toLocaleString('en-US', { maximumFractionDigits: 2 })
@@ -384,6 +440,7 @@ function badge(parent, value) {
 
 function context(s) {
   if (interactive) return ['Desktop', s.entry].filter(Boolean).join(' · ')
+  if (journey) return [s.target === 'web' ? 'Web' : 'Native',s.fixture,s.entry || s.route].filter(Boolean).join(' · ')
   const size = Array.isArray(s.viewport) && s.viewport.length === 2 && s.viewport.every(present)
     ? s.viewport.join(' × ') : ''
   const desktop = s.surface === 'tray-menu'
@@ -416,7 +473,7 @@ function compare(c) {
 }
 
 function showImages() {
-  const s = screens[active], stage = $('stage')
+  const s = screens[active]
   const refs = { actual:s.image, frame:s.frame, baseline:s.comparison.baseline, diff:s.comparison.diff }
   const buttons = Array.from($('views').children)
   for (const button of buttons) {
@@ -428,24 +485,31 @@ function showImages() {
     mode = buttons.find(b => !b.disabled)?.dataset.mode ?? 'actual'
   }
   for (const b of buttons) b.setAttribute('aria-pressed', String(!b.disabled && b.dataset.mode === mode))
-  $('zoom').disabled = buttons.every(b => b.disabled)
+  const labels = { actual:'Actual', frame:'Window with frame', baseline:'Baseline', diff:'Pixel difference' }
+  const keys = buttons.every(b => b.disabled) ? [] : mode === 'both' ? ['baseline','actual'] : [mode]
+  drawImages(keys,refs,labels,s.status === 'skipped' ? s.reason || 'Capture skipped' : 'No image available')
+}
+
+function drawImages(keys, refs, labels, placeholder) {
+  const stage = $('stage')
+  $('zoom').disabled = !keys.length
   stage.replaceChildren()
-  if ($('zoom').disabled) {
-    add(stage, 'p', s.status === 'skipped' ? s.reason || 'Capture skipped' : 'No image available', 'placeholder muted')
+  if (!keys.length) {
+    add(stage, 'p', placeholder, 'placeholder muted')
     return
   }
   const panes = []
-  for (const key of mode === 'both' ? ['baseline','actual'] : [mode]) {
-    const label = { actual:'Actual', frame:'Window with frame', baseline:'Baseline', diff:'Pixel difference' }[key]
+  for (const key of keys) {
+    const label = labels[key]
     const fig = add(stage, 'figure')
-    if (mode === 'both') add(fig, 'figcaption', label)
-    if (mode === 'frame') add(fig, 'figcaption', 'Full window · Only the client area is compared')
+    if (keys.length === 2 || key === 'before') add(fig, 'figcaption', label)
+    if (key === 'frame') add(fig, 'figcaption', 'Full window · Only the client area is compared')
     const pane = add(fig, 'div', null, 'pane')
     pane.tabIndex = 0
     pane.setAttribute('aria-label', label)
     panes.push(pane)
     const img = add(pane, 'img')
-    img.alt = (s.name || 'Screen') + ' · ' + label
+    img.alt = (screens[active].name || 'Screen') + ' · ' + label
     img.onerror = () => { img.remove(); add(pane, 'span', 'Cannot decode image', 'placeholder muted') }
     img.src = 'data:image/png;base64,' + images[refs[key]]
   }
@@ -520,20 +584,18 @@ function motion(m) {
   else add(panel,'p','No motion samples','muted')
 }
 
-function timeline(s) {
-  const panel = $('timeline')
+const timed = step => step.status !== 'skipped' && Number.isSafeInteger(step.ms) && step.ms >= 0
+function summary(panel,s,title) {
   panel.replaceChildren()
   const totals = add(panel,'div',null,'line')
   totals.id = 'totals'
-  add(totals,'h3',s.interaction === 'tray' ? 'Tray lifecycle' : 'Interaction').id = 'flow-title'
+  add(totals,'h3',title).id = 'flow-title'
   const heading = add(totals,'div',null,'line')
   if (!s.steps.length) {
     add(heading,'span',s.reason || 'No steps recorded','muted')
     return
   }
-  const timed = step => step.status !== 'skipped' && Number.isSafeInteger(step.ms) && step.ms >= 0
   const durations = s.steps.filter(timed).map(step => step.ms)
-  const peak = durations.reduce((a,b) => Math.max(a,b),1)
   const total = durations.reduce((a,b) => a+b,0)
   for (const key of ['passed','failed','skipped']) {
     const count = s.steps.filter(step => step.status === key).length
@@ -544,6 +606,13 @@ function timeline(s) {
   }
   const complete = s.steps.every(step => step.status === 'skipped' || timed(step))
   metric(totals,complete ? 'Total time' : 'Recorded time',durations.length ? num(total) + ' ms' : '—')
+  return durations.reduce((a,b) => Math.max(a,b),1)
+}
+
+function timeline(s) {
+  const panel = $('timeline')
+  const peak = summary(panel,s,s.interaction === 'tray' ? 'Tray lifecycle' : 'Interaction')
+  if (!s.steps.length) return
   const columns = add(panel,'div',null,'columns')
   columns.setAttribute('aria-hidden','true')
   for (const name of ['Action','Expected','Observed','Duration']) add(columns,'span',name)
@@ -577,6 +646,108 @@ function timeline(s) {
   }
 }
 
+let position = 0
+function journeyImages() {
+  const s = screens[active], step = s.steps[position-1]
+  const before = position > 1 ? s.steps[position-2].image : position === 1 ? s.initial : null
+  const after = step ? step.image : s.initial
+  const skipped = step?.status === 'skipped'
+  const labels = {
+    before: position === 1 ? 'Before · Initial state' : 'Before · Step ' + (position-1),
+    after: step ? 'After · Step ' + position : 'Initial state'
+  }
+  if (before == null || (after == null && mode === 'pair')) mode = 'after'
+  const controls = $('journeyViews')
+  controls.hidden = !step
+  for (const b of controls.children) {
+    const view = b.dataset.mode
+    b.disabled = view === 'pair' ? before == null || after == null : view === 'before' ? before == null : after == null
+    b.setAttribute('aria-pressed',String(!b.disabled && mode === view))
+  }
+  const keys = mode === 'pair' ? ['before','after'] : mode === 'before' ? ['before'] : after != null ? ['after'] : []
+  $('imageTools').hidden = skipped || before == null && after == null
+  const missing = skipped ? 'Step skipped' : (step ? 'Step' : 'Initial') + ' screenshot missing or unverified'
+  drawImages(skipped ? [] : keys,{before,after},labels,missing)
+}
+
+function revealStep(rail,button) {
+  if (!button || !rail.clientWidth) return
+  const rect = button.getBoundingClientRect(), bounds = rail.getBoundingClientRect()
+  if (rect.left < bounds.left + 4 || rect.right > bounds.right - 4) {
+    rail.scrollLeft += rect.left - bounds.left + (rect.width - bounds.width) / 2
+  }
+}
+
+function selectStep(index, focus = false) {
+  const s = screens[active], rail = $('trail')
+  if (index < 0 || index > s.steps.length) return
+  position = index
+  const step = s.steps[index-1]
+  const button = rail.children[index]
+  for (const b of rail.children) {
+    b.setAttribute('aria-current',b === button ? 'step' : 'false')
+    b.tabIndex = b === button ? 0 : -1
+  }
+  if (focus) button.focus({preventScroll:true})
+  revealStep(rail,button)
+  $('back').disabled = index === 0
+  $('forward').disabled = index === s.steps.length
+  $('error').hidden = !s.error || step?.detail === s.error
+  const outcome = $('outcome')
+  outcome.replaceChildren()
+  const row = add(outcome,'div',null,'line')
+  if (!step) add(row,'b','Initial state')
+  else {
+    add(row,'b','Step ' + index + ' of ' + s.steps.length + ' · ' + button.dataset.label)
+    if (step.argument != null && step.argument !== '') add(row,'code',step.argument)
+    const result = add(row,'span',null,'line')
+    badge(result,step.status)
+    if (timed(step)) add(result,'span',num(step.ms) + ' ms','muted')
+    if (step.expected != null && step.expected !== '') {
+      const values = add(outcome,'dl')
+      for (const key of ['expected','observed']) {
+        const field = add(values,'div',null,key === 'observed' ? status(step.status) : '')
+        add(field,'dt',key === 'expected' ? 'Expected' : 'Observed')
+        add(field,'dd',step[key] === '' ? '—' : step[key] ?? '—')
+      }
+    } else if (step.observed) metric(row,'Observed',step.observed)
+    if (step.detail) add(outcome,'p',step.detail,step.status === 'failed' ? 'reason' : 'muted')
+  }
+  if (mode !== 'pair' || step?.image == null) mode = 'after'
+  journeyImages()
+}
+
+function showJourney(s) {
+  const rail = $('trail')
+  summary($('overview'),s,'Journey')
+  rail.replaceChildren()
+  const empty = !s.steps.length && s.initial == null
+  rail.parentElement.hidden = $('outcome').hidden = $('stage').hidden = $('imageTools').hidden = empty
+  $('stage').replaceChildren()
+  $('outcome').replaceChildren()
+  if (empty) return
+  for (const [index,step] of [null,...s.steps].entries()) {
+    const action = String(step?.action || 'action')
+    const label = step ? action[0].toUpperCase() + action.slice(1) : 'Initial'
+    const result = step ? status(step.status) : ''
+    const button = add(rail,'button',null,result)
+    button.dataset.label = label
+    if (step) add(button,'small',{passed:'✓',failed:'×',skipped:'–'}[result])
+    button.append(step ? index + '. ' + label : label)
+    button.title = step ? ['Step ' + index, label, step.argument, titles[result], timed(step) && num(step.ms) + ' ms']
+      .filter(Boolean).join(' · ') : 'Initial state'
+    button.setAttribute('aria-label',button.title)
+    button.onclick = () => selectStep(index)
+  }
+  rail.onkeydown = e => {
+    const next = {ArrowLeft:position-1,ArrowRight:position+1,Home:0,End:s.steps.length}[e.key]
+    if (present(next)) { e.preventDefault(); selectStep(next,true) }
+  }
+  const failed = s.steps.findIndex(step => step.status === 'failed')
+  mode = 'after'
+  selectStep(failed >= 0 ? failed+1 : s.steps.length ? 1 : 0)
+}
+
 function select(index, focus = false) {
   const s = screens[index]
   const pos = visible.indexOf(index)
@@ -598,6 +769,7 @@ function select(index, focus = false) {
   $('details').textContent = context(s)
   $('error').hidden = !s.error || (interactive && s.steps.some(step => step.detail === s.error))
   $('error').textContent = s.error || ''
+  if (journey) return showJourney(s)
   if (interactive) return timeline(s)
   showImages()
   compare(s.comparison)
@@ -629,14 +801,25 @@ function refresh() {
   if (visible.length) select(visible.includes(active) ? active : visible[0])
 }
 
-if (interactive) {
-  document.title = 'Interactions · Dracula UI review'
-  $('screenshots').hidden = $('motions').hidden = true
-  $('timeline').hidden = false
+if (interactive || journey) {
+  document.title = (journey ? 'Journeys' : 'Interactions') + ' · Dracula UI review'
+  $('screenshots').hidden = !journey
+  $('timeline').hidden = !interactive
+  $('motions').hidden = true
   if (screens.length === 1) document.querySelector('main').classList.add('single')
 }
+if (journey) {
+  document.querySelector('main').classList.add('journeys')
+  $('journey').hidden = false
+  $('views').hidden = $('comparison').hidden = true
+  $('back').onclick = () => selectStep(position-1)
+  $('forward').onclick = () => selectStep(position+1)
+  const trail = $('trail')
+  window.addEventListener('resize', () => revealStep(trail,trail.children[position]))
+  for (const b of $('journeyViews').children) b.onclick = () => { mode = b.dataset.mode; journeyImages() }
+}
 for (const [key,title] of Object.entries(titles)) {
-  if (interactive && key === 'captured') continue
+  if ((interactive || journey) && key === 'captured') continue
   const count = key === 'all' ? screens.length : screens.filter(s => status(s.status) === key).length
   const b = add($('filters'),'button',null,key)
   if (key !== 'all') add(b,'i',null,'dot')

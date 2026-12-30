@@ -1,0 +1,68 @@
+namespace journey_demo
+
+// tasks.txt stays a plain UTF-8 fixture. Keep completion flags separately.
+// Only a successful addition leaves a receipt to verify on a fresh launch.
+priv fn load_tasks(lines: str, flags: str, receipt: str) -> Model {
+    let state = Model {}
+    for line in std.text.lines(lines) {
+        if line != "" { state.tasks.push(Task { text: line.clone() }) }
+    }
+    let n = state.tasks.len()
+    for flag in std.text.lines(flags) {
+        if (try std.num.parse_u64(flag)).ok() is .Some(i) && i < n { state.tasks[i].done = true }
+    }
+    if n > 0 {
+        let last = state.tasks[n - 1].text
+        if receipt == "$n\t$last" { state.persisted = last.clone() }
+    }
+    move state
+}
+
+priv fn save_tasks(state: Model) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let lines = ""
+    let flags = ""
+    let n = state.tasks.len()
+    for i in 0u64..n {
+        lines.push(state.tasks[i].text)
+        lines.push("\n")
+        if state.tasks[i].done { flags.push("$i\n") }
+    }
+    std.sys.Fs.write("tasks.txt", std.bytes.of_str(lines))?
+    std.sys.Fs.write("done.txt", std.bytes.of_str(flags))?
+    if state.created != "" {
+        let last = state.created
+        std.sys.Fs.write("created.txt", std.bytes.of_str("$n\t$last"))?
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Fs } {
+    let .Some(steps) = (try std.sys.Fs.read_text("steps.txt")).ok() else { return 1u8 }
+    let .Some(tasks) = (try std.sys.Fs.read_text("tasks.txt")).ok() else { return 1u8 }
+    let flags = (try std.sys.Fs.read_text("done.txt")).ok() ?? ""
+    let receipt = (try std.sys.Fs.read_text("created.txt")).ok() ?? ""
+    let state = load_tasks(tasks, flags, receipt)
+    provide { ui.WindowHost } {
+        let win = ui.Window.open(640.0, 460.0, "Tasks", .Dark, .Headless {})
+        if !win.is_open() { return 2u8 }
+        defer win.close()
+        let scene = ui.Scene.open<Msg>(192, 640.0, 460.0)
+        scene.prefer(.Instant)
+        if !dracula.testing.screenshot(mut scene, mut win, state, "start.png", draw) { return 3u8 }
+        for line in std.text.lines(steps) {
+            let .Some(step) = dracula.testing.Step.parse(line) else { return 4u8 }
+            let n = step.number
+            let start = std.perf.now_ns()
+            let (ok, observed) = act(mut scene, mut state, step)
+            if state.dirty {
+                if !(try save_tasks(state)).is_ok() { return 5u8 }
+                state.dirty = false
+            }
+            if !dracula.testing.screenshot(mut scene, mut win, state, "$n.png", draw) { return 3u8 }
+            let ms = (std.perf.now_ns() - start) / 1000000
+            let result = dracula.testing.step_result(ok, observed, .Some(ms))
+            if !(try std.sys.Fs.write("$n.txt", std.bytes.of_str(result))).is_ok() { return 6u8 }
+            if !ok { break }
+        }
+    }
+    0u8
+}

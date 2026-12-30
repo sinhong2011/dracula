@@ -121,6 +121,7 @@ Dracula | Native Blood desktop apps
   dracula ui-review init --desktop       Configure live window and tray menu capture
   dracula ui-review capture              Save screenshots and an offline report
   dracula ui-review interact             Check tray hide, restore and quit behavior
+  dracula ui-review journey              Run scenario steps, fixtures and assertions
   dracula ui-review compare [--accept]   Compare to approved images or approve a run
   dracula ui-review motion | report      Check transitions or rebuild the HTML report
   dracula add tray | i18n                Add a tray dependency or translation helpers
@@ -153,7 +154,15 @@ For macOS, expect window and menu content only. Use the main branch for menu bar
 Use `dracula ui-review interact --json` in a trusted Tray project to check window hide,
 restore by icon and menu, and normal exit. Read `screens[].steps` for expected and
 observed states. Skipped actions provide no evidence of success. View the offline
-timeline with `report --run-id ID`. Only screenshot runs support `compare`.
+timeline with `report --run-id ID`. Only capture runs support `compare`.
+
+For [multi-step journeys](https://sinhong2011.github.io/dracula/ui-review.md#run-a-journey), run
+`dracula ui-review journey --json` with `.ui-review/journeys.json`. The checkout
+includes `--config web-journeys` for WebUI and `--config reply-journeys` for
+WASM cards. YAML scenarios require PyYAML. Use synthetic fixtures. Inspect
+`screens[].steps[]` for expected and observed values, screenshots and failures.
+Each scenario has isolated state and `restart` keeps persisted data. A skipped
+step is untested. Rebuild the offline report with `ui-review report --run-id ID`.
 
 ## Visual replies on main
 

@@ -2,7 +2,7 @@
 
 import mimetypes
 import shutil
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -142,6 +142,16 @@ _RECORDER = """el => {
 }"""
 
 
+def click_canvas(page, target):
+    """The WASM accessibility overlay identifies the actual canvas coordinates."""
+    target.wait_for()
+    target.scroll_into_view_if_needed()
+    box = target.bounding_box()
+    if not box:
+        raise ValueError("Cannot press a hidden control")
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+
+
 def _step(page, step):
     action = step["action"]
     if action == "freeze":
@@ -177,11 +187,7 @@ def _step(page, step):
     elif action == "click":
         target.click()
     else:
-        # The accessible WASM control is an overlay. Press its canvas coordinates.
-        box = target.bounding_box()
-        if not box:
-            raise ValueError("Cannot press a hidden control")
-        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        click_canvas(page, target)
     if trace:
         page.wait_for_timeout(trace.get("duration", 450))
         frames = recorder.evaluate("stop => stop()")
@@ -225,28 +231,46 @@ class Browser:
     def __exit__(self, *args):
         self.stack.close()
 
-    def capture(self, name: str, screen: dict, dest: Path) -> dict:
+    @contextmanager
+    def session(self, screen, *, storage=None, respond=None):
+        """Use the same isolation for single captures and multi-step journeys."""
         validate(screen)
         options = {**self.config, **screen}
         width, height = options.get("viewport", [1440, 900])
         route = screen.get("route", "")
         theme = options.get("theme", "dark")
         reduced = options.get("motion") == "reduced"
-        traces, errors = [], []
+        errors = []
         context = self.browser.new_context(
             viewport={"width": width, "height": height}, device_scale_factor=1, locale="en-US",
             timezone_id="UTC", color_scheme=theme, reduced_motion="reduce" if reduced else "no-preference",
-            service_workers="block", accept_downloads=False,
+            service_workers="block", accept_downloads=False, storage_state=storage,
         )
+
+        def intercept(request):
+            url = request.request.url
+            if not url.startswith(self.origin):
+                request.abort()
+            elif not respond or not respond(request, url[len(self.origin):]):
+                request.continue_()
+
         try:
-            context.route("**/*", lambda r: r.continue_() if r.request.url.startswith(self.origin) else r.abort())
+            context.route("**/*", intercept)
             context.route_web_socket("**/*", lambda ws: ws.close())
             page = context.new_page()
             page.set_default_timeout(10000)
             page.on("pageerror", lambda error: errors.append(str(error)))
             response = page.goto(self.origin + route, wait_until="load")
             if not response or not response.ok:
-                raise RuntimeError(f"{name}: local route failed to load")
+                raise RuntimeError("Local route failed to load")
+            yield page, errors, {"route": route, "width": width, "height": height, "viewport": [width, height],
+                                 "theme": theme, "reduced_motion": reduced}
+        finally:
+            context.close()
+
+    def capture(self, name: str, screen: dict, dest: Path) -> dict:
+        traces = []
+        with self.session(screen) as (page, errors, metadata):
             for step in screen.get("steps", []):
                 result = _step(page, step)
                 if result:
@@ -257,7 +281,4 @@ class Browser:
                 raise RuntimeError(f"{name}: page error: {errors[0][:220]}")
             with dest.open("xb") as out:
                 out.write(data)
-        finally:
-            context.close()
-        return {"route": route, "width": width, "height": height, "viewport": [width, height],
-                "theme": theme, "reduced_motion": reduced, "motion": traces}
+        return {**metadata, "motion": traces}

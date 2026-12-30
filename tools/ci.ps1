@@ -81,7 +81,7 @@ $reported = & $launcher --version
 if ($LASTEXITCODE -or $reported -cne "Dracula $version") { throw "Unexpected installed version: $reported" }
 & $launcher new "$work/Test App" --template minimal --offline
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Test App/app/main.blood")) { throw 'Installed CLI smoke test failed.' }
-foreach ($file in 'main.py','browser.py','native.py','compare.py','report.py',
+foreach ($file in 'main.py','browser.py','native.py','compare.py','report.py','journey.py','journey_web.py',
                   'desktop.py','desktop_windows.py','desktop_macos.py','desktop_macos.m',
                   'tray_windows.py','tray_macos.py','tray_macos.m') {
     if (!(Test-Path -LiteralPath "$work/Test App/tools/ui_review/$file")) { throw "Missing UI review file $file." }

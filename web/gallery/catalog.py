@@ -867,7 +867,7 @@ def outputs():
 
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Visual replies on main]({SITE}genui.md) — HTML in a conversation, OpenUI Lang, ChatKit widgets and shared WebUI design tokens.
-- [UI review on main]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, motion and pixel comparisons.
+- [UI review on main]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog]({SITE}gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Install and create an app]({SITE}#install) — native toolchains and templates.
 - [Git dependency]({REPO}/blob/main/docs/package.md) — package setup and UI permissions for {RELEASE}.
@@ -933,7 +933,15 @@ For macOS, expect window and menu content only. Use the main branch for menu bar
 Use `dracula ui-review interact --json` in a trusted Tray project to check window hide,
 restore by icon and menu, and normal exit. Read `screens[].steps` for expected and
 observed states. Skipped actions provide no evidence of success. View the offline
-timeline with `report --run-id ID`. Only screenshot runs support `compare`.
+timeline with `report --run-id ID`. Only capture runs support `compare`.
+
+For [multi-step journeys]({SITE}ui-review.md#run-a-journey), run
+`dracula ui-review journey --json` with `.ui-review/journeys.json`. The checkout
+includes `--config web-journeys` for WebUI and `--config reply-journeys` for
+WASM cards. YAML scenarios require PyYAML. Use synthetic fixtures. Inspect
+`screens[].steps[]` for expected and observed values, screenshots and failures.
+Each scenario has isolated state and `restart` keeps persisted data. A skipped
+step is untested. Rebuild the offline report with `ui-review report --run-id ID`.
 
 ## Visual replies on main
 
