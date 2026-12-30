@@ -138,7 +138,7 @@ Use `target.kind` of `desktop`, an application `entry` such as `app.main` and a 
 
 | Host | Window | Tray menu |
 | --- | --- | --- |
-| Windows | Captures the first visible Blood window, including its title bar, with PrintWindow. Waits for two matching painted frames. | Opens the app's own Dracula tray popup at a fixed anchor and captures that popup alone. |
+| Windows | Captures the first visible Blood window with PrintWindow. Compares the client area after two matching frames. Choose **With frame** to inspect the full window, including the focus-sensitive title bar. | Opens the app's own Dracula tray popup at a fixed anchor and captures that popup alone. |
 | macOS | Saves the primary window's Blood-rendered content from a live, hidden AppKit window. The system title bar and separately hosted views are excluded. | Captures the open NSMenu content against its system background color. macOS blur and shadows are excluded. |
 
 On macOS the CLI prepares a temporary copy of the local package sources and adds a one-shot capture to the Dracula runner. The original files stay untouched. Use a single-window `dracula.run` or `dracula.next` app with vendored Dracula sources. Custom runners, private windows, nested third-party packages and embedded WebViews are outside this adapter's scope. Use the WebUI configuration to review hosted HTML and the headless configuration for repeatable motion traces.

@@ -86,7 +86,10 @@ class ReviewTests(unittest.TestCase):
             self.assertTrue(exe.parent.is_dir())
             self.assertFalse(frame.exists())
             Image.new("RGB", (3, 2), "red").save(frame)
-            return {"width": 3, "height": 2}
+            window = screen["surface"] == "window"
+            if window:
+                Image.new("RGB", (6, 5), "black").save(work / "window.png")
+            return {"width": 3, "height": 2, "has_frame": window}
 
         config = {"target": {"kind":"desktop"}}
         with patch("desktop.sys.platform", "win32"), patch("desktop.native.build") as build:
@@ -96,7 +99,12 @@ class ReviewTests(unittest.TestCase):
                     screen = {"entry":"app.main", "surface":surface}
                     result = driver.capture(surface, screen, self.project / f"{surface}.png")
                     self.assertEqual(result["surface"], surface)
-                    self.assertFalse(result["content_only"])
+                    self.assertEqual(result["content_only"], surface == "window")
+                    if surface == "window":
+                        self.assertEqual(result["window_frame"], "frame.window.png")
+                        self.assertTrue((self.project / result["window_frame"]).is_file())
+                    else:
+                        self.assertNotIn("window_frame", result)
                 build.assert_called_once()
         self.assertNotEqual(*calls)
         self.assertFalse(any(p.exists() for p in calls))

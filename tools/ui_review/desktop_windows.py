@@ -36,10 +36,11 @@ _enum = _api(user, "EnumWindows", BOOL, _VISITOR, wt.LPARAM)
 _pid = _api(user, "GetWindowThreadProcessId", wt.DWORD, HWND, ct.POINTER(wt.DWORD))
 _class = _api(user, "GetClassNameW", ct.c_int, HWND, wt.LPWSTR, ct.c_int)
 _rect = _api(user, "GetWindowRect", BOOL, HWND, ct.POINTER(wt.RECT))
+_client = _api(user, "GetClientRect", BOOL, HWND, ct.POINTER(wt.RECT))
+_to_screen = _api(user, "ClientToScreen", BOOL, HWND, ct.POINTER(wt.POINT))
 _visible = _api(user, "IsWindowVisible", BOOL, HWND)
 _affinity = _api(user, "GetWindowDisplayAffinity", BOOL, HWND, ct.POINTER(wt.DWORD))
 _dpi = _api(user, "SetThreadDpiAwarenessContext", P, P)
-_get_dpi = _api(user, "GetDpiForWindow", UINT, HWND)
 _post_msg = _api(user, "PostMessageW", BOOL, HWND, UINT, wt.WPARAM, wt.LPARAM)
 _print = _api(user, "PrintWindow", BOOL, HWND, wt.HDC, UINT)
 _new_dc = _api(gdi, "CreateCompatibleDC", P, P)
@@ -105,6 +106,22 @@ def _bounds(process, hwnd):
     return r
 
 
+def _client_box(process, hwnd, size):
+    # The OS paints different title bars as focus moves. Get the exact client
+    # area in the same DPI context as PrintWindow, independent of frame style.
+    bounds = _bounds(process, hwnd)
+    origin, client = wt.POINT(), wt.RECT()
+    if not _client(hwnd, ct.byref(client)) or not _to_screen(hwnd, ct.byref(origin)):
+        raise RuntimeError("Cannot determine the Blood window's client area")
+    x, y = origin.x - bounds.left, origin.y - bounds.top
+    w, h = size
+    if (w, h) != (bounds.right - bounds.left, bounds.bottom - bounds.top):
+        return None
+    if not (0 <= x < x + client.right <= w and 0 <= y < y + client.bottom <= h):
+        return None
+    return x, y, x + client.right, y + client.bottom
+
+
 def _print_window(process, hwnd):
     r = _bounds(process, hwnd)
     affinity = wt.DWORD()
@@ -156,13 +173,12 @@ def _open_menu(process, owner):
         return _find(process, _MENU, monotonic() + 1.5)
 
 
-def _painted(image, menu, dpi):
-    # A successful PrintWindow can still yield only the nonclient border,
-    # caption or empty menu background while Windows animates the popup.
+def _painted(image):
+    # A successful PrintWindow can still yield an empty background while
+    # Windows animates the popup. Ignore high-contrast edges of the menu.
     w, h = image.size
-    inset = min(4 if menu else round(12 * dpi / 96), w // 6, h // 6)
-    top = inset if menu else min(round(40 * dpi / 96), h // 3)
-    body = image.crop((inset, top, w - inset, h - inset))
+    inset = min(4, w // 6, h // 6)
+    body = image.crop((inset, inset, w - inset, h - inset))
     return any(hi - lo >= 24 for lo, hi in body.getextrema())
 
 
@@ -175,13 +191,16 @@ def _frame(process, menu):
             sleep(.25)  # Let the main window finish opening before tracking a popup.
             hwnd = _open_menu(process, owner)
         sleep(.45)
-        dpi = _get_dpi(hwnd) or 96
         previous = None
         for _ in range(12):
-            image = _print_window(process, hwnd)
-            if image is not None and _painted(image, menu, dpi):
+            frame = _print_window(process, hwnd)
+            image = frame
+            if frame is not None and not menu:
+                box = _client_box(process, hwnd, frame.size)
+                image = frame.crop(box) if box else None
+            if image is not None and _painted(image):
                 if image == previous and _owns(process, hwnd):
-                    return image
+                    return image, None if menu else frame
                 previous = image
             else:
                 previous = None
@@ -210,9 +229,13 @@ def capture(process: Popen, screen: dict, dest: Path) -> dict:
     worker.join(12)
     if worker.is_alive():
         raise RuntimeError("Desktop capture timed out waiting for the preview window")
-    image = outcome.get_nowait()
-    if isinstance(image, Exception):
-        raise image
+    result = outcome.get_nowait()
+    if isinstance(result, Exception):
+        raise result
+    image, frame = result
+    if frame is not None:
+        with dest.with_name("window.png").open("xb") as out:
+            frame.save(out, format="PNG")
     with dest.open("xb") as out:
         image.save(out, format="PNG")
-    return {"width": image.width, "height": image.height}
+    return {"width": image.width, "height": image.height, "has_frame": frame is not None}

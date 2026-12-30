@@ -46,11 +46,13 @@ def _evidence(run: Path, manifest: dict) -> str:
     images = []
     lookup = {}
 
-    def embed(name):
+    def embed(name, expected=None):
         data = _png(run, name)
         if not data:
             return None
         digest = hashlib.sha256(data).digest()
+        if expected is not None and digest.hex() != expected:
+            return None
         if digest not in lookup:
             lookup[digest] = len(images)
             images.append(base64.b64encode(data).decode("ascii"))
@@ -63,6 +65,8 @@ def _evidence(run: Path, manifest: dict) -> str:
         if isinstance(viewport, (list, tuple)) and len(viewport) == 2 and all(type(n) is int for n in viewport):
             item["viewport"] = viewport
         item["image"] = embed(source.get("image"))
+        if source.get("frame_sha256") and item["image"] is not None:
+            item["frame"] = embed(source.get("window_frame"), source["frame_sha256"])
         comparison = source.get("comparison") or {}
         item["comparison"] = {
             **_fields(comparison, "status changed pixels ratio threshold tolerance reason reference_run"),
@@ -262,6 +266,7 @@ th { position:sticky; top:0; background:var(--panel); font-weight:550 }
         <div class="line split toolbar">
           <div id="views" class="line" role="group" aria-label="Image view">
             <button data-mode="actual">Actual</button>
+            <button data-mode="frame" hidden>With frame</button>
             <button data-mode="baseline">Baseline</button>
             <button data-mode="diff">Diff</button>
             <button data-mode="both">Side by side</button>
@@ -343,10 +348,11 @@ function compare(c) {
 
 function showImages() {
   const s = screens[active], stage = $('stage')
-  const refs = { actual:s.image, baseline:s.comparison.baseline, diff:s.comparison.diff }
+  const refs = { actual:s.image, frame:s.frame, baseline:s.comparison.baseline, diff:s.comparison.diff }
   const buttons = Array.from($('views').children)
   for (const button of buttons) {
     const id = button.dataset.mode
+    if (id === 'frame') button.hidden = s.frame == null
     button.disabled = id === 'both' ? refs.actual == null || refs.baseline == null : refs[id] == null
   }
   if (!buttons.some(b => b.dataset.mode === mode && !b.disabled)) {
@@ -361,9 +367,10 @@ function showImages() {
   }
   const panes = []
   for (const key of mode === 'both' ? ['baseline','actual'] : [mode]) {
-    const label = { actual:'Actual', baseline:'Baseline', diff:'Pixel difference' }[key]
+    const label = { actual:'Actual', frame:'Window with frame', baseline:'Baseline', diff:'Pixel difference' }[key]
     const fig = add(stage, 'figure')
     if (mode === 'both') add(fig, 'figcaption', label)
+    if (mode === 'frame') add(fig, 'figcaption', 'Full window · Only the client area is compared')
     const pane = add(fig, 'div', null, 'pane')
     pane.tabIndex = 0
     pane.setAttribute('aria-label', label)

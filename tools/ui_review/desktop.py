@@ -1,5 +1,6 @@
 """Review an explicitly configured Blood app in the active desktop session."""
 
+from hashlib import sha256
 import os
 from pathlib import Path
 import re
@@ -118,5 +119,12 @@ class Desktop:
             raise ValueError("Desktop capture dimensions changed during collection")
         with dest.open("xb") as output:
             output.write(data)
-        return {"entry": entry, "surface": screen["surface"], "width": width, "height": height,
-                "content_only": sys.platform == "darwin"}
+        record = {"entry": entry, "surface": screen["surface"], "width": width, "height": height,
+                  "content_only": sys.platform == "darwin" or bool(metadata.get("has_frame"))}
+        if metadata.get("has_frame"):
+            full, _, _ = native._png(work / "window.png")
+            framed = dest.with_name("frame." + dest.name)
+            with framed.open("xb") as output:
+                output.write(full)
+            record.update(window_frame=framed.name, frame_sha256=sha256(full).hexdigest())
+        return record
