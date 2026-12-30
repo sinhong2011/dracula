@@ -1,0 +1,1 @@
+var e={description:`搜索 1,000 个文件，编辑文件名或大小，并跨列选中单元格。左右滚动可查看文件所有者和版本。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculaadvancedgrid`,text:`dracula.advanced_grid`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -1440,7 +1440,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 > 點選欄位標題或在標題上按 Enter 排序，使用方向鍵在儲存格間移動。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#data-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L247)
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#data-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L249)
 
 ## 安裝方式
 
@@ -1494,9 +1494,9 @@ dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(
 
 # 進階資料表格
 
-> 表格只繪製可見的列。用方向鍵在儲存格之間移動，按 Page Up 或 Page Down 捲動一個畫面，按空白鍵選取檔案。
+> 搜尋 1,000 個檔案，編輯檔名或大小，並跨欄選取儲存格。左右捲動可查看檔案擁有者和版本。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#advanced-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L200)
+Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#advanced-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L285)
 
 ## 安裝方式
 
@@ -1519,25 +1519,30 @@ pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: Grid
 | `v` | `ui.View<Msg>` | 傳入 draw 的目前檢視。 |
 | `p` | `Palette` | 由 dracula.palette(app.dark) 取得的主題色。 |
 | `key` | `str` | 在父層中保持不變的識別碼。 |
-| `model` | `GridModel` | 用 dracula.GridModel.new() 初始化。資料變更時呼叫 replace，傳入欄位和逐列排列的儲存格。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。 |
-| `spec` | `GridSpec` | 在 GridSpec 設定表格寬度、可見列數及語言。將從 0 開始的欄位索引 filter_col 搭配 filters 使用，依該欄的值精確篩選。 |
-| `change` | `\|move GridChange\| -> Msg` | 將 GridChange 轉為訊息，並將事件傳給 dracula.update_grid 以更新模型及鍵盤焦點。 |
+| `model` | `GridModel` | 將 dracula.GridModel.new() 存入應用程式狀態。呼叫 replace 傳入欄位和逐列排列的儲存格。為允許編輯的 GridColumn 設定 editable。用 paginate(25) 設定每頁 25 列，或用 paginate(0) 關閉分頁。 |
+| `spec` | `GridSpec` | 將 content_width 設為大於 width 即可水平捲動。空間足夠時，frozen 會固定畫面左側指定數量的欄位。開啟 reorderable 可拖曳欄標題，開啟 ranges 可選取儲存格範圍。filter_col 使用從 0 開始的原始欄位索引。 |
+| `change` | `\|move GridChange\| -> Msg` | 將 GridChange 傳給 dracula.update_grid。開啟 ranges 後，按 Ctrl+A 或 ⌘A 可選取整頁，按 Ctrl+C 或 ⌘C 會送出 .Copy(text)，由應用程式將以 Tab 分隔的資料寫入剪貼簿。 |
 
 ## 用法
 
-在 s.files 儲存 dracula.GridModel，並將 width 設為可用寬度。可搜尋與篩選全部 1,000 個檔案、跨頁選取多列，或拖曳欄位分隔線調整欄寬。檔案大小以 KB 為單位。
+連按兩下檔名或大小，或按 Enter 或 F2 開始編輯。拖曳欄標題可移動欄位，拖曳分隔線可調整欄寬。按住 Shift 再點選儲存格或按方向鍵可擴大選取範圍。
 
 這段 `draw` 範例用 `v` 表示檢視，`p = dracula.palette(app.dark)` 取得色盤，`s` 表示模型。請依應用程式調整 `Msg`，並在 `update` 處理訊息。
 
 ```blood
-// Once in setup, load row-major data and choose a page size.
+// In setup, enable editing on the File and KB columns.
+// columns[0].editable = true
+// columns[2].editable = true
 // s.files.replace(move columns, move cells)
 // s.files.paginate(25)
 dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
-    width, visible: 4, lang: s.lang, filter_col: .Some(1)
-    filters: ["PDF", "CSV", "PNG"], filter_label: "All types"
+    width, visible: 4, lang: s.lang
+    content_width: std.f32.clamp(width + 156.0, 470.0, 724.0)
+    frozen: 1, reorderable: true, ranges: true
+    filter_col: .Some(1), filters: ["PDF", "CSV", "PNG"]
+    filter_label: dracula.tr(s.lang, "All types", "所有類型", "全部类型")
 }) { move event => Msg.FilesGrid(move event) }
-// In update, forward the GridChange for Msg.FilesGrid(event).
+// In update, handle Msg.FilesGrid(event).
 // dracula.update_grid(mut s.files, mut cmds, move event)
 ```
 

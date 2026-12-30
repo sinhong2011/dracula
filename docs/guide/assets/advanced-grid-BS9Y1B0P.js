@@ -1,1 +1,0 @@
-var e={description:`表格只绘制可见的行。用方向键在单元格之间移动，按 Page Up 或 Page Down 滚动一屏，按空格键选择文件。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculaadvancedgrid`,text:`dracula.advanced_grid`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

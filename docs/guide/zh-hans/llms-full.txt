@@ -1440,7 +1440,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 > 点击列标题或在标题上按 Enter 排序，使用方向键在单元格间移动。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L247)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L249)
 
 ## 安装方式
 
@@ -1494,9 +1494,9 @@ dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(
 
 # 高级数据表格
 
-> 表格只绘制可见的行。用方向键在单元格之间移动，按 Page Up 或 Page Down 滚动一屏，按空格键选择文件。
+> 搜索 1,000 个文件，编辑文件名或大小，并跨列选中单元格。左右滚动可查看文件所有者和版本。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#advanced-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L200)
+Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#advanced-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L285)
 
 ## 安装方式
 
@@ -1519,25 +1519,30 @@ pub fn advanced_grid<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, model: Grid
 | `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
 | `p` | `Palette` | 由 dracula.palette(app.dark) 获取的主题色。 |
 | `key` | `str` | 在父级中保持不变的标识符。 |
-| `model` | `GridModel` | 用 dracula.GridModel.new() 初始化。数据变化时调用 replace，传入列和逐行排列的单元格。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。 |
-| `spec` | `GridSpec` | 在 GridSpec 设置表格宽度、可见行数和语言。将从 0 开始的列索引 filter_col 与 filters 配合使用，按该列的值精确筛选。 |
-| `change` | `\|move GridChange\| -> Msg` | 将 GridChange 转为消息，并将事件传给 dracula.update_grid 以更新模型和键盘焦点。 |
+| `model` | `GridModel` | 将 dracula.GridModel.new() 存入应用状态。调用 replace 传入列和逐行排列的单元格。为允许编辑的 GridColumn 设置 editable。用 paginate(25) 设置每页 25 行，或用 paginate(0) 关闭分页。 |
+| `spec` | `GridSpec` | 将 content_width 设为大于 width 即可横向滚动。空间足够时，frozen 会固定画面左侧指定数量的列。开启 reorderable 可拖动列标题，开启 ranges 可选中单元格区域。filter_col 使用从 0 开始的原始列索引。 |
+| `change` | `\|move GridChange\| -> Msg` | 将 GridChange 传给 dracula.update_grid。开启 ranges 后，按 Ctrl+A 或 ⌘A 可选中整页，按 Ctrl+C 或 ⌘C 会发送 .Copy(text)，由应用将以制表符分隔的数据写入剪贴板。 |
 
 ## 用法
 
-在 s.files 中保存 dracula.GridModel，并将 width 设为可用宽度。可搜索和筛选全部 1,000 个文件、跨页选择多行，或拖动列分隔线调整列宽。文件大小以 KB 为单位。
+双击文件名或大小，或按 Enter 或 F2 开始编辑。拖动列标题可移动列，拖动分隔线可调整列宽。按住 Shift 再点击单元格或按方向键可扩大选区。
 
 这段 `draw` 示例用 `v` 表示视图，`p = dracula.palette(app.dark)` 获取调色板，`s` 表示模型。请根据应用调整 `Msg`，并在 `update` 中处理消息。
 
 ```blood
-// Once in setup, load row-major data and choose a page size.
+// In setup, enable editing on the File and KB columns.
+// columns[0].editable = true
+// columns[2].editable = true
 // s.files.replace(move columns, move cells)
 // s.files.paginate(25)
 dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
-    width, visible: 4, lang: s.lang, filter_col: .Some(1)
-    filters: ["PDF", "CSV", "PNG"], filter_label: "All types"
+    width, visible: 4, lang: s.lang
+    content_width: std.f32.clamp(width + 156.0, 470.0, 724.0)
+    frozen: 1, reorderable: true, ranges: true
+    filter_col: .Some(1), filters: ["PDF", "CSV", "PNG"]
+    filter_label: dracula.tr(s.lang, "All types", "所有類型", "全部类型")
 }) { move event => Msg.FilesGrid(move event) }
-// In update, forward the GridChange for Msg.FilesGrid(event).
+// In update, handle Msg.FilesGrid(event).
 // dracula.update_grid(mut s.files, mut cmds, move event)
 ```
 
