@@ -20,7 +20,8 @@ runs:
           sha=cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec
           curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "$base/$asset" -o "$asset"
           echo "$sha  $asset" | sha256sum -c -
-          unzip -q "$asset" -d compiler
+          # Git Bash on the hosted Windows image does not include unzip.
+          "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$asset" -C compiler
           echo "$RUNNER_TEMP\compiler\bin" >> "$GITHUB_PATH"
           echo "BLOOD_EXE=$RUNNER_TEMP\compiler\bin\blood.exe" >> "$GITHUB_ENV"
         else
