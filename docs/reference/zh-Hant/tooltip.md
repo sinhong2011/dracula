@@ -1,18 +1,10 @@
-# Dracula · 工具提示 · Tooltip · 僅限 `main`
+# Dracula · 工具提示 · Tooltip · v0.6.0 與 `main`
 
 將游標移到「儲存空間」、按 Tab 聚焦或輕觸按鈕，即可查看用量。按 Esc 關閉提示。
 
 Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tooltip) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
 
-此範例需使用[原始碼套件](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/#install) 執行 `dracula gallery`，或[加入 Git 相依套件](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 
 ## dracula.tooltip
 

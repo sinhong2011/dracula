@@ -1,1 +1,0 @@
-var e={description:`在 Windows x64、Apple 晶片的 Mac 或 Linux x64 上使用 Blood 0.0.30 建置原生 CLI。`,toc:[{depth:2,id:`windows-x64`,text:`Windows x64`},{depth:2,id:`apple-晶片的-mac-與-linux-x64`,text:`Apple 晶片的 Mac 與 Linux x64`},{depth:2,id:`驗證安裝`,text:`驗證安裝`}]};export{e as default};

@@ -61,7 +61,7 @@
 </header>
 <main>
   <section class="hero" aria-labelledby="title">
-    <a class="tag" href="#ai"><span>Blood 0.0.30</span>Built-in Skill &amp; offline docs <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
+    <a class="tag" href="https://github.com/sinhong2011/dracula/releases/tag/v0.6.0"><span>v0.6.0</span>Native CLI for Blood 0.0.30 <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
     <h1 id="title">Native desktop apps<br><em>built with Blood.</em></h1>
     <p class="intro">Build for Windows, macOS and Linux with a native CLI, 14 project templates and reusable UI components.</p>
     <div class="actions">
@@ -161,19 +161,24 @@
         <div class="picker" aria-label="Operating system" role="group">
           <button data-os="windows" aria-pressed="true">Windows x64</button><button data-os="mac" aria-pressed="false">Apple silicon</button><button data-os="linux" aria-pressed="false">Linux x64</button>
         </div>
-        <p>Build the CLI from <code>main</code>. Put <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.30">Blood 0.0.30</a> and Git on PATH.</p>
-        <p id="native">Install the Visual Studio C++ x64 tools, Windows SDK and LLVM with Clang and lld-link. Open the x64 Native Tools Command Prompt.</p>
-        <p>Start in your projects directory. Choose an unused install folder. The PATH change lasts for this terminal session.</p>
-        <p><a id="review" href="guide/installation/">Read the installation guide ↗</a></p>
+        <p>Use <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.30">Blood 0.0.30</a> and Git on PATH to build apps. Start in an empty folder.</p>
+        <p id="native">Install Visual Studio C++ x64 Build Tools, the Windows SDK and LLVM. In Command Prompt, compare the two SHA-256 values before installing. Stop if they differ.</p>
+        <p>Upgrading from v0.5.0? Keep the previous kit while you test your projects. The commands use a new folder and update PATH for this terminal.</p>
+        <p><a id="review" href="guide/installation/">Installation and upgrade guide ↗</a></p>
+        <p><a href="https://github.com/sinhong2011/dracula/releases/tag/v0.6.0">All v0.6.0 downloads ↗</a></p>
       </div>
       <div class="steps">
-        <div class="terminal"><div><span id="shell">x64 Native Tools Command Prompt</span><button data-copy="installCode">Copy</button></div>
-<pre id="installCode">git clone https://github.com/sinhong2011/dracula.git
-cd dracula\cli
-blood build dracula_cli.main --release --frozen -o ..\dracula.exe
-..\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
-set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
-cd ..\..</pre></div>
+        <div class="terminal"><div><span id="shell">Download and verify · Windows x64</span><button data-copy="downloadCode">Copy</button></div>
+<pre id="downloadCode">set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.6.0"
+set "KIT=dracula-0.6.0-windows-x64.zip"
+curl.exe -fLO "%BASE%/%KIT%"
+curl.exe -fLO "%BASE%/%KIT%.sha256"
+certutil -hashfile "%KIT%" SHA256
+type "%KIT%.sha256"</pre></div>
+        <div class="terminal"><div><span>Install v0.6.0</span><button data-copy="installCode">Copy</button></div>
+<pre id="installCode">tar.exe -xf "%KIT%" &amp;&amp; dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.6.0"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\0.6.0\bin;%PATH%"
+dracula --version</pre></div>
         <div class="terminal"><div><span>First window</span><button data-copy="startCode">Copy</button></div>
 <pre id="startCode">dracula doctor
 dracula new MyApp --template minimal
@@ -211,8 +216,8 @@ dracula dev</pre></div>
         <p><a href="gallery/#button">Try the components online</a> or launch the desktop gallery. <a href="gallery/#time-picker">Set a reminder</a>, <a href="gallery/#heatmap">compare project activity</a> or <a href="gallery/#gauge">adjust a gauge</a>. Select an example to inspect its Blood code and copy it into your app.</p>
         <div class="terminal"><div><span>With the CLI</span><button data-copy="galleryCode">Copy</button></div><pre id="galleryCode">dracula gallery</pre></div>
         <h3>Try it without a compiler</h3>
-        <p>The v0.5.0 downloads include 16 examples. Explore all 52 in the <a href="gallery/">web gallery</a> or on the <a href="https://github.com/sinhong2011/dracula/tree/main/examples/gallery">main branch</a>. These preview builds are unsigned on Windows and ad hoc signed on macOS.</p>
-        <div class="links"><a href="https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip">Windows x64 ↓</a><a href="https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip">Apple silicon ↓</a></div>
+        <p>The v0.6.0 downloads include all 52 examples. Explore them in the <a href="gallery/">web gallery</a> or on the <a href="https://github.com/sinhong2011/dracula/tree/main/examples/gallery">main branch</a>. These preview builds are unsigned on Windows and ad hoc signed on macOS.</p>
+        <div class="links"><a href="https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-windows-x64.zip">Windows x64 ↓</a><a href="https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-macos-arm64.zip">Apple silicon ↓</a></div>
       </div>
     </div>
   </section>
@@ -240,11 +245,11 @@ dracula dev</pre></div>
     <dl>
       <dt>dracula dev</dt><dd>Fetch dependencies, build and restart on save. Use <code>--offline</code> with a warm cache.</dd>
       <dt>dracula add i18n</dt><dd>Create an editable translations file and test. Built-in helpers support English and both Chinese scripts.</dd>
-      <dt>dracula add tray</dt><dd>Use the Windows tray or, on main, the macOS menu bar. Wire up <a href="https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood">open, poll and close</a> in your event loop.</dd>
-      <dt>dracula ui-review capture</dt><dd>On main, <a href="guide/ui-review/">review screenshots and motion</a> offline. Use <code>--config desktop</code> in the checkout to capture the window and tray menu.</dd>
-      <dt>dracula ui-review interact</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#verify-tray-interactions">test the Tray app</a> on Windows and macOS. Check hide, restore and quit in a six-step report.</dd>
-      <dt>dracula ui-review journey</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#run-a-journey">run a task through a restart</a> in Blood or WebUI. Inspect each action, assertion and screenshot offline.</dd>
-      <dt>dracula ui-review journey --config icons</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#check-for-blank-or-repeated-icons">check 45 native outline icons</a> at two sizes in light and dark mode. Flag blank or repeated shapes.</dd>
+      <dt>dracula add tray</dt><dd>Use the Windows tray or the macOS menu bar. Wire up <a href="https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood">open, poll and close</a> in your event loop.</dd>
+      <dt>dracula ui-review capture</dt><dd><a href="guide/ui-review/">Review screenshots and motion</a> offline. Use <code>--config desktop</code> in the checkout to capture the window and tray menu.</dd>
+      <dt>dracula ui-review interact</dt><dd><a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#verify-tray-interactions">test the Tray app</a> on Windows and macOS. Check hide, restore and quit in a six-step report.</dd>
+      <dt>dracula ui-review journey</dt><dd><a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#run-a-journey">run a task through a restart</a> in Blood or WebUI. Inspect each action, assertion and screenshot offline.</dd>
+      <dt>dracula ui-review journey --config icons</dt><dd><a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#check-for-blank-or-repeated-icons">Check 45 native outline icons</a> at two sizes in light and dark mode. Flag blank or repeated shapes.</dd>
       <dt>dracula test</dt><dd>Run native tests against the locked dependencies.</dd>
       <dt>dracula build --profile</dt><dd>Inspect compiler timings and object reuse. Add <code>--watch</code> to rebuild without launching.</dd>
       <dt>dracula cache stats</dt><dd>Compare project and shared caches. Preview cleanup with <code>dracula cache clean --dry-run</code>.</dd>

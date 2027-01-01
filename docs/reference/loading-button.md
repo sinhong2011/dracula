@@ -1,18 +1,10 @@
-# Dracula · Loading button · 載入按鈕 · 加载按钮 · `main only`
+# Dracula · Loading button · 載入按鈕 · 加载按钮 · v0.6.0 and `main`
 
 Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.
 
 Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#loading-button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L43)
 
-Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
 ## dracula.loading_button
 

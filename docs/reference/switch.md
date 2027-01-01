@@ -1,4 +1,4 @@
-# Dracula · Switch · 開關 · 开关 · v0.5.0 and `main`
+# Dracula · Switch · 開關 · 开关 · v0.6.0 and `main`
 
 Turn automatic saving on or off.
 

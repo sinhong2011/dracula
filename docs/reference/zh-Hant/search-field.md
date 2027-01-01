@@ -1,18 +1,10 @@
-# Dracula · 搜尋框 · Search field · 僅限 `main`
+# Dracula · 搜尋框 · Search field · v0.6.0 與 `main`
 
 輸入文字篩選檔案。按 Enter 選取第一筆結果，按 Esc 清空搜尋框。
 
 Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106)
 
-此範例需使用[原始碼套件](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/#install) 執行 `dracula gallery`，或[加入 Git 相依套件](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 
 ## dracula.search_field
 

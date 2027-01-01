@@ -38,16 +38,20 @@ def search(page, query, heading):
 
 
 def check_installation(page):
-    for os, marker in [("mac", "export PATH"), ("linux", "export PATH"), ("windows", "dracula.exe")]:
+    for os, marker in [("mac", "macos-arm64.tar.gz"), ("linux", "blood build dracula_cli.main"), ("windows", "windows-x64.zip")]:
         button = page.locator(f'[data-os="{os}"]')
         button.click()
         expect(button).to_have_attribute("aria-pressed", "true")
+        download = page.locator("#downloadCode").inner_text()
         code = page.locator("#installCode").inner_text()
-        assert "blood build dracula_cli.main --release --frozen" in code and marker in code
+        assert "v0.6.0" in download and marker in download
+        if os != "linux":
+            assert ".sha256" in download and ("certutil" if os == "windows" else "shasum") in download
+        assert "0.6.0" in code and "dracula --version" in code
         assert "install --prefix" in code and ".ps1" not in code and "pwsh" not in code
-        copy = page.locator('[data-copy="installCode"]')
-        copy.click()
-        page.wait_for_function("async text => await navigator.clipboard.readText() === text", arg=code)
+        for block, text in [("downloadCode", download), ("installCode", code)]:
+            page.locator(f'[data-copy="{block}"]').click()
+            page.wait_for_function("async text => await navigator.clipboard.readText() === text", arg=text)
     expect(page.locator("#review")).to_have_attribute("href", "guide/installation/")
     page.locator('[data-copy="skillCode"]').click()
     page.wait_for_function("async () => (await navigator.clipboard.readText()).includes('dracula skills install')")
@@ -55,8 +59,8 @@ def check_installation(page):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.set_viewport_size({"width": 1366, "height": 900})
     page.goto(SITE + "gallery/#checkbox")
-    expect(page.locator("#commands")).to_contain_text("blood build dracula_cli.main")
-    expect(page.locator("#commands")).to_contain_text("gallery")
+    expect(page.locator("#commands")).to_contain_text("dracula new")
+    expect(page.locator("#install-note")).to_be_hidden()
     expect(page.locator("#setup")).to_have_attribute("href", "../guide/installation/")
     page.goto(SITE)
 

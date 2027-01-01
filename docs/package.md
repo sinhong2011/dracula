@@ -4,11 +4,11 @@
 
 Use this route if you already have a Blood app and want Blood to manage updates in `package.lock`. Choose either a Git dependency or a local copy of `pkg/dracula` in a workspace. Adding both gives Blood two packages with the same name.
 
-The Git dependency below pins Dracula v0.5.0. For the source checkout and Blood 0.0.30, follow the [migration guide](blood-0.0.30.md).
+The Git dependency below pins Dracula v0.6.0. For the source checkout and Blood 0.0.30, follow the [migration guide](blood-0.0.30.md).
 
 ## Existing desktop app
 
-With Blood 0.0.26, check that your app already declares these UI dependencies. The desktop UI calls native code, and Blood checks permissions in the consuming app.
+With Blood 0.0.30, check that your app already declares these UI dependencies. The desktop UI calls native code, and Blood checks permissions in the consuming app.
 
 ```blood
 Dep { name: "ui.app", source: .Blood, allow_ffi: true }
@@ -18,7 +18,7 @@ Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_l
 Run this from the directory containing your app’s `package.blood`.
 
 ```sh
-blood pkg add github:sinhong2011/dracula@v0.5.0 --path=pkg/dracula --allow-ffi
+blood pkg add github:sinhong2011/dracula@v0.6.0 --path=pkg/dracula --allow-ffi
 blood check --frozen
 ```
 
@@ -28,7 +28,7 @@ Use `blood new demo`, then add the following `deps` field to the `Package` in `d
 
 ```blood
 deps: [
-    Dep { name: "dracula", source: .Git { url: "https://github.com/sinhong2011/dracula.git", tag: "v0.5.0", path: "pkg/dracula" }, allow_ffi: true }
+    Dep { name: "dracula", source: .Git { url: "https://github.com/sinhong2011/dracula.git", tag: "v0.6.0", path: "pkg/dracula" }, allow_ffi: true }
     Dep { name: "ui.app", source: .Blood, allow_ffi: true }
     Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
 ]
@@ -36,8 +36,8 @@ deps: [
 
 Try the [counter](../README.md#a-window-in-blood) in `main.blood` with `namespace demo`. Use `blood build demo.main --frozen -o demo.exe` on Windows or `blood build demo.main --frozen -o demo` on macOS.
 
-To add the separate Windows tray package, use `blood pkg add github:sinhong2011/dracula@v0.5.0 --path=pkg/dracula_tray --name=dracula.tray --allow-ffi`. See the [tray example](../examples/traydemo/main.blood) for the required host and event polling.
+To add the separate Windows and macOS tray package, use `blood pkg add github:sinhong2011/dracula@v0.6.0 --path=pkg/dracula_tray --name=dracula.tray --allow-ffi`. See the [tray example](../examples/traydemo/main.blood) for the required host and event polling.
 
-On `main`, `dracula.tray`, `dracula.web`, `dracula.watch` and [`dracula.sqlite`](sqlite.md) depend on the `dracula` core. For local sources, include `pkg/dracula` in the same workspace and keep all packages on the same revision. See [service plugins](services.md) for installation and a runnable example. The commands above use the v0.5.0 package layout.
+In v0.6.0, `dracula.tray`, `dracula.web`, `dracula.watch` and [`dracula.sqlite`](sqlite.md) depend on the `dracula` core. For local sources, include `pkg/dracula` in the same workspace and keep all packages on the same revision. See [service plugins](services.md) for installation and a runnable example. The commands above use the v0.6.0 package layout.
 
 To upgrade, edit the Git tag in your manifest, run `blood pkg lock` and `blood pkg fetch`, then run your native tests. The CLI’s `sync` and `update` commands apply to vendored projects only.

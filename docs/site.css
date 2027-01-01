@@ -150,7 +150,7 @@ h3 { margin-top:26px; font-size:19px; font-weight:600; letter-spacing:-.03em }
 @media (min-width:851px) {
   #install .columns { grid-template-columns:2fr 3fr }
 }
-#installCode { white-space:pre; overflow-x:auto }
+#installCode, #downloadCode { white-space:pre; overflow-x:auto }
 .chapters p,dd,aside { color:var(--muted); font-size:14px; line-height:1.65 }
 .chapters p { margin:14px 0 }
 .columns p:first-child { margin-top:0 }

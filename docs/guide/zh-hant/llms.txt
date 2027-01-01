@@ -5,12 +5,12 @@
 ## 快速開始
 
 - [認識 Dracula](https://sinhong2011.github.io/dracula/guide/zh-hant.md): 用 Blood 開發 Windows 和 macOS 原生桌面應用程式。
-- [安裝 CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation.md): 在 Windows x64、Apple 晶片的 Mac 或 Linux x64 上使用 Blood 0.0.30 建置原生 CLI。
+- [安裝 CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation.md): 在 Windows x64、Apple 晶片的 Mac 或 Linux x64 上安裝 Dracula v0.6.0，並升級 v0.5.0 專案。
 - [建立第一個應用程式](https://sinhong2011.github.io/dracula/guide/zh-hant/first-app.md): 執行計數器，追蹤按鈕送出的訊息，再讓每次點擊從加一改為加二。
 
 ## 使用指南
 
-- [加入 Git 依賴](https://sinhong2011.github.io/dracula/guide/zh-hant/package.md): 在 Blood 桌面應用程式中指定 Dracula v0.5.0，並用 package.lock 追蹤版本。
+- [加入 Git 依賴](https://sinhong2011.github.io/dracula/guide/zh-hant/package.md): 在 Blood 桌面應用程式中指定 Dracula v0.6.0，並用 package.lock 追蹤版本。
 - [接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption.md): 將 Dracula 原始碼加入工作區，保留原有的建置腳本和事件迴圈。
 - [串流呈現生成式介面](https://sinhong2011.github.io/dracula/guide/zh-hant/genui.md): 在同一則回覆中，依序顯示文字、HTML 圖表和原生按鈕。
 - [檢查介面變更](https://sinhong2011.github.io/dracula/guide/zh-hant/ui-review.md): 檢查一般與減少動態效果兩種模式下的退場動畫，再用離線報告比對修改前後的畫面。

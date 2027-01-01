@@ -1,4 +1,4 @@
-# Dracula · 短暫通知 · Toast · v0.5.0 與 `main`
+# Dracula · 短暫通知 · Toast · v0.6.0 與 `main`
 
 顯示儲存確認通知，2.4 秒後自動清除。
 

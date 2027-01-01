@@ -1,4 +1,4 @@
-# Dracula · Popup · 彈出視窗 · 弹出窗口 · v0.5.0 and `main`
+# Dracula · Popup · 彈出視窗 · 弹出窗口 · v0.6.0 and `main`
 
 Replay a popup settling into place from above.
 

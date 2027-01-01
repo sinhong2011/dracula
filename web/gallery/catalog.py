@@ -24,14 +24,8 @@ GROUPS = {
     "feedback": ["notice", "banner", "toast", "dialog", "tooltip", "loading-button", "spinner", "skeleton", "progress-tracker"],
     "motion": ["navigation", "pane", "popup", "control"],
 }
-MAIN_ONLY = {
-    "menu", "tooltip", "checkbox", "radio-group", "badge", "avatar", "breadcrumb", "pagination",
-    "stepper", "rating", "search-field", "tag-group", "accordion", "tabs",
-    "swatch-picker", "kbd", "stat-card", "empty-state", "skeleton", "progress-tracker",
-    "button-group", "listbox", "time-picker", "avatar-group", "banner", "collapsible",
-    "bar-chart", "area-chart", "donut-chart", "heatmap", "gauge", "breakdown-chart",
-    "data-grid", "loading-button", "spinner", "advanced-grid",
-}
+# Add slugs here only while a component is newer than the published kit.
+MAIN_ONLY = set()
 SEARCH_ALIASES = {
     "data-grid": ["dracula.table", "datagrid", "data table", "資料網格", "数据网格"],
     "advanced-grid": ["dracula.update_grid", "GridModel", "GridSpec", "virtualized table", "editable table", "frozen columns",
@@ -894,10 +888,10 @@ def chinese_index(by_id, lang):
     hant = lang == 1
     title = "元件索引" if hant else "组件索引"
     intro = (f"Dracula 是使用 Blood {BLOOD} 開發 Windows 和 macOS 桌面應用程式的框架。"
-             f"以下 {len(by_id)} 份文件涵蓋函式簽名、參數與程式碼。標示 `main` 的元件需從原始碼使用，其餘元件已收錄於 {RELEASE}。"
+             f"以下 {len(by_id)} 份文件涵蓋函式簽名、參數與程式碼。{RELEASE} 已收錄 {len(by_id) - len(MAIN_ONLY)} 個元件範例。"
              if hant else
              f"Dracula 是使用 Blood {BLOOD} 开发 Windows 和 macOS 桌面应用的框架。"
-             f"以下 {len(by_id)} 份文档涵盖函数签名、参数和代码。标注 `main` 的组件需要从源码使用，其余组件已收录于 {RELEASE}。")
+             f"以下 {len(by_id)} 份文档涵盖函数签名、参数和代码。{RELEASE} 已收录 {len(by_id) - len(MAIN_ONLY)} 个组件示例。")
     groups = {
         "controls": ("控制項", "控件"), "forms": ("表單", "表单"),
         "display": ("內容展示", "内容展示"), "navigation": ("導覽", "导航"),
@@ -917,14 +911,14 @@ def chinese_index(by_id, lang):
              f"[English]({SITE}llms.txt) · [Full guide (EN)]({SITE}llms-full.txt)", "",
              f"[Dracula Skill]({REPO}/blob/main/.agents/skills/dracula/SKILL.md) · "
              f"`dracula docs --lang {LOCALES[lang]}` · `dracula skills install`", "",
-             f"[{replies} (main)]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", "",
-             f"[{services} (main, EN)]({SITE}services.md) · [WebView (main, EN)]({SITE}bridge.md)", "",
-             f"[{extensions} (main, EN)]({SITE}extensions.md)", "",
-             f"[{embedding} (main, EN)]({SITE}embedding.md) · [Linux x64 (main, EN)]({SITE}linux.md)", "",
-             f"[{'系統字型' if hant else '系统字体'} (main, EN)]({SITE}system-fonts.md)", "",
-             f"[{updates} (main, EN)]({SITE}updates.md)", "",
-             f"[{installers} (main, EN)]({SITE}signing.md)", "",
-             f"[{review} (main, EN)]({SITE}ui-review.md)", "",
+             f"[{replies} ({RELEASE})]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", "",
+             f"[{services} (EN)]({SITE}services.md) · [WebView (EN)]({SITE}bridge.md)", "",
+             f"[{extensions} (EN)]({SITE}extensions.md)", "",
+             f"[{embedding} (EN)]({SITE}embedding.md) · [Linux x64 (EN)]({SITE}linux.md)", "",
+             f"[{'系統字型' if hant else '系统字体'} (EN)]({SITE}system-fonts.md)", "",
+             f"[{updates} (EN)]({SITE}updates.md)", "",
+             f"[{installers} (EN)]({SITE}signing.md)", "",
+             f"[{review} (EN)]({SITE}ui-review.md)", "",
              f"[MimoTrip · AshlarDisplay]({SITE}guide/{LOCALES[lang].lower()}/showcase.md)", ""]
     for group, slugs in GROUPS.items():
         lines.extend([f"## {groups[group][lang-1]}", ""])
@@ -950,8 +944,9 @@ def outputs():
     intro = (f"Dracula is an MIT-licensed toolkit for native Blood {BLOOD} desktop apps on Windows x64 "
              "and macOS Apple silicon. The source CLI also supports Linux x64. The Blood CLI creates all 14 templates. "
              "The TypeScript template also needs Node.js 20+ and esbuild.")
-    availability = (f"The gallery tracks `main`. {len(items) - len(MAIN_ONLY)} examples ship in {RELEASE}. "
-                    "For examples marked `main only`, use the source package from the repository.")
+    availability = f"{len(items) - len(MAIN_ONLY)} gallery examples ship in {RELEASE}."
+    if MAIN_ONLY:
+        availability += " For examples marked `main only`, use the source package from the repository."
     index = [f"""# Dracula
 
 > {intro}
@@ -963,23 +958,23 @@ def outputs():
 - [Documentation index]({SITE}guide/llms.txt) — guides and component pages, also available as [one Markdown file]({SITE}guide/llms-full.txt).
 - [App showcase]({SITE}guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
-- [Trusted WebView on main]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
-- [TypeScript frontend on main]({SITE}typescript.md) — bundle typed calls, JSX, styles and local packages in the native window.
-- [Advanced grid on main]({SITE}advanced-grid.md) — render custom cells, pin section headings, move rows and save column layouts.
-- [SQLite on main]({SITE}sqlite.md) — create a notes app, bind query parameters, roll back transactions and grant named WebView operations.
-- [Service plugins on main]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
-- [Linux x64 on main]({SITE}linux.md) — build from source, package an app and create a Debian installer.
-- [System fonts on main]({SITE}system-fonts.md) — select locale-aware system UI families for desktop controls and WebUI.
-- [Native embedding on main]({SITE}embedding.md) — host independent Blood views in a Win32, AppKit or GTK 4 window with a shared library and C SDK.
-- [Runtime extensions on main]({SITE}extensions.md) — sign and embed a tool, install live, roll back failed activation and preserve removal.
-- [Application updates on main]({SITE}updates.md) — signed releases, native confirmation, startup checks and rollback. [Blood client]({SITE}update-client.md).
-- [Desktop distribution on main]({SITE}signing.md) — ZIPs, NSIS setup, disk images, signing and notarization.
-- [Visual replies on main]({SITE}genui.md) — `dracula new Replies --template hybrid --run` combines a script-disabled HTML chart with native OpenUI and ChatKit controls.
-- [UI review on main]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
+- [Trusted WebView]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
+- [TypeScript frontend]({SITE}typescript.md) — bundle typed calls, JSX, styles and local packages in the native window.
+- [Advanced grid]({SITE}advanced-grid.md) — render custom cells, pin section headings, move rows and save column layouts.
+- [SQLite]({SITE}sqlite.md) — create a notes app, bind query parameters, roll back transactions and grant named WebView operations.
+- [Service plugins]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
+- [Linux x64]({SITE}linux.md) — build from source, package an app and create a Debian installer.
+- [System fonts]({SITE}system-fonts.md) — select locale-aware system UI families for desktop controls and WebUI.
+- [Native embedding]({SITE}embedding.md) — host independent Blood views in a Win32, AppKit or GTK 4 window with a shared library and C SDK.
+- [Runtime extensions]({SITE}extensions.md) — sign and embed a tool, install live, roll back failed activation and preserve removal.
+- [Application updates]({SITE}updates.md) — signed releases, native confirmation, startup checks and rollback. [Blood client]({SITE}update-client.md).
+- [Desktop distribution]({SITE}signing.md) — ZIPs, NSIS setup, disk images, signing and notarization.
+- [Visual replies]({SITE}genui.md) — `dracula new Replies --template hybrid --run` combines a script-disabled HTML chart with native OpenUI and ChatKit controls.
+- [UI review]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog]({SITE}gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Dracula Skill]({REPO}/blob/main/.agents/skills/dracula/SKILL.md) — local agent instructions, also available with `dracula docs --skill`.
 - [Build the Blood CLI]({SITE}blood-0.0.30.md) — native builds, package tests and migration to Blood {BLOOD}.
-- [Native CLI setup]({SITE}#install) — build from `main` with Blood {BLOOD}. For older projects, see the [{RELEASE} release]({REPO}/releases/tag/{RELEASE}).
+- [Native CLI setup]({SITE}#install) — install [{RELEASE}]({REPO}/releases/tag/{RELEASE}) with Blood {BLOOD}.
 - [Git dependency]({REPO}/blob/main/docs/package.md) — package setup and UI permissions for {RELEASE}.
 - [Adopt local sources]({REPO}/blob/main/docs/adoption.en.md) — add Dracula to an existing workspace.
 - [CLI commands]({REPO}/blob/main/CLI-HELP.txt) — development, cache, build and packaging.
@@ -1015,41 +1010,41 @@ Choose either a vendored package or a Git dependency for the same package name.
 {cli}
 ```
 
-## TypeScript frontend on main
+## TypeScript frontend
 
 Use Node.js 20+ and `dracula new Desk --template typescript --run`. Run `dracula frontend setup` to prepare a machine for offline builds. In [dracula.web.json version 2]({SITE}typescript.md), set `html` and `entry` under `web/`. Import the generated client from `./dracula`, export `mount(root, signal)` and return an optional cleanup function. Keep AI-generated HTML in the script-disabled preview. The CLI bundles imported files on save. Run `tsc --noEmit -p web/tsconfig.json` separately for type checking.
 
-## SQLite on main
+## SQLite
 
 Try `dracula new Notes --template sqlite --run`. For a managed project, `dracula add sqlite` adds the native package without requiring WebUI. Use [bound parameters and transactions]({SITE}sqlite.md) in Blood. Expose only named operations to the trusted page. Generated previews have no database access.
 
-## Advanced grid on main
+## Advanced grid
 
 Use `dracula.advanced_grid_with` for [custom cells and grouped rows]({SITE}advanced-grid.md). Call `set_row_heights` and `set_sections` with one entry per source row. Enable `movable_rows` to reorder unsorted records. Use `dracula.update_grid_with` for continuous edge scrolling. Assign stable column IDs so `column_settings()` and `restore_columns()` can preserve the layout across language changes.
 
-## Desktop distribution on main
+## Desktop distribution
 
 Use `dracula package --installer` for a Windows per-user setup or a macOS disk image alongside the ZIP. See [signing and notarization]({SITE}signing.md) for prerequisites. Production signing is opt-in. The macOS `--notarize` flag sends the software to Apple.
 
 Use `--template updates` for a [native update window]({SITE}update-client.md) and `package --updates` to create a [signed update feed]({SITE}updates.md). The separate `dracula update` command synchronizes framework source files during development.
 
-## Linux and system fonts on main
+## Linux and system fonts
 
 Build the [Linux x64 toolkit]({SITE}linux.md) from source with Blood {BLOOD}, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts]({SITE}system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing. Share that locale with `Html.parse(fragment, dark, lang)` for generated previews or `AppPage.trusted(fragment, dark, lang)` for bundled application pages.
 
-## Native embedding on main
+## Native embedding
 
 Use `--template embed` and `dracula embed --release` to build the [C SDK]({SITE}embedding.md) for an existing Windows x64, Apple silicon or Linux x64 app. On the UI thread open the trusted local library, attach one child HWND, NSView or GTK widget per model, use dracula_call for requests and dracula_take for events, then detach each view before closing the module. The host owns the event loop. Windows keeps the library mapped until process exit.
 
-## Runtime extensions on main
+## Runtime extensions
 
 Use `--template extensions` to try a [signed word counter]({SITE}extensions.md). `extensions pack` signs a .dext and `extensions embed` generates a Blood constant for offline use. Native code pins publishers and checks host, API, build and requested capabilities before activation. Signed tools run with the trusted page's authority. Never load generated HTML as an extension.
 
-## Native services on main
+## Native services
 
-Use `dracula new ../FileMonitor --template services` in a checkout. The [monitor]({SITE}services.md) grants a [trusted WebView]({SITE}bridge.md) access to file change notifications. The native app supplies the path and owns the tray. Use the script-disabled preview for AI content.
+Use `dracula new FileMonitor --template services` with the installed CLI. The [monitor]({SITE}services.md) grants a [trusted WebView]({SITE}bridge.md) access to file change notifications. The native app supplies the path and owns the tray. Use the script-disabled preview for AI content.
 
-## UI review on main
+## UI review
 
 Follow the [UI review guide]({SITE}ui-review.md) for setup and scenario configuration.
 Run `dracula ui-review capture --json` in a configured project. Read `screens`, `unmapped`
@@ -1081,7 +1076,7 @@ Run `dracula ui-review journey --config icons --json` in the checkout with Pillo
 Read `screens[].visualChecks` independently of action results. Equal-size regions
 can reveal low contrast and duplicate shapes even when navigation still works.
 
-## Visual replies on main
+## Visual replies
 
 Start with `dracula new Replies --template hybrid --run` for a local, offline example. Linux requires [WebKitGTK 6.0]({SITE}linux.md#run-webui-in-a-gtk-window).
 Use the [integration guide]({SITE}genui.md), [mixed reply prompt]({SITE}replies/prompt.txt)
@@ -1100,7 +1095,7 @@ Parse complete supported OpenUI Lang or ChatKit widget blocks with `dracula.GenU
 render with `dracula.generated`, and allowlist each action in the application.
 For self-contained HTML use the optional `dracula.web` package and [theme tokens]({SITE}live/blood/tokens.css).
 
-## Motion on main
+## Motion
 
 Use a stable key to animate a numeric value inside a custom control or chart.
 The first draw uses the requested value immediately. Later changes start at the

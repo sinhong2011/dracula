@@ -1,18 +1,10 @@
-# Dracula · Checkbox · 核取方塊 · 复选框 · `main only`
+# Dracula · Checkbox · 核取方塊 · 复选框 · v0.6.0 and `main`
 
 Choose email updates, push notifications or both.
 
 Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#checkbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
 
-Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
 ## dracula.checkbox
 

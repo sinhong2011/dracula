@@ -1,18 +1,10 @@
-# Dracula · Rating · 評分 · 评分 · `main only`
+# Dracula · Rating · 評分 · 评分 · v0.6.0 and `main`
 
 Choose a star rating with the pointer or arrow keys.
 
 Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#rating) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
 
-Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
 ## dracula.rating
 

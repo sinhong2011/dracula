@@ -20,64 +20,105 @@
 
 `Model` 儲存資料，`draw` 讀取資料並繪製畫面。使用者操作元件時，元件會送出訊息，由 `update` 更新資料。Dracula 負責管理視窗、輸入和轉場。
 
-[待辦清單](https://github.com/sinhong2011/dracula/blob/main/examples/starter/main.blood)展示了這些部分如何配合。也可以試試[輸入欄位](https://sinhong2011.github.io/dracula/guide/zh-hant/components/field)和[分頁](https://sinhong2011.github.io/dracula/guide/zh-hant/components/tabs)，看看其他元件如何沿用這套做法。
+[待辦清單](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/starter/main.blood)展示了這些部分如何配合。也可以試試[輸入欄位](https://sinhong2011.github.io/dracula/guide/zh-hant/components/field)和[分頁](https://sinhong2011.github.io/dracula/guide/zh-hant/components/tabs)，看看其他元件如何沿用這套做法。
 
 ## 選擇版本
 
-[v0.5.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)包含 16 個元件範例。線上元件庫和 `main` 分支共有 52 個。複製程式碼前，先確認元件頁面標示的版本是否適用於你的專案。
+[v0.6.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0)收錄全部 52 個元件範例。執行 `dracula gallery` 在桌面上試用，或執行 `dracula docs --full` 閱讀完整離線文件。
 
 
 ---
 
 # 安裝 CLI
 
-> 在 Windows x64、Apple 晶片的 Mac 或 Linux x64 上使用 Blood 0.0.30 建置原生 CLI。
+> 在 Windows x64、Apple 晶片的 Mac 或 Linux x64 上安裝 Dracula v0.6.0，並升級 v0.5.0 專案。
 
-安裝 Git 和 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30)，並將兩者加入 `PATH`。以下指令會從 `main` 建置 CLI，並安裝範本、套件和離線文件。請選擇新目錄，若指定的目錄已存在，安裝就會停止。
+安裝 Git 和 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30)，並將兩者加入 `PATH`。[v0.6.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0)包含原生 CLI、14 個範本、套件和離線文件。請在空目錄中下載，並為 `--prefix` 指定尚未建立的安裝目錄。
 
 ## Windows x64
 
-安裝 Visual Studio Build Tools 的「使用 C++ 的桌面開發」工作負載、Windows SDK，以及包含 Clang 和 `lld-link` 的 LLVM。開啟 **x64 Native Tools Command Prompt for VS**。
+安裝 Visual Studio C++ x64 建置工具、Windows SDK，以及包含 Clang 和 `lld-link` 的 LLVM。在**命令提示字元**中執行以下指令。
 
 ```text
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula\cli
-blood build dracula_cli.main --release --frozen -o ..\dracula.exe
-cd ..
-.\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
-set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
-cd ..
+set "URL=https://github.com/sinhong2011/dracula/releases/download/v0.6.0"
+set "KIT=dracula-0.6.0-windows-x64.zip"
+curl.exe -fL "%URL%/%KIT%" -o "%KIT%"
+curl.exe -fL "%URL%/%KIT%.sha256" -o "%KIT%.sha256"
+certutil -hashfile "%KIT%" SHA256
+type "%KIT%.sha256"
 ```
 
-如要在新終端機使用 `dracula`，請在 Windows 設定中將 `%LOCALAPPDATA%\DraculaCLI\bin` 加入使用者的 `Path`。
+比對 `certutil` 輸出的 64 位十六進位數字和校驗檔的第一欄。若下載失敗或兩者不同，請停止安裝。確認一致後，在同一個視窗繼續。
 
-## Apple 晶片的 Mac 與 Linux x64
+```text
+tar.exe -xf "%KIT%"
+dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.6.0"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\0.6.0\bin;%PATH%"
+```
 
-在 macOS 上，若尚未安裝 Xcode Command Line Tools，請執行 `xcode-select --install`。在 Linux 上，請先[準備 Clang 19 以上版本、wgpu-native 和桌面函式庫](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md)。
+若要在新終端機使用 CLI，請在 Windows 設定中將 `%LOCALAPPDATA%\DraculaCLI\0.6.0\bin` 放在使用者 `Path` 的最前面。
+
+## Apple 晶片的 Mac
+
+若尚未安裝 Xcode Command Line Tools，請執行 `xcode-select --install`。若校驗失敗，以下指令會在解壓縮前停止。
 
 ```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula install --prefix "$HOME/.local/opt/dracula"
-cd ..
-export PATH="$HOME/.local/opt/dracula/bin:$PATH"
+url=https://github.com/sinhong2011/dracula/releases/download/v0.6.0
+kit=dracula-0.6.0-macos-arm64.tar.gz
+curl -fL "$url/$kit" -o "$kit" &&
+curl -fL "$url/$kit.sha256" -o "$kit.sha256" &&
+shasum -a 256 -c "$kit.sha256" &&
+tar -xzf "$kit" &&
+./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
 ```
 
-將 `export` 那行加入 shell 設定檔，即可在新終端機使用 CLI。
+## Linux x64
+
+先[準備 Clang 19 以上版本、wgpu-native 29 和桌面函式庫](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/linux.md)，再從指定版本的原始碼建置。
+
+```sh
+git clone --branch v0.6.0 --depth 1 https://github.com/sinhong2011/dracula.git
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+../dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
+cd ../..
+```
 
 ## 驗證安裝
 
+在 macOS 和 Linux 上，先在目前的終端機執行以下指令。也可以將它加入 shell 設定檔，讓新終端機沿用。
+
 ```sh
+export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH"
+```
+
+所有平台都請確認 CLI 顯示 `Dracula 0.6.0`，且 `doctor` 找到 Blood 0.0.30。
+
+```sh
+dracula --version
 dracula doctor
 dracula docs --lang zh-Hant
 dracula docs --skill
 ```
 
-確認 `doctor` 找到 Blood 0.0.30。後兩行分別顯示本機元件索引和給 AI 程式設計助理的專案指引。接著可以[建立第一個應用程式](https://sinhong2011.github.io/dracula/guide/zh-hant/first-app)或[接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)。
+最後兩行分別顯示本機元件索引和 Dracula Skill。接著可以[建立第一個應用程式](https://sinhong2011.github.io/dracula/guide/zh-hant/first-app)或[接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)。
 
-若要維護 [v0.5.0](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) 的應用程式，請參閱該版本的說明。該版 CLI 尚未提供離線文件指令。
+## 從 v0.5.0 升級
+
+依照上方步驟將新舊版本安裝在不同目錄。在 Windows 執行 `where dracula`，在 macOS 或 Linux 執行 `command -v dracula`，確認使用的是新版。專案通過測試前，請保留舊工具包。如需回復，請還原 `PATH`、專案版本和 Blood 工具鏈。
+
+先儲存專案變更。採用 [Git 依賴](https://sinhong2011.github.io/dracula/guide/zh-hant/package)的專案請更新 Git 標籤。若專案有 `dracula.lock`，請將 `workspace.blood` 中的 `toolchain` 設為 `"0.0.30"`，再於工作區根目錄執行以下指令。`dracula update` 會從目前的 CLI 複製套件。
+
+```sh
+dracula update
+blood pkg update
+blood pkg fetch
+dracula skills install
+dracula check
+dracula test
+```
+
+若指令提示檔案已修改或遺失，請先停止並手動合併變更。檢查 `package.lock` 中其他依賴的版本變化。`skills install` 會保留現有指引。詳見[遷移指南](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/blood-0.0.30.md)。
 
 
 ---
@@ -102,7 +143,7 @@ dracula dev
 
 ## 追蹤按鈕訊息
 
-開啟 `app/main.blood`。以下程式碼都已包含在[範本](https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood)中。`Model` 儲存數字和語言，`Msg` 列出應用程式能處理的操作。
+開啟 `app/main.blood`。以下程式碼都已包含在[範本](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/minimal/main.blood)中。`Model` 儲存數字和語言，`Msg` 列出應用程式能處理的操作。
 
 ```blood
 @derive(Copy)
@@ -158,15 +199,15 @@ dracula test
 
 # 加入 Git 依賴
 
-> 在 Blood 桌面應用程式中指定 Dracula v0.5.0，並用 package.lock 追蹤版本。
+> 在 Blood 桌面應用程式中指定 Dracula v0.6.0，並用 package.lock 追蹤版本。
 
-下方 Git 依賴固定使用 Dracula v0.5.0。使用原始碼版和 Blood 0.0.30 請參閱[遷移指南](https://github.com/sinhong2011/dracula/blob/main/docs/blood-0.0.30.md)。
+以下指令使用 Blood 0.0.30 和 Dracula v0.6.0。升級時，請在 `workspace.blood` 中將 `toolchain` 設為 `"0.0.30"`，並參閱[遷移指南](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/blood-0.0.30.md)。
 
 這種做法讓 Blood 自動取得 Dracula。若想將框架原始碼放在工作區，請改用 [CLI 接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)。同時使用兩種方式會產生兩個名為 `dracula` 的套件。
 
 ## 檢查原生權限
 
-Blood 0.0.26 會檢查應用程式呼叫原生程式碼和接收回呼的權限。在 `package.blood` 的 `deps` 中合併以下項目，並保留原有權限。
+Blood 0.0.30 會檢查應用程式呼叫原生程式碼和接收回呼的權限。在 `package.blood` 的 `deps` 中合併以下項目，並保留原有權限。
 
 ```blood
 Dep { name: "ui.app", source: .Blood, allow_ffi: true }
@@ -178,7 +219,7 @@ Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_l
 在 `package.blood` 所在的目錄執行以下指令。
 
 ```sh
-blood pkg add github:sinhong2011/dracula@v0.5.0 --path=pkg/dracula --allow-ffi
+blood pkg add github:sinhong2011/dracula@v0.6.0 --path=pkg/dracula --allow-ffi
 blood check --frozen
 ```
 
@@ -189,12 +230,12 @@ blood check --frozen
 在 `package.blood` 修改 Git 標籤，再更新鎖定檔並執行原生測試。
 
 ```sh
-blood pkg lock
+blood pkg update
 blood pkg fetch
 blood test --engine native --frozen
 ```
 
-[完整套件指南（英文）](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)提供套件宣告範例、計數器範例和 Windows 系統匣套件的安裝方式。
+[完整套件指南（英文）](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/package.md)提供套件宣告範例、計數器範例和 系統匣套件的安裝方式。
 
 
 ---
@@ -203,7 +244,7 @@ blood test --engine native --frozen
 
 > 將 Dracula 原始碼加入工作區，保留原有的建置腳本和事件迴圈。
 
-使用[原生 CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 和 Blood 0.0.30，將 Dracula 原始碼複製到工作區。若專案仍固定使用舊版 v0.5.0，請參閱 [Git 依賴指南](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+使用[原生 v0.6.0 CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 和 Blood 0.0.30，將 Dracula 原始碼複製到工作區。若希望讓 Blood 透過 `package.lock` 管理版本，請參閱 [Git 依賴指南](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## 準備工作區
 
@@ -261,7 +302,7 @@ dracula skills install
 dracula sync .
 ```
 
-若 `sync` 偵測到本機修改，請先比對差異再重試。更新後重新執行上述檢查。[完整接入指南](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)也介紹了系統匣選單、鍵盤焦點和自訂事件迴圈的整合方式。
+若 `sync` 偵測到本機修改，請先比對差異再重試。更新後重新執行上述檢查。[完整接入指南](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/adoption.md)也介紹了系統匣選單、鍵盤焦點和自訂事件迴圈的整合方式。
 
 
 ---
@@ -274,7 +315,7 @@ dracula sync .
 
 ## 解析一則回覆
 
-請使用 [main 分支](https://github.com/sinhong2011/dracula/tree/main)的程式碼。每則訊息都建立一個新的 `ReplyStream`。以下範例的 `chunks` 是用戶端解開傳輸格式後，分批收到的 UTF-8 訊息位元組。
+請使用 [v0.6.0](https://github.com/sinhong2011/dracula/tree/v0.6.0)的程式碼。每則訊息都建立一個新的 `ReplyStream`。以下範例的 `chunks` 是用戶端解開傳輸格式後，分批收到的 UTF-8 訊息位元組。
 
 ```blood
 let stream = dracula.ReplyStream.new()
@@ -293,7 +334,7 @@ let blocks = dracula.ReplyStream.into_blocks(move stream)
 2. 收到區塊結尾標記後，用 `dracula.web.Html.parse` 解析 `html`，或把已解析的 `openui` 或 `chatkit` 元件樹交給 `dracula.generated` 繪製。同一張卡片沿用相同的鍵值，重繪時就不會重播進場動畫。
 3. 等 `finish()` 成功後才啟用按鈕。逐一確認動作和參數都在應用程式允許的範圍內。取消時呼叫 `stream.cancel()`，取消或解析失敗時都要清除預覽。
 
-參考[混合介面範例](https://github.com/sinhong2011/dracula/blob/main/examples/hybrid/main.blood)處理按鈕事件，或閱讀[完整接入指南](https://github.com/sinhong2011/dracula/blob/main/docs/genui.md)了解瀏覽器和桌面端的實作。也可以中途停止串流，[檢查退場動畫](https://sinhong2011.github.io/dracula/guide/zh-hant/ui-review)。
+參考[混合介面範例](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/hybrid/main.blood)處理按鈕事件，或閱讀[完整接入指南](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/genui.md)了解瀏覽器和桌面端的實作。也可以中途停止串流，[檢查退場動畫](https://sinhong2011.github.io/dracula/guide/zh-hant/ui-review)。
 
 
 ---
@@ -302,11 +343,11 @@ let blocks = dracula.ReplyStream.into_blocks(move stream)
 
 > 檢查一般與減少動態效果兩種模式下的退場動畫，再用離線報告比對修改前後的畫面。
 
-請在 Windows 或 macOS 上使用[原生 Dracula CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation)，從可信任的 [main 分支](https://github.com/sinhong2011/dracula/tree/main)專案根目錄執行以下指令。v0.5.0 的 CLI 尚未提供介面檢查功能。首次使用時，請依照[環境設定步驟](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#try-it-in-this-checkout)安裝 Python 3.10 以上版本、Pillow、Playwright 和 Chromium。
+請在 Windows 或 macOS 上使用[原生 Dracula CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation)，從可信任的 [v0.6.0](https://github.com/sinhong2011/dracula/tree/v0.6.0)專案根目錄執行以下指令。首次使用時，請依照[環境設定步驟](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md#try-it-in-this-checkout)安裝 Python 3.10 以上版本、Pillow、Playwright 和 Chromium。
 
 ## 檢查退場動畫
 
-這[兩個測試情境](https://github.com/sinhong2011/dracula/blob/main/.ui-review/config.json)都會在圖表載入期間停止[串流回覆](https://sinhong2011.github.io/dracula/guide/zh-hant/genui)。
+這[兩個測試情境](https://github.com/sinhong2011/dracula/blob/v0.6.0/.ui-review/config.json)都會在圖表載入期間停止[串流回覆](https://sinhong2011.github.io/dracula/guide/zh-hant/genui)。
 
 ```sh
 dracula ui-review motion --screen "sse-stop,sse-stop-reduced"
@@ -329,7 +370,7 @@ dracula ui-review capture --screen mixed-return
 dracula ui-review compare --baseline BEFORE_ID
 ```
 
-開啟第二次的報告，查看標示出來的像素差異。這次比對會保留已核准的基準圖。分享前請確認截圖沒有私人資料。[完整指南](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md)也介紹了原生視窗、系統匣選單和多步驟操作的測試方式。
+開啟第二次的報告，查看標示出來的像素差異。這次比對會保留已核准的基準圖。分享前請確認截圖沒有私人資料。[完整指南](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md)也介紹了原生視窗、系統匣選單和多步驟操作的測試方式。
 
 
 ---
@@ -413,15 +454,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.button_group
 
@@ -507,15 +540,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.checkbox
 
@@ -558,15 +583,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.radio_group
 
@@ -742,15 +759,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.menu
 
@@ -797,15 +806,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.stepper
 
@@ -852,15 +853,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.rating
 
@@ -902,15 +895,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.search_field
 
@@ -959,15 +944,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.tag_group
 
@@ -1008,15 +985,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.swatch_picker
 
@@ -1060,15 +1029,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.listbox
 
@@ -1109,15 +1070,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.time_picker
 
@@ -1159,15 +1112,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.badge
 
@@ -1208,15 +1153,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.avatar
 
@@ -1257,15 +1194,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.avatar_group
 
@@ -1305,15 +1234,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.accordion
 
@@ -1359,15 +1280,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.collapsible
 
@@ -1409,15 +1322,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.kbd
 
@@ -1455,15 +1360,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.stat_card
 
@@ -1503,15 +1400,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.data_grid
 
@@ -1561,15 +1450,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.advanced_grid
 
@@ -1624,15 +1505,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.empty_state
 
@@ -1671,15 +1544,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.breadcrumb
 
@@ -1720,15 +1585,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.pagination
 
@@ -1771,15 +1628,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.tabs
 
@@ -2007,15 +1856,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.bar_chart
 
@@ -2055,15 +1896,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.area_chart
 
@@ -2103,15 +1936,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.donut_chart
 
@@ -2151,15 +1976,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.heatmap
 
@@ -2203,15 +2020,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.gauge
 
@@ -2252,15 +2061,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.breakdown_chart
 
@@ -2341,15 +2142,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.banner
 
@@ -2479,15 +2272,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.tooltip
 
@@ -2534,15 +2319,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.loading_button
 
@@ -2596,15 +2373,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.spinner
 
@@ -2648,15 +2417,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.skeleton
 
@@ -2694,15 +2455,7 @@ Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ## 安裝方式
 
-此範例需使用[原始碼套件](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)，v0.5.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 執行 `dracula gallery`，或[加入 Git 相依套件](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## dracula.progress_tracker
 

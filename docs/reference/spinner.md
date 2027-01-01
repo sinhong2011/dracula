@@ -1,18 +1,10 @@
-# Dracula · Spinner · 載入指示器 · 加载指示器 · `main only`
+# Dracula · Spinner · 載入指示器 · 加载指示器 · v0.6.0 and `main`
 
 Pause and resume a simulated sync. With reduced motion, the indicator stays still and the text shows what’s happening.
 
 Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#spinner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L29)
 
-Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
 ## dracula.spinner
 

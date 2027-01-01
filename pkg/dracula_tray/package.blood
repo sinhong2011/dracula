@@ -1,6 +1,6 @@
 Package {
     name: "dracula.tray"
-    version: "0.5.0"
+    version: "0.6.0"
     caps: []
     deps: [Dep { name: "dracula", allow_ffi: true }]
     ffi: Ffi {

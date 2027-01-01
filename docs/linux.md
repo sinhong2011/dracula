@@ -1,6 +1,6 @@
 # Linux desktop development
 
-The source checkout supports Linux x86_64. Build a native Blood app, embed it in a GTK 4 window or package it as a tarball and an optional Debian installer. This is a development branch feature. There is no Linux download for the published 0.5.0 release.
+The source checkout supports Linux x86_64. Build a native Blood app, embed it in a GTK 4 window or package it as a tarball and an optional Debian installer. For v0.6.0, build the Linux CLI from source using the steps below.
 
 ## Prepare Ubuntu 24.04
 

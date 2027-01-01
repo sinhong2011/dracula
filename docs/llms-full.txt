@@ -2,11 +2,11 @@
 
 Dracula is an MIT-licensed toolkit for native Blood 0.0.30 desktop apps on Windows x64 and macOS Apple silicon. The source CLI also supports Linux x64. The Blood CLI creates all 14 templates. The TypeScript template also needs Node.js 20+ and esbuild.
 
-The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main only`, use the source package from the repository.
+52 gallery examples ship in v0.6.0.
 
 ## Install the CLI
 
-Build the native CLI from `main` with [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Git on PATH. Blood handles project creation, live rebuilds, packaging and updates. You don’t need PowerShell or Go.
+[Dracula v0.6.0](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) ships a native CLI for Windows x64 and Apple silicon. Linux x64 builds from source. To develop apps, put [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Git on PATH. The CLI runs without PowerShell or Go.
 
 | Platform | Native build tools |
 | --- | --- |
@@ -14,35 +14,72 @@ Build the native CLI from `main` with [Blood 0.0.30](https://github.com/anomalyc
 | macOS (Apple silicon) | Xcode Command Line Tools |
 | [Linux x64](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md) | Clang 19+, wgpu-native 29, Vulkan and the desktop development libraries |
 
-Start in the directory where you keep your projects. On Windows, use the **x64 Native Tools Command Prompt for VS**.
+Use a new, empty folder for the download. Choose an unused directory for `--prefix`. These commands put v0.6.0 first on PATH for the current terminal. To keep the change, add the installed `bin` directory to your user PATH or shell profile.
 
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-cd cli
-```
-
-**Windows x64**
+### Windows x64 · Command Prompt
 
 ```bat
-blood build dracula_cli.main --release --frozen -o ..\dracula.exe
-..\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
-set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
-cd ..\..
+set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.6.0"
+set "KIT=dracula-0.6.0-windows-x64.zip"
+curl.exe -fLO "%BASE%/%KIT%"
+curl.exe -fLO "%BASE%/%KIT%.sha256"
+certutil -hashfile "%KIT%" SHA256
+type "%KIT%.sha256"
 ```
 
-**macOS · Linux**
+Compare the 64-character SHA-256 value printed by `certutil` with the first field in the checksum file. **Continue only if they match.**
+
+```bat
+tar.exe -xf "%KIT%" && dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.6.0"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\0.6.0\bin;%PATH%"
+dracula --version
+```
+
+### macOS · Apple silicon
+
+The following commands verify the checksum before extraction. A successful installation prints `Dracula 0.6.0`.
 
 ```sh
+base=https://github.com/sinhong2011/dracula/releases/download/v0.6.0
+kit=dracula-0.6.0-macos-arm64.tar.gz
+curl -fLO "$base/$kit" &&
+curl -fLO "$base/$kit.sha256" &&
+shasum -a 256 -c "$kit.sha256" &&
+tar -xzf "$kit" &&
+./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.6.0" &&
+export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH" &&
+dracula --version
+```
+
+### Linux x64 · Build from source
+
+Follow the [Linux setup guide](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md) first. See [building the CLI](https://github.com/sinhong2011/dracula/blob/main/docs/blood-0.0.30.md) for source builds on other platforms.
+
+```sh
+git clone --branch v0.6.0 --depth 1 https://github.com/sinhong2011/dracula.git
+cd dracula/cli
 blood build dracula_cli.main --release --frozen -o ../dracula
-../dracula install --prefix "$HOME/.local/opt/dracula"
-export PATH="$HOME/.local/opt/dracula/bin:$PATH"
+../dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
+export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH"
 cd ../..
 ```
 
-Choose a new directory for `--prefix`. The PATH change lasts for this terminal session. To keep it, add the installed `bin` directory to your user PATH or shell profile. See the [build and upgrade guide](https://github.com/sinhong2011/dracula/blob/main/docs/blood-0.0.30.md).
+## Upgrade from v0.5.0
 
-Maintaining an older app? The [v0.5.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) uses Blood 0.0.26 and has a separate installation procedure.
+Install v0.6.0 alongside v0.5.0 using the steps above. Run `dracula --version` and `dracula doctor` to verify the active kit and compiler. Keep the old installation until your apps pass their tests.
+
+For a project with `dracula.lock`, commit or back up your changes first. Set `toolchain: "0.0.30"` in `workspace.blood`. From the project root, run the following commands. `dracula update` syncs the project's framework packages. The CLI itself stays at the installed version.
+
+```sh
+dracula update
+blood pkg update
+blood pkg fetch
+dracula skills install
+dracula check
+dracula test
+```
+
+Review changes to `dracula.lock` and `package.lock` before committing. If you have edited vendored sources, reconcile them before syncing. For Git dependencies, follow the [package guide](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
 ## Create an app
 
@@ -61,23 +98,23 @@ Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--te
 
 [minimal](https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood) · [starter](https://github.com/sinhong2011/dracula/blob/main/examples/starter/main.blood) · [sidebar](https://github.com/sinhong2011/dracula/blob/main/examples/sidebar/main.blood) · [dashboard](https://github.com/sinhong2011/dracula/blob/main/examples/dashboard/main.blood) · [multi-window](https://github.com/sinhong2011/dracula/blob/main/examples/multi_window/main.blood) · [tray](https://github.com/sinhong2011/dracula/blob/main/examples/traydemo/main.blood)
 
-On `main`, run `dracula new Replies --template hybrid --run` to mix a [script-disabled chart with native controls](https://github.com/sinhong2011/dracula/blob/main/docs/genui.md#run-the-example). Choose **Compare with last week** to replace five daily bars with two weekly totals. See [Linux WebKitGTK setup](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md#run-webui-in-a-gtk-window) for both web templates.
+Run `dracula new Replies --template hybrid --run` to mix a [script-disabled chart with native controls](https://github.com/sinhong2011/dracula/blob/main/docs/genui.md#run-the-example). Choose **Compare with last week** to replace five daily bars with two weekly totals. See [Linux WebKitGTK setup](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md#run-webui-in-a-gtk-window) for both web templates.
 
 Use `--template bridge` for [a native window with an interactive WebView](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md). The [counter](https://github.com/sinhong2011/dracula/blob/main/examples/bridge/main.blood) calls Blood from a bundled page and receives native state changes. Try **Auto +5** and **Stop** to see [a cancellable stream](https://github.com/sinhong2011/dracula/blob/main/docs/bridge.md#stream-records-and-cancel-work). Keep AI replies in the script-disabled preview.
 
 For a [TypeScript frontend](https://github.com/sinhong2011/dracula/blob/main/docs/typescript.md), install Node.js 20+ and run `dracula new Desk --template typescript --run`. The [entry module](https://github.com/sinhong2011/dracula/blob/main/examples/bridge/typescript/web/main.ts) imports CSS and uses the generated client. `dracula dev` refreshes the page as you edit imported files.
 
-Use `--template services` on `main` to [monitor a file](https://github.com/sinhong2011/dracula/blob/main/docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
+Use `--template services` to [monitor a file](https://github.com/sinhong2011/dracula/blob/main/docs/services.md). The native window and the page show the same change count. Only the native app can choose the file or use the tray.
 
-On `main`, try `dracula new Notes --template sqlite --run` for [local notes](https://github.com/sinhong2011/dracula/blob/main/docs/sqlite.md). Save a note in the native editor, archive it in the WebView and reopen the app to restore it.
+Try `dracula new Notes --template sqlite --run` for [local notes](https://github.com/sinhong2011/dracula/blob/main/docs/sqlite.md). Save a note in the native editor, archive it in the WebView and reopen the app to restore it.
 
-Use `--template extensions` on `main` for a [writing desk with a signed word counter](https://github.com/sinhong2011/dracula/blob/main/docs/extensions.md). Remove the tool, edit the draft and restore it without restarting the app.
+Use `--template extensions` for a [writing desk with a signed word counter](https://github.com/sinhong2011/dracula/blob/main/docs/extensions.md). Remove the tool, edit the draft and restore it without restarting the app.
 
-Use `--template embed` on `main` to [mount two Blood views](https://github.com/sinhong2011/dracula/blob/main/docs/embedding.md) in an existing Win32, AppKit or GTK 4 window. Resize either view, change its theme and read its events from the native toolbar.
+Use `--template embed` to [mount two Blood views](https://github.com/sinhong2011/dracula/blob/main/docs/embedding.md) in an existing Win32, AppKit or GTK 4 window. Resize either view, change its theme and read its events from the native toolbar.
 
 The [system font guide](https://github.com/sinhong2011/dracula/blob/main/docs/system-fonts.md) shows how to switch between English, Traditional Chinese and Simplified Chinese per view.
 
-The [native update window](https://github.com/sinhong2011/dracula/blob/main/docs/update-client.md) in `--template updates` on `main` shows signed release notes and lets users skip a version or set a reminder. [Test an upgrade and rollback locally](https://github.com/sinhong2011/dracula/blob/main/docs/updates.md#try-it-without-publishing).
+The [native update window](https://github.com/sinhong2011/dracula/blob/main/docs/update-client.md) in `--template updates` shows signed release notes and lets users skip a version or set a reminder. [Test an upgrade and rollback locally](https://github.com/sinhong2011/dracula/blob/main/docs/updates.md#try-it-without-publishing).
 
 Keep `dracula.lock` and `package.lock` in version control. For an app you already have, see the [integration guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md).
 
@@ -198,41 +235,41 @@ Dracula | Native Blood desktop apps
   https://sinhong2011.github.io/dracula/
 ```
 
-## TypeScript frontend on main
+## TypeScript frontend
 
 Use Node.js 20+ and `dracula new Desk --template typescript --run`. Run `dracula frontend setup` to prepare a machine for offline builds. In [dracula.web.json version 2](https://sinhong2011.github.io/dracula/typescript.md), set `html` and `entry` under `web/`. Import the generated client from `./dracula`, export `mount(root, signal)` and return an optional cleanup function. Keep AI-generated HTML in the script-disabled preview. The CLI bundles imported files on save. Run `tsc --noEmit -p web/tsconfig.json` separately for type checking.
 
-## SQLite on main
+## SQLite
 
 Try `dracula new Notes --template sqlite --run`. For a managed project, `dracula add sqlite` adds the native package without requiring WebUI. Use [bound parameters and transactions](https://sinhong2011.github.io/dracula/sqlite.md) in Blood. Expose only named operations to the trusted page. Generated previews have no database access.
 
-## Advanced grid on main
+## Advanced grid
 
 Use `dracula.advanced_grid_with` for [custom cells and grouped rows](https://sinhong2011.github.io/dracula/advanced-grid.md). Call `set_row_heights` and `set_sections` with one entry per source row. Enable `movable_rows` to reorder unsorted records. Use `dracula.update_grid_with` for continuous edge scrolling. Assign stable column IDs so `column_settings()` and `restore_columns()` can preserve the layout across language changes.
 
-## Desktop distribution on main
+## Desktop distribution
 
 Use `dracula package --installer` for a Windows per-user setup or a macOS disk image alongside the ZIP. See [signing and notarization](https://sinhong2011.github.io/dracula/signing.md) for prerequisites. Production signing is opt-in. The macOS `--notarize` flag sends the software to Apple.
 
 Use `--template updates` for a [native update window](https://sinhong2011.github.io/dracula/update-client.md) and `package --updates` to create a [signed update feed](https://sinhong2011.github.io/dracula/updates.md). The separate `dracula update` command synchronizes framework source files during development.
 
-## Linux and system fonts on main
+## Linux and system fonts
 
 Build the [Linux x64 toolkit](https://sinhong2011.github.io/dracula/linux.md) from source with Blood 0.0.30, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts](https://sinhong2011.github.io/dracula/system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing. Share that locale with `Html.parse(fragment, dark, lang)` for generated previews or `AppPage.trusted(fragment, dark, lang)` for bundled application pages.
 
-## Native embedding on main
+## Native embedding
 
 Use `--template embed` and `dracula embed --release` to build the [C SDK](https://sinhong2011.github.io/dracula/embedding.md) for an existing Windows x64, Apple silicon or Linux x64 app. On the UI thread open the trusted local library, attach one child HWND, NSView or GTK widget per model, use dracula_call for requests and dracula_take for events, then detach each view before closing the module. The host owns the event loop. Windows keeps the library mapped until process exit.
 
-## Runtime extensions on main
+## Runtime extensions
 
 Use `--template extensions` to try a [signed word counter](https://sinhong2011.github.io/dracula/extensions.md). `extensions pack` signs a .dext and `extensions embed` generates a Blood constant for offline use. Native code pins publishers and checks host, API, build and requested capabilities before activation. Signed tools run with the trusted page's authority. Never load generated HTML as an extension.
 
-## Native services on main
+## Native services
 
-Use `dracula new ../FileMonitor --template services` in a checkout. The [monitor](https://sinhong2011.github.io/dracula/services.md) grants a [trusted WebView](https://sinhong2011.github.io/dracula/bridge.md) access to file change notifications. The native app supplies the path and owns the tray. Use the script-disabled preview for AI content.
+Use `dracula new FileMonitor --template services` with the installed CLI. The [monitor](https://sinhong2011.github.io/dracula/services.md) grants a [trusted WebView](https://sinhong2011.github.io/dracula/bridge.md) access to file change notifications. The native app supplies the path and owns the tray. Use the script-disabled preview for AI content.
 
-## UI review on main
+## UI review
 
 Follow the [UI review guide](https://sinhong2011.github.io/dracula/ui-review.md) for setup and scenario configuration.
 Run `dracula ui-review capture --json` in a configured project. Read `screens`, `unmapped`
@@ -264,7 +301,7 @@ Run `dracula ui-review journey --config icons --json` in the checkout with Pillo
 Read `screens[].visualChecks` independently of action results. Equal-size regions
 can reveal low contrast and duplicate shapes even when navigation still works.
 
-## Visual replies on main
+## Visual replies
 
 Start with `dracula new Replies --template hybrid --run` for a local, offline example. Linux requires [WebKitGTK 6.0](https://sinhong2011.github.io/dracula/linux.md#run-webui-in-a-gtk-window).
 Use the [integration guide](https://sinhong2011.github.io/dracula/genui.md), [mixed reply prompt](https://sinhong2011.github.io/dracula/replies/prompt.txt)
@@ -283,7 +320,7 @@ Parse complete supported OpenUI Lang or ChatKit widget blocks with `dracula.GenU
 render with `dracula.generated`, and allowlist each action in the application.
 For self-contained HTML use the optional `dracula.web` package and [theme tokens](https://sinhong2011.github.io/dracula/live/blood/tokens.css).
 
-## Motion on main
+## Motion
 
 Use a stable key to animate a numeric value inside a custom control or chart.
 The first draw uses the requested value immediately. Later changes start at the
@@ -379,7 +416,7 @@ enum Msg {
 
 See the [JSON catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) for localized names, hints and parameter descriptions.
 
-### Buttons · 按鈕 · 按钮 · v0.5.0 and `main`
+### Buttons · 按鈕 · 按钮 · v0.6.0 and `main`
 
 Try Save, Cancel and Delete to compare button styles.
 
@@ -408,7 +445,7 @@ dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Press(.Plain))
 dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))
 ```
 
-### Button group · 按鈕群組 · 按钮组 · `main only`
+### Button group · 按鈕群組 · 按钮组 · v0.6.0 and `main`
 
 Zoom out, reset the scale or zoom in with three connected buttons.
 
@@ -436,7 +473,7 @@ dracula.button_group(mut v, p, "zoom", ["Zoom out", "Reset", "Zoom in"]) {
 }
 ```
 
-### Switch · 開關 · 开关 · v0.5.0 and `main`
+### Switch · 開關 · 开关 · v0.6.0 and `main`
 
 Turn automatic saving on or off.
 
@@ -468,7 +505,7 @@ dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
         thumb: if s.auto_save { p.on_accent } else { p.surface } })
 ```
 
-### Checkbox · 核取方塊 · 复选框 · `main only`
+### Checkbox · 核取方塊 · 复选框 · v0.6.0 and `main`
 
 Choose email updates, push notifications or both.
 
@@ -498,7 +535,7 @@ v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
 }
 ```
 
-### Radio group · 單選群組 · 单选组 · `main only`
+### Radio group · 單選群組 · 单选组 · v0.6.0 and `main`
 
 Pick a delivery frequency with a click or the arrow keys.
 
@@ -526,7 +563,7 @@ dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
     s.frequency) { choice => Msg.Frequency(choice) }
 ```
 
-### Segmented control · 分段選項 · 分段控件 · v0.5.0 and `main`
+### Segmented control · 分段選項 · 分段控件 · v0.6.0 and `main`
 
 Switch between day, week and month.
 
@@ -557,7 +594,7 @@ dracula.segmented(mut v, "range", ["Day", "Week", "Month"], [0i32, 1i32, 2i32],
         thumb: p.accent, selected: p.on_accent }) { value => Msg.Range(value) }
 ```
 
-### Slider · 滑桿 · 滑块 · v0.5.0 and `main`
+### Slider · 滑桿 · 滑块 · v0.6.0 and `main`
 
 Drag the thumb or use the arrow keys to adjust the percentage.
 
@@ -589,7 +626,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 }
 ```
 
-### Text field · 輸入框 · 输入框 · v0.5.0 and `main`
+### Text field · 輸入框 · 输入框 · v0.6.0 and `main`
 
 Type a message and press Enter to submit it.
 
@@ -622,7 +659,7 @@ dracula.field(mut v, p, "text", "Type a message", s.draft, Msg.Submit) { move ch
 }
 ```
 
-### Menu · 選單 · 菜单 · `main only`
+### Menu · 選單 · 菜单 · v0.6.0 and `main`
 
 Choose a language for this preview. The documentation stays in your current language.
 
@@ -656,7 +693,7 @@ v.stack("picker", ui.Box.fixed(220.0, 166.0)) { mut v =>
 }
 ```
 
-### Stepper · 步進器 · 步进器 · `main only`
+### Stepper · 步進器 · 步进器 · v0.6.0 and `main`
 
 Adjust the quantity from 1 to 9. Each end disables its own button.
 
@@ -690,7 +727,7 @@ dracula.stepper(mut v, p, "quantity", s.quantity, 1, 9, s.lang) { value =>
 }
 ```
 
-### Rating · 評分 · 评分 · `main only`
+### Rating · 評分 · 评分 · v0.6.0 and `main`
 
 Choose a star rating with the pointer or arrow keys.
 
@@ -719,7 +756,7 @@ dracula.rating(mut v, p, "stars", s.stars, s.lang) { choice =>
 }
 ```
 
-### Search field · 搜尋框 · 搜索框 · `main only`
+### Search field · 搜尋框 · 搜索框 · v0.6.0 and `main`
 
 Filter files as you type. Enter chooses the first match and Escape clears the query.
 
@@ -755,7 +792,7 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 }
 ```
 
-### Tag group · 標籤群組 · 标签组 · `main only`
+### Tag group · 標籤群組 · 标签组 · v0.6.0 and `main`
 
 Combine several tags or turn each one off independently.
 
@@ -783,7 +820,7 @@ dracula.tag_group(mut v, p, "tags", ["Design", "Code", "Docs"],
     s.tags) { index => Msg.Tag(index) }
 ```
 
-### Swatch picker · 色票選擇器 · 色板选择器 · `main only`
+### Swatch picker · 色票選擇器 · 色板选择器 · v0.6.0 and `main`
 
 Pick a color with a click or the arrow keys and read its hex value.
 
@@ -814,7 +851,7 @@ dracula.swatch_picker(mut v, p, "colors",
     s.swatch) { choice => Msg.Swatch(choice) }
 ```
 
-### Listbox · 清單方塊 · 列表框 · `main only`
+### Listbox · 清單方塊 · 列表框 · v0.6.0 and `main`
 
 Choose a text size with a click, the arrow keys, Home or End.
 
@@ -842,7 +879,7 @@ dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
     s.size_index) { choice => Msg.Size(choice) }
 ```
 
-### Time picker · 時間選擇器 · 时间选择器 · `main only`
+### Time picker · 時間選擇器 · 时间选择器 · v0.6.0 and `main`
 
 Adjust the hour and minute of a daily reminder independently.
 
@@ -871,7 +908,7 @@ dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes =>
 }
 ```
 
-### Badge · 徽章 · `main only`
+### Badge · 徽章 · v0.6.0 and `main`
 
 Move a draft through review to publication and watch its status change.
 
@@ -899,7 +936,7 @@ dracula.badge(mut v, p, "review", "In review", .Warning)
 dracula.badge(mut v, p, "published", "Published", .Success)
 ```
 
-### Avatar · 頭像 · 头像 · `main only`
+### Avatar · 頭像 · 头像 · v0.6.0 and `main`
 
 Switch people to see their initials in a circular avatar.
 
@@ -927,7 +964,7 @@ dracula.avatar(mut v, p, "user", "AC", "Ada Chen", 44.0)
 dracula.label(mut v, p, "name", "Ada Chen", .Body)
 ```
 
-### Avatar group · 頭像群組 · 头像组 · `main only`
+### Avatar group · 頭像群組 · 头像组 · v0.6.0 and `main`
 
 Expand a group of initials to reveal the remaining members.
 
@@ -954,7 +991,7 @@ dracula.avatar_group(mut v, p, "team",
     ["Ada Chen", "Ben Lee", "Chloe Wu", "Dan Park", "Eva Lam"], 3u64)
 ```
 
-### Accordion · 手風琴 · 折叠面板 · `main only`
+### Accordion · 手風琴 · 折叠面板 · v0.6.0 and `main`
 
 Open a question to read its answer. Select it again to collapse it.
 
@@ -987,7 +1024,7 @@ dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
     s.expanded) { next => Msg.Expand(next) }
 ```
 
-### Collapsible · 可收合區塊 · 可折叠区块 · `main only`
+### Collapsible · 可收合區塊 · 可折叠区块 · v0.6.0 and `main`
 
 Expand or hide file details under one heading.
 
@@ -1016,7 +1053,7 @@ dracula.collapsible(mut v, p, "file", "File details", "Notes.txt · 24 KB",
     s.details, Msg.Details)
 ```
 
-### Keycaps · 鍵帽 · 键帽 · `main only`
+### Keycaps · 鍵帽 · 键帽 · v0.6.0 and `main`
 
 Switch between Windows and macOS shortcut labels.
 
@@ -1041,7 +1078,7 @@ Pass one label per key. Register the shortcut separately in your app.
 dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])
 ```
 
-### Stat card · 統計卡 · 统计卡 · `main only`
+### Stat card · 統計卡 · 统计卡 · v0.6.0 and `main`
 
 Compare active users and weekly changes across two weeks.
 
@@ -1068,7 +1105,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 })
 ```
 
-### Data grid · 資料表格 · 数据表格 · `main only`
+### Data grid · 資料表格 · 数据表格 · v0.6.0 and `main`
 
 Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
 
@@ -1105,7 +1142,7 @@ dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(
 // Read-only: dracula.table(mut v, p, "tasks", columns, cells)
 ```
 
-### Advanced data grid · 進階資料表格 · 高级数据表格 · `main only`
+### Advanced data grid · 進階資料表格 · 高级数据表格 · v0.6.0 and `main`
 
 Search 1,000 files, edit names and sizes, or select a range. Choose Details for custom cells and pinned groups. Drag a row by its grip before sorting.
 
@@ -1147,7 +1184,7 @@ dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
 // dracula.update_grid_with(mut s.files, mut cmds, move event) { move e => Msg.FilesGrid(move e) }
 ```
 
-### Empty state · 空白狀態 · 空状态 · `main only`
+### Empty state · 空白狀態 · 空状态 · v0.6.0 and `main`
 
 Add a sample file and remove it to return to the empty view.
 
@@ -1173,7 +1210,7 @@ Explain what to do next. Replace the empty state with content when the first fil
 dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get started.")
 ```
 
-### Breadcrumb · 麵包屑 · 面包屑 · `main only`
+### Breadcrumb · 麵包屑 · 面包屑 · v0.6.0 and `main`
 
 Go back to a parent folder, then reset the path to Photos.
 
@@ -1201,7 +1238,7 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
     s.folder) { index => Msg.Folder(index) }
 ```
 
-### Pagination · 分頁 · 分页 · `main only`
+### Pagination · 分頁 · 分页 · v0.6.0 and `main`
 
 Jump to a page or move one page at a time with the arrows.
 
@@ -1231,7 +1268,7 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 }
 ```
 
-### Tabs · 分頁標籤 · 选项卡 · `main only`
+### Tabs · 分頁標籤 · 选项卡 · v0.6.0 and `main`
 
 Switch mailboxes with a click or the arrow keys.
 
@@ -1263,7 +1300,7 @@ v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
 }
 ```
 
-### Sparkline · 趨勢圖 · 趋势图 · v0.5.0 and `main`
+### Sparkline · 趨勢圖 · 趋势图 · v0.6.0 and `main`
 
 Switch time ranges to compare peaks across 17 samples.
 
@@ -1292,7 +1329,7 @@ dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
     p.accent, 17)
 ```
 
-### Mirrored bars · 雙向長條圖 · 双向柱状图 · v0.5.0 and `main`
+### Mirrored bars · 雙向長條圖 · 双向柱状图 · v0.6.0 and `main`
 
 Compare incoming and outgoing traffic on one axis.
 
@@ -1328,7 +1365,7 @@ dracula.mirrored_bars(mut v, "traffic", ui.Size { w: 280.0, h: 96.0 },
         track: p.canvas, axis: p.surface }, 36)
 ```
 
-### Progress ring · 進度環 · 进度环 · v0.5.0 and `main`
+### Progress ring · 進度環 · 进度环 · v0.6.0 and `main`
 
 Press +10 to extend the arc clockwise or −10 to shorten it.
 
@@ -1362,7 +1399,7 @@ dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },
     p.line, p.accent, s.level.to_f32(), 100.0, 6.0)
 ```
 
-### Progress bar · 進度條 · 进度条 · v0.5.0 and `main`
+### Progress bar · 進度條 · 进度条 · v0.6.0 and `main`
 
 Adjust the percentage with −10 and +10 to see the bar fill.
 
@@ -1394,7 +1431,7 @@ dracula.progress(mut v, "bar", "filled", ui.Size { w: 280.0, h: 8.0 },
     p.line, p.accent, s.level.to_f32(), 100.0)
 ```
 
-### Bar chart · 長條圖 · 柱状图 · `main only`
+### Bar chart · 長條圖 · 柱状图 · v0.6.0 and `main`
 
 Compare seven daily task counts across two weeks.
 
@@ -1421,7 +1458,7 @@ dracula.bar_chart(mut v, p, "tasks", ui.Size { w: 240.0, h: 92.0 },
     [12u64, 19, 14, 24, 22, 10, 7])
 ```
 
-### Area chart · 面積圖 · 面积图 · `main only`
+### Area chart · 面積圖 · 面积图 · v0.6.0 and `main`
 
 Compare monthly user counts this year and last year.
 
@@ -1448,7 +1485,7 @@ dracula.area_chart(mut v, p, "users", ui.Size { w: 240.0, h: 92.0 },
     [32u64, 45, 42, 68, 63, 79, 75, 94, 88, 106, 113, 124])
 ```
 
-### Donut chart · 環圈圖 · 环形图 · `main only`
+### Donut chart · 環圈圖 · 环形图 · v0.6.0 and `main`
 
 Compare file types in personal and team storage.
 
@@ -1475,7 +1512,7 @@ dracula.donut_chart(mut v, p, "files", ui.Size { w: 92.0, h: 92.0 },
     [55u64, 30, 15])
 ```
 
-### Heatmap · 熱圖 · 热力图 · `main only`
+### Heatmap · 熱圖 · 热力图 · v0.6.0 and `main`
 
 Explore commit activity across two projects over 48 days.
 
@@ -1506,7 +1543,7 @@ dracula.heatmap(mut v, p, "activity", ui.Size { w: 240.0, h: 92.0 },
      1, 0, 3, 4, 1, 2, 3, 0, 1, 3, 5, 4], 12u64)
 ```
 
-### Gauge · 儀表 · 仪表 · `main only`
+### Gauge · 儀表 · 仪表 · v0.6.0 and `main`
 
 Change storage usage to move the semicircular meter.
 
@@ -1534,7 +1571,7 @@ dracula.gauge(mut v, p, "storage", ui.Size { w: 152.0, h: 92.0 },
     s.storage.to_f32(), 100.0)
 ```
 
-### Breakdown chart · 占比圖 · 占比图 · `main only`
+### Breakdown chart · 占比圖 · 占比图 · v0.6.0 and `main`
 
 Compare time spent on focus work, meetings and admin.
 
@@ -1561,7 +1598,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
     [60u64, 25, 15])
 ```
 
-### Inline notices · 行內提示 · 行内提示 · v0.5.0 and `main`
+### Inline notices · 行內提示 · 行内提示 · v0.6.0 and `main`
 
 Compare information, success and error messages in place.
 
@@ -1589,7 +1626,7 @@ dracula.notice(mut v, p, "ok", "All files are up to date", .Success)
 dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
 ```
 
-### Banner · 橫幅 · 横幅 · `main only`
+### Banner · 橫幅 · 横幅 · v0.6.0 and `main`
 
 Dismiss an update announcement and show it again.
 
@@ -1619,7 +1656,7 @@ if s.banner {
 }
 ```
 
-### Toast · 短暫通知 · 短时通知 · v0.5.0 and `main`
+### Toast · 短暫通知 · 短时通知 · v0.6.0 and `main`
 
 Show a save confirmation that clears after 2.4 seconds.
 
@@ -1646,7 +1683,7 @@ Call this method in `update` on the mutable app.
 app.flash("Your changes are saved")
 ```
 
-### Dialog · 對話框 · 对话框 · v0.5.0 and `main`
+### Dialog · 對話框 · 对话框 · v0.6.0 and `main`
 
 Open the dialog and confirm or cancel the action.
 
@@ -1682,7 +1719,7 @@ dracula.floating_panel(mut v, "layer", "panel",
 }
 ```
 
-### Tooltip · 工具提示 · `main only`
+### Tooltip · 工具提示 · v0.6.0 and `main`
 
 Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.
 
@@ -1716,7 +1753,7 @@ dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
 }
 ```
 
-### Loading button · 載入按鈕 · 加载按钮 · `main only`
+### Loading button · 載入按鈕 · 加载按钮 · v0.6.0 and `main`
 
 Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.
 
@@ -1757,7 +1794,7 @@ for id in 0u64..files.len() {
 }
 ```
 
-### Spinner · 載入指示器 · 加载指示器 · `main only`
+### Spinner · 載入指示器 · 加载指示器 · v0.6.0 and `main`
 
 Pause and resume a simulated sync. With reduced motion, the indicator stays still and the text shows what’s happening.
 
@@ -1788,7 +1825,7 @@ dracula.action(mut v, p, "toggle", if s.paused { "Resume" } else { "Pause" },
     .Plain, Msg.ToggleSync)
 ```
 
-### Skeleton · 骨架畫面 · 骨架屏 · `main only`
+### Skeleton · 骨架畫面 · 骨架屏 · v0.6.0 and `main`
 
 Switch between a loading placeholder and the finished profile.
 
@@ -1813,7 +1850,7 @@ Match the placeholder height to the loaded profile so nearby controls stay in pl
 dracula.skeleton(mut v, p, "placeholder", 3u64)
 ```
 
-### Progress tracker · 進度追蹤 · 进度跟踪 · `main only`
+### Progress tracker · 進度追蹤 · 进度跟踪 · v0.6.0 and `main`
 
 Follow account setup from the first step to completion, then reset it.
 
@@ -1840,7 +1877,7 @@ dracula.progress_tracker(mut v, p, "setup",
     ["Account", "Profile", "Review"], s.step)
 ```
 
-### Navigation · 導覽 · 导航 · v0.5.0 and `main`
+### Navigation · 導覽 · 导航 · v0.6.0 and `main`
 
 Replay the short entrance for a navigation item.
 
@@ -1866,7 +1903,7 @@ let style = dracula.animated(mut v, .Navigation, ui.Style { bg: .Some(p.accent) 
 v.rect("navigation", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 ```
 
-### Pane · 面板 · v0.5.0 and `main`
+### Pane · 面板 · v0.6.0 and `main`
 
 Replay a content pane sliding up and fading in.
 
@@ -1892,7 +1929,7 @@ let style = dracula.animated(mut v, .Pane, ui.Style { bg: .Some(p.accent) })
 v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 ```
 
-### Popup · 彈出視窗 · 弹出窗口 · v0.5.0 and `main`
+### Popup · 彈出視窗 · 弹出窗口 · v0.6.0 and `main`
 
 Replay a popup settling into place from above.
 
@@ -1918,7 +1955,7 @@ let style = dracula.animated(mut v, .Popup, ui.Style { bg: .Some(p.accent) })
 v.rect("popup", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 ```
 
-### Control · 控制項 · 控件 · v0.5.0 and `main`
+### Control · 控制項 · 控件 · v0.6.0 and `main`
 
 Toggle the color and corner radius of one control.
 

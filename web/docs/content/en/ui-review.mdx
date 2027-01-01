@@ -4,11 +4,11 @@ description: "Test a dismissal with and without motion, then compare two screens
 order: 7
 ---
 
-Run these commands from a trusted checkout of [main](https://github.com/sinhong2011/dracula/tree/main) with the [native Dracula CLI](@GUIDE@/installation) on Windows or macOS. The v0.5.0 CLI predates UI review. Follow the [one-time setup](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#try-it-in-this-checkout) to install Python 3.10 or later, Pillow, Playwright and Chromium.
+Run these commands from a trusted checkout of [v0.6.0](https://github.com/sinhong2011/dracula/tree/v0.6.0) with the [native Dracula CLI](@GUIDE@/installation) on Windows or macOS. Follow the [one-time setup](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md#try-it-in-this-checkout) to install Python 3.10 or later, Pillow, Playwright and Chromium.
 
 ## Check the exit animation
 
-These [two scenarios](https://github.com/sinhong2011/dracula/blob/main/.ui-review/config.json) stop a [streaming reply](@GUIDE@/genui) while its chart is loading.
+These [two scenarios](https://github.com/sinhong2011/dracula/blob/v0.6.0/.ui-review/config.json) stop a [streaming reply](@GUIDE@/genui) while its chart is loading.
 
 ```sh
 dracula ui-review motion --screen "sse-stop,sse-stop-reduced"
@@ -31,4 +31,4 @@ dracula ui-review capture --screen mixed-return
 dracula ui-review compare --baseline BEFORE_ID
 ```
 
-Open the second report to inspect the highlighted pixels. The comparison leaves approved baselines unchanged. Review screenshots for private data before sharing. The [full UI review guide](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md) covers native windows, tray menus and multi-step tests.
+Open the second report to inspect the highlighted pixels. The comparison leaves approved baselines unchanged. Review screenshots for private data before sharing. The [full UI review guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md) covers native windows, tray menus and multi-step tests.

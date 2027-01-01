@@ -1,18 +1,10 @@
-# Dracula · Stepper · 步進器 · 步进器 · `main only`
+# Dracula · Stepper · 步進器 · 步进器 · v0.6.0 and `main`
 
 Adjust the quantity from 1 to 9. Each end disables its own button.
 
 Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#stepper) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22)
 
-Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
 ## dracula.stepper
 

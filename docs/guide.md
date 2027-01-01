@@ -16,8 +16,8 @@ Already have a Blood project? The [integration guide](https://sinhong2011.github
 
 Your `Model` holds the data. The `draw` function reads it and builds a view. A control sends a message when someone interacts with it, and `update` changes the model. Dracula handles the window, input and transitions.
 
-The [task list](https://github.com/sinhong2011/dracula/blob/main/examples/starter/main.blood) puts these pieces together. Try [text input](https://sinhong2011.github.io/dracula/guide/components/field) or [tabs](https://sinhong2011.github.io/dracula/guide/components/tabs) to see how other controls fit the same pattern.
+The [task list](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/starter/main.blood) puts these pieces together. Try [text input](https://sinhong2011.github.io/dracula/guide/components/field) or [tabs](https://sinhong2011.github.io/dracula/guide/components/tabs) to see how other controls fit the same pattern.
 
 ## Choose a version
 
-The [v0.5.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) includes 16 gallery examples. The online gallery and the `main` branch have 52. Check the version on a component page before copying its code into a released project.
+The [v0.6.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) includes all 52 gallery examples. Run `dracula gallery` to explore them on your desktop or `dracula docs --full` to read the offline reference.

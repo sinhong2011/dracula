@@ -1,4 +1,4 @@
-# Dracula · 進度環 · Progress ring · v0.5.0 與 `main`
+# Dracula · 進度環 · Progress ring · v0.6.0 與 `main`
 
 按 +10 讓圓弧順時針延伸，按 −10 縮短圓弧。
 

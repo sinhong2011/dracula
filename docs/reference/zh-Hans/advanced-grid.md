@@ -1,18 +1,10 @@
-# Dracula · 高级数据表格 · Advanced data grid · 仅限 `main`
+# Dracula · 高级数据表格 · Advanced data grid · v0.6.0 和 `main`
 
 搜索 1,000 个文件、编辑文件名或大小，或跨列选中单元格。切换到“详细信息”可查看自定义单元格和置顶分组标题，未排序时可用手柄拖动整行。
 
 Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#advanced-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353)
 
-此示例需要使用[源码包](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下载版尚未收录。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+通过 [CLI](https://sinhong2011.github.io/dracula/#install) 运行 `dracula gallery`，或[添加 Git 依赖](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 
 ## dracula.advanced_grid
 

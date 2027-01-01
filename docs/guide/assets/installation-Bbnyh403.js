@@ -1,1 +1,0 @@
-var e={description:`Build the native CLI with Blood 0.0.30 on Windows x64, Apple silicon or Linux x64.`,toc:[{depth:2,id:`windows-x64`,text:`Windows x64`},{depth:2,id:`macos-on-apple-silicon-and-linux-x64`,text:`macOS on Apple silicon and Linux x64`},{depth:2,id:`verify-the-installation`,text:`Verify the installation`}]};export{e as default};

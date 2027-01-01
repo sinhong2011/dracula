@@ -1,4 +1,4 @@
-# Dracula · 進度條 · Progress bar · v0.5.0 與 `main`
+# Dracula · 進度條 · Progress bar · v0.6.0 與 `main`
 
 用 −10 和 +10 調整百分比，觀察進度條的長度。
 

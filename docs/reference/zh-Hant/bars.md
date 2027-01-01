@@ -1,4 +1,4 @@
-# Dracula · 雙向長條圖 · Mirrored bars · v0.5.0 與 `main`
+# Dracula · 雙向長條圖 · Mirrored bars · v0.6.0 與 `main`
 
 沿著同一條中軸比較傳入與傳出流量。
 

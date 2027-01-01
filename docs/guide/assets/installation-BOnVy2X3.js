@@ -1,0 +1,1 @@
+var e={description:`在 Windows x64、Apple 晶片的 Mac 或 Linux x64 上安裝 Dracula v0.6.0，並升級 v0.5.0 專案。`,toc:[{depth:2,id:`windows-x64`,text:`Windows x64`},{depth:2,id:`apple-晶片的-mac`,text:`Apple 晶片的 Mac`},{depth:2,id:`linux-x64`,text:`Linux x64`},{depth:2,id:`驗證安裝`,text:`驗證安裝`},{depth:2,id:`從-v050-升級`,text:`從 v0.5.0 升級`}]};export{e as default};

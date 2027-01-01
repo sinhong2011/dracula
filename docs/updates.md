@@ -2,7 +2,7 @@
 
 Use the [native update window](update-client.md) to check a feed in the background, show an available version and ask before installing. The app keeps handling input while a companion executable downloads and verifies the new version. On the next launch, the first successful window frame confirms that the update worked.
 
-Signed updates are available on `main` for Windows x64 and Apple silicon. You can [preview the update window](update-client.md#preview-without-a-feed) with the [Blood 0.0.30 CLI](blood-0.0.30.md) alone. The CLI builds the [signer](../tools/update_blood/author.blood) and [update helper](../tools/update_blood/runtime.blood) in Blood. Downloads use the system `curl` executable. The separate `dracula update` command synchronizes managed framework sources during development.
+Signed updates are available in v0.6.0 for Windows x64 and Apple silicon. You can [preview the update window](update-client.md#preview-without-a-feed) with the [Blood 0.0.30 CLI](blood-0.0.30.md) alone. The CLI builds the [signer](../tools/update_blood/author.blood) and [update helper](../tools/update_blood/runtime.blood) in Blood. Downloads use the system `curl` executable. The separate `dracula update` command synchronizes managed framework sources during development.
 
 ## Try it without publishing
 

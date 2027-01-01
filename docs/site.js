@@ -4,28 +4,38 @@ import { bindTooltips } from './tooltip.js';
 bindTooltips('.more [aria-label]:not([role="menu"]), .quick button');
 const byId = id => document.getElementById(id);
 const repo = 'https://github.com/sinhong2011/dracula';
-const unixCommand = [
-  'git clone ' + repo + '.git',
-  'cd dracula/cli',
-  'blood build dracula_cli.main --release --frozen -o ../dracula',
-  '../dracula install --prefix "$HOME/.local/opt/dracula"',
-  'export PATH="$HOME/.local/opt/dracula/bin:$PATH"',
-  'cd ../..'
-].join('\n');
+const unixPath = 'export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH"';
+const prefix = 'install --prefix "$HOME/.local/opt/dracula/0.6.0"';
 const platforms = {
-  windows: [byId('shell').textContent, byId('installCode').textContent, byId('native').textContent],
-  mac: ['Terminal · Apple silicon', unixCommand,
-    'Install the Xcode Command Line Tools with xcode-select --install. Use a native arm64 terminal.'],
-  linux: ['Terminal · Linux x64', unixCommand,
+  windows: [byId('shell').textContent, byId('downloadCode').textContent, byId('installCode').textContent, byId('native').textContent],
+  mac: ['Download and verify · Apple silicon', [
+    'base=' + repo + '/releases/download/v0.6.0',
+    'kit=dracula-0.6.0-macos-arm64.tar.gz',
+    'curl -fLO "$base/$kit" &&',
+    'curl -fLO "$base/$kit.sha256" &&',
+    'shasum -a 256 -c "$kit.sha256"'
+  ].join('\n'), [
+    'shasum -a 256 -c "$kit.sha256" &&',
+    'tar -xzf "$kit" &&',
+    './dracula/bin/dracula ' + prefix + ' &&',
+    unixPath + ' &&',
+    'dracula --version'
+  ].join('\n'), 'Install the Xcode Command Line Tools with xcode-select --install. In a native arm64 terminal, verify the download before installing.'],
+  linux: ['Build from source · Linux x64', [
+    'git clone --branch v0.6.0 --depth 1 ' + repo + '.git',
+    'cd dracula/cli',
+    'blood build dracula_cli.main --release --frozen -o ../dracula'
+  ].join('\n'), ['../dracula ' + prefix, unixPath, 'cd ../..', 'dracula --version'].join('\n'),
     'Install Clang 19 or newer, wgpu-native 29, Vulkan and the desktop development libraries. See the Linux prerequisites below.']
 };
 function chooseOS(os) {
-  const [shell, command, native] = platforms[os];
+  const [shell, download, command, native] = platforms[os];
   byId('shell').textContent = shell;
   byId('native').textContent = native;
+  byId('downloadCode').textContent = download;
   byId('installCode').textContent = command;
   byId('review').href = os === 'linux' ? repo + '/blob/main/docs/linux.md' : 'guide/installation/';
-  byId('review').textContent = os === 'linux' ? 'Linux prerequisites ↗' : 'Read the installation guide ↗';
+  byId('review').textContent = os === 'linux' ? 'Linux prerequisites ↗' : 'Installation and upgrade guide ↗';
   for (const button of document.querySelectorAll('[data-os]')) {
     button.setAttribute('aria-pressed', String(os === button.dataset.os));
   }

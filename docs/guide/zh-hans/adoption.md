@@ -2,7 +2,7 @@
 
 > 将 Dracula 源码加入工作区，保留原有的构建脚本和事件循环。
 
-使用[原生 CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 和 Blood 0.0.30，将 Dracula 源码复制到工作区。如果项目仍固定使用旧版 v0.5.0，请参阅 [Git 依赖指南](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
+使用[原生 v0.6.0 CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 和 Blood 0.0.30，将 Dracula 源码复制到工作区。如果希望让 Blood 通过 `package.lock` 管理版本，请参阅 [Git 依赖指南](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## 准备工作区
 
@@ -60,4 +60,4 @@ dracula skills install
 dracula sync .
 ```
 
-如果 `sync` 检测到本地修改，请先比对差异再重试。更新后重新运行上述检查。[完整接入指南（繁体中文）](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)还介绍了系统托盘菜单、键盘焦点和自定义事件循环的集成方式。
+如果 `sync` 检测到本地修改，请先比对差异再重试。更新后重新运行上述检查。[完整接入指南（繁体中文）](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/adoption.md)还介绍了系统托盘菜单、键盘焦点和自定义事件循环的集成方式。

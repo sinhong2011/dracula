@@ -16,8 +16,8 @@
 
 `Model` 儲存資料，`draw` 讀取資料並繪製畫面。使用者操作元件時，元件會送出訊息，由 `update` 更新資料。Dracula 負責管理視窗、輸入和轉場。
 
-[待辦清單](https://github.com/sinhong2011/dracula/blob/main/examples/starter/main.blood)展示了這些部分如何配合。也可以試試[輸入欄位](https://sinhong2011.github.io/dracula/guide/zh-hant/components/field)和[分頁](https://sinhong2011.github.io/dracula/guide/zh-hant/components/tabs)，看看其他元件如何沿用這套做法。
+[待辦清單](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/starter/main.blood)展示了這些部分如何配合。也可以試試[輸入欄位](https://sinhong2011.github.io/dracula/guide/zh-hant/components/field)和[分頁](https://sinhong2011.github.io/dracula/guide/zh-hant/components/tabs)，看看其他元件如何沿用這套做法。
 
 ## 選擇版本
 
-[v0.5.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)包含 16 個元件範例。線上元件庫和 `main` 分支共有 52 個。複製程式碼前，先確認元件頁面標示的版本是否適用於你的專案。
+[v0.6.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0)收錄全部 52 個元件範例。執行 `dracula gallery` 在桌面上試用，或執行 `dracula docs --full` 閱讀完整離線文件。

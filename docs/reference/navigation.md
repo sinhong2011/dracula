@@ -1,4 +1,4 @@
-# Dracula · Navigation · 導覽 · 导航 · v0.5.0 and `main`
+# Dracula · Navigation · 導覽 · 导航 · v0.6.0 and `main`
 
 Replay the short entrance for a navigation item.
 

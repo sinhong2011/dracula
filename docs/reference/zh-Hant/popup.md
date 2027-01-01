@@ -1,4 +1,4 @@
-# Dracula · 彈出視窗 · Popup · v0.5.0 與 `main`
+# Dracula · 彈出視窗 · Popup · v0.6.0 與 `main`
 
 重播彈出視窗從上方滑入的效果。
 

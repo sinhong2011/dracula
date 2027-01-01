@@ -1,7 +1,7 @@
 Package {
     name: "dracula_cli"
     entry: "dracula_cli.main"
-    version: "0.5.0"
+    version: "0.6.0"
     windows: Windows { product: "Dracula", description: "Dracula desktop development CLI" }
     caps: [.Env, .Fs, .Stdio, .Process, .Clock]
 }

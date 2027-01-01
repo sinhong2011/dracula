@@ -1,4 +1,4 @@
-# Dracula · 双向柱状图 · Mirrored bars · v0.5.0 和 `main`
+# Dracula · 双向柱状图 · Mirrored bars · v0.6.0 和 `main`
 
 沿着同一条中轴比较传入与传出流量。
 

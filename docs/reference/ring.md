@@ -1,4 +1,4 @@
-# Dracula · Progress ring · 進度環 · 进度环 · v0.5.0 and `main`
+# Dracula · Progress ring · 進度環 · 进度环 · v0.6.0 and `main`
 
 Press +10 to extend the arc clockwise or −10 to shorten it.
 

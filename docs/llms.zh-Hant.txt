@@ -1,69 +1,69 @@
 # Dracula · 元件索引
 
-> Dracula 是使用 Blood 0.0.30 開發 Windows 和 macOS 桌面應用程式的框架。以下 52 份文件涵蓋函式簽名、參數與程式碼。標示 `main` 的元件需從原始碼使用，其餘元件已收錄於 v0.5.0。
+> Dracula 是使用 Blood 0.0.30 開發 Windows 和 macOS 桌面應用程式的框架。以下 52 份文件涵蓋函式簽名、參數與程式碼。v0.6.0 已收錄 52 個元件範例。
 
 [安裝與開發](https://sinhong2011.github.io/dracula/guide/zh-hant/llms.txt) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
 
 [Dracula Skill](https://github.com/sinhong2011/dracula/blob/main/.agents/skills/dracula/SKILL.md) · `dracula docs --lang zh-Hant` · `dracula skills install`
 
-[對話中的生成式介面 (main)](https://sinhong2011.github.io/dracula/genui.md) · [HTML / OpenUI / ChatKit](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hant)
+[對話中的生成式介面 (v0.6.0)](https://sinhong2011.github.io/dracula/genui.md) · [HTML / OpenUI / ChatKit](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hant)
 
-[原生服務與外掛 (main, EN)](https://sinhong2011.github.io/dracula/services.md) · [WebView (main, EN)](https://sinhong2011.github.io/dracula/bridge.md)
+[原生服務與外掛 (EN)](https://sinhong2011.github.io/dracula/services.md) · [WebView (EN)](https://sinhong2011.github.io/dracula/bridge.md)
 
-[已簽署的執行期擴充套件 (main, EN)](https://sinhong2011.github.io/dracula/extensions.md)
+[已簽署的執行期擴充套件 (EN)](https://sinhong2011.github.io/dracula/extensions.md)
 
-[在原生視窗嵌入 Blood 視圖 (main, EN)](https://sinhong2011.github.io/dracula/embedding.md) · [Linux x64 (main, EN)](https://sinhong2011.github.io/dracula/linux.md)
+[在原生視窗嵌入 Blood 視圖 (EN)](https://sinhong2011.github.io/dracula/embedding.md) · [Linux x64 (EN)](https://sinhong2011.github.io/dracula/linux.md)
 
-[系統字型 (main, EN)](https://sinhong2011.github.io/dracula/system-fonts.md)
+[系統字型 (EN)](https://sinhong2011.github.io/dracula/system-fonts.md)
 
-[應用程式更新與回復 (main, EN)](https://sinhong2011.github.io/dracula/updates.md)
+[應用程式更新與回復 (EN)](https://sinhong2011.github.io/dracula/updates.md)
 
-[安裝包與程式碼簽章 (main, EN)](https://sinhong2011.github.io/dracula/signing.md)
+[安裝包與程式碼簽章 (EN)](https://sinhong2011.github.io/dracula/signing.md)
 
-[畫面比對與動效檢查 (main, EN)](https://sinhong2011.github.io/dracula/ui-review.md)
+[畫面比對與動效檢查 (EN)](https://sinhong2011.github.io/dracula/ui-review.md)
 
 [MimoTrip · AshlarDisplay](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase.md)
 
 ## 控制項
 
 - [按鈕](https://sinhong2011.github.io/dracula/reference/zh-Hant/button.md) — `dracula.action`
-- [按鈕群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/button-group.md) — `dracula.button_group` · `main`
+- [按鈕群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/button-group.md) — `dracula.button_group`
 - [開關](https://sinhong2011.github.io/dracula/reference/zh-Hant/switch.md) — `dracula.toggle`
-- [核取方塊](https://sinhong2011.github.io/dracula/reference/zh-Hant/checkbox.md) — `dracula.checkbox` · `main`
-- [單選群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/radio-group.md) — `dracula.radio_group` · `main`
+- [核取方塊](https://sinhong2011.github.io/dracula/reference/zh-Hant/checkbox.md) — `dracula.checkbox`
+- [單選群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/radio-group.md) — `dracula.radio_group`
 - [分段選項](https://sinhong2011.github.io/dracula/reference/zh-Hant/segmented.md) — `dracula.segmented`
 - [滑桿](https://sinhong2011.github.io/dracula/reference/zh-Hant/slider.md) — `dracula.percent_slider`
 - [輸入框](https://sinhong2011.github.io/dracula/reference/zh-Hant/field.md) — `dracula.field`
-- [選單](https://sinhong2011.github.io/dracula/reference/zh-Hant/menu.md) — `dracula.menu` · `main`
+- [選單](https://sinhong2011.github.io/dracula/reference/zh-Hant/menu.md) — `dracula.menu`
 
 ## 表單
 
-- [步進器](https://sinhong2011.github.io/dracula/reference/zh-Hant/stepper.md) — `dracula.stepper` · `main`
-- [評分](https://sinhong2011.github.io/dracula/reference/zh-Hant/rating.md) — `dracula.rating` · `main`
-- [搜尋框](https://sinhong2011.github.io/dracula/reference/zh-Hant/search-field.md) — `dracula.search_field` · `main`
-- [標籤群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/tag-group.md) — `dracula.tag_group` · `main`
-- [色票選擇器](https://sinhong2011.github.io/dracula/reference/zh-Hant/swatch-picker.md) — `dracula.swatch_picker` · `main`
-- [清單方塊](https://sinhong2011.github.io/dracula/reference/zh-Hant/listbox.md) — `dracula.listbox` · `main`
-- [時間選擇器](https://sinhong2011.github.io/dracula/reference/zh-Hant/time-picker.md) — `dracula.time_picker` · `main`
+- [步進器](https://sinhong2011.github.io/dracula/reference/zh-Hant/stepper.md) — `dracula.stepper`
+- [評分](https://sinhong2011.github.io/dracula/reference/zh-Hant/rating.md) — `dracula.rating`
+- [搜尋框](https://sinhong2011.github.io/dracula/reference/zh-Hant/search-field.md) — `dracula.search_field`
+- [標籤群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/tag-group.md) — `dracula.tag_group`
+- [色票選擇器](https://sinhong2011.github.io/dracula/reference/zh-Hant/swatch-picker.md) — `dracula.swatch_picker`
+- [清單方塊](https://sinhong2011.github.io/dracula/reference/zh-Hant/listbox.md) — `dracula.listbox`
+- [時間選擇器](https://sinhong2011.github.io/dracula/reference/zh-Hant/time-picker.md) — `dracula.time_picker`
 
 ## 內容展示
 
-- [徽章](https://sinhong2011.github.io/dracula/reference/zh-Hant/badge.md) — `dracula.badge` · `main`
-- [頭像](https://sinhong2011.github.io/dracula/reference/zh-Hant/avatar.md) — `dracula.avatar` · `main`
-- [頭像群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/avatar-group.md) — `dracula.avatar_group` · `main`
-- [手風琴](https://sinhong2011.github.io/dracula/reference/zh-Hant/accordion.md) — `dracula.accordion` · `main`
-- [可收合區塊](https://sinhong2011.github.io/dracula/reference/zh-Hant/collapsible.md) — `dracula.collapsible` · `main`
-- [鍵帽](https://sinhong2011.github.io/dracula/reference/zh-Hant/kbd.md) — `dracula.kbd` · `main`
-- [統計卡](https://sinhong2011.github.io/dracula/reference/zh-Hant/stat-card.md) — `dracula.stat_card` · `main`
-- [資料表格](https://sinhong2011.github.io/dracula/reference/zh-Hant/data-grid.md) — `dracula.data_grid` · `main`
-- [進階資料表格](https://sinhong2011.github.io/dracula/reference/zh-Hant/advanced-grid.md) — `dracula.advanced_grid` · `main`
-- [空白狀態](https://sinhong2011.github.io/dracula/reference/zh-Hant/empty-state.md) — `dracula.empty_state` · `main`
+- [徽章](https://sinhong2011.github.io/dracula/reference/zh-Hant/badge.md) — `dracula.badge`
+- [頭像](https://sinhong2011.github.io/dracula/reference/zh-Hant/avatar.md) — `dracula.avatar`
+- [頭像群組](https://sinhong2011.github.io/dracula/reference/zh-Hant/avatar-group.md) — `dracula.avatar_group`
+- [手風琴](https://sinhong2011.github.io/dracula/reference/zh-Hant/accordion.md) — `dracula.accordion`
+- [可收合區塊](https://sinhong2011.github.io/dracula/reference/zh-Hant/collapsible.md) — `dracula.collapsible`
+- [鍵帽](https://sinhong2011.github.io/dracula/reference/zh-Hant/kbd.md) — `dracula.kbd`
+- [統計卡](https://sinhong2011.github.io/dracula/reference/zh-Hant/stat-card.md) — `dracula.stat_card`
+- [資料表格](https://sinhong2011.github.io/dracula/reference/zh-Hant/data-grid.md) — `dracula.data_grid`
+- [進階資料表格](https://sinhong2011.github.io/dracula/reference/zh-Hant/advanced-grid.md) — `dracula.advanced_grid`
+- [空白狀態](https://sinhong2011.github.io/dracula/reference/zh-Hant/empty-state.md) — `dracula.empty_state`
 
 ## 導覽
 
-- [麵包屑](https://sinhong2011.github.io/dracula/reference/zh-Hant/breadcrumb.md) — `dracula.breadcrumb` · `main`
-- [分頁](https://sinhong2011.github.io/dracula/reference/zh-Hant/pagination.md) — `dracula.pagination` · `main`
-- [分頁標籤](https://sinhong2011.github.io/dracula/reference/zh-Hant/tabs.md) — `dracula.tabs` · `main`
+- [麵包屑](https://sinhong2011.github.io/dracula/reference/zh-Hant/breadcrumb.md) — `dracula.breadcrumb`
+- [分頁](https://sinhong2011.github.io/dracula/reference/zh-Hant/pagination.md) — `dracula.pagination`
+- [分頁標籤](https://sinhong2011.github.io/dracula/reference/zh-Hant/tabs.md) — `dracula.tabs`
 
 ## 圖表與進度
 
@@ -71,24 +71,24 @@
 - [雙向長條圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/bars.md) — `dracula.mirrored_bars`
 - [進度環](https://sinhong2011.github.io/dracula/reference/zh-Hant/ring.md) — `dracula.progress_ring`
 - [進度條](https://sinhong2011.github.io/dracula/reference/zh-Hant/progress.md) — `dracula.progress`
-- [長條圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/bar-chart.md) — `dracula.bar_chart` · `main`
-- [面積圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/area-chart.md) — `dracula.area_chart` · `main`
-- [環圈圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/donut-chart.md) — `dracula.donut_chart` · `main`
-- [熱圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/heatmap.md) — `dracula.heatmap` · `main`
-- [儀表](https://sinhong2011.github.io/dracula/reference/zh-Hant/gauge.md) — `dracula.gauge` · `main`
-- [占比圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/breakdown-chart.md) — `dracula.breakdown_chart` · `main`
+- [長條圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/bar-chart.md) — `dracula.bar_chart`
+- [面積圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/area-chart.md) — `dracula.area_chart`
+- [環圈圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/donut-chart.md) — `dracula.donut_chart`
+- [熱圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/heatmap.md) — `dracula.heatmap`
+- [儀表](https://sinhong2011.github.io/dracula/reference/zh-Hant/gauge.md) — `dracula.gauge`
+- [占比圖](https://sinhong2011.github.io/dracula/reference/zh-Hant/breakdown-chart.md) — `dracula.breakdown_chart`
 
 ## 提示與回饋
 
 - [行內提示](https://sinhong2011.github.io/dracula/reference/zh-Hant/notice.md) — `dracula.notice`
-- [橫幅](https://sinhong2011.github.io/dracula/reference/zh-Hant/banner.md) — `dracula.banner` · `main`
+- [橫幅](https://sinhong2011.github.io/dracula/reference/zh-Hant/banner.md) — `dracula.banner`
 - [短暫通知](https://sinhong2011.github.io/dracula/reference/zh-Hant/toast.md) — `dracula.App.flash`
 - [對話框](https://sinhong2011.github.io/dracula/reference/zh-Hant/dialog.md) — `dracula.floating_panel`
-- [工具提示](https://sinhong2011.github.io/dracula/reference/zh-Hant/tooltip.md) — `dracula.tooltip` · `main`
-- [載入按鈕](https://sinhong2011.github.io/dracula/reference/zh-Hant/loading-button.md) — `dracula.loading_button` · `main`
-- [載入指示器](https://sinhong2011.github.io/dracula/reference/zh-Hant/spinner.md) — `dracula.spinner` · `main`
-- [骨架畫面](https://sinhong2011.github.io/dracula/reference/zh-Hant/skeleton.md) — `dracula.skeleton` · `main`
-- [進度追蹤](https://sinhong2011.github.io/dracula/reference/zh-Hant/progress-tracker.md) — `dracula.progress_tracker` · `main`
+- [工具提示](https://sinhong2011.github.io/dracula/reference/zh-Hant/tooltip.md) — `dracula.tooltip`
+- [載入按鈕](https://sinhong2011.github.io/dracula/reference/zh-Hant/loading-button.md) — `dracula.loading_button`
+- [載入指示器](https://sinhong2011.github.io/dracula/reference/zh-Hant/spinner.md) — `dracula.spinner`
+- [骨架畫面](https://sinhong2011.github.io/dracula/reference/zh-Hant/skeleton.md) — `dracula.skeleton`
+- [進度追蹤](https://sinhong2011.github.io/dracula/reference/zh-Hant/progress-tracker.md) — `dracula.progress_tracker`
 
 ## 動效
 

@@ -1,4 +1,4 @@
-# Dracula · 趋势图 · Sparkline · v0.5.0 和 `main`
+# Dracula · 趋势图 · Sparkline · v0.6.0 和 `main`
 
 切换时间范围，比较 17 个样本的峰值。
 

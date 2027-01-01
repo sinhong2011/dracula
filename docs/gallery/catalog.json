@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "release": "v0.5.0",
+  "release": "v0.6.0",
   "bloodVersion": "0.0.30",
   "locales": [
     "en",
@@ -1546,7 +1546,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47",
       "markdown": "https://sinhong2011.github.io/dracula/reference/menu.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#menu",
@@ -1641,7 +1641,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tooltip.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tooltip",
@@ -1727,7 +1727,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51",
       "markdown": "https://sinhong2011.github.io/dracula/reference/checkbox.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#checkbox",
@@ -1813,7 +1813,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89",
       "markdown": "https://sinhong2011.github.io/dracula/reference/radio-group.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#radio-group",
@@ -1890,7 +1890,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102",
       "markdown": "https://sinhong2011.github.io/dracula/reference/badge.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#badge",
@@ -1976,7 +1976,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119",
       "markdown": "https://sinhong2011.github.io/dracula/reference/avatar.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#avatar",
@@ -2062,7 +2062,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L168",
       "markdown": "https://sinhong2011.github.io/dracula/reference/breadcrumb.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#breadcrumb",
@@ -2157,7 +2157,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197",
       "markdown": "https://sinhong2011.github.io/dracula/reference/pagination.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#pagination",
@@ -2261,7 +2261,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22",
       "markdown": "https://sinhong2011.github.io/dracula/reference/stepper.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#stepper",
@@ -2347,7 +2347,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74",
       "markdown": "https://sinhong2011.github.io/dracula/reference/rating.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#rating",
@@ -2460,7 +2460,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106",
       "markdown": "https://sinhong2011.github.io/dracula/reference/search-field.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#search-field",
@@ -2546,7 +2546,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tag-group.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tag-group",
@@ -2641,7 +2641,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L195",
       "markdown": "https://sinhong2011.github.io/dracula/reference/accordion.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#accordion",
@@ -2727,7 +2727,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tabs.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tabs",
@@ -2822,7 +2822,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7",
       "markdown": "https://sinhong2011.github.io/dracula/reference/swatch-picker.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#swatch-picker",
@@ -2890,7 +2890,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42",
       "markdown": "https://sinhong2011.github.io/dracula/reference/kbd.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#kbd",
@@ -2958,7 +2958,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L78",
       "markdown": "https://sinhong2011.github.io/dracula/reference/stat-card.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#stat-card",
@@ -3035,7 +3035,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L93",
       "markdown": "https://sinhong2011.github.io/dracula/reference/empty-state.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#empty-state",
@@ -3103,7 +3103,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L119",
       "markdown": "https://sinhong2011.github.io/dracula/reference/skeleton.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#skeleton",
@@ -3180,7 +3180,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L140",
       "markdown": "https://sinhong2011.github.io/dracula/reference/progress-tracker.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#progress-tracker",
@@ -3257,7 +3257,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5",
       "markdown": "https://sinhong2011.github.io/dracula/reference/button-group.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#button-group",
@@ -3343,7 +3343,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L31",
       "markdown": "https://sinhong2011.github.io/dracula/reference/listbox.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#listbox",
@@ -3429,7 +3429,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L91",
       "markdown": "https://sinhong2011.github.io/dracula/reference/time-picker.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#time-picker",
@@ -3506,7 +3506,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L137",
       "markdown": "https://sinhong2011.github.io/dracula/reference/avatar-group.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#avatar-group",
@@ -3601,7 +3601,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L164",
       "markdown": "https://sinhong2011.github.io/dracula/reference/banner.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#banner",
@@ -3696,7 +3696,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L204",
       "markdown": "https://sinhong2011.github.io/dracula/reference/collapsible.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#collapsible",
@@ -3773,7 +3773,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55",
       "markdown": "https://sinhong2011.github.io/dracula/reference/bar-chart.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#bar-chart",
@@ -3850,7 +3850,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106",
       "markdown": "https://sinhong2011.github.io/dracula/reference/area-chart.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#area-chart",
@@ -3927,7 +3927,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170",
       "markdown": "https://sinhong2011.github.io/dracula/reference/donut-chart.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#donut-chart",
@@ -4013,7 +4013,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188",
       "markdown": "https://sinhong2011.github.io/dracula/reference/heatmap.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#heatmap",
@@ -4099,7 +4099,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210",
       "markdown": "https://sinhong2011.github.io/dracula/reference/gauge.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#gauge",
@@ -4176,7 +4176,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179",
       "markdown": "https://sinhong2011.github.io/dracula/reference/breakdown-chart.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#breakdown-chart",
@@ -4278,7 +4278,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259",
       "markdown": "https://sinhong2011.github.io/dracula/reference/data-grid.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#data-grid",
@@ -4397,7 +4397,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L43",
       "markdown": "https://sinhong2011.github.io/dracula/reference/loading-button.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#loading-button",
@@ -4469,7 +4469,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L29",
       "markdown": "https://sinhong2011.github.io/dracula/reference/spinner.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#spinner",
@@ -4575,7 +4575,7 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353",
       "markdown": "https://sinhong2011.github.io/dracula/reference/advanced-grid.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#advanced-grid",

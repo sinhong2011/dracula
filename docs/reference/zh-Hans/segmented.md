@@ -1,4 +1,4 @@
-# Dracula · 分段控件 · Segmented control · v0.5.0 和 `main`
+# Dracula · 分段控件 · Segmented control · v0.6.0 和 `main`
 
 切换日、周、月三种范围。
 

@@ -2,7 +2,7 @@
 
 [Back to Dracula](../README.md) · [CLI commands](../CLI-HELP.txt) · [Linux setup](linux.md)
 
-This guide covers the native CLI on `main`. For projects pinned to the older Blood 0.0.26 toolchain, use the [v0.5.0 documentation](https://github.com/sinhong2011/dracula/tree/v0.5.0).
+This guide covers the v0.6.0 native CLI. For Windows x64 and Apple silicon, see [installing the release](../README.md#install-the-cli) and [upgrading from v0.5.0](../README.md#upgrade-from-v050). For projects pinned to the older Blood 0.0.26 toolchain, use the [v0.5.0 documentation](https://github.com/sinhong2011/dracula/tree/v0.5.0).
 
 ## Build the CLI from a checkout
 

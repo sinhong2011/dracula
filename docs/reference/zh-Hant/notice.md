@@ -1,4 +1,4 @@
-# Dracula · 行內提示 · Inline notices · v0.5.0 與 `main`
+# Dracula · 行內提示 · Inline notices · v0.6.0 與 `main`
 
 比較一般、成功與錯誤提示在頁面中的樣式。
 

@@ -16,19 +16,19 @@
 
 Dracula 负责窗口管理、输入处理、转场动画和剪贴板操作反馈。你可以用 `Model` 保存应用状态，用 Blood 的 `ui.View` 绘制界面，在 `update` 中处理消息。[待办清单示例](examples/starter/main.blood) 展示了这些部分如何配合工作。
 
-[文档网站](https://sinhong2011.github.io/dracula/guide/zh-hans/) · [应用案例](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase/) · [在线演示](https://sinhong2011.github.io/dracula/live/) · [下载版本](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) · [直接安装 Blood 包](docs/package.md) · [CLI 命令](CLI-HELP.txt)
+[文档网站](https://sinhong2011.github.io/dracula/guide/zh-hans/) · [应用案例](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase/) · [在线演示](https://sinhong2011.github.io/dracula/live/) · [下载版本](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) · [直接安装 Blood 包](docs/package.md) · [CLI 命令](CLI-HELP.txt)
 
-**[试用 52 个 WebAssembly 示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans)**，支持简体中文、繁体中文和英文。可以用键盘[排序数据表格](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid)、[设置提醒时间](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#time-picker)或[切换选项卡](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs)。每个示例都附有可复制的 Blood 代码、API 参数说明和源码链接。v0.5.0 下载版包含 16 个示例，网页和 `main` 分支已收录全部 52 个。
+**[试用 52 个 WebAssembly 示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans)**，支持简体中文、繁体中文和英文。可以用键盘[排序数据表格](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid)、[设置提醒时间](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#time-picker)或[切换选项卡](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs)。每个示例都附有可复制的 Blood 代码、API 参数说明和源码链接。v0.6.0 桌面版组件库也收录全部 52 个示例。
 
 使用 AI 编程助手时，可以分享[简体中文文档索引](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)或[英文完整指南](https://sinhong2011.github.io/dracula/llms-full.txt)。在组件页点击“复制给 AI”可获取当前语言的说明和代码，也能直接读取[简体中文 Markdown 示例](https://sinhong2011.github.io/dracula/reference/zh-Hans/search-field.md)。[三语 JSON 目录](https://sinhong2011.github.io/dracula/gallery/catalog.json)提供函数签名、版本信息和各语言的文档地址。
 
-也可以下载 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-windows-x64.zip) 或 [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.5.0/gallery-0.1.0-macos-arm64.zip) 原生版组件库，无需安装编译器即可试用。
+也可以下载 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-windows-x64.zip) 或 [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-macos-arm64.zip) 原生版组件库，无需安装编译器即可试用。
 
-[试用对话中的生成式界面](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hans) · 在 `main` 分支中，可在同一条回复中嵌入 HTML 图表，并用 OpenUI Lang 或 ChatKit JSON 生成原生控件。参阅[接入指南](docs/genui.md)和[桌面示例](examples/hybrid)。
+[试用对话中的生成式界面](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hans) · 可在同一条回复中嵌入 HTML 图表，并用 OpenUI Lang 或 ChatKit JSON 生成原生控件。参阅[接入指南](docs/genui.md)和[桌面示例](examples/hybrid)。
 
 ## 安装 CLI
 
-将 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) 和 Git 加入 PATH，即可从 `main` 分支构建原生 CLI。创建项目、保存后自动重新构建、打包和更新均由 Blood 处理，无需安装 PowerShell 或 Go。
+[Dracula v0.6.0](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) 提供 Windows x64 和 Apple 芯片 Mac 的原生 CLI。Linux x64 可从源码构建。开发应用前，请将 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) 和 Git 加入 PATH。无需安装 PowerShell 或 Go。
 
 | 平台 | 原生构建工具 |
 | --- | --- |
@@ -36,35 +36,72 @@ Dracula 负责窗口管理、输入处理、转场动画和剪贴板操作反馈
 | macOS (Apple silicon) | Xcode Command Line Tools |
 | [Linux x64](docs/linux.md) | Clang 19+、wgpu-native 29、Vulkan 和桌面开发库 |
 
-请从存放项目的目录开始。Windows 请打开 **x64 Native Tools Command Prompt for VS**。
+请在新的空文件夹下载，并为 `--prefix` 指定尚不存在的目录。以下命令会在当前终端优先使用 v0.6.0。要永久生效，请将安装后的 `bin` 目录加到用户 PATH 或 shell 配置文件的搜索路径前端。
 
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-cd cli
-```
-
-**Windows x64**
+### Windows x64 · 命令提示符
 
 ```bat
-blood build dracula_cli.main --release --frozen -o ..\dracula.exe
-..\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
-set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
-cd ..\..
+set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.6.0"
+set "KIT=dracula-0.6.0-windows-x64.zip"
+curl.exe -fLO "%BASE%/%KIT%"
+curl.exe -fLO "%BASE%/%KIT%.sha256"
+certutil -hashfile "%KIT%" SHA256
+type "%KIT%.sha256"
 ```
 
-**macOS · Linux**
+请对照 `certutil` 输出的 64 位 SHA-256 哈希值和校验文件的第一列。**确认完全相符后再执行下一步。**
+
+```bat
+tar.exe -xf "%KIT%" && dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.6.0"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\0.6.0\bin;%PATH%"
+dracula --version
+```
+
+### macOS · Apple 芯片
+
+以下命令会先验证校验值，再解压。安装成功后会显示 `Dracula 0.6.0`。
 
 ```sh
+base=https://github.com/sinhong2011/dracula/releases/download/v0.6.0
+kit=dracula-0.6.0-macos-arm64.tar.gz
+curl -fLO "$base/$kit" &&
+curl -fLO "$base/$kit.sha256" &&
+shasum -a 256 -c "$kit.sha256" &&
+tar -xzf "$kit" &&
+./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.6.0" &&
+export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH" &&
+dracula --version
+```
+
+### Linux x64 · 从源码构建
+
+请先按照 [Linux 指南](docs/linux.md)准备开发环境。其他平台可参阅[源码构建指南](docs/blood-0.0.30.md)。
+
+```sh
+git clone --branch v0.6.0 --depth 1 https://github.com/sinhong2011/dracula.git
+cd dracula/cli
 blood build dracula_cli.main --release --frozen -o ../dracula
-../dracula install --prefix "$HOME/.local/opt/dracula"
-export PATH="$HOME/.local/opt/dracula/bin:$PATH"
+../dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
+export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH"
 cd ../..
 ```
 
-`--prefix` 必须指定尚不存在的目录。上面的 PATH 设置仅对当前终端生效。如需长期使用，请将安装后的 `bin` 目录加入用户 PATH 或 shell 配置文件。详见[构建与升级指南](docs/blood-0.0.30.md)。
+## 从 v0.5.0 升级
 
-如需维护旧项目，请参阅 [v0.5.0 发布页面](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)。该版本使用 Blood 0.0.26，安装步骤与 `main` 不同。
+按照上方步骤将 v0.6.0 安装到新目录，保留旧版。用 `dracula --version` 和 `dracula doctor` 确认当前使用的 CLI 和编译器，等应用测试通过后再移除旧版。
+
+若项目有 `dracula.lock`，请先提交或备份修改，并在 `workspace.blood` 设置 `toolchain: "0.0.30"`。接着在项目根目录执行以下命令。`dracula update` 只同步项目的框架包，CLI 本身会保持已安装的版本。
+
+```sh
+dracula update
+blood pkg update
+blood pkg fetch
+dracula skills install
+dracula check
+dracula test
+```
+
+提交前请检查 `dracula.lock` 与 `package.lock` 的变更。若曾直接修改框架包，请先合并这些修改再同步。通过 Git 引入包的项目请参阅[包管理指南](docs/package.md)。
 
 ## 创建第一个应用
 
@@ -83,30 +120,30 @@ dracula dev
 
 [minimal](examples/minimal/main.blood) · [starter](examples/starter/main.blood) · [sidebar](examples/sidebar/main.blood) · [dashboard](examples/dashboard/main.blood) · [multi-window](examples/multi_window/main.blood) · [tray](examples/traydemo/main.blood)
 
-在 `main` 分支运行 `dracula new Replies --template hybrid --run`，即可在同一条回复中显示[禁用脚本的 HTML 图表和原生控件](docs/genui.md#run-the-example)。点击 **Compare with last week**，即可从每日统计切换到两周对比。Linux 用户请先[安装 WebKitGTK](docs/linux.md#run-webui-in-a-gtk-window)。
+运行 `dracula new Replies --template hybrid --run`，即可在同一条回复中显示[禁用脚本的 HTML 图表和原生控件](docs/genui.md#run-the-example)。点击 **Compare with last week**，即可从每日统计切换到两周对比。Linux 用户请先[安装 WebKitGTK](docs/linux.md#run-webui-in-a-gtk-window)。
 
 用 `--template bridge` 创建[原生窗口与交互式 WebView](docs/bridge.md)。[计数器示例](examples/bridge/main.blood)演示内置网页调用 Blood，以及原生按钮将状态传回网页。点击 **Auto +5** 再点击 **Stop**，即可试用[可取消的流式传输](docs/bridge.md#stream-records-and-cancel-work)。AI 回复继续使用禁用脚本的预览。
 
 要用 [TypeScript 开发界面](docs/typescript.md)，请先安装 Node.js 20+，再运行 `dracula new Desk --template typescript --run`。[入口模块](examples/bridge/typescript/web/main.ts)会加载 CSS，并通过生成的类型绑定调用 Blood。使用 `dracula dev` 时，修改导入的文件就能实时更新页面。
 
-在 `main` 分支用 `--template services` 创建[文件监控示例](docs/services.md)。原生窗口和网页同步显示文件变更次数，只有原生程序能指定路径和操作系统托盘。
+用 `--template services` 创建[文件监控示例](docs/services.md)。原生窗口和网页同步显示文件变更次数，只有原生程序能指定路径和操作系统托盘。
 
-在 `main` 分支用 `dracula new Notes --template sqlite --run` 创建[本地笔记](docs/sqlite.md)。在原生输入框保存笔记，从 WebView 归档，重启应用后再恢复。
+用 `dracula new Notes --template sqlite --run` 创建[本地笔记](docs/sqlite.md)。在原生输入框保存笔记，从 WebView 归档，重启应用后再恢复。
 
-在 `main` 分支用 `--template extensions` 创建[内置字数统计工具的编辑器](docs/extensions.md)。可以移除工具、修改草稿，再加载已签名的版本，整个过程都不必重启。
+用 `--template extensions` 创建[内置字数统计工具的编辑器](docs/extensions.md)。可以移除工具、修改草稿，再加载已签名的版本，整个过程都不必重启。
 
-在 `main` 分支用 `--template embed` [将两个 Blood 视图放入现有窗口](docs/embedding.md)。Win32、AppKit 或 GTK 4 宿主可以调整视图大小、分别切换主题，并在原生工具栏显示两边的合计。
+用 `--template embed` [将两个 Blood 视图放入现有窗口](docs/embedding.md)。Win32、AppKit 或 GTK 4 宿主可以调整视图大小、分别切换主题，并在原生工具栏显示两边的合计。
 
 [系统字体指南](docs/system-fonts.md)介绍如何为每个视图独立切换英文、简中和繁中。Windows 简中优先使用微软雅黑 UI，繁中优先使用微软正黑体 UI。
 
-在 `main` 分支用 `--template updates` 创建[原生更新窗口](docs/update-client.md)，显示已签名的更新说明，让用户跳过版本或设置稍后提醒。可在[本地测试升级与启动失败后的自动回滚](docs/updates.md#try-it-without-publishing)。
+用 `--template updates` 创建[原生更新窗口](docs/update-client.md)，显示已签名的更新说明，让用户跳过版本或设置稍后提醒。可在[本地测试升级与启动失败后的自动回滚](docs/updates.md#try-it-without-publishing)。
 
 请将 `dracula.lock` 和 `package.lock` 纳入版本控制。已有 Blood 项目请参考[接入指南](docs/adoption.md)。
 
 <details>
 <summary>从源码运行待办清单示例</summary>
 
-在刚才克隆的 Dracula 源码根目录中运行以下命令。
+请在 [v0.6.0 源码](https://github.com/sinhong2011/dracula/tree/v0.6.0)根目录运行以下命令。
 
 ```sh
 dracula doctor
@@ -126,19 +163,19 @@ dracula run
 | --- | --- |
 | `dracula gallery` | 打开[组件库](examples/gallery)，试用组件并复制示例。 |
 | `dracula add i18n` | 在 `app/translations.blood` 创建翻译函数和测试。 |
-| `dracula add web` · `main` | 在受管理的项目中添加 `dracula.web` 包。 |
-| `dracula add watch` · `main` | 添加[文件监控服务](docs/services.md)，跟踪原生程序指定的本地文件。 |
-| `dracula add sqlite` · `main` | 添加 [SQLite](docs/sqlite.md) 查询和事务支持，纯原生程序也能使用。 |
-| `dracula extensions pack` · `main` | 为受信任的 WebView [签署运行时扩展包](docs/extensions.md#sign-your-own-tool)。 |
-| `dracula embed [--release]` · `main` | 为 Windows x64、Apple 芯片 Mac 或 Linux x64 构建[动态库和 C SDK](docs/embedding.md)。 |
-| `dracula bindings [--check]` · `main` | 从 Blood 数据结构和公开方法、事件列表生成 [Blood 分派代码和 TypeScript 客户端](docs/bridge.md#share-types-between-blood-and-typescript)，或检查两端是否同步。 |
-| `dracula assets [--check]` · `main` | 将 [HTML、CSS、脚本和图片](docs/bridge.md#bundle-web-files)嵌入程序供离线使用。在 bridge 模板中使用 `dracula dev` 可热更新页面并保留原生状态。 |
-| `dracula add tray` | 安装 Windows 托盘与 macOS 菜单栏包（macOS 需使用 main），按[示例](examples/traydemo/main.blood)接入事件循环。 |
+| `dracula add web` | 在受管理的项目中添加 `dracula.web` 包。 |
+| `dracula add watch` | 添加[文件监控服务](docs/services.md)，跟踪原生程序指定的本地文件。 |
+| `dracula add sqlite` | 添加 [SQLite](docs/sqlite.md) 查询和事务支持，纯原生程序也能使用。 |
+| `dracula extensions pack` | 为受信任的 WebView [签署运行时扩展包](docs/extensions.md#sign-your-own-tool)。 |
+| `dracula embed [--release]` | 为 Windows x64、Apple 芯片 Mac 或 Linux x64 构建[动态库和 C SDK](docs/embedding.md)。 |
+| `dracula bindings [--check]` | 从 Blood 数据结构和公开方法、事件列表生成 [Blood 分派代码和 TypeScript 客户端](docs/bridge.md#share-types-between-blood-and-typescript)，或检查两端是否同步。 |
+| `dracula assets [--check]` | 将 [HTML、CSS、脚本和图片](docs/bridge.md#bundle-web-files)嵌入程序供离线使用。在 bridge 模板中使用 `dracula dev` 可热更新页面并保留原生状态。 |
+| `dracula add tray` | 安装 Windows 托盘与 macOS 菜单栏包，按[示例](examples/traydemo/main.blood)接入事件循环。 |
 | `dracula update` | 从已安装的 CLI 同步框架包。升级 CLI 请重新运行新版安装程序。 |
 | `dracula package` | 在 `dist/` 生成 ZIP 或 Linux tar.gz 和 SHA-256 校验值。 |
-| `dracula package --installer` · `main` | 同时生成 [Windows 当前用户安装程序或 macOS 磁盘映像](docs/signing.md#build-an-installer)，Linux 可生成 [Debian 安装包](docs/linux.md#package-and-install)。 |
-| `dracula package --updates` · `main` | 打包应用更新工具，生成[已签名的版本清单](docs/updates.md)。 |
-| `dracula package --sign` · `main` | 使用自己的证书[签署应用程序和安装包](docs/signing.md)。macOS 加上 `--notarize` 会上传给 Apple 公证。 |
+| `dracula package --installer` | 同时生成 [Windows 当前用户安装程序或 macOS 磁盘映像](docs/signing.md#build-an-installer)，Linux 可生成 [Debian 安装包](docs/linux.md#package-and-install)。 |
+| `dracula package --updates` | 打包应用更新工具，生成[已签名的版本清单](docs/updates.md)。 |
+| `dracula package --sign` | 使用自己的证书[签署应用程序和安装包](docs/signing.md)。macOS 加上 `--notarize` 会上传给 Apple 公证。 |
 
 打包内容包括可执行文件和 Dracula 许可证。Windows 版未签名，macOS 的 `.app` 使用临时签名。额外资源、正式签名和公证由发布者处理。
 
@@ -190,7 +227,7 @@ pub fn main() -> u8 {
 | 控制事件顺序或接入原生宿主的事件循环 | [Pump](pkg/dracula/pump.blood) · [事件测试](pkg/dracula/pump_tests.blood) |
 | 转场动画、滑块或图表 | [动效](pkg/dracula/motion.blood) · [控件](pkg/dracula/adjust.blood) · [图表](pkg/dracula/charts.blood) |
 | 英文、繁体中文和简体中文界面 | [语言选择和文本格式化](pkg/dracula/i18n.blood) · [翻译测试](pkg/dracula/i18n_tests.blood) |
-| Windows 托盘与 macOS 菜单栏的多语言菜单（main） | [托盘示例](examples/traydemo/main.blood) · 在仓库根目录运行 `dracula run --tray` |
+| Windows 托盘与 macOS 菜单栏的多语言菜单 | [托盘示例](examples/traydemo/main.blood) · 在仓库根目录运行 `dracula run --tray` |
 
 ## 构建应用与查看缓存
 
@@ -202,10 +239,10 @@ pub fn main() -> u8 {
 | `dracula build --watch --profile` | 保存文件后自动重新构建，显示编译耗时和缓存命中情况。需手动重启应用才能运行新版本。 |
 | `dracula cache stats` | 分别显示当前工作区缓存和共享缓存的占用情况。 |
 | `dracula cache clean --dry-run` | 估算清理当前工作区缓存可释放的空间。 |
-| `dracula ui-review capture` | [截取桌面窗口、系统菜单、离屏画面与 WebUI，并检查动效](docs/ui-review.md)（main，英文指南）。 |
-| `dracula ui-review interact` | 在 Windows 和 macOS [验证托盘应用能隐藏、还原窗口并正常退出](docs/ui-review.md#verify-tray-interactions)（main）。 |
-| `dracula ui-review journey` | [运行原生与 WebUI 场景测试](docs/ui-review.md#run-a-journey)，预加载测试数据、重启后检查状态并逐步截图（main）。 |
-| `dracula ui-review journey --config icons` | [检查 45 个不依赖字体的图标](docs/ui-review.md#check-for-blank-or-repeated-icons)，找出深浅色主题下的空白或重复图案（main）。 |
+| `dracula ui-review capture` | [截取桌面窗口、系统菜单、离屏画面与 WebUI，并检查动效](docs/ui-review.md)（英文指南）。 |
+| `dracula ui-review interact` | 在 Windows 和 macOS [验证托盘应用能隐藏、还原窗口并正常退出](docs/ui-review.md#verify-tray-interactions)。 |
+| `dracula ui-review journey` | [运行原生与 WebUI 场景测试](docs/ui-review.md#run-a-journey)，预加载测试数据、重启后检查状态并逐步截图。 |
+| `dracula ui-review journey --config icons` | [检查 45 个不依赖字体的图标](docs/ui-review.md#check-for-blank-or-repeated-icons)，找出深浅色主题下的空白或重复图案。 |
 
 要更新框架包，请在 Dracula 仓库根目录运行 `dracula sync ../MyNotes`。同步前会检查本地修改，应用代码、构建脚本和 Blood 锁文件都会保留。
 

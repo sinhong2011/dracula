@@ -1,4 +1,4 @@
-# Dracula · 按钮 · Buttons · v0.5.0 和 `main`
+# Dracula · 按钮 · Buttons · v0.6.0 和 `main`
 
 试按保存、取消和删除，比较三种按钮样式。
 

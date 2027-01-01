@@ -1,4 +1,4 @@
-# Dracula · Text field · 輸入框 · 输入框 · v0.5.0 and `main`
+# Dracula · Text field · 輸入框 · 输入框 · v0.6.0 and `main`
 
 Type a message and press Enter to submit it.
 

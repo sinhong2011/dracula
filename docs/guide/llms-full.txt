@@ -20,64 +20,105 @@ Already have a Blood project? The [integration guide](https://sinhong2011.github
 
 Your `Model` holds the data. The `draw` function reads it and builds a view. A control sends a message when someone interacts with it, and `update` changes the model. Dracula handles the window, input and transitions.
 
-The [task list](https://github.com/sinhong2011/dracula/blob/main/examples/starter/main.blood) puts these pieces together. Try [text input](https://sinhong2011.github.io/dracula/guide/components/field) or [tabs](https://sinhong2011.github.io/dracula/guide/components/tabs) to see how other controls fit the same pattern.
+The [task list](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/starter/main.blood) puts these pieces together. Try [text input](https://sinhong2011.github.io/dracula/guide/components/field) or [tabs](https://sinhong2011.github.io/dracula/guide/components/tabs) to see how other controls fit the same pattern.
 
 ## Choose a version
 
-The [v0.5.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) includes 16 gallery examples. The online gallery and the `main` branch have 52. Check the version on a component page before copying its code into a released project.
+The [v0.6.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) includes all 52 gallery examples. Run `dracula gallery` to explore them on your desktop or `dracula docs --full` to read the offline reference.
 
 
 ---
 
 # Install the CLI
 
-> Build the native CLI with Blood 0.0.30 on Windows x64, Apple silicon or Linux x64.
+> Install Dracula v0.6.0 on Windows x64, Apple silicon or Linux x64 and upgrade a v0.5.0 project.
 
-Install Git and [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30). Put both on `PATH`. The commands below build the CLI from `main` and install a copy of its templates, packages and offline documentation. Choose a new installation directory. The CLI stops if that directory already exists.
+Install Git and [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) on `PATH`. The [v0.6.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) includes the native CLI, 14 templates, packages and offline documentation. Start in an empty download directory. The `--prefix` destination must be a new directory.
 
 ## Windows x64
 
-Install Visual Studio Build Tools with **Desktop development with C++**, the Windows SDK and LLVM with Clang and `lld-link`. Open **x64 Native Tools Command Prompt for VS**.
+Install the Visual Studio C++ x64 Build Tools, Windows SDK and LLVM with Clang and `lld-link`. Run these commands in **Command Prompt**.
 
 ```text
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula\cli
-blood build dracula_cli.main --release --frozen -o ..\dracula.exe
-cd ..
-.\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
-set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
-cd ..
+set "URL=https://github.com/sinhong2011/dracula/releases/download/v0.6.0"
+set "KIT=dracula-0.6.0-windows-x64.zip"
+curl.exe -fL "%URL%/%KIT%" -o "%KIT%"
+curl.exe -fL "%URL%/%KIT%.sha256" -o "%KIT%.sha256"
+certutil -hashfile "%KIT%" SHA256
+type "%KIT%.sha256"
 ```
 
-To use `dracula` in new terminals, add `%LOCALAPPDATA%\DraculaCLI\bin` to your user `Path` in Windows settings.
+Compare the 64 hexadecimal digits from `certutil` with the first field in the checksum file. Stop if either download failed or the digests differ. If they match, continue in the same window.
 
-## macOS on Apple silicon and Linux x64
+```text
+tar.exe -xf "%KIT%"
+dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.6.0"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\0.6.0\bin;%PATH%"
+```
 
-On macOS, install Xcode Command Line Tools with `xcode-select --install` if needed. On Linux, first [prepare Clang 19+, wgpu-native and desktop libraries](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md).
+For future sessions, put `%LOCALAPPDATA%\DraculaCLI\0.6.0\bin` first in your user `Path` in Windows settings.
+
+## macOS on Apple silicon
+
+Install Xcode Command Line Tools with `xcode-select --install` if needed. The command chain stops before extraction if verification fails.
 
 ```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula install --prefix "$HOME/.local/opt/dracula"
-cd ..
-export PATH="$HOME/.local/opt/dracula/bin:$PATH"
+url=https://github.com/sinhong2011/dracula/releases/download/v0.6.0
+kit=dracula-0.6.0-macos-arm64.tar.gz
+curl -fL "$url/$kit" -o "$kit" &&
+curl -fL "$url/$kit.sha256" -o "$kit.sha256" &&
+shasum -a 256 -c "$kit.sha256" &&
+tar -xzf "$kit" &&
+./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
 ```
 
-Add the `export` line to your shell profile to make the CLI available in new terminals.
+## Linux x64
+
+[Prepare Clang 19+, wgpu-native 29 and the desktop libraries](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/linux.md), then build the tagged source.
+
+```sh
+git clone --branch v0.6.0 --depth 1 https://github.com/sinhong2011/dracula.git
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+../dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
+cd ../..
+```
 
 ## Verify the installation
 
+On macOS and Linux, run this line in the current terminal and add it to your shell profile for future sessions.
+
 ```sh
+export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH"
+```
+
+On every platform, confirm that the active CLI prints `Dracula 0.6.0` and `doctor` finds Blood 0.0.30.
+
+```sh
+dracula --version
 dracula doctor
 dracula docs
 dracula docs --skill
 ```
 
-Check that `doctor` finds Blood 0.0.30. The next two commands display the local component index and project instructions for coding agents. [Build your first app](https://sinhong2011.github.io/dracula/guide/first-app) or [add Dracula to an existing app](https://sinhong2011.github.io/dracula/guide/adoption).
+The final two commands show the local component index and the Dracula Skill. [Build your first app](https://sinhong2011.github.io/dracula/guide/first-app) or [add Dracula to a workspace](https://sinhong2011.github.io/dracula/guide/adoption).
 
-Maintaining an app on [v0.5.0](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)? Use that release’s instructions. Its CLI predates the offline documentation commands.
+## Upgrade from v0.5.0
+
+Follow the installation steps above to keep both versions side by side. Check `where dracula` on Windows or `command -v dracula` on macOS and Linux. Keep the previous kit until your app passes its tests. To roll back, restore the previous `PATH`, project revision and Blood toolchain.
+
+Save your project changes first. For a [Git dependency](https://sinhong2011.github.io/dracula/guide/package), update the tag there. In an app with `dracula.lock`, set `toolchain: "0.0.30"` in `workspace.blood` and run the following from the workspace root. `dracula update` copies packages from the selected CLI.
+
+```sh
+dracula update
+blood pkg update
+blood pkg fetch
+dracula skills install
+dracula check
+dracula test
+```
+
+If a command reports edited or missing files, stop and merge your changes before retrying. Review `package.lock` for other dependency updates. `skills install` preserves existing instructions. See the [migration guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/blood-0.0.30.md).
 
 
 ---
@@ -102,7 +143,7 @@ All 14 templates include `llms.txt` and `.agents/skills/dracula/SKILL.md`. From 
 
 ## Follow a click
 
-Open `app/main.blood`. These excerpts are already in the [generated app](https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood). The model holds the count and language. Each variant of `Msg` names an action the app can handle.
+Open `app/main.blood`. These excerpts are already in the [generated app](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/minimal/main.blood). The model holds the count and language. Each variant of `Msg` names an action the app can handle.
 
 ```blood
 @derive(Copy)
@@ -158,15 +199,15 @@ Keep `dracula.lock` and `package.lock` in version control so other developers ca
 
 # Add a Git dependency
 
-> Pin Dracula v0.5.0 in a Blood desktop app and track updates in package.lock.
+> Pin Dracula v0.6.0 in a Blood desktop app and track updates in package.lock.
 
-The Git dependency below pins Dracula v0.5.0. For the source checkout and Blood 0.0.30, follow the [migration guide](https://github.com/sinhong2011/dracula/blob/main/docs/blood-0.0.30.md).
+These instructions use Blood 0.0.30 and Dracula v0.6.0. When upgrading, set `toolchain: "0.0.30"` in `workspace.blood` and review the [migration guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/blood-0.0.30.md).
 
 Choose this route to let Blood fetch Dracula. If you prefer to keep the framework source in your workspace, [use the CLI to copy it](https://sinhong2011.github.io/dracula/guide/adoption). Combining both methods creates two packages named `dracula`.
 
 ## Check native permissions
 
-Blood 0.0.26 checks native calls and callbacks in the app that uses the UI. In `package.blood`, merge these entries into `deps`. Keep any permissions your app already uses.
+Blood 0.0.30 checks native calls and callbacks in the app that uses the UI. In `package.blood`, merge these entries into `deps`. Keep any permissions your app already uses.
 
 ```blood
 Dep { name: "ui.app", source: .Blood, allow_ffi: true }
@@ -178,7 +219,7 @@ Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_l
 Run these commands in the directory containing `package.blood`.
 
 ```sh
-blood pkg add github:sinhong2011/dracula@v0.5.0 --path=pkg/dracula --allow-ffi
+blood pkg add github:sinhong2011/dracula@v0.6.0 --path=pkg/dracula --allow-ffi
 blood check --frozen
 ```
 
@@ -189,12 +230,12 @@ Review and commit `package.blood` and `package.lock` together. The lockfile pins
 Change the Git tag in `package.blood`, then refresh the lockfile and run your native tests.
 
 ```sh
-blood pkg lock
+blood pkg update
 blood pkg fetch
 blood test --engine native --frozen
 ```
 
-See the [full package guide](https://github.com/sinhong2011/dracula/blob/main/docs/package.md) for a complete manifest, a counter example and the optional Windows tray package.
+See the [full package guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/package.md) for a complete manifest, a counter example and the optional tray package.
 
 
 ---
@@ -203,7 +244,7 @@ See the [full package guide](https://github.com/sinhong2011/dracula/blob/main/do
 
 > Copy Dracula into your workspace while keeping your build scripts and event loop.
 
-Use [the native CLI](https://sinhong2011.github.io/dracula/guide/installation) with Blood 0.0.30 to copy Dracula into your workspace. For apps pinned to the older v0.5.0 release, see the [Git dependency guide](https://sinhong2011.github.io/dracula/guide/package).
+Use [the native v0.6.0 CLI](https://sinhong2011.github.io/dracula/guide/installation) with Blood 0.0.30 to copy Dracula into your workspace. To let Blood manage Dracula in `package.lock`, follow the [Git dependency guide](https://sinhong2011.github.io/dracula/guide/package).
 
 ## Prepare the workspace
 
@@ -261,7 +302,7 @@ Install the desired version of the CLI, then run this command in the app directo
 dracula sync .
 ```
 
-If `sync` reports local changes, review them before retrying. Repeat the app checks above. The [full adoption guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) covers tray menus, keyboard focus and custom event loops.
+If `sync` reports local changes, review them before retrying. Repeat the app checks above. The [full adoption guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/adoption.en.md) covers tray menus, keyboard focus and custom event loops.
 
 
 ---
@@ -274,7 +315,7 @@ Open the [mixed reply demo](https://sinhong2011.github.io/dracula/replies/?lang=
 
 ## Decode one reply
 
-Use the [main branch](https://github.com/sinhong2011/dracula/tree/main) for this example. Use a fresh `ReplyStream` for each message. Here `chunks` supplies UTF-8 byte slices of the message text after your client decodes the transport.
+Use the [v0.6.0 release](https://github.com/sinhong2011/dracula/tree/v0.6.0) for this example. Use a fresh `ReplyStream` for each message. Here `chunks` supplies UTF-8 byte slices of the message text after your client decodes the transport.
 
 ```blood
 let stream = dracula.ReplyStream.new()
@@ -293,7 +334,7 @@ If you receive raw OpenAI server-sent events, use `dracula.OpenAiStream` in both
 2. Once the fence closes, render `html` with `dracula.web.Html.parse` or pass the parsed `openui` or `chatkit` tree to `dracula.generated`. Keep the card key stable so redraws do not replay its entrance.
 3. Enable actions only after `finish()` succeeds. Check each action and payload against the operations your app allows. On cancellation call `stream.cancel()`. Clear previews on cancellation or failure.
 
-See the [hybrid app](https://github.com/sinhong2011/dracula/blob/main/examples/hybrid/main.blood) for click handling and the [full integration guide](https://github.com/sinhong2011/dracula/blob/main/docs/genui.md) for browser and desktop examples. [Test the exit animation](https://sinhong2011.github.io/dracula/guide/ui-review) by stopping a stream.
+See the [hybrid app](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/hybrid/main.blood) for click handling and the [full integration guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/genui.md) for browser and desktop examples. [Test the exit animation](https://sinhong2011.github.io/dracula/guide/ui-review) by stopping a stream.
 
 
 ---
@@ -302,11 +343,11 @@ See the [hybrid app](https://github.com/sinhong2011/dracula/blob/main/examples/h
 
 > Test a dismissal with and without motion, then compare two screenshots in an offline report.
 
-Run these commands from a trusted checkout of [main](https://github.com/sinhong2011/dracula/tree/main) with the [native Dracula CLI](https://sinhong2011.github.io/dracula/guide/installation) on Windows or macOS. The v0.5.0 CLI predates UI review. Follow the [one-time setup](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#try-it-in-this-checkout) to install Python 3.10 or later, Pillow, Playwright and Chromium.
+Run these commands from a trusted checkout of [v0.6.0](https://github.com/sinhong2011/dracula/tree/v0.6.0) with the [native Dracula CLI](https://sinhong2011.github.io/dracula/guide/installation) on Windows or macOS. Follow the [one-time setup](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md#try-it-in-this-checkout) to install Python 3.10 or later, Pillow, Playwright and Chromium.
 
 ## Check the exit animation
 
-These [two scenarios](https://github.com/sinhong2011/dracula/blob/main/.ui-review/config.json) stop a [streaming reply](https://sinhong2011.github.io/dracula/guide/genui) while its chart is loading.
+These [two scenarios](https://github.com/sinhong2011/dracula/blob/v0.6.0/.ui-review/config.json) stop a [streaming reply](https://sinhong2011.github.io/dracula/guide/genui) while its chart is loading.
 
 ```sh
 dracula ui-review motion --screen "sse-stop,sse-stop-reduced"
@@ -329,7 +370,7 @@ dracula ui-review capture --screen mixed-return
 dracula ui-review compare --baseline BEFORE_ID
 ```
 
-Open the second report to inspect the highlighted pixels. The comparison leaves approved baselines unchanged. Review screenshots for private data before sharing. The [full UI review guide](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md) covers native windows, tray menus and multi-step tests.
+Open the second report to inspect the highlighted pixels. The comparison leaves approved baselines unchanged. Review screenshots for private data before sharing. The [full UI review guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md) covers native windows, tray menus and multi-step tests.
 
 
 ---
@@ -413,15 +454,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.button_group
 
@@ -507,15 +540,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.checkbox
 
@@ -558,15 +583,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.radio_group
 
@@ -742,15 +759,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.menu
 
@@ -797,15 +806,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.stepper
 
@@ -852,15 +853,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.rating
 
@@ -902,15 +895,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.search_field
 
@@ -959,15 +944,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.tag_group
 
@@ -1008,15 +985,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.swatch_picker
 
@@ -1060,15 +1029,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.listbox
 
@@ -1109,15 +1070,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.time_picker
 
@@ -1159,15 +1112,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.badge
 
@@ -1208,15 +1153,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.avatar
 
@@ -1257,15 +1194,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.avatar_group
 
@@ -1305,15 +1234,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.accordion
 
@@ -1359,15 +1280,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.collapsible
 
@@ -1409,15 +1322,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.kbd
 
@@ -1455,15 +1360,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.stat_card
 
@@ -1503,15 +1400,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.data_grid
 
@@ -1561,15 +1450,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.advanced_grid
 
@@ -1624,15 +1505,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.empty_state
 
@@ -1671,15 +1544,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.breadcrumb
 
@@ -1720,15 +1585,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.pagination
 
@@ -1771,15 +1628,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.tabs
 
@@ -2007,15 +1856,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.bar_chart
 
@@ -2055,15 +1896,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.area_chart
 
@@ -2103,15 +1936,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.donut_chart
 
@@ -2151,15 +1976,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.heatmap
 
@@ -2203,15 +2020,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.gauge
 
@@ -2252,15 +2061,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.breakdown_chart
 
@@ -2341,15 +2142,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.banner
 
@@ -2479,15 +2272,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.tooltip
 
@@ -2534,15 +2319,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.loading_button
 
@@ -2596,15 +2373,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.spinner
 
@@ -2648,15 +2417,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.skeleton
 
@@ -2694,15 +2455,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.5.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula/cli
-blood build dracula_cli.main --release --frozen -o ../dracula
-cd ..
-./dracula gallery
-```
+Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.progress_tracker
 

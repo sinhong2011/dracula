@@ -1,4 +1,4 @@
-# Dracula · 开关 · Switch · v0.5.0 和 `main`
+# Dracula · 开关 · Switch · v0.6.0 和 `main`
 
 开启或关闭自动保存。
 

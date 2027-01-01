@@ -2,31 +2,31 @@
 
 > Dracula is an MIT-licensed toolkit for native Blood 0.0.30 desktop apps on Windows x64 and macOS Apple silicon. The source CLI also supports Linux x64. The Blood CLI creates all 14 templates. The TypeScript template also needs Node.js 20+ and esbuild.
 
-The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main only`, use the source package from the repository.
+52 gallery examples ship in v0.6.0.
 
 ## Getting started
 
 - [Documentation index](https://sinhong2011.github.io/dracula/guide/llms.txt) — guides and component pages, also available as [one Markdown file](https://sinhong2011.github.io/dracula/guide/llms-full.txt).
 - [App showcase](https://sinhong2011.github.io/dracula/guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 52 component examples.
-- [Trusted WebView on main](https://sinhong2011.github.io/dracula/bridge.md) — native calls, events, streaming, generated bindings and live refresh.
-- [TypeScript frontend on main](https://sinhong2011.github.io/dracula/typescript.md) — bundle typed calls, JSX, styles and local packages in the native window.
-- [Advanced grid on main](https://sinhong2011.github.io/dracula/advanced-grid.md) — render custom cells, pin section headings, move rows and save column layouts.
-- [SQLite on main](https://sinhong2011.github.io/dracula/sqlite.md) — create a notes app, bind query parameters, roll back transactions and grant named WebView operations.
-- [Service plugins on main](https://sinhong2011.github.io/dracula/services.md) — file monitoring, tray integration and WebView permissions.
-- [Linux x64 on main](https://sinhong2011.github.io/dracula/linux.md) — build from source, package an app and create a Debian installer.
-- [System fonts on main](https://sinhong2011.github.io/dracula/system-fonts.md) — select locale-aware system UI families for desktop controls and WebUI.
-- [Native embedding on main](https://sinhong2011.github.io/dracula/embedding.md) — host independent Blood views in a Win32, AppKit or GTK 4 window with a shared library and C SDK.
-- [Runtime extensions on main](https://sinhong2011.github.io/dracula/extensions.md) — sign and embed a tool, install live, roll back failed activation and preserve removal.
-- [Application updates on main](https://sinhong2011.github.io/dracula/updates.md) — signed releases, native confirmation, startup checks and rollback. [Blood client](https://sinhong2011.github.io/dracula/update-client.md).
-- [Desktop distribution on main](https://sinhong2011.github.io/dracula/signing.md) — ZIPs, NSIS setup, disk images, signing and notarization.
-- [Visual replies on main](https://sinhong2011.github.io/dracula/genui.md) — `dracula new Replies --template hybrid --run` combines a script-disabled HTML chart with native OpenUI and ChatKit controls.
-- [UI review on main](https://sinhong2011.github.io/dracula/ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
+- [Trusted WebView](https://sinhong2011.github.io/dracula/bridge.md) — native calls, events, streaming, generated bindings and live refresh.
+- [TypeScript frontend](https://sinhong2011.github.io/dracula/typescript.md) — bundle typed calls, JSX, styles and local packages in the native window.
+- [Advanced grid](https://sinhong2011.github.io/dracula/advanced-grid.md) — render custom cells, pin section headings, move rows and save column layouts.
+- [SQLite](https://sinhong2011.github.io/dracula/sqlite.md) — create a notes app, bind query parameters, roll back transactions and grant named WebView operations.
+- [Service plugins](https://sinhong2011.github.io/dracula/services.md) — file monitoring, tray integration and WebView permissions.
+- [Linux x64](https://sinhong2011.github.io/dracula/linux.md) — build from source, package an app and create a Debian installer.
+- [System fonts](https://sinhong2011.github.io/dracula/system-fonts.md) — select locale-aware system UI families for desktop controls and WebUI.
+- [Native embedding](https://sinhong2011.github.io/dracula/embedding.md) — host independent Blood views in a Win32, AppKit or GTK 4 window with a shared library and C SDK.
+- [Runtime extensions](https://sinhong2011.github.io/dracula/extensions.md) — sign and embed a tool, install live, roll back failed activation and preserve removal.
+- [Application updates](https://sinhong2011.github.io/dracula/updates.md) — signed releases, native confirmation, startup checks and rollback. [Blood client](https://sinhong2011.github.io/dracula/update-client.md).
+- [Desktop distribution](https://sinhong2011.github.io/dracula/signing.md) — ZIPs, NSIS setup, disk images, signing and notarization.
+- [Visual replies](https://sinhong2011.github.io/dracula/genui.md) — `dracula new Replies --template hybrid --run` combines a script-disabled HTML chart with native OpenUI and ChatKit controls.
+- [UI review](https://sinhong2011.github.io/dracula/ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Dracula Skill](https://github.com/sinhong2011/dracula/blob/main/.agents/skills/dracula/SKILL.md) — local agent instructions, also available with `dracula docs --skill`.
 - [Build the Blood CLI](https://sinhong2011.github.io/dracula/blood-0.0.30.md) — native builds, package tests and migration to Blood 0.0.30.
-- [Native CLI setup](https://sinhong2011.github.io/dracula/#install) — build from `main` with Blood 0.0.30. For older projects, see the [v0.5.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0).
-- [Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md) — package setup and UI permissions for v0.5.0.
+- [Native CLI setup](https://sinhong2011.github.io/dracula/#install) — install [v0.6.0](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) with Blood 0.0.30.
+- [Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md) — package setup and UI permissions for v0.6.0.
 - [Adopt local sources](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) — add Dracula to an existing workspace.
 - [CLI commands](https://github.com/sinhong2011/dracula/blob/main/CLI-HELP.txt) — development, cache, build and packaging.
 - [繁體中文](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt) · [简体中文](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt) — localized Markdown references.
@@ -35,43 +35,43 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 ## Controls
 
 - [Buttons](https://sinhong2011.github.io/dracula/reference/button.md) — `dracula.action`
-- [Button group](https://sinhong2011.github.io/dracula/reference/button-group.md) — `dracula.button_group` · `main only`
+- [Button group](https://sinhong2011.github.io/dracula/reference/button-group.md) — `dracula.button_group`
 - [Switch](https://sinhong2011.github.io/dracula/reference/switch.md) — `dracula.toggle`
-- [Checkbox](https://sinhong2011.github.io/dracula/reference/checkbox.md) — `dracula.checkbox` · `main only`
-- [Radio group](https://sinhong2011.github.io/dracula/reference/radio-group.md) — `dracula.radio_group` · `main only`
+- [Checkbox](https://sinhong2011.github.io/dracula/reference/checkbox.md) — `dracula.checkbox`
+- [Radio group](https://sinhong2011.github.io/dracula/reference/radio-group.md) — `dracula.radio_group`
 - [Segmented control](https://sinhong2011.github.io/dracula/reference/segmented.md) — `dracula.segmented`
 - [Slider](https://sinhong2011.github.io/dracula/reference/slider.md) — `dracula.percent_slider`
 - [Text field](https://sinhong2011.github.io/dracula/reference/field.md) — `dracula.field`
-- [Menu](https://sinhong2011.github.io/dracula/reference/menu.md) — `dracula.menu` · `main only`
+- [Menu](https://sinhong2011.github.io/dracula/reference/menu.md) — `dracula.menu`
 
 ## Forms
 
-- [Stepper](https://sinhong2011.github.io/dracula/reference/stepper.md) — `dracula.stepper` · `main only`
-- [Rating](https://sinhong2011.github.io/dracula/reference/rating.md) — `dracula.rating` · `main only`
-- [Search field](https://sinhong2011.github.io/dracula/reference/search-field.md) — `dracula.search_field` · `main only`
-- [Tag group](https://sinhong2011.github.io/dracula/reference/tag-group.md) — `dracula.tag_group` · `main only`
-- [Swatch picker](https://sinhong2011.github.io/dracula/reference/swatch-picker.md) — `dracula.swatch_picker` · `main only`
-- [Listbox](https://sinhong2011.github.io/dracula/reference/listbox.md) — `dracula.listbox` · `main only`
-- [Time picker](https://sinhong2011.github.io/dracula/reference/time-picker.md) — `dracula.time_picker` · `main only`
+- [Stepper](https://sinhong2011.github.io/dracula/reference/stepper.md) — `dracula.stepper`
+- [Rating](https://sinhong2011.github.io/dracula/reference/rating.md) — `dracula.rating`
+- [Search field](https://sinhong2011.github.io/dracula/reference/search-field.md) — `dracula.search_field`
+- [Tag group](https://sinhong2011.github.io/dracula/reference/tag-group.md) — `dracula.tag_group`
+- [Swatch picker](https://sinhong2011.github.io/dracula/reference/swatch-picker.md) — `dracula.swatch_picker`
+- [Listbox](https://sinhong2011.github.io/dracula/reference/listbox.md) — `dracula.listbox`
+- [Time picker](https://sinhong2011.github.io/dracula/reference/time-picker.md) — `dracula.time_picker`
 
 ## Display
 
-- [Badge](https://sinhong2011.github.io/dracula/reference/badge.md) — `dracula.badge` · `main only`
-- [Avatar](https://sinhong2011.github.io/dracula/reference/avatar.md) — `dracula.avatar` · `main only`
-- [Avatar group](https://sinhong2011.github.io/dracula/reference/avatar-group.md) — `dracula.avatar_group` · `main only`
-- [Accordion](https://sinhong2011.github.io/dracula/reference/accordion.md) — `dracula.accordion` · `main only`
-- [Collapsible](https://sinhong2011.github.io/dracula/reference/collapsible.md) — `dracula.collapsible` · `main only`
-- [Keycaps](https://sinhong2011.github.io/dracula/reference/kbd.md) — `dracula.kbd` · `main only`
-- [Stat card](https://sinhong2011.github.io/dracula/reference/stat-card.md) — `dracula.stat_card` · `main only`
-- [Data grid](https://sinhong2011.github.io/dracula/reference/data-grid.md) — `dracula.data_grid` · `main only`
-- [Advanced data grid](https://sinhong2011.github.io/dracula/reference/advanced-grid.md) — `dracula.advanced_grid` · `main only`
-- [Empty state](https://sinhong2011.github.io/dracula/reference/empty-state.md) — `dracula.empty_state` · `main only`
+- [Badge](https://sinhong2011.github.io/dracula/reference/badge.md) — `dracula.badge`
+- [Avatar](https://sinhong2011.github.io/dracula/reference/avatar.md) — `dracula.avatar`
+- [Avatar group](https://sinhong2011.github.io/dracula/reference/avatar-group.md) — `dracula.avatar_group`
+- [Accordion](https://sinhong2011.github.io/dracula/reference/accordion.md) — `dracula.accordion`
+- [Collapsible](https://sinhong2011.github.io/dracula/reference/collapsible.md) — `dracula.collapsible`
+- [Keycaps](https://sinhong2011.github.io/dracula/reference/kbd.md) — `dracula.kbd`
+- [Stat card](https://sinhong2011.github.io/dracula/reference/stat-card.md) — `dracula.stat_card`
+- [Data grid](https://sinhong2011.github.io/dracula/reference/data-grid.md) — `dracula.data_grid`
+- [Advanced data grid](https://sinhong2011.github.io/dracula/reference/advanced-grid.md) — `dracula.advanced_grid`
+- [Empty state](https://sinhong2011.github.io/dracula/reference/empty-state.md) — `dracula.empty_state`
 
 ## Navigation
 
-- [Breadcrumb](https://sinhong2011.github.io/dracula/reference/breadcrumb.md) — `dracula.breadcrumb` · `main only`
-- [Pagination](https://sinhong2011.github.io/dracula/reference/pagination.md) — `dracula.pagination` · `main only`
-- [Tabs](https://sinhong2011.github.io/dracula/reference/tabs.md) — `dracula.tabs` · `main only`
+- [Breadcrumb](https://sinhong2011.github.io/dracula/reference/breadcrumb.md) — `dracula.breadcrumb`
+- [Pagination](https://sinhong2011.github.io/dracula/reference/pagination.md) — `dracula.pagination`
+- [Tabs](https://sinhong2011.github.io/dracula/reference/tabs.md) — `dracula.tabs`
 
 ## Charts
 
@@ -79,24 +79,24 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Mirrored bars](https://sinhong2011.github.io/dracula/reference/bars.md) — `dracula.mirrored_bars`
 - [Progress ring](https://sinhong2011.github.io/dracula/reference/ring.md) — `dracula.progress_ring`
 - [Progress bar](https://sinhong2011.github.io/dracula/reference/progress.md) — `dracula.progress`
-- [Bar chart](https://sinhong2011.github.io/dracula/reference/bar-chart.md) — `dracula.bar_chart` · `main only`
-- [Area chart](https://sinhong2011.github.io/dracula/reference/area-chart.md) — `dracula.area_chart` · `main only`
-- [Donut chart](https://sinhong2011.github.io/dracula/reference/donut-chart.md) — `dracula.donut_chart` · `main only`
-- [Heatmap](https://sinhong2011.github.io/dracula/reference/heatmap.md) — `dracula.heatmap` · `main only`
-- [Gauge](https://sinhong2011.github.io/dracula/reference/gauge.md) — `dracula.gauge` · `main only`
-- [Breakdown chart](https://sinhong2011.github.io/dracula/reference/breakdown-chart.md) — `dracula.breakdown_chart` · `main only`
+- [Bar chart](https://sinhong2011.github.io/dracula/reference/bar-chart.md) — `dracula.bar_chart`
+- [Area chart](https://sinhong2011.github.io/dracula/reference/area-chart.md) — `dracula.area_chart`
+- [Donut chart](https://sinhong2011.github.io/dracula/reference/donut-chart.md) — `dracula.donut_chart`
+- [Heatmap](https://sinhong2011.github.io/dracula/reference/heatmap.md) — `dracula.heatmap`
+- [Gauge](https://sinhong2011.github.io/dracula/reference/gauge.md) — `dracula.gauge`
+- [Breakdown chart](https://sinhong2011.github.io/dracula/reference/breakdown-chart.md) — `dracula.breakdown_chart`
 
 ## Feedback
 
 - [Inline notices](https://sinhong2011.github.io/dracula/reference/notice.md) — `dracula.notice`
-- [Banner](https://sinhong2011.github.io/dracula/reference/banner.md) — `dracula.banner` · `main only`
+- [Banner](https://sinhong2011.github.io/dracula/reference/banner.md) — `dracula.banner`
 - [Toast](https://sinhong2011.github.io/dracula/reference/toast.md) — `dracula.App.flash`
 - [Dialog](https://sinhong2011.github.io/dracula/reference/dialog.md) — `dracula.floating_panel`
-- [Tooltip](https://sinhong2011.github.io/dracula/reference/tooltip.md) — `dracula.tooltip` · `main only`
-- [Loading button](https://sinhong2011.github.io/dracula/reference/loading-button.md) — `dracula.loading_button` · `main only`
-- [Spinner](https://sinhong2011.github.io/dracula/reference/spinner.md) — `dracula.spinner` · `main only`
-- [Skeleton](https://sinhong2011.github.io/dracula/reference/skeleton.md) — `dracula.skeleton` · `main only`
-- [Progress tracker](https://sinhong2011.github.io/dracula/reference/progress-tracker.md) — `dracula.progress_tracker` · `main only`
+- [Tooltip](https://sinhong2011.github.io/dracula/reference/tooltip.md) — `dracula.tooltip`
+- [Loading button](https://sinhong2011.github.io/dracula/reference/loading-button.md) — `dracula.loading_button`
+- [Spinner](https://sinhong2011.github.io/dracula/reference/spinner.md) — `dracula.spinner`
+- [Skeleton](https://sinhong2011.github.io/dracula/reference/skeleton.md) — `dracula.skeleton`
+- [Progress tracker](https://sinhong2011.github.io/dracula/reference/progress-tracker.md) — `dracula.progress_tracker`
 
 ## Motion
 

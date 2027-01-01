@@ -1,4 +1,4 @@
-# Dracula · Mirrored bars · 雙向長條圖 · 双向柱状图 · v0.5.0 and `main`
+# Dracula · Mirrored bars · 雙向長條圖 · 双向柱状图 · v0.6.0 and `main`
 
 Compare incoming and outgoing traffic on one axis.
 

@@ -6,7 +6,7 @@ Save a note in a native editor, archive it in a WebView and reopen the app to re
 
 ## Try the app
 
-Install the [native CLI with Blood 0.0.30](blood-0.0.30.md) and run this command in a directory where `Notes` does not yet exist. The published v0.5.0 kit predates the template.
+Install the [native CLI with Blood 0.0.30](blood-0.0.30.md) and run this command in a directory where `Notes` does not yet exist. The template is included in v0.6.0.
 
 ```sh
 dracula new Notes --template sqlite --run

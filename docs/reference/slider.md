@@ -1,4 +1,4 @@
-# Dracula · Slider · 滑桿 · 滑块 · v0.5.0 and `main`
+# Dracula · Slider · 滑桿 · 滑块 · v0.6.0 and `main`
 
 Drag the thumb or use the arrow keys to adjust the percentage.
 

@@ -1,4 +1,4 @@
-# Dracula · 滑块 · Slider · v0.5.0 和 `main`
+# Dracula · 滑块 · Slider · v0.6.0 和 `main`
 
 拖动滑块或用方向键调整百分比。
 
