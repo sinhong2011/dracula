@@ -49,6 +49,8 @@ certutil -hashfile "%KIT%" SHA256
 type "%KIT%.sha256"
 ```
 
+若 `curl.exe` 下載失敗，可用瀏覽器將 [Windows 壓縮檔](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip)和[校驗檔](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip.sha256)存入同一個資料夾。在該資料夾執行上方的 `set "KIT=dracula-0.6.0-windows-x64.zip"`、`certutil` 和 `type` 三行指令。
+
 請對照 `certutil` 印出的 64 位 SHA-256 雜湊值和校驗檔的第一欄。**確認完全相符後才執行下一步。**
 
 ```bat

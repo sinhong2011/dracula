@@ -51,6 +51,8 @@ certutil -hashfile "%KIT%" SHA256
 type "%KIT%.sha256"
 ```
 
+If `curl.exe` cannot download the files, save the [Windows ZIP](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip) and [checksum](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip.sha256) in the same folder using your browser. Run the `set "KIT=dracula-0.6.0-windows-x64.zip"`, `certutil` and `type` lines above in that folder.
+
 Compare the 64-character SHA-256 value printed by `certutil` with the first field in the checksum file. **Continue only if they match.**
 
 ```bat

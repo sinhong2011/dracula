@@ -8,6 +8,7 @@ import{pn as e,tn as t}from"./quartzdocs-C8DIG3Fn.js";import{n,t as r}from"./mdx
 `,t(i.span,{class:`line`,get children(){return t(i.span,{children:`curl.exe -fL "%URL%/%KIT%.sha256" -o "%KIT%.sha256"`})}}),`
 `,t(i.span,{class:`line`,get children(){return t(i.span,{children:`certutil -hashfile "%KIT%" SHA256`})}}),`
 `,t(i.span,{class:`line`,get children(){return t(i.span,{children:`type "%KIT%.sha256"`})}})]}})}}),`
+`,t(i.p,{get children(){return[`若 `,t(i.code,{children:`curl.exe`}),` 下載失敗，可用瀏覽器將 `,t(i.a,{href:`https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip`,children:`Windows 壓縮檔`}),`和`,t(i.a,{href:`https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip.sha256`,children:`校驗檔`}),`存入同一個資料夾。在該資料夾執行上方的 `,t(i.code,{children:`set "KIT=dracula-0.6.0-windows-x64.zip"`}),`、`,t(i.code,{children:`certutil`}),` 和 `,t(i.code,{children:`type`}),` 三行指令。`]}}),`
 `,t(i.p,{get children(){return[`比對 `,t(i.code,{children:`certutil`}),` 輸出的 64 位十六進位數字和校驗檔的第一欄。若下載失敗或兩者不同，請停止安裝。確認一致後，在同一個視窗繼續。`]}}),`
 `,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`tar.exe -xf "%KIT%"`})}}),`
 `,t(i.span,{class:`line`,get children(){return t(i.span,{children:`dracula\\bin\\dracula.exe install --prefix "%LOCALAPPDATA%\\DraculaCLI\\0.6.0"`})}}),`
