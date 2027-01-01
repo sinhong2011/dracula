@@ -12,9 +12,22 @@ This comparison covers the source checkout. Check the [release notes](https://gi
 | Save local records | [Native SQLite](sqlite.md#query-execute-and-batch) supports files, in-memory databases, read-only handles, bound parameters, all five storage classes and atomic batches. The [sample](../examples/sqlite/notes.blood) exposes named operations to a trusted page. | [MyGo SQLite](https://github.com/egoist/mygo/blob/main/docs/plugins/sqlite.md) includes a general TypeScript SQL client and ships its own engine. Dracula uses the OS library, synchronous operations and bounded result sets. Page code supplies no SQL in the template. |
 | Iterate on a running application | [Live refresh](bridge.md#refresh-a-running-page) keeps the process and native model alive on web edits. CSS preserves DOM identity. HTML and script remounts restore keyed inputs, focus, selection and scroll. Failed edits leave the last page running. | [NSH development](https://nsh.dev/docs/dev-server-and-debugging/) also covers other host platforms and debugging. Dracula restarts for native or contract changes. JavaScript module state and unkeyed fields can be lost on remount. |
 | Deliver an app | [Packaging and signing](signing.md) creates ZIPs, per-user Windows installers and macOS disk images. [Linux packaging](linux.md#package-and-install) produces a portable archive, desktop launcher and Debian package. Distribution signing and Apple notarization are opt-in. | [MyGo distribution](https://github.com/egoist/mygo/blob/main/docs/distribution.md) also covers RPM, Arch PKGBUILDs, universal Mac apps, file associations, URL schemes and more extensive app metadata. Production credentials and clean-machine installation still need verification. |
-| Update an installed app | The [updater](updates.md) signs platform-specific feeds, checks in the background and asks before downloading and restarting. A failed startup triggers [rollback](#application-update-verification). | [MyGo updates](https://github.com/egoist/mygo/blob/main/docs/updates.md) also offer deltas, history, release notes, reminders, persistent skip preferences and hosted publishing options. Dracula uses direct feeds and full ZIPs. Key rotation and recovery from an interrupted replacement need further work. |
+| Update an installed app | The [updater](updates.md) signs feeds and optional notes. The [native window](update-client.md) shows intervening releases, checks daily while open, saves reminders and skips, and asks before installation. Failed startup triggers [rollback](#application-update-verification). | [MyGo updates](https://github.com/egoist/mygo/blob/main/docs/updates.md) also cover delta downloads and hosted publishing. Dracula uses direct feeds, full ZIPs and one pinned key. Automatic download options, release dates in the UI, key rotation and recovery after interrupted replacement remain open. |
 | Embed a view in an existing app | The [embed template](embedding.md) builds a C SDK and shared library. Win32, AppKit and GTK 4 hosts mount multiple independent Blood scenes, resize them and exchange messages. See [desktop](#desktop-embedding-verification) and [Linux](#linux-verification) checks. | [NSH embedding](https://nsh.dev/docs/embedding/) also documents a GPUI host. Dracula copies BGRA frames, lacks per-control native accessibility in the child and keeps the Windows DLL mapped until exit. A GTK embedding client still owns the layout of any browser widgets outside a Blood view. |
 | Load optional features at runtime | [Signed tools](extensions.md) for trusted WebViews support bundled defaults, local files or bytes, API compatibility, activation trials, live replacement and uninstall with a retained minimum build. [Desktop verification](#extension-verification) covers both hosts. | [NSH extensions](https://nsh.dev/docs/extensions/) can use the native component runtime, delegated signing certificates, asset namespaces, runtime profiles and update feeds. Dracula runs a single JavaScript entry per tool in a trusted WebView and pins publisher keys directly. |
+
+## Desktop gaps by use case
+
+For a chat window that streams generated UI, the first limits to test are the size of the trusted frontend and whether the UI thread stays responsive. For a desktop release, start with installation and recovery. Each row below describes a check that would close part of the gap.
+
+| Area | What a stronger example would demonstrate |
+| --- | --- |
+| Hybrid UI and bindings | Load a trusted frontend larger than 512 KiB, cancel a long-running native operation on navigation and keep rendering other conversations. A [generated reply](genui.md) must still have no access to privileged methods. |
+| Data grid and text | Resize a column and automatically remeasure wrapped cells. Drag a row into another view. Check input composition and focus with a real IME and a screen reader in addition to the [system font tests](system-fonts.md). |
+| System services | Give an app a cancellable HTTP request, a WebSocket subscription and a terminal session, each with explicit access and cleanup on close. |
+| Development | Preserve application state through a native edit, and preserve frontend module state while editing a running page. [Live refresh](bridge.md#refresh-a-running-page) currently covers a narrower set of edits. |
+| Distribution and recovery | Install with trusted platform signatures on clean machines, then test a delta, a key change and an interruption during replacement. Linux also needs a tray and update client. |
+| Embedding and extensions | Expose individual controls to host accessibility tools, mount a view in a GPUI host and load independently signed packages that can render native components. Current [runtime extensions](extensions.md) run in trusted WebViews. |
 
 ## Evidence to collect for each capability
 
@@ -71,7 +84,7 @@ The local [Linux suite](../tools/linux-ci.ps1) ran on Ubuntu 24.04 x86_64 under 
 | Start the [typed client](../tools/bridge_smoke.ps1) from an extracted tarball | Xvfb and WSLg Wayland passed calls, events, concurrent streams, duplex records, cancellation, replacement and close. A separate packaged run verified the change from Traditional to Simplified Chinese and both computed CSS font stacks. |
 | Verify [offline assets](../tools/web_assets_tests.ps1) and [live refresh](../tools/web_dev_tests.ps1) | CSS, scripts, Unicode, a data image and native calls worked after extraction. CSS, HTML and JavaScript edits took 270, 241 and 191 ms in one local run. Focus, keyed inputs and the native model survived. A broken script recovered on the next valid save. |
 
-Standalone native apps use Blood's Wayland/X11 shell. For mixed windows the [WebUI runner](../pkg/dracula_web/desktop.blood) uses GTK 4 and [WebKitGTK](https://webkitgtk.org/), also documented by [NSH on Linux](https://nsh.dev/docs/linux/). The local tests used WebKitGTK 2.52.6 with its process sandbox enabled. Linux tray integration, signed updates, hardware acceleration and a system-wide Debian installation remain unverified.
+Standalone native apps use Blood's Wayland/X11 shell. For mixed windows the [WebUI runner](../pkg/dracula_web/desktop.blood) uses GTK 4 and [WebKitGTK](https://webkitgtk.org/), also documented by [NSH on Linux](https://nsh.dev/docs/linux/). The local tests used WebKitGTK 2.52.6 with its process sandbox enabled. Linux currently lacks [tray integration](../pkg/dracula_tray/tray.c) and [signed app updates](../pkg/dracula_updates/updates.c). Hardware acceleration and a system-wide Debian installation remain unverified.
 
 ## Desktop embedding verification
 
@@ -117,16 +130,20 @@ node --test tools/extension_runtime_tests.mjs
 
 ## Application update verification
 
-Run the [local update exercise](updates.md#try-it-without-publishing) on an interactive desktop. It generates a fresh Ed25519 key and builds four versions of the [native app](../examples/updates/main.blood) behind a loopback HTTP server. It uses a disposable copy with automatic acceptance and a deliberate startup failure. The actual template checks for a new version after opening its first window, then waits for user confirmation.
+Run the [local update exercise](updates.md#try-it-without-publishing) on an interactive desktop. It generates a fresh Ed25519 key and builds six versions of the [native app](../examples/updates/main.blood) behind a loopback HTTP server. It uses a disposable copy with automatic acceptance and a deliberate startup failure. The [template](update-client.md) checks after opening its first window and waits for confirmation. Its [offline preview](../examples/updates/preview.blood) also ran in new projects on [Windows](images/updates-windows.png) and [M1 Pro](images/updates-macos.png).
 
 | Exercise | Windows x64 | Mac M1 Pro |
 | --- | --- | --- |
-| Reject a target change after confirmation, an altered signed feed and a modified ZIP | Passed | Passed |
+| Start 0.1.0 with the original feed format and no release notes | Passed | Passed |
+| Skip 0.1.5, reopen, review it manually and receive the newer 0.1.6 offer | Passed | Passed |
+| Restore a 24-hour reminder after relaunch, override manually, reset, then let a three-second reminder expire in an open window | Passed | Passed |
+| Read 0.2.0 notes across multiple pipe reads with 0.1.6 and 0.1.5 history, excluding the installed version | Passed | Passed |
+| Reject a changed target after confirmation, edited release notes or history, an altered version and a damaged ZIP | Passed | Passed |
 | Start 0.1.0 from the ZIP, install 0.2.0, confirm the first frame over a private pipe | Passed | Passed |
-| Fail before opening 0.3.0, restore the exact 0.2.0 executable and helper, retain user files, suppress another 0.3.0 attempt | Passed | Passed |
-| Accept and start a later 0.4.0 build | Passed | Passed |
+| Fail before opening 0.3.0, restore the exact 0.2.0 executable and helper, retain user files and block 0.3.0 even after a preference reset | Passed | Passed |
+| Show only 0.3.0 in history, accept and start 0.4.0 | Passed | Passed |
 
-The [desktop test](../tools/updates_smoke.py) exercises a portable installation. The [Windows setup tests](../tools/installer_win_tests.ps1) use an INI substitute for HKCU, including the changed display version after an app update. The [update feed tests](../tools/updater/feed_test.go) cover signature, target and expiry checks, redirect refusal and short downloads. [Replacement tests](../tools/updater/apply_test.go) cover rejected ZIP entries, user data, incomplete recovery and rollback. Run `go vet ./...` and `go test -count=1 ./...` in `tools/updater` on each desktop.
+The [desktop test](../tools/updates_smoke.py) exercises a portable installation. The [Windows setup tests](../tools/installer_win_tests.ps1) use an INI substitute for HKCU, including the changed display version after an app update. The [changelog tests](../tools/updater/notes_test.go) exercise section parsing, ordering, size limits and compatibility. [Preference tests](../tools/updater/preferences_test.go) cover persistence, expiry and reset. The [update feed tests](../tools/updater/feed_test.go) cover signature, target and expiry checks, redirect refusal and short downloads. [Replacement tests](../tools/updater/apply_test.go) cover rejected ZIP entries, user data, incomplete recovery and rollback. Run `go vet ./...` and `go test -count=1 ./...` in `tools/updater` on each desktop.
 
 Production HTTPS hosting, real registry integration, trusted platform signing and a power failure mid-replacement remain unverified. The test's cryptographic feed signatures are real and independent of the [platform signing tests](#distribution-verification). Update controls are native and do not add any authority to AI content.
 
@@ -158,7 +175,7 @@ Windows x64 with WebView2 and macOS on M1 Pro with WebKit both passed native tes
 
 An upgrade test on both systems created a tray application with WebView support from commit `1664a4d`. After `update`, the application source, app manifest and `package.lock` retained their original hashes. `check` passed. Adding `watch` and building the updated consumer succeeded.
 
-The compiled service registry does not load independent [NSH-style extensions](https://nsh.dev/docs/extensions/). It trusts native code and checks the routes available to the embedded page. Runtime package verification, compatibility, isolation and rollback need their own tests.
+The compiled service registry does not load independent [NSH-style extensions](https://nsh.dev/docs/extensions/). It trusts native code and checks the routes available to the embedded page. Loading separately distributed native services would require verification, compatibility, isolation and rollback checks. The [signed WebView tools](#extension-verification) already have separate tests.
 
 ## SQLite and WebView verification
 

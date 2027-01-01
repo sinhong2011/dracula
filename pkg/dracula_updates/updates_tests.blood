@@ -19,6 +19,76 @@ test "update messages reject malformed versions and untrusted control text" {
     }
 }
 
+test "update checks resume from the remaining delay without polling twice or overflowing" {
+    let timer = Schedule {}
+    assert !timer.take_due(0)
+    timer.arm(10)
+    assert !timer.take_due(86400000000009) && timer.take_due(86400000000010)
+    assert !timer.take_due(86400000000011)
+    timer.arm(5, 2)
+    assert !timer.take_due(2000000004) && timer.take_due(2000000005)
+    timer.interval_seconds = 1
+    timer.arm(10, 30)
+    assert timer.take_due(1000000010)
+    timer.interval_seconds = 0
+    timer.arm(1)
+    assert !timer.take_due(86400000000000)
+    timer.arm(1, 60)
+    assert timer.take_due(60000000001)
+    timer.interval_seconds = 18446744073709551615u64
+    timer.arm(3)
+    assert !timer.take_due(99999999999)
+}
+
+test "update notices preserve UTF-8 and escaped lines as plain text" {
+    let json = r#"offer {"version":"1.10.2","notes":"更新\nrestart\nprogress 100\n\t<em>新功能</em>","history":[{"version":"1.9.0","notes":"旧版"}]}"#
+    let .Available(offer) = decode_notice(json) else { assert false; return }
+    assert offer.version == "1.10.2" && offer.notes == "更新\nrestart\nprogress 100\n\t<em>新功能</em>"
+    assert offer.history.len() == 1 && offer.history[0].version == "1.9.0" && offer.history[0].notes == "旧版"
+    assert decode_notice("available 1.2.3") is .Available(old) && old.version == "1.2.3" && old.history.is_empty()
+    assert decode_notice("saved") is .Saved
+    assert decode_notice("skipped 2.3.4") is .Skipped(v) && v == "2.3.4"
+    assert decode_notice("deferred 2.3.4 2592000") is .Deferred(v, n) && v == "2.3.4" && n == 2592000
+    assert decode_notice("blocked 2.3.4") is .Blocked(v) && v == "2.3.4"
+    assert decode_notice("progress 77") is .Progress(n) && n == 77
+    assert decode_notice("restart") is .Restart
+    assert decode_notice("current") is .Current
+}
+
+test "update notices reject invalid frames and oversized notes" {
+    for bad in ["saved 1", "skipped 1", "deferred 1.0.1", "deferred 1.0.1 0", "deferred 1.0.1 2592001", "deferred 0.1.3\nrestart", "offer ", "offer {",
+                r#"offer {"version":"1.2.3","notes":"\u0000","history":[]}"#,
+                r#"offer {"version":"1.2.x","notes":"hello","history":[]}"#,
+                r#"offer {"version":"2.0.0","notes":"ok","history":[{"version":"1.0","notes":"bad"}]}"#] {
+        assert decode_notice(bad) is .Error(code) && code == "protocol"
+    }
+    let offer = Offer { version: "2.0.0", notes: std.text.repeat("x", 8192) }
+    let full = std.json.encode(offer)
+    assert decode_notice("offer $full") is .Available(_)
+    offer.notes = std.text.repeat("x", 8193)
+    let big = std.json.encode(offer)
+    assert decode_notice("offer $big") is .Error(_)
+    offer.notes = "ok"
+    for _ in 0..21 { offer.history.push(ReleaseNote { version: "1.0.0", notes: "older" }) }
+    let many = std.json.encode(offer)
+    assert decode_notice("offer $many") is .Error(_)
+    assert decode_notice(std.text.repeat("x", 65537)) is .Error(_)
+}
+
+test "update preference arguments fail locally before starting the helper" {
+    provide { Host } {
+        assert !skip("1.0.0 42") && !remind("1.2")
+        assert !remind("1.0.0", 0) && !remind("1.0.0", 2592001)
+        assert !Host.request(7, std.bytes.of_str(""), 0)
+        assert !Host.request(4, std.bytes.of_str(""), 0)
+        assert !Host.request(5, std.bytes.of_str("0.1.1"), 0)
+        assert !Host.request(5, std.bytes.of_str("1..0"), 60)
+        assert !Host.request(5, std.bytes.of_str("1.0.0"), 2592001)
+        assert !Host.request(6, std.bytes.of_str("2.0.0"), 0)
+        assert poll_notice() is .None
+    }
+}
+
 test "invalid installation requests cannot start a helper" {
     provide { Host } {
         for version in ["", ".", "1.2.3\n", "1.2.3 456", "1.0.01", "2.０.1", "1.2.65536", "1\u{0}.0.0"] {

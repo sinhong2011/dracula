@@ -1,0 +1,38 @@
+/// Render sample release notes without a feed, private key or running helper.
+namespace updates.preview
+
+fn capture(width: f32, height: f32, lang: dracula.Locale, dark: bool, file: str, page: u64) -> u8 needs { dracula.SystemFontHost, ui.WindowHost } {
+    let win = ui.Window.open(width, height, "Updates", if dark { .Dark } else { .Light }, .Headless {})
+    if !win.is_open() { return 2u8 }
+    defer win.close()
+    for f in dracula.system_fonts() { let _ = win.font(f.face, f.spec, f.weight) }
+    let s = updates.Model { lang, phase: .Available, version: "2.3.0", page }
+    let shortcut = if std.os.target_os() == 1 { "⌘F" } else { "Ctrl+F" }
+    s.notes = dracula.tr(lang,
+        "Search remembers your filters. Press $shortcut to reopen your last search.\n\nFixed a crash when restoring a window on another display.\n\nImproved Chinese input when renaming files.",
+        "檔案搜尋會記住您上次使用的篩選條件。按下 $shortcut 即可再次開啟搜尋結果。\n\n修正將視窗還原至其他螢幕時可能當機的問題。\n\n改善編輯檔名時的中文輸入體驗。",
+        "文件搜索会记住您上次使用的筛选条件。按下 $shortcut 即可再次打开搜索结果。\n\n修复将窗口恢复到其他显示器时可能崩溃的问题。\n\n改善编辑文件名时的中文输入体验。")
+    s.history = [
+        dracula.updates.ReleaseNote { version: "2.2.0", notes: dracula.tr(lang,
+            "You can now search inside folders.\n\nFixed a crash when reopening a deleted file.",
+            "現在可在資料夾內搜尋。\n\n修正重新開啟已刪除的檔案時當機的問題。",
+            "现在可在文件夹中搜索。\n\n修复重新打开已删除的文件时崩溃的问题。") },
+        dracula.updates.ReleaseNote { version: "2.1.0", notes: dracula.tr(lang,
+            "Search now includes file extensions.", "搜尋範圍已包含副檔名。", "搜索范围已包含扩展名。") }
+    ]
+    let sample = dracula.App.new(move s, dark)
+    let scene = ui.Scene.open<updates.Msg>(256, width, height)
+    scene.prefer(.Instant)
+    let ok = dracula.testing.screenshot(mut scene, mut win, sample, file, updates.draw)
+    if ok { 0u8 } else { 5u8 }
+}
+
+pub fn main() -> u8 {
+    provide { dracula.SystemFontHost, ui.WindowHost } {
+        let r = capture(570.0, 408.0, .ZhHant, true, "app.png", 1)
+        if r != 0 { return r }
+        let r2 = capture(440.0, 380.0, .En, false, "updates-compact.png", 1)
+        if r2 != 0 { return r2 }
+        capture(570.0, 408.0, .ZhHans, false, "updates-history.png", 2)
+    }
+}

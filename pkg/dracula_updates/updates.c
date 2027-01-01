@@ -10,7 +10,11 @@
 #include <string.h>
 #include <stdlib.h>
 
-static unsigned char pending[1024];
+// A signed offer can be almost as large as the complete 64 KiB feed.
+#define MAX_FRAME (64u * 1024u)
+static unsigned char pending[MAX_FRAME + 2];
+enum update_operation { CHECK, INSTALL, INSPECT, AUTOMATIC, SKIP, REMIND, RESET };
+static const char *const verbs[] = {"check", "install", "inspect", "auto", "skip", "remind", "reset"};
 static size_t used;
 
 #if defined(_WIN32) || defined(__APPLE__)
@@ -32,7 +36,7 @@ static void disconnect(void) {
     reader = NULL;
 }
 
-static bool launch(const char *version) {
+static bool launch(const char *verb, const char *version, uint32_t delay) {
     wchar_t path[32768], command[128];
     DWORD n = GetModuleFileNameW(NULL, path, 32768);
     if (!n || n >= 32768) return false;
@@ -42,9 +46,16 @@ static bool launch(const char *version) {
     memcpy(leaf + 1, helper, sizeof helper);
     DWORD attrs = GetFileAttributesW(path);
     if (attrs == INVALID_FILE_ATTRIBUTES || (attrs & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))) return false;
-    if (version[0]) {
-        if (swprintf(command, 128, L"DraculaUpdater.exe install %hs %lu", version, GetCurrentProcessId()) < 0) return false;
-    } else memcpy(command, L"DraculaUpdater.exe check", sizeof L"DraculaUpdater.exe check");
+    int length;
+    if (delay || !strcmp(verb, "install")) {
+        DWORD value = delay ? (DWORD)delay : GetCurrentProcessId();
+        length = swprintf(command, 128, L"DraculaUpdater.exe %hs %hs %lu", verb, version, value);
+    } else if (version[0]) {
+        length = swprintf(command, 128, L"DraculaUpdater.exe %hs %hs", verb, version);
+    } else {
+        length = swprintf(command, 128, L"DraculaUpdater.exe %hs", verb);
+    }
+    if (length <= 0 || length >= 128) return false;
 
     // Restrict inheritance to the helper's stdout pipe and NUL. In particular
     // do not retain handles to the app, its parent shell or the user's files.
@@ -136,7 +147,7 @@ static void reap(void *value) {
     while (waitpid(child, NULL, 0) < 0 && errno == EINTR) {}
 }
 
-static bool launch(const char *version) {
+static bool launch(const char *verb, const char *version, uint32_t delay) {
     char path[PROC_PIDPATHINFO_MAXSIZE];
     if (proc_pidpath(getpid(), path, sizeof path) <= 0) return false;
     char *leaf = strrchr(path, '/');
@@ -158,16 +169,16 @@ static bool launch(const char *version) {
     if (fcntl(fds[0], F_SETFL, O_NONBLOCK) != -1 && fcntl(fds[0], F_SETFD, FD_CLOEXEC) != -1 &&
         fcntl(fds[1], F_SETFD, FD_CLOEXEC) != -1 && !posix_spawn_file_actions_init(&actions)) {
         if (!posix_spawnattr_init(&attrs)) {
-            char pid[24];
-            snprintf(pid, sizeof pid, "%d", getpid());
-            char *check[] = {path, "check", NULL};
-            char *install[] = {path, "install", (char *)version, pid, NULL};
+            char value[24];
+            snprintf(value, sizeof value, "%u", delay ? delay : (uint32_t)getpid());
+            char *args[] = {path, (char *)verb, version[0] ? (char *)version : NULL,
+                            (delay || !strcmp(verb, "install")) ? value : NULL, NULL};
             pid_t child;
             if (!posix_spawnattr_setflags(&attrs, POSIX_SPAWN_CLOEXEC_DEFAULT) &&
                 !posix_spawn_file_actions_adddup2(&actions, fds[1], STDOUT_FILENO) &&
                 !posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) &&
                 !posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) &&
-                !posix_spawn(&child, path, &actions, &attrs, version[0] ? install : check, *_NSGetEnviron())) {
+                !posix_spawn(&child, path, &actions, &attrs, args, *_NSGetEnviron())) {
                 dispatch_async_f(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0),
                                  (void *)(intptr_t)child, reap);
                 reader = fds[0];
@@ -210,13 +221,17 @@ bool dracula_updates_acknowledge(void) {
 #else
 static bool active(void) { return false; }
 static void disconnect(void) {}
-static bool launch(const char *version) { (void)version; return false; }
+static bool launch(const char *verb, const char *version, uint32_t delay) {
+    (void)verb; (void)version; (void)delay; return false;
+}
 static int read_available(unsigned char *p, size_t n) { (void)p; (void)n; return -1; }
 bool dracula_updates_acknowledge(void) { return false; }
 #endif
 
-bool dracula_updates_launch(const uint8_t *version, size_t n) {
-    if (active() || n > 17) return false;
+bool dracula_updates_request(uint32_t operation, const uint8_t *version, size_t n, uint32_t delay) {
+    if (active() || operation > RESET || n > 17 || (n && !version)) return false;
+    bool required = operation == INSTALL || operation == SKIP || operation == REMIND;
+    if (required != (n != 0) || (operation == REMIND) != (delay != 0) || delay > 2592000) return false;
     char value[18] = {0};
     // Validate again at the FFI boundary before constructing any process arguments.
     unsigned parts = 1, digits = 0, number = 0;
@@ -234,7 +249,11 @@ bool dracula_updates_launch(const uint8_t *version, size_t n) {
     }
     if (n && (!digits || parts != 3)) return false;
     used = 0;
-    return launch(value);
+    return launch(verbs[operation], value, delay);
+}
+
+bool dracula_updates_launch(const uint8_t *version, size_t n) {
+    return dracula_updates_request(n ? INSTALL : CHECK, version, n, 0);
 }
 
 void dracula_updates_release(void) {
@@ -242,9 +261,8 @@ void dracula_updates_release(void) {
     used = 0;
 }
 
-// Nonblocking, bounded line framing. Zero means idle, capacity + 1 signals
-// malformed output or a helper that exited without reporting a result.
-uint64_t dracula_updates_receive(uint8_t *buffer, size_t capacity) {
+// Look ahead without consuming a complete message. Idle polls allocate nothing.
+uint64_t dracula_updates_frame(void) {
     if (!active()) return 0;
     unsigned char *end = memchr(pending, '\n', used);
     if (!end) {
@@ -253,17 +271,29 @@ uint64_t dracula_updates_receive(uint8_t *buffer, size_t capacity) {
         used += (size_t)got;
         end = memchr(pending, '\n', used);
         if (!end) {
-            if (used > capacity || used == sizeof pending) goto failed;
+            if (used == sizeof pending) goto failed;
             return 0;
         }
     }
     size_t frame = (size_t)(end - pending);
     size_t n = frame;
     if (n && pending[n - 1] == '\r') --n;
-    if (!n || n > capacity) goto failed;
-    memcpy(buffer, pending, n);
+    if (!n || n > MAX_FRAME) goto failed;
+    return n;
+failed:
+    dracula_updates_release();
+    return MAX_FRAME + 1;
+}
+
+// Capacity + 1 signals malformed output or an unexpected helper exit.
+uint64_t dracula_updates_receive(uint8_t *buffer, size_t capacity) {
+    uint64_t n = dracula_updates_frame();
+    if (!n) return 0;
+    if (!buffer || n > capacity || n > MAX_FRAME) goto failed;
+    size_t frame = (size_t)n + (pending[n] == '\r');
+    memcpy(buffer, pending, (size_t)n);
     used -= frame + 1;
-    memmove(pending, end + 1, used);
+    memmove(pending, pending + frame + 1, used);
     return n;
 failed:
     dracula_updates_release();

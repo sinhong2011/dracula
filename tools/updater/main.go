@@ -54,12 +54,16 @@ func author(args []string) error {
 		}
 		return err
 	}
-	if len(args) == 5 && args[0] == "sign" {
+	if (len(args) == 5 || len(args) == 6) && args[0] == "sign" {
 		c, err := parseConfig(args[1])
 		if err != nil {
 			return err
 		}
-		return signRelease(c, args[2], args[3], args[4], time.Now().UTC().Add(30*24*time.Hour))
+		var changelog string
+		if len(args) == 6 {
+			changelog = args[5]
+		}
+		return signReleaseWithChangelog(c, args[2], args[3], args[4], time.Now().UTC().Add(30*24*time.Hour), changelog)
 	}
 	if len(args) == 2 && args[0] == "validate" {
 		_, err := parseConfig(args[1])
@@ -145,6 +149,57 @@ func rememberFailure(path, version string) error {
 	return os.Rename(file.Name(), path)
 }
 
+// Emit only verified release text for versions the user has not installed.
+// Keep the original check response for programs using the v1 event API.
+func offerLine(r Release, installed string) (string, error) {
+	history := make([]ReleaseNote, 0, len(r.History))
+	for _, entry := range r.History {
+		cmp, err := compareVersions(entry.Version, installed)
+		if err != nil {
+			return "", err
+		}
+		if cmp > 0 {
+			history = append(history, entry)
+		}
+	}
+	data, err := json.Marshal(struct {
+		Version string        `json:"version"`
+		Notes   string        `json:"notes"`
+		History []ReleaseNote `json:"history"`
+	}{r.Version, r.Notes, history})
+	if err != nil {
+		return "", err
+	}
+	if len(data)+len("offer ") > maxFeedBytes {
+		return "", errors.New("update description too large")
+	}
+	return "offer " + string(data), nil
+}
+
+// User choices are local and work offline. They never grant permission to
+// install anything or alter a previous failed-start record.
+func writeChoice(state, installed string, args []string, now time.Time) error {
+	if len(args) == 1 && args[0] == "reset" {
+		return clearPreference(state)
+	}
+	var seconds int64
+	switch {
+	case len(args) == 2 && args[0] == "skip":
+	case len(args) == 3 && args[0] == "remind":
+		n, err := strconv.ParseInt(args[2], 10, 32)
+		if err != nil || n <= 0 || strconv.FormatInt(n, 10) != args[2] {
+			return errors.New("invalid reminder delay")
+		}
+		seconds = n
+	default:
+		return errors.New("expected skip VERSION, remind VERSION SECONDS or reset")
+	}
+	if cmp, err := compareVersions(args[1], installed); err != nil || cmp <= 0 {
+		return errors.New("expected a newer version")
+	}
+	return savePreference(state, args[1], seconds, now)
+}
+
 func run(c Config, args []string) error {
 	if len(args) > 0 && args[0] == "finish" {
 		dir, _, err := paths(c)
@@ -153,9 +208,10 @@ func run(c Config, args []string) error {
 		}
 		return finishCleanup(dir, args)
 	}
-	check := len(args) == 1 && args[0] == "check"
-	if !check && (len(args) != 3 || args[0] != "install") {
-		return errors.New("expected check or install VERSION PID")
+	check := len(args) == 1 && (args[0] == "check" || args[0] == "inspect" || args[0] == "auto")
+	choice := len(args) > 0 && (args[0] == "skip" || args[0] == "remind" || args[0] == "reset")
+	if !check && !choice && (len(args) != 3 || args[0] != "install") {
+		return errors.New("invalid update command")
 	}
 	dir, app, err := paths(c)
 	if err != nil {
@@ -171,6 +227,13 @@ func run(c Config, args []string) error {
 			return err
 		}
 		defer release()
+		if choice {
+			if err := writeChoice(state, c.Version, args, time.Now()); err != nil {
+				return err
+			}
+			fmt.Println("saved")
+			return nil
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -199,8 +262,30 @@ func run(c Config, args []string) error {
 		return e
 	}
 	if check {
-		fmt.Println("available", r.Version)
-		return nil
+		if args[0] == "check" {
+			fmt.Println("available", r.Version)
+			return nil
+		}
+		if args[0] == "auto" {
+			status, remaining, err := preferenceStatus(state, r.Version, time.Now())
+			if err != nil {
+				return err
+			}
+			if status != "" {
+				if remaining > 0 {
+					fmt.Println(status, r.Version, remaining)
+				} else {
+					fmt.Println(status, r.Version)
+				}
+				return nil
+			}
+		}
+		line, err := offerLine(r, c.Version)
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Println(line)
+		return err
 	}
 	if args[1] != r.Version {
 		return errors.New("release changed since confirmation")

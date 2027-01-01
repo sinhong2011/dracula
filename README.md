@@ -88,7 +88,7 @@ Use `--template embed` on `main` to [mount two Blood views](docs/embedding.md) i
 
 The [system font guide](docs/system-fonts.md) shows how to switch between English, Traditional Chinese and Simplified Chinese per view.
 
-The `updates` template on `main` adds a [native update window](docs/update-client.md). Run the [local update test](docs/updates.md#try-it-without-publishing) to see an upgrade and an automatic rollback without publishing anything.
+The [native update window](docs/update-client.md) in `--template updates` on `main` shows signed release notes and lets users skip a version or set a reminder. [Test an upgrade and rollback locally](docs/updates.md#try-it-without-publishing).
 
 Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](docs/adoption.en.md) for existing apps.
 

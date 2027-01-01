@@ -86,7 +86,7 @@ dracula dev
 
 [系統字型指南](docs/system-fonts.md)示範如何讓每個視圖各自切換英文、繁中和簡中。在 Windows 上，繁中優先使用微軟正黑體 UI，簡中優先使用微軟雅黑 UI。
 
-在 `main` 分支用 `--template updates` 建立[原生更新視窗](docs/update-client.md)。[本機測試](docs/updates.md#try-it-without-publishing)會示範版本升級，並在新版本啟動失敗時自動回復舊版。
+在 `main` 分支用 `--template updates` 建立[原生更新視窗](docs/update-client.md)，顯示已簽章的更新說明，讓使用者略過版本或稍後再提醒。可在[本機測試升級與啟動失敗後自動回復舊版](docs/updates.md#try-it-without-publishing)。
 
 請將 `dracula.lock` 與 `package.lock` 納入版本控制。產生的專案也附有 `./dracula.ps1`，可以獨立建置。已有 Blood 專案請參考[接入指南](docs/adoption.md)。
 

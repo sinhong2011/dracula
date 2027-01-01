@@ -4,6 +4,8 @@ namespace dracula.updates
 
 pub extern service Host {
     fn launch(version: [u8]) -> bool = "dracula_updates_launch"
+    fn request(operation: u32, version: [u8], delay: u32) -> bool = "dracula_updates_request"
+    fn frame() -> u64 = "dracula_updates_frame"
     fn receive(mut buffer: [u8]) -> u64 = "dracula_updates_receive"
     fn acknowledge() -> bool = "dracula_updates_acknowledge"
     fn release() = "dracula_updates_release"
@@ -21,7 +23,7 @@ pub enum Event {
 }
 
 priv fn number(token: str, limit: u64) -> Option<u64> {
-    if token.len() == 0 || token.len() > 5 || (token.len() > 1 && token.byte(0) == '0') { return .None }
+    if token.len() == 0 || token.len() > 7 || (token.len() > 1 && token.byte(0) == '0') { return .None }
     for ch in std.bytes.of_str(token) {
         if ch < '0' || ch > '9' { return .None }
     }

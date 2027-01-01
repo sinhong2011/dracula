@@ -125,6 +125,9 @@ if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Local Notes/pkg/dracula_sq
 if ($LASTEXITCODE) { throw 'Installed SQLite template check failed.' }
 & $launcher new "$work/Update App" --template updates --offline
 if ($LASTEXITCODE -or !(Test-Path -LiteralPath "$work/Update App/tools/updater/main.go") -or
+    !(Test-Path -LiteralPath "$work/Update App/tools/updater/notes.go") -or
+    !(Test-Path -LiteralPath "$work/Update App/tools/updater/preferences.go") -or
+    !(Test-Path -LiteralPath "$work/Update App/app/preview.blood") -or
     !(Test-Path -LiteralPath "$work/Update App/pkg/dracula_updates/updates.c")) { throw 'Missing installed updater sources.' }
 & $launcher check --project "$work/Update App"
 if ($LASTEXITCODE) { throw 'Installed update template check failed.' }

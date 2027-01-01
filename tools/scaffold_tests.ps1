@@ -150,7 +150,9 @@ foreach ($name in $templates) {
     }
     if ($name -eq 'updates') {
         & $cli update --project $dest
-        foreach ($file in 'tools/updater/go.mod','tools/updater/main.go','tools/updates.ps1','pkg/dracula_updates/updates.c',
+        foreach ($file in 'tools/updater/go.mod','tools/updater/main.go','tools/updater/notes.go','tools/updater/preferences.go',
+                          'tools/updates.ps1','pkg/dracula_updates/notice.blood','pkg/dracula_updates/schedule.blood',
+                          'pkg/dracula_updates/updates.c','app/preview.blood',
                           'pkg/dracula_updates/updates.blood','app/main_tests.blood','blood-lint.json') {
             if (!(Test-Path -LiteralPath "$dest/$file" -PathType Leaf)) { throw "Missing updater file $file." }
         }

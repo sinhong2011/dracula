@@ -7,6 +7,7 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -223,6 +224,23 @@ func TestFeedRejectMisissuedMetadata(t *testing.T) {
 		func(r *Release) { r.File = `..\other.zip` }, func(r *Release) { r.File = "%2e%2e%2fother.zip" },
 		func(r *Release) { r.Size = 0 }, func(r *Release) { r.Size = maxArchiveBytes + 1 },
 		func(r *Release) { r.SHA256 = "abc" }, func(r *Release) { r.Version = "not numeric" },
+		func(r *Release) { r.Notes = "   " },
+		func(r *Release) { r.Notes = "bad\x1b" },
+		func(r *Release) { r.Notes = strings.Repeat("a", maxNoteBytes+1) },
+		func(r *Release) { r.History = []ReleaseNote{{"1.9.9", "No current notes"}} },
+		func(r *Release) { r.Notes = "Now"; r.History = []ReleaseNote{{"1.9.9", ""}} },
+		func(r *Release) { r.Notes = "Now"; r.History = []ReleaseNote{{"1.9.9", "\u202e"}} },
+		func(r *Release) { r.Notes = "Now"; r.History = []ReleaseNote{{"1.09.9", "Invalid"}} },
+		func(r *Release) { r.Notes = "Now"; r.History = []ReleaseNote{{r.Version, "Same"}} },
+		func(r *Release) { r.Notes = "Now"; r.History = []ReleaseNote{{"2.0.0", "Newer"}} },
+		func(r *Release) { r.Notes = "Now"; r.History = []ReleaseNote{{"1.8.0", "Old"}, {"1.9.0", "Later"}} },
+		func(r *Release) { r.Notes = "Now"; r.History = []ReleaseNote{{"1.8.0", "Old"}, {"1.8.0", "Duplicate"}} },
+		func(r *Release) {
+			r.Notes = "Now"
+			for i := 20; i >= 0; i-- {
+				r.History = append(r.History, ReleaseNote{fmt.Sprintf("1.8.%d", i), "Older"})
+			}
+		},
 	} {
 		var e releaseEnvelope
 		if err = json.Unmarshal(f.metadata, &e); err != nil {

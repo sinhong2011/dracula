@@ -1,0 +1,32 @@
+/// Keep automatic checks and user-requested reminders on the UI thread.
+/// Use the runner's monotonic clock. The helper owns persistence and expiry.
+namespace dracula.updates
+
+@derive(Copy)
+pub struct Schedule {
+    /// Zero disables periodic checks. Explicit reminders still work.
+    pub interval_seconds: u64 = 86400
+    priv deadline: Option<u64> = .None
+}
+
+pub fn Schedule.new(interval_seconds: u64 = 86400) -> Schedule {
+    Schedule { interval_seconds }
+}
+
+/// Arm the next check after a request. When resuming a deferred version,
+/// pass its remaining seconds so a relaunch does not restart the full delay.
+pub fn Schedule.arm(mut s: Schedule, now_ns: u64, reminder_seconds: u64 = 0) {
+    let seconds = s.interval_seconds
+    if reminder_seconds > 0 && (seconds == 0 || reminder_seconds < seconds) { seconds = reminder_seconds }
+    if seconds == 0 { s.deadline = .None; return }
+    let delay = std.u64.saturating_mul(seconds, 1000000000u64)
+    s.deadline = .Some(std.u64.saturating_add(now_ns, delay))
+}
+
+/// Consume the deadline once, only when the app is ready for a new check.
+pub fn Schedule.take_due(mut s: Schedule, now_ns: u64) -> bool {
+    let .Some(at) = s.deadline else { return false }
+    if now_ns < at { return false }
+    s.deadline = .None
+    true
+}

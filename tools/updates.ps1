@@ -3,7 +3,7 @@
 function Copy-DraculaUpdaterTools([string]$Destination) {
     $null = New-Item -ItemType Directory -Path "$Destination/updater"
     Copy-Item -LiteralPath "$PSScriptRoot/updates.ps1" -Destination $Destination
-    foreach ($name in 'go.mod','config.go','feed.go','apply.go','apply_windows.go','apply_darwin.go',
+    foreach ($name in 'go.mod','config.go','feed.go','notes.go','preferences.go','apply.go','apply_windows.go','apply_darwin.go',
                       'process_windows.go','process_darwin.go','main.go') {
         Copy-Item -LiteralPath "$PSScriptRoot/updater/$name" -Destination "$Destination/updater"
     }
@@ -45,14 +45,33 @@ function Get-DraculaUpdateSettings {
     $fields = @{}
     try {
         foreach ($prop in $cfg.RootElement.EnumerateObject()) {
-            if ($prop.Name -cnotin 'id','channel','feed','publicKey' -or $fields.ContainsKey($prop.Name) -or
+            if ($prop.Name -cnotin 'id','channel','feed','publicKey','changelog' -or $fields.ContainsKey($prop.Name) -or
                 $prop.Value.ValueKind -ne 'String' -or !$prop.Value.GetString()) {
-                throw 'Expected id, channel, feed and publicKey exactly once in dracula.updates.json.'
+                throw 'Expected unique string values for id, channel, feed, publicKey and optional changelog.'
             }
             $fields[$prop.Name] = $prop.Value.GetString()
         }
     } finally { $cfg.Dispose() }
-    if ($fields.Count -ne 4) { throw 'Missing update setting. Supply id, channel, feed and publicKey.' }
+    foreach ($required in 'id','channel','feed','publicKey') {
+        if (!$fields.ContainsKey($required)) { throw "Missing update setting $required." }
+    }
+    # Explicit opt-in keeps the original signed JSON for older installations.
+    # The changelog is a packaging input. Its path never enters the helper.
+    $changelog = $null
+    if ($fields.ContainsKey('changelog')) {
+        $changelog = [IO.Path]::GetFullPath($Workspace)
+        foreach ($part in $fields.changelog -split '[/\\]') {
+            if (!$part -or $part -in '.','..' -or $part.Contains(':') -or $part.TrimEnd(' ','.') -cne $part) {
+                throw 'Use a project-relative changelog path without traversal.'
+            }
+            $item = Get-Item -LiteralPath (Join-Path $changelog $part) -Force -ErrorAction Stop
+            if ($item.LinkType -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw 'Use a changelog inside this project without symbolic links.'
+            }
+            $changelog = $item.FullName
+        }
+        if ($item.PSIsContainer -or $item.Length -gt 1MB) { throw 'Expected a changelog file of at most 1 MiB.' }
+    }
     if ($env:DRACULA_BUNDLE_ID -and $fields.id -cne $env:DRACULA_BUNDLE_ID) { throw 'Update id differs from DRACULA_BUNDLE_ID.' }
     if (!$env:DRACULA_UPDATE_KEY_FILE -or ![IO.Path]::IsPathFullyQualified($env:DRACULA_UPDATE_KEY_FILE) -or
         !(Test-Path -LiteralPath $env:DRACULA_UPDATE_KEY_FILE -PathType Leaf)) {
@@ -62,7 +81,7 @@ function Get-DraculaUpdateSettings {
         Feed=$fields.feed.Replace('{platform}',$Platform); PublicKey=$fields.publicKey; WebView=[bool]$WebView; Signed=[bool]$Sign}
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(($config | ConvertTo-Json -Compress)))
     Invoke-DraculaGo @('run','-trimpath','.','validate',$encoded)
-    return @{ Identifier=$fields.id; Encoded=$encoded; PrivateFile=$env:DRACULA_UPDATE_KEY_FILE }
+    return @{ Identifier=$fields.id; Encoded=$encoded; PrivateFile=$env:DRACULA_UPDATE_KEY_FILE; Changelog=$changelog }
 }
 
 function New-DraculaUpdater([hashtable]$Settings, [string]$OutputFile) {
@@ -72,6 +91,8 @@ function New-DraculaUpdater([hashtable]$Settings, [string]$OutputFile) {
 }
 
 function New-DraculaUpdateManifest([hashtable]$Settings,[string]$Archive,[string]$OutputFile) {
-    Invoke-DraculaGo @('run','-trimpath','.','sign',$Settings.Encoded,$Settings.PrivateFile,$Archive,$OutputFile)
+    $arguments = @('run','-trimpath','.','sign',$Settings.Encoded,$Settings.PrivateFile,$Archive,$OutputFile)
+    if ($Settings.Changelog) { $arguments += $Settings.Changelog }
+    Invoke-DraculaGo $arguments
     if (!(Test-Path -LiteralPath $OutputFile -PathType Leaf)) { throw 'Missing signed update metadata.' }
 }

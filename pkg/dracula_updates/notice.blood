@@ -1,0 +1,108 @@
+/// Extended update API. Keep Event and poll() unchanged for existing apps.
+namespace dracula.updates
+
+@derive(std.Json)
+pub struct ReleaseNote {
+    pub version: str
+    pub notes: str
+}
+
+@derive(std.Json)
+pub struct Offer {
+    pub version: str
+    pub notes: str = ""
+    pub history: Vec<ReleaseNote> = []
+}
+
+pub enum Notice {
+    None
+    Current
+    Available(Offer)
+    Skipped(str)
+    Deferred(str, u64)
+    Saved
+    Blocked(str)
+    Progress(u64)
+    Restart
+    Error(str)
+}
+
+/// Automatic checks respect saved reminders and skips. Manual checks can
+/// show the offer again. Neither can retry a failed launch.
+pub fn inspect(automatic: bool = false) -> bool needs { Host } {
+    Host.request(if automatic { 3u32 } else { 2u32 }, std.bytes.of_str(""), 0)
+}
+
+/// Suppress automatic offers for this exact version. Await Saved before quitting.
+pub fn skip(version: str) -> bool needs { Host } {
+    valid_version(version) && Host.request(4, std.bytes.of_str(version), 0)
+}
+
+/// Suppress automatic offers for this version for one second to thirty days.
+pub fn remind(version: str, seconds: u64 = 86400) -> bool needs { Host } {
+    valid_version(version) && seconds > 0 && seconds <= 2592000 &&
+        Host.request(5, std.bytes.of_str(version), seconds.to_u32())
+}
+
+pub fn reset_preferences() -> bool needs { Host } {
+    Host.request(6, std.bytes.of_str(""), 0)
+}
+
+priv fn note_text(text: str) -> bool {
+    if text.len() > 8192 { return false }
+    for b in std.bytes.of_str(text) {
+        if (b < 32 && b != 9 && b != 10) || b == 127 { return false }
+    }
+    true
+}
+
+priv fn decode_notice(line: str) -> Notice {
+    if line.len() > 65536 { return .Error("protocol") }
+    if line == "saved" { return .Saved }
+    if line.starts_with("offer ") {
+        let offer = std.json.decode<Offer>(line[6..line.len()]) catch {
+            std.json.Bad { .. } => return .Error("protocol")
+        }
+        if !valid_version(offer.version) || !note_text(offer.notes) || offer.history.len() > 20 { return .Error("protocol") }
+        for entry in offer.history.view_of() {
+            if !valid_version(entry.version) || !note_text(entry.notes) { return .Error("protocol") }
+        }
+        return .Available(move offer)
+    }
+    if line.starts_with("skipped ") && valid_version(line[8..line.len()]) {
+        return .Skipped(line[8..line.len()].clone())
+    }
+    if line.starts_with("deferred ") {
+        let fields = line.split(" ")
+        if fields.len() == 3 && valid_version(fields[1]) &&
+            number(fields[2], 2592000) is .Some(seconds) && seconds > 0 {
+            return .Deferred(fields[1].clone(), seconds)
+        }
+        return .Error("protocol")
+    }
+    match decode(line) {
+        .None => .None
+        .Current => .Current
+        .Available(version) => .Available(Offer { version: move version })
+        .Blocked(version) => .Blocked(move version)
+        .Progress(n) => .Progress(n)
+        .Restart => .Restart
+        .Error(code) => .Error(move code)
+    }
+}
+
+/// Drain notices on UI ticks. No allocation while idle. Only the exact size
+/// of a complete message crosses the pipe boundary. Notes are display text.
+pub fn poll_notice() -> Notice needs { Host } {
+    let n = Host.frame()
+    if n == 0 { return .None }
+    if n > 65536 { Host.release(); return .Error("helper") }
+    let data = std.bytes.Bytes.zeroed(n)
+    if Host.receive(mut data.slice_mut(0, n)) != n { Host.release(); return .Error("helper") }
+    let line = std.bytes.Bytes.into_str(move data) catch {
+        std.Malformed { .. } => { Host.release(); return .Error("protocol") }
+    }
+    let event = decode_notice(line)
+    if !(event is .Progress(_)) { Host.release() }
+    move event
+}

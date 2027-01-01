@@ -5,29 +5,107 @@ fn route(mut app: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) ->
     move cmds
 }
 
-test "each locale lets the user defer or explicitly accept a version" {
+test "each locale lets the user defer, skip or explicitly accept a version" {
     for lang in [dracula.Locale.En, dracula.Locale.ZhHant, dracula.Locale.ZhHans] {
         let app = dracula.App.new(Model { phase: .Available, version: "1.2.3", lang })
-        let scene = ui.Scene.open<Msg>(128, 440.0, 280.0)
+        let scene = ui.Scene.open<Msg>(256, 440.0, 344.0)
         scene.prefer(.Instant)
         let shell = ui.FakeShell {}
         let actions = ui.key("updates").child("actions")
         let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
         assert app.state.request == .None && status(app.state).contains("1.2.3")
-        assert dracula.testing.click(mut scene, mut app, actions.child("later"), draw, route)
-        let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
-        assert app.state.phase == .Idle && app.state.request == .None
-        assert scene.rect_of(actions.child("install")) is .None
-        assert dracula.testing.click(mut scene, mut app, actions.child("check"), draw, route)
-        assert app.state.request == .Check
-        app.state.request = .None
-        app.state.phase = .Available
-        // The real runner invalidates on each incoming helper event.
-        scene.invalidate()
-        let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+        let skip = scene.rect_of(actions.child("skip")) ?? ui.Rect.zero()
+        let later = scene.rect_of(actions.child("later")) ?? ui.Rect.zero()
+        let install = scene.rect_of(actions.child("install")) ?? ui.Rect.zero()
+        assert skip.w > 0.0 && skip.x + skip.w <= later.x && later.x + later.w <= install.x
+        assert install.x + install.w <= 440.0
+        for (key, request) in [("later", Request.Later), ("skip", Request.Skip)] {
+            assert dracula.testing.click(mut scene, mut app, actions.child(key), draw, route)
+            assert app.state.request == request
+            let cmds = ui.Cmds.new<Msg>()
+            update(mut app, .Install, mut cmds)
+            assert app.state.request == request
+            app.state.request = .None
+            app.state.phase = .Saving(request)
+            scene.invalidate()
+            let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+            assert scene.rect_of(actions.child("install")) is .None
+            assert scene.rect_of(actions.child("check")) is .None
+            assert notice(mut app, .Saved, false) is .None
+            assert app.state.phase == (if request == .Later { Phase.Deferred } else { Phase.Skipped })
+            scene.invalidate()
+            let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+            if request == .Later {
+                assert dracula.testing.click(mut scene, mut app, actions.child("check"), draw, route)
+            } else {
+                assert dracula.testing.click(mut scene, mut app, actions.child("undo"), draw, route)
+                assert app.state.request == .Reset
+                app.state.phase = .Saving(.Reset)
+                app.state.request = .None
+                assert notice(mut app, .Saved, false) is .None
+            }
+            assert app.state.request == .Check
+            app.state.request = .None
+            assert notice(mut app, .Available(dracula.updates.Offer { version: "1.2.3" }), false) is .None
+            // The real runner invalidates on each incoming helper event.
+            scene.invalidate()
+            let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+        }
         assert dracula.testing.click(mut scene, mut app, actions.child("install"), draw, route)
         assert app.state.request == .Install && app.state.version == "1.2.3"
     }
+}
+
+test "release notes wrap and scroll independently of the version being installed" {
+    let app = dracula.App.new(Model { phase: .Checking, lang: .ZhHant })
+    let current = std.text.repeat("更新說明\n", 640)
+    let previous = dracula.updates.ReleaseNote { version: "1.2.1", notes: "<b>text only</b>" }
+    let offer = dracula.updates.Offer { version: "1.2.3", notes: move current, history: [move previous] }
+    assert notice(mut app, .Available(move offer), false) is .None
+    assert app.state.request == .None && app.state.page == 1
+    let scene = ui.Scene.open<Msg>(256, 440.0, 344.0)
+    scene.prefer(.Instant)
+    let shell = ui.FakeShell {}
+    let root = ui.key("updates")
+    let body = root.child("status-available")
+    let notes = body.child("notes-1.2.3")
+    let install = root.child("actions").child("install")
+    let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+    let button = scene.rect_of(install) ?? ui.Rect.zero()
+    let panel = scene.rect_of(notes) ?? ui.Rect.zero()
+    assert panel.h > 36.0 && panel.y + panel.h <= button.y
+    assert dracula.testing.scroll(mut scene, mut app, notes, 100.0, draw, route)
+    let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+    assert scene.scroll_of(notes) > 0.0 && (scene.rect_of(install) ?? ui.Rect.zero()).y == button.y
+    let pages = body.child("releases").child("pages")
+    assert dracula.testing.click(mut scene, mut app, pages.child("next"), draw, route)
+    let _ = scene.step_with(app, mut shell, ui.OutlineText {}, draw)
+    assert app.state.page == 2 && app.state.version == "1.2.3"
+    assert scene.rect_of(notes) is .None
+    assert scene.rect_of(body.child("notes-1.2.1").child("text")) is .Some(_)
+    let cmds = ui.Cmds.new<Msg>()
+    update(mut app, .Page(3), mut cmds)
+    assert app.state.page == 2
+    assert dracula.testing.click(mut scene, mut app, install, draw, route)
+    assert app.state.request == .Install && app.state.version == "1.2.3"
+}
+
+test "update suppression, startup rollback and failed saves are distinct" {
+    let app = dracula.App.new(Model {})
+    let cmds = ui.Cmds.new<Msg>()
+    assert notice(mut app, .Skipped("1.2.3"), false) is .None
+    assert app.state.phase == .Skipped && app.state.request == .None
+    assert notice(mut app, .Deferred("1.2.3", 60), false) is .None
+    assert app.state.phase == .Deferred && app.state.request == .None
+    assert notice(mut app, .Blocked("1.2.3"), false) is .None
+    update(mut app, .Reset, mut cmds)
+    update(mut app, .Install, mut cmds)
+    assert app.state.phase == .Blocked && app.state.request == .None
+    app.state.phase = .Saving(.Skip)
+    assert notice(mut app, .Error("helper"), false) is .None
+    assert app.state.phase == .Failed && app.state.error == "helper"
+    assert notice(mut app, .Skipped("1.2.3"), true) == .Some(7)
+    assert notice(mut app, .Deferred("1.2.3", 60), true) == .Some(8)
 }
 
 test "progress does not offer another installation or check" {
@@ -47,4 +125,25 @@ test "progress does not offer another installation or check" {
     update(mut app, .Check, mut cmds)
     assert !app.dark && app.state.request == .None && app.state.percent == 50
     assert status(app.state) == "下載中  50%"
+}
+
+test "scheduled checks leave visible offers and user actions alone" {
+    let schedule = dracula.updates.Schedule.new(10)
+    let s = Model {}
+    schedule.arm(0)
+    for phase in [Phase.Available, Phase.Checking, Phase.Saving(.Skip), Phase.Installing] {
+        s.phase = phase
+        check_due(mut s, mut schedule, 10000000000)
+        assert s.request == .None
+    }
+    s.phase = .Deferred
+    s.request = .Check
+    check_due(mut s, mut schedule, 11000000000)
+    assert s.request == .Check
+    s.request = .None
+    check_due(mut s, mut schedule, 11000000000)
+    assert s.request == .Automatic
+    s.request = .None
+    check_due(mut s, mut schedule, 11000000000)
+    assert s.request == .None
 }

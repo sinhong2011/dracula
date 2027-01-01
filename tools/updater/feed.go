@@ -34,19 +34,21 @@ const (
 )
 
 type Release struct {
-	Format    string `json:"format"`
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Channel   string `json:"channel"`
-	Version   string `json:"version"`
-	OS        string `json:"os"`
-	Arch      string `json:"arch"`
-	Signed    bool   `json:"signed"`
-	WebView   bool   `json:"webView"`
-	File      string `json:"file"`
-	Size      int64  `json:"size"`
-	SHA256    string `json:"sha256"`
-	Expires   int64  `json:"expires"`
+	Format    string        `json:"format"`
+	ID        string        `json:"id"`
+	Name      string        `json:"name"`
+	Channel   string        `json:"channel"`
+	Version   string        `json:"version"`
+	OS        string        `json:"os"`
+	Arch      string        `json:"arch"`
+	Signed    bool          `json:"signed"`
+	WebView   bool          `json:"webView"`
+	File      string        `json:"file"`
+	Size      int64         `json:"size"`
+	SHA256    string        `json:"sha256"`
+	Expires   int64         `json:"expires"`
+	Notes     string        `json:"notes,omitempty"`
+	History   []ReleaseNote `json:"history,omitempty"`
 	signature []byte
 }
 
@@ -171,7 +173,7 @@ func (r Release) validate(c Config) error {
 		strings.ContainsAny(r.File, "/\\%:?#") || strings.IndexFunc(r.File, unicode.IsControl) >= 0 {
 		return errors.New("expected a single ZIP filename")
 	}
-	return nil
+	return r.validateNotes()
 }
 
 func (r Release) verify(c Config) error {
@@ -190,6 +192,10 @@ func (r Release) verify(c Config) error {
 }
 
 func signRelease(c Config, privatePath, archivePath, outputPath string, expires time.Time) error {
+	return signReleaseWithChangelog(c, privatePath, archivePath, outputPath, expires, "")
+}
+
+func signReleaseWithChangelog(c Config, privatePath, archivePath, outputPath string, expires time.Time, changelogPath string) error {
 	if err := validateFeed(c); err != nil {
 		return err
 	}
@@ -242,6 +248,11 @@ func signRelease(c Config, privatePath, archivePath, outputPath string, expires 
 		OS: runtime.GOOS, Arch: runtime.GOARCH, Signed: c.Signed, WebView: c.WebView,
 		File: filepath.Base(archivePath), Size: size, SHA256: hex.EncodeToString(h.Sum(nil)), Expires: expires.Unix(),
 	}
+	if changelogPath != "" {
+		if err := r.addChangelog(changelogPath); err != nil {
+			return fmt.Errorf("changelog: %w", err)
+		}
+	}
 	if err = r.validate(c); err != nil {
 		return err
 	}
@@ -260,6 +271,11 @@ func signRelease(c Config, privatePath, archivePath, outputPath string, expires 
 	if old, err := os.Lstat(outputPath); err == nil {
 		if !old.Mode().IsRegular() || os.SameFile(old, info) || os.SameFile(old, keyInfo) {
 			return errors.New("invalid update metadata destination")
+		}
+		if changelogPath != "" {
+			if src, err := os.Lstat(changelogPath); err != nil || os.SameFile(old, src) {
+				return errors.New("refusing to overwrite changelog")
+			}
 		}
 	} else if !os.IsNotExist(err) {
 		return err

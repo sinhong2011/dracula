@@ -4,24 +4,31 @@ namespace updates
 
 const TITLE: str = "Dracula"
 const CHECK_ON_START: bool = true
+const REMINDER_SECONDS: u64 = 86400
 
 @derive(Copy, Eq)
-enum Phase { Idle, Checking, Current, Available, Installing, Blocked, Unavailable, Failed }
+enum Phase {
+    Idle, Checking, Current, Available, Installing, Blocked, Unavailable, Failed
+    Saving(Request), Deferred, Skipped
+}
 
 @derive(Copy, Eq)
-enum Request { None, Check, Install }
+enum Request { None, Automatic, Check, Install, Skip, Later, Reset }
 
 struct Model {
     lang: dracula.Locale = .En
     phase: Phase = .Idle
     request: Request = .None
     version: str = ""
+    notes: str = ""
+    history: Vec<dracula.updates.ReleaseNote> = []
+    page: u64 = 1
     percent: u64 = 0
     error: str = ""
 }
 
 @derive(Copy)
-enum Msg { Check, Later, Install, Close, Theme, Language(dracula.Locale) }
+enum Msg { Check, Later, Skip, Reset, Page(u64), Install, Close, Theme, Language(dracula.Locale) }
 
 fn status(s: Model) -> str {
     let l = s.lang
@@ -33,7 +40,10 @@ fn status(s: Model) -> str {
         .Available => dracula.tr(l, "Version $version is available", "可更新至 $version", "可更新至 $version")
         .Installing => if s.percent == 100 { dracula.tr(l, "Preparing to restart…", "正在準備重新啟動…", "正在准备重新启动…") }
             else { dracula.tr(l, "Downloading  ${s.percent}%", "下載中  ${s.percent}%", "下载中  ${s.percent}%") }
-        .Blocked => dracula.tr(l, "Version $version was skipped", "已略過版本 $version", "已跳过版本 $version")
+        .Saving(_) => dracula.tr(l, "Saving your choice…", "正在儲存選擇…", "正在保存选择…")
+        .Deferred => dracula.tr(l, "Reminders paused for $version", "已暫停 $version 的提醒", "已暂停 $version 的提醒")
+        .Skipped => dracula.tr(l, "You skipped version $version", "已略過版本 $version", "已跳过版本 $version")
+        .Blocked => dracula.tr(l, "Version $version failed to start", "版本 $version 啟動失敗", "版本 $version 启动失败")
         .Unavailable => dracula.tr(l, "Updater unavailable", "無法啟動更新程式", "无法启动更新程序")
         .Failed => dracula.tr(l, "Update failed", "更新失敗", "更新失败")
     }
@@ -42,9 +52,13 @@ fn status(s: Model) -> str {
 fn detail(s: Model) -> str {
     let l = s.lang
     match s.phase {
-        .Idle | .Checking => dracula.tr(l, "You choose when to install and restart.", "您可以選擇何時安裝更新並重新啟動。", "您可以选择何时安装更新并重新启动。")
+        .Idle | .Checking | .Saving(_) => dracula.tr(l, "You choose when to install and restart.", "您可以選擇何時安裝更新並重新啟動。", "您可以选择何时安装更新并重新启动。")
         .Available => dracula.tr(l, "Save your work before restarting.", "重新啟動前請先儲存工作。", "重新启动前请先保存工作。")
         .Installing => dracula.tr(l, "The app will restart after verification.", "驗證完成後將重新啟動。", "验证完成后将重新启动。")
+        .Deferred => dracula.tr(l, "We’ll remind you when the pause ends. You can still check now.",
+            "暫停結束後會再次提醒您。您也可以立即檢查。", "暂停结束后会再次提醒您。您也可以立即检查。")
+        .Skipped => dracula.tr(l, "Automatic checks will show newer versions. Check now to review this one.",
+            "自動檢查仍會顯示新版本。立即檢查即可再次查看此版本。", "自动检查仍会显示新版本。立即检查即可再次查看此版本。")
         .Blocked => dracula.tr(l, "The previous version was restored. Try again after the next release.",
             "已回復至先前版本，請等候下次更新。", "已恢复到先前版本，请等候下次更新。")
         .Unavailable => dracula.tr(l, "Open a packaged copy with updates enabled.", "請開啟已啟用更新的安裝版本。", "请打开已启用更新的安装版本。")
@@ -53,12 +67,35 @@ fn detail(s: Model) -> str {
     }
 }
 
+// Only the displayed version is laid out. Treat the signed text as plain
+// text and keep its scroll position independent of the install controls.
+fn release_notes(s: Model, mut v: ui.View<Msg>, p: dracula.Palette) {
+    let current = s.page == 1
+    let version = if current { s.version } else { s.history[s.page - 2].version }
+    let title = if current { dracula.tr(s.lang, "What’s new", "更新內容", "更新内容") } else { "v$version" }
+    let line = v.style(ui.Style { bg: .Some(p.line) })
+    v.rect("rule", ui.Box { h: .Fixed(1.0), style: line })
+    v.row("releases", ui.Box { align: .Center, gap: 8.0 }) { mut v =>
+        dracula.paragraph(mut v, p, "heading", title, .Heading)
+        if !s.history.is_empty() {
+            dracula.pagination(mut v, p, "pages", s.page, s.history.len() + 1, s.lang) { n => Msg.Page(n) }
+        }
+    }
+    let slide = dracula.animated(mut v, .Pane, ui.Style {}, true)
+    v.scroll("notes-$version", ui.Box { h: .Fill, style: slide, pad: ui.Insets { right: 14.0 } }) { mut v =>
+        if current { dracula.paragraph(mut v, p, "text", s.notes, .Body) }
+        else { dracula.paragraph(mut v, p, "text", s.history[s.page - 2].notes, .Body) }
+    }
+}
+
 fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
     let p = dracula.palette(app.dark, app.state.lang)
     let lang = app.state.lang
     let phase = app.state.phase
     let surface = dracula.animated(mut v, .Control, ui.Style { bg: .Some(p.canvas) })
-    v.col("updates", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), gap: 16.0, style: surface }) { mut v =>
+    let compact = v.height() < 400.0
+    let pad = if compact { ui.Insets { top: 16.0, bottom: 16.0, left: 24.0, right: 24.0 } } else { ui.Insets.all(24.0) }
+    v.col("updates", ui.Box { h: .Fill, pad, gap: if compact { 12.0 } else { 16.0 }, style: surface }) { mut v =>
         v.row("header", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
             if v.width() >= 520.0 {
                 dracula.label(mut v, p, "section", dracula.tr(lang, "Software update", "軟體更新", "软件更新"), .Heading)
@@ -71,10 +108,13 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
         let step = match phase {
             .Idle => "idle", .Checking => "checking", .Current => "current", .Available => "available",
             .Installing => "installing", .Blocked => "blocked", .Unavailable => "unavailable", .Failed => "failed"
+            .Saving(_) => "saving", .Skipped => "skipped", .Deferred => "deferred"
         }
-        v.col("status-$step", ui.Box { h: .Fill, gap: 10.0, justify: .Center, style: body }) { mut v =>
+        let notes = phase == .Available && !app.state.notes.is_empty()
+        v.col("status-$step", ui.Box { h: .Fill, gap: if compact { 8.0 } else { 10.0 }, justify: if notes { .Start } else { .Center }, style: body }) { mut v =>
             dracula.paragraph(mut v, p, "title", status(app.state), .Title)
             dracula.paragraph(mut v, p, "note", detail(app.state), .Muted)
+            if notes { release_notes(app.state, mut v, p) }
             if phase == .Installing {
                 let size = ui.Size { w: std.f32.max(0.0, v.width() - 48.0), h: 6.0 }
                 dracula.progress(mut v, "progress", "fill", size, p.line, p.accent, app.state.percent.to_f32(), 100.0)
@@ -82,9 +122,17 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
         }
         v.row("actions", ui.Box { h: .Fixed(40.0), align: .Center, justify: .End, gap: 8.0 }) { mut v =>
             if phase == .Available {
-                dracula.action(mut v, p, "later", dracula.tr(lang, "Later", "稍後", "稍后"), .Plain, Msg.Later)
+                let skip = if v.width() < 510.0 { dracula.tr(lang, "Skip", "略過", "跳过") }
+                    else { dracula.tr(lang, "Skip version", "略過此版本", "跳过此版本") }
+                dracula.action(mut v, p, "skip", skip, .Quiet, Msg.Skip)
+                v.rect("space", ui.Box { w: .Fill })
+                dracula.action(mut v, p, "later", dracula.tr(lang, "Remind in 24h", "24 小時後提醒", "24 小时后提醒"), .Plain, Msg.Later)
                 dracula.action(mut v, p, "install", dracula.tr(lang, "Install and restart", "安裝並重新啟動", "安装并重新启动"), .Primary, Msg.Install)
-            } else if phase != .Installing {
+            } else if phase != .Installing && !(phase is .Saving(_)) {
+                if phase == .Deferred || phase == .Skipped {
+                    dracula.action(mut v, p, "undo", dracula.tr(lang, "Undo", "復原", "撤销"), .Quiet, Msg.Reset)
+                    v.rect("space", ui.Box { w: .Fill })
+                }
                 dracula.action(mut v, p, "close", dracula.tr(lang, "Close", "關閉", "关闭"), .Quiet, Msg.Close)
                 if phase != .Checking {
                     dracula.action(mut v, p, "check", dracula.tr(lang, "Check for updates", "檢查更新", "检查更新"), .Primary, Msg.Check)
@@ -95,60 +143,109 @@ fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
 }
 
 fn update(mut app: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    // Accept only one decision before the next helper tick.
+    let phase = app.state.phase
+    let offered = phase == .Available && app.state.request == .None
     match msg {
-        .Check => if app.state.phase != .Installing && app.state.phase != .Checking { app.state.request = .Check }
-        .Install => if app.state.phase == .Available { app.state.request = .Install }
-        .Later => if app.state.phase == .Available { app.state.request = .None; app.state.phase = .Idle }
+        .Check => if app.state.request == .None && phase != .Installing && phase != .Checking && !(phase is .Saving(_)) {
+            app.state.request = .Check
+        }
+        .Install => if offered { app.state.request = .Install }
+        .Later => if offered { app.state.request = .Later }
+        .Skip => if offered { app.state.request = .Skip }
+        .Reset => if app.state.request == .None && (phase == .Deferred || phase == .Skipped) { app.state.request = .Reset }
+        .Page(page) => if offered && page > 0 && page <= app.state.history.len() + 1 { app.state.page = page }
         .Close => cmds.quit()
         .Theme => app.dark = !app.dark
         .Language(locale) => app.state.lang = locale
     }
 }
 
+fn start(mut s: Model) needs { dracula.updates.Host } {
+    let request = s.request
+    s.request = .None
+    match request {
+        .Automatic | .Check => s.phase = if dracula.updates.inspect(request == .Automatic) { .Checking } else { .Unavailable }
+        .Install => {
+            s.percent = 0
+            s.phase = if dracula.updates.install(s.version) { .Installing } else { .Unavailable }
+        }
+        .Skip => s.phase = if dracula.updates.skip(s.version) { .Saving(request) } else { .Unavailable }
+        .Later => s.phase = if dracula.updates.remind(s.version, REMINDER_SECONDS) { .Saving(request) } else { .Unavailable }
+        .Reset => s.phase = if dracula.updates.reset_preferences() { .Saving(request) } else { .Unavailable }
+        .None => {}
+    }
+}
+
+// Only the disposable integration test accepts offers without a click.
+fn notice(mut app: dracula.App<Model>, move event: dracula.updates.Notice, verify: bool) -> Option<u8> {
+    match move event {
+        .None => {}
+        .Current => { if verify { return .Some(3) }; app.state.phase = .Current }
+        .Available(offer) => {
+            app.state.version = move offer.version
+            app.state.notes = move offer.notes
+            app.state.history = move offer.history
+            app.state.page = 1
+            app.state.phase = .Available
+            if verify { app.state.request = .Install }
+        }
+        .Blocked(version) => { if verify { return .Some(4) }; app.state.version = move version; app.state.phase = .Blocked }
+        .Skipped(version) => { if verify { return .Some(7) }; app.state.version = move version; app.state.phase = .Skipped }
+        .Deferred(version, _) => { if verify { return .Some(8) }; app.state.version = move version; app.state.phase = .Deferred }
+        .Saved => {
+            if app.state.phase == .Saving(.Reset) { app.state.request = .Check }
+            else if app.state.phase == .Saving(.Skip) { app.state.phase = .Skipped }
+            else if app.state.phase == .Saving(.Later) { app.state.phase = .Deferred }
+        }
+        .Progress(n) => app.state.percent = n
+        .Error(code) => { if verify { return .Some(5) }; app.state.error = move code; app.state.phase = .Failed }
+        .Restart => return .Some(0)
+    }
+    .None
+}
+
+// Do not replace an open offer, interrupt another operation or override a
+// click queued in the same frame.
+fn check_due(mut s: Model, mut schedule: dracula.updates.Schedule, now_ns: u64) {
+    if s.request != .None || s.phase == .Available || s.phase == .Checking ||
+        s.phase == .Installing || s.phase is .Saving(_) { return }
+    if schedule.take_due(now_ns) { s.request = .Automatic }
+}
+
 fn run(verify: bool) -> u8 needs { dracula.SystemFontHost, ui.WindowHost, dracula.updates.Host } {
     let runner = ui.app.Runner.open<ui.app.Main, Msg>()
     defer runner.close()
     defer dracula.updates.close()
-    let window = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 530.0, height: 300.0, min_width: 440.0, min_height: 280.0, idle_ms: 50 }
+    let window = dracula.Window { fonts: dracula.system_fonts(), title: TITLE, width: 570.0, height: 408.0, min_width: 440.0, min_height: 380.0, idle_ms: 50 }
     let app = dracula.App.new(Model {}, false)
+    let schedule = dracula.updates.Schedule.new(if CHECK_ON_START { 86400u64 } else { 0u64 })
     let first = true
     let confirmed = false
     while dracula.next(mut runner, window, mut app, { _, mut _sh => }, draw, update) {
         // The first successful frame marks startup as healthy. Do not acknowledge
         // from a constructor or before the window has opened.
         if verify && confirmed { return 0 }
+        let now = runner.now_ns()
         if first {
+            schedule.arm(now)
             first = false
             confirmed = dracula.updates.ready()
-            if !confirmed && (CHECK_ON_START || verify) { app.state.request = .Check }
+            if !confirmed && (CHECK_ON_START || verify) { app.state.request = .Automatic }
         }
+        check_due(mut app.state, mut schedule, now)
         let changed = app.state.request != .None
-        match app.state.request {
-            .Check => app.state.phase = if dracula.updates.check() { .Checking } else { .Unavailable }
-            .Install => {
-                app.state.percent = 0
-                app.state.phase = if dracula.updates.install(app.state.version) { .Installing } else { .Unavailable }
-            }
-            .None => {}
+        if changed {
+            start(mut app.state)
+            schedule.arm(now)
         }
-        app.state.request = .None
         for _ in 0..16 {
-            let event = dracula.updates.poll()
+            let event = dracula.updates.poll_notice()
             if event is .None { break }
             changed = true
-            match move event {
-                .None => {}
-                .Current => { if verify { return 3 }; app.state.phase = .Current }
-                .Available(version) => {
-                    app.state.version = move version
-                    app.state.phase = .Available
-                    if verify { app.state.request = .Install }
-                }
-                .Blocked(version) => { if verify { return 4 }; app.state.version = move version; app.state.phase = .Blocked }
-                .Progress(n) => app.state.percent = n
-                .Error(code) => { if verify { return 5 }; app.state.error = move code; app.state.phase = .Failed }
-                .Restart => return 0
-            }
+            if event is .Deferred(_, remaining) { schedule.arm(now, remaining) }
+            if event is .Saved && app.state.phase == .Saving(.Later) { schedule.arm(now, REMINDER_SECONDS) }
+            if notice(mut app, move event, verify) is .Some(exit) { return exit }
         }
         if verify && app.state.phase == .Unavailable { return 6 }
         if changed { runner.invalidate_all(); runner.wake_now() }
