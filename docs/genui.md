@@ -101,20 +101,13 @@ Parse a complete assistant reply into [native Dracula controls](https://github.c
 
 ## Run the example
 
-Use a checkout of [main](https://github.com/sinhong2011/dracula/tree/main) with Blood 0.0.26. The [hybrid example](https://github.com/sinhong2011/dracula/blob/main/examples/hybrid/main.blood) uses two recorded replies. Choose **Compare with last week**, then **Show daily totals**. The chart and native summary change together. No API key is needed.
+Use a checkout of [main](https://github.com/sinhong2011/dracula/tree/main) with Blood 0.0.30. The [hybrid example](https://github.com/sinhong2011/dracula/blob/main/examples/hybrid/main.blood) uses two recorded replies. Choose **Compare with last week**, then **Show daily totals**. The chart and native summary change together. No API key is needed.
 
-To verify the installed browser engine from a source checkout, run `./tools/hybrid_smoke.ps1` in a desktop session. It creates a disposable app, loads the daily, weekly and daily charts in sequence, and exits with an error if the preview is unavailable. The [Linux window test](../tools/linux_web_window_test.py) also clicks both native actions and checks the chart pixels.
+To verify the installed browser engine from a source checkout, run `blood run tools/desktop_smoke.blood -- /absolute/path/to/dracula hybrid` in a desktop session. It creates a disposable app, loads the daily, weekly and daily charts in sequence, and exits with an error if the preview is unavailable. The [Linux window test](../tools/linux_web_window_test.py) also clicks both native actions and checks the chart pixels.
 
-To start your own project with the same layout, run `./dracula.ps1 new ../VisualReplies --template hybrid --run` in PowerShell 7 after preparing the desktop dependencies below.
+To start your own project with the same layout, run `dracula new ../VisualReplies --template hybrid --run` after preparing the desktop dependencies below.
 
-On Windows x64, use PowerShell 7 in a Visual Studio x64 developer shell with LLVM available. The [optional SDK helper](https://github.com/sinhong2011/dracula/blob/main/tools/webview2.ps1) prepares the headers and stages the loader and notices next to the executable. Keep the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) installed on the machine running the preview.
-
-```powershell
-$env:BLOOD_CACHE_DIR = Join-Path $env:LOCALAPPDATA 'Dracula\cache\webview2'
-./tools/webview2.ps1 -Destination (Join-Path $PWD 'bin')
-blood build hybrid.main -o ./bin/hybrid.exe --frozen
-./bin/hybrid.exe
-```
+On Windows x64, install the Visual Studio C++ tools and LLVM. The native CLI downloads and verifies the pinned WebView2 SDK, then stages its loader and notices beside the executable. Keep the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) installed.
 
 On macOS, install Xcode Command Line Tools. The preview uses [WKWebView](https://developer.apple.com/documentation/webkit/wkwebview).
 

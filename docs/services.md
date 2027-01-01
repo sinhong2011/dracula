@@ -1,15 +1,15 @@
 # Native service plugins
 
-The [file monitor](../examples/services/main.blood) runs a file watcher and a tray icon in one native window. The embedded page can ask for the latest change. It cannot select a path, read the file or control the tray. Use a checkout of `main` with Blood 0.0.26 and PowerShell 7. The v0.5.0 download predates this example.
+The [file monitor](../examples/services/main.blood) runs a file watcher and a tray icon in one native window. The embedded page can ask for the latest change. It cannot select a path, read the file or control the tray. Use a checkout of `main` with Blood 0.0.30. The v0.5.0 download predates this example.
 
 For database-backed apps, try the [SQLite notes template](sqlite.md). Its WebView can list the current page and move a visible note. It cannot choose a database or run SQL. The same [native package](../pkg/dracula_sqlite/sqlite.blood) also works without a WebView.
 
 ## Run the monitor
 
-```powershell
-./dracula.ps1 new ../FileMonitor --template services
-Set-Location ../FileMonitor
-./dracula.ps1 run
+```sh
+dracula new ../FileMonitor --template services
+cd ../FileMonitor
+dracula run
 ```
 
 In a second terminal, open the new project directory. Create a new `notes.txt`, save an edit, then remove the file you created. Allow a moment between changes. Both rows should show **created**, **modified** and **removed** with matching sequence numbers. **Refresh** asks Blood for the current status without advancing the count. If a tray icon is available, select **Hide window** and use **Show monitor** to bring it back. Quit from the window or the tray.
@@ -18,10 +18,10 @@ The template uses the process working directory. A packaged program can start el
 
 For an existing managed project, run the commands you need from the framework checkout. The watcher can run on its own.
 
-```powershell
-./dracula.ps1 add watch --project ../MyApp
-./dracula.ps1 add tray --project ../MyApp
-./dracula.ps1 add web --project ../MyApp
+```sh
+dracula add watch --project ../MyApp
+dracula add tray --project ../MyApp
+dracula add web --project ../MyApp
 ```
 
 Keep the packages on the same revision. The optional service packages use the `dracula` core. If you manage package sources yourself, include that dependency and provide the corresponding Blood host effects. See the [WebView prerequisites](bridge.md#run-the-example) for platform setup.
@@ -71,9 +71,8 @@ These checks govern initialization and WebView routing. Native adapters are trus
 
 ## Verify a packaged app
 
-Run these checks from the checkout. The last command requires an interactive desktop with a tray and WebView. It works in a temporary project, verifies the archive checksum and launches the extracted executable.
+Run this check from the checkout. It requires an interactive desktop with a tray and WebView. It works in a temporary project, verifies the archive checksum and launches the extracted executable.
 
-```powershell
-./tools/watch_add_tests.ps1 -Build
-./tools/services_smoke.ps1
+```sh
+blood run tools/desktop_smoke.blood -- /absolute/path/to/dracula services
 ```

@@ -2,7 +2,7 @@
 
 > Expand or hide file details under one heading.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L204)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L204)
 
 ## Installation
 
@@ -10,8 +10,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.collapsible

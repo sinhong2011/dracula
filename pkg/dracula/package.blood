@@ -4,7 +4,9 @@ Package {
     caps: []
     ffi: Ffi {
         symbols: ["dracula_linux_font"]
-        linux: Link { c_sources: ["font_linux.c"], libs: ["fontconfig"] }
+        links: [
+            Link { target: "linux", c_sources: ["font_linux.c"], libs: ["fontconfig"] }
+        ]
     }
     deps: [
         Dep { name: "motion", source: .Blood }

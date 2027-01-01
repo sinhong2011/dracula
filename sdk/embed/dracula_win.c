@@ -29,6 +29,19 @@ static float scale_of(HWND hwnd) {
     return dpi ? (float)dpi / 96.f : 1.f;
 }
 
+// Match Blood's native Windows host: user-selected lines or characters per
+// notch, or 7/8 of the logical viewport when Windows requests page scrolling.
+static float wheel_points(int delta, UINT units, float viewport) {
+    if (!delta || !units) return 0.f;
+    float ticks = (float)delta / WHEEL_DELTA;
+    if (units == WHEEL_PAGESCROLL) {
+        float points = ticks * 0.875f * (viewport > 16384.f ? 16384.f : viewport);
+        if (points > -1.f && points < 1.f) return delta < 0 ? -1.f : 1.f;
+        return points;
+    }
+    return ticks * (units > 100 ? 100 : units) * (100.f / 3.f);
+}
+
 static uint32_t modifiers(void) {
     return ((GetKeyState(VK_CONTROL) & 0x8000) ? D_CTRL : 0) |
            ((GetKeyState(VK_MENU) & 0x8000) ? D_OPT : 0) |
@@ -211,10 +224,24 @@ static LRESULT CALLBACK view_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         case WM_MOUSEHWHEEL: {
             POINT pt = {GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
             if (!ScreenToClient(hwnd, &pt)) break;
-            float delta = GET_WHEEL_DELTA_WPARAM(wp) * (24.f / WHEEL_DELTA);
+            BOOL horizontal = msg == WM_MOUSEHWHEEL;
+            UINT units = 0;
+            UINT action = horizontal ? SPI_GETWHEELSCROLLCHARS : SPI_GETWHEELSCROLLLINES;
+            if (!SystemParametersInfoW(action, 0, &units, 0)) units = horizontal ? 1 : 3;
+            int raw = GET_WHEEL_DELTA_WPARAM(wp);
+            uint32_t flags = raw % WHEEL_DELTA ? D_WHEEL_PRECISE : D_WHEEL_NOTCH;
             float s = scale_of(hwnd);
-            dracula_input(c->view, D_WHEEL, pt.x / s, pt.y / s, msg == WM_MOUSEHWHEEL ? delta : 0,
-                          msg == WM_MOUSEWHEEL ? -delta : 0, 0, modifiers(), "");
+            float viewport = 0;
+            if (units == WHEEL_PAGESCROLL) {
+                RECT bounds;
+                if (!GetClientRect(hwnd, &bounds)) break;
+                viewport = (horizontal ? bounds.right : bounds.bottom) / s;
+                flags |= D_WHEEL_PAGE;
+            }
+            float delta = wheel_points(raw, units, viewport);
+            if (delta != 0.f)
+                dracula_input(c->view, D_WHEEL, pt.x / s, pt.y / s, horizontal ? delta : 0,
+                              horizontal ? 0 : -delta, flags, modifiers(), "");
             return 0;
         }
         case WM_GETDLGCODE: return DLGC_WANTARROWS | DLGC_WANTTAB | DLGC_WANTCHARS;

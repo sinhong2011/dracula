@@ -1,0 +1,349 @@
+/// Inspect the pinned compiler's cache without creating a store, lock or directory.
+namespace dracula_cli
+
+@derive(std.Json)
+struct CacheUsage {
+    path: str
+    bytes: u64 = 0
+    files: u64 = 0
+}
+
+@derive(std.Json)
+struct CurrentCache {
+    path: str
+    bytes: u64
+    files: u64
+    stores: u64
+}
+
+@derive(std.Json)
+struct CacheStats {
+    root: str
+    workspace: str
+    database_override: Option<str>
+    current: CurrentCache
+    workspaces: CacheUsage
+    objects: CacheUsage
+    packages: CacheUsage
+    toolchain: CacheUsage
+    standard_library: CacheUsage
+}
+
+priv fn cache_equal(a: str, b: str) -> bool {
+    if std.path.host_flavor() is .Windows { std.text.eq_ignore_ascii_case(a, b) } else { a == b }
+}
+
+priv fn cache_base() -> str needs { std.sys.Env } fails { std.Malformed } {
+    let root = std.sys.Env.var_strict("BLOOD_CACHE_DIR")? ?? ""
+    if !root.is_empty() { return root }
+    let win = std.path.host_flavor() is .Windows
+    if win {
+        let local = std.sys.Env.var_strict("LOCALAPPDATA")? ?? ""
+        if !local.is_empty() { return cli_join(cli_join(local, "blood"), "cache") }
+    } else {
+        let xdg = std.sys.Env.var_strict("XDG_CACHE_HOME")? ?? ""
+        if std.path.is_abs_in(.Posix, xdg) { return cli_join(xdg, "blood") }
+    }
+    let home = std.sys.Env.var_strict(if win { "USERPROFILE" } else { "HOME" })? ?? ""
+    if home.is_empty() { return "" }
+    cli_join(cli_join(home, ".cache"), "blood")
+}
+
+priv fn cache_path(path: str, workspace: str) -> str needs { std.sys.Env } fails { std.sys.IoError, std.Malformed } {
+    let flavor = std.path.host_flavor()
+    let full = std.path.normalize_in(flavor, path)
+    let win = flavor is .Windows
+    let home = std.sys.Env.var_strict(if win { "USERPROFILE" } else { "HOME" })? ?? ""
+    let temp = std.sys.Env.var_strict(if win { "TEMP" } else { "TMPDIR" })? ?? "/tmp"
+    if !std.path.is_abs_in(flavor, path) || path.trim() != path || std.path.is_root_in(flavor, full) ||
+        (win && (path.len() < 3 || !std.text.is_ascii_alpha(path.byte(0)) || path.byte(1) != ':')) ||
+        cache_equal(full, std.path.normalize_in(flavor, home)) || cache_equal(full, std.path.normalize_in(flavor, temp)) ||
+        cache_equal(full, workspace) || std.path.is_under_in(flavor, full, workspace) || std.path.is_under_in(flavor, workspace, full) {
+        fail std.sys.IoError { kind: .Invalid, path: path.clone() }
+    }
+    for part in path.replace("\\", "/").split("/") {
+        if part == "." || part == ".." { fail std.sys.IoError { kind: .Invalid, path: path.clone() } }
+    }
+    full
+}
+
+priv fn cache_stat(path: str) -> Option<std.sys.Stat> needs { std.sys.Fs } fails { std.sys.IoError } {
+    match try std.sys.Fs.lstat(path) {
+        .Ok(info) => .Some(info)
+        .Err(e) => {
+            if e.kind is .NotFound { return .None }
+            fail e
+        }
+    }
+}
+
+priv fn cache_directory(path: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    let .Some(info) = cache_stat(path)? else { return false }
+    if !(info.kind is .Dir) { fail std.sys.IoError { kind: .NotDir, path: path.clone() } }
+    true
+}
+
+// Never enqueue a link, and recheck every directory before listing it.
+priv fn cache_measure(path: str) -> CacheUsage needs { std.sys.Fs } fails { std.sys.IoError } {
+    let usage = CacheUsage { path: path.clone() }
+    if path.is_empty() { return usage }
+    let stack: Vec<str> = [path.clone()]
+    loop {
+        let .Some(dir) = (try stack.pop()).ok() else { break }
+        if !cache_directory(dir)? { continue }
+        for entry in std.sys.Fs.list(dir)? {
+            if entry.kind is .Dir { stack.push(cli_join(dir, entry.name)) }
+            else if entry.kind is .File {
+                let .Some(info) = cache_stat(cli_join(dir, entry.name))? else { continue }
+                if info.kind is .File {
+                    usage.files += 1
+                    usage.bytes += info.len
+                }
+            }
+        }
+    }
+    usage
+}
+
+priv fn cache_owner(bytes: [u8], workspace: str) -> bool needs { std.sys.Fs } fails { std.json.Bad } {
+    let cursor = std.json.Cursor.new(bytes)
+    if cursor.field("version")?.as_u64()? != 1 || cursor.field("kind")?.as_u64()? != 0 { return false }
+    cursor.field("slot")?.as_null()?
+    let recorded = cursor.field("physical_path")?.as_str()?
+    if cache_equal(recorded,workspace) { return true }
+    // Windows may launch from an 8.3 spelling of the physical directory.
+    // Accept an alias only if both names refer to the same local directory.
+    if !(std.path.host_flavor() is .Windows) || !vs_root(recorded) || !vs_root(workspace) ||
+        (!recorded.contains("~") && !workspace.contains("~")) { return false }
+    let .Some(a) = (try std.sys.Fs.lstat(recorded)).ok() else { return false }
+    let .Some(b) = (try std.sys.Fs.lstat(workspace)).ok() else { return false }
+    a.kind is .Dir && b.kind is .Dir && a.file_id() is .Some(_) && a.file_id() == b.file_id()
+}
+
+priv fn cache_slot(name: str) -> bool {
+    if name.len() != 32 { return false }
+    for b in std.bytes.of_str(name) {
+        if !std.text.is_ascii_hexdigit(b) || std.text.is_ascii_upper(b) { return false }
+    }
+    true
+}
+
+priv fn cache_current(ws: str, workspace: str) -> CacheUsage needs { std.sys.Fs } fails { std.sys.IoError } {
+    let found = ""
+    if cache_directory(ws)? {
+        for slot in std.sys.Fs.list(ws)? {
+            if !(slot.kind is .Dir) || !cache_slot(slot.name) { continue }
+            let dir = cli_join(ws, slot.name)
+            if !cache_directory(dir)? { continue }
+            let store = cli_join(dir, "f52")
+            if !cache_directory(store)? { continue }
+            let origin = cli_join(dir, "origin")
+            let .Some(bytes) = (try std.sys.Fs.read_regular_bounded_nofollow(origin, 65536)).ok() else { continue }
+            if (try cache_owner(bytes.view_of(), workspace)).ok() != .Some(true) { continue }
+            if !found.is_empty() { fail std.sys.IoError { kind: .Invalid, path: ws.clone() } }
+            found = move store
+        }
+    }
+    cache_measure(found)?
+}
+
+priv fn cache_read(workspace: str) -> CacheStats needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let root = cache_path(cache_base()?, workspace)?
+    let version = cli_join(root, "v1")
+    let ws = cli_join(version, "ws")
+    let _ = cache_directory(root)?
+    let _ = cache_directory(version)?
+    let obj = std.sys.Env.var_strict("BLOOD_OBJ_CACHE")? ?? ""
+    let pkg = std.sys.Env.var_strict("BLOOD_PKG_CACHE")? ?? ""
+    let objects = match obj.trim() {
+        "0" | "off" | "none" => ""
+        "" => cli_join(root, "objs")
+        _ => cache_path(obj, workspace)?
+    }
+    let packages = if pkg.is_empty() { cli_join(version, "pkgs") } else { cache_path(pkg, workspace)? }
+    let current = cache_current(ws, workspace)?
+    let count = if current.path.is_empty() { 0u64 } else { 1u64 }
+    CacheStats {
+        root: root.clone(), workspace: workspace.clone(), database_override: std.sys.Env.var_strict("BLOOD_DB")?,
+        current: CurrentCache { path: current.path.clone(), stores: count, bytes: current.bytes, files: current.files },
+        workspaces: cache_measure(ws)?, objects: cache_measure(objects)?, packages: cache_measure(packages)?,
+        toolchain: cache_measure(cli_join(root, "toolchain"))?, standard_library: cache_measure(cli_join(root, "k2-std"))?
+    }
+}
+
+priv fn cache_line(label: str, usage: CacheUsage) -> str {
+    let size = std.text.fmt_f64_fixed(usage.bytes.to_f64() / 1048576.0, 2)
+    let path = if !usage.path.is_empty() { usage.path.clone() }
+        else if label == "objects" { "disabled" } else { "no store" }
+    "$label  $size MiB  ${usage.files} files  $path\n"
+}
+
+fn native_cache_stats(root: str, json: bool) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let stats = cache_read(root)?
+    if json {
+        let text = std.json.encode(stats)
+        std.sys.Stdio.write_out("$text\n")?
+        return 0u8
+    }
+    let out = "Blood cache  ${stats.root}\nWorkspace    $root\n"
+    if stats.database_override is .Some(db) { out.push("Default stores only. BLOOD_DB override excluded: $db\n") }
+    out.push(cache_line("current", CacheUsage { path: stats.current.path.clone(), bytes: stats.current.bytes, files: stats.current.files }))
+    out.push(cache_line("workspaces", stats.workspaces))
+    out.push(cache_line("objects", stats.objects))
+    out.push(cache_line("packages", stats.packages))
+    out.push(cache_line("toolchain", stats.toolchain))
+    out.push(cache_line("standard_library", stats.standard_library))
+    out.push("Workspaces includes the current store.\n")
+    std.sys.Stdio.write_out(out)?
+    0u8
+}
+
+@derive(std.Json)
+struct CleanReport {
+    ok: bool = true
+    scope: str
+    dry_run: bool
+    freed_bytes: u64
+    removed_entries: u64
+    skipped_busy_stores: u64 = 0
+}
+
+priv fn prune_report(bytes: [u8]) -> CleanReport fails { std.json.Bad } {
+    let c = std.json.Cursor.new(bytes)
+    CleanReport { scope: "all", ok: c.field("ok")?.as_bool()? && !c.field("skipped_busy")?.as_bool()?,
+        dry_run: c.field("dry_run")?.as_bool()?, freed_bytes: c.field("freed_bytes")?.as_u64()?,
+        removed_entries: c.field("removed_entries")?.as_u64()?, skipped_busy_stores: c.field("skipped_busy_stores")?.as_u64()? }
+}
+
+// Blood's explicit prune also includes downloaded packages. Preserve them by
+// using a private absent package-cache path for this invocation only.
+priv fn prune_shared(stats: CacheStats, dry: bool) -> Option<CleanReport>
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let .Some(exe) = native_compiler()? else { return .None }
+    let args: Vec<str> = ["cache","prune","--max-gb","0","--json"]
+    if dry { args.push("--dry-run") }
+    let env: Vec<str> = []
+    for line in child_settings([], "")? {
+        let .Some(pair) = (try std.text.split_once(line,"=")).ok() else { continue }
+        if !std.text.eq_ignore_ascii_case(pair.before,"BLOOD_PKG_CACHE") { env.push(line.clone()) }
+    }
+    let (pid, nonce) = std.sys.Fs.temp_seed(stats.root)
+    let isolated = cli_join(stats.root,".dracula-unused-$pid-$nonce")
+    if file_state(isolated)? is .Some(_) { return .None }
+    env.push("BLOOD_PKG_CACHE=$isolated")
+    let result = std.sys.Process.run_status(std.sys.Command {
+        program: move exe, args: move args, env: .Some(move env), cwd: stats.workspace.clone(),
+        stdout: .Capture, stderr: .Inherit, timeout_ns: 0u64
+    })?
+    if !(result.status is .Code { code: 0u8 }) { return .None }
+    (try prune_report(std.bytes.of_str(result.stdout))).ok()
+}
+
+priv fn cache_verify_store(path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let dirs: Vec<str> = [path.clone()]
+    loop {
+        let .Some(dir) = (try dirs.pop()).ok() else { break }
+        if !plain_dir(dir)? { fail std.sys.IoError { kind: .NotDir, path: dir.clone() } }
+        for entry in std.sys.Fs.list(dir)? {
+            let child = cli_join(dir,entry.name)
+            if entry.kind is .Dir { dirs.push(move child) }
+            else if !(entry.kind is .File) || !plain_file(child)? {
+                fail std.sys.IoError { kind: .Invalid, path: move child }
+            }
+        }
+    }
+}
+
+priv fn cache_hold(path: str) -> std.os.Fd from {} needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path,.ReadWriteNoFollow)?
+    errdefer std.sys.Fs.close_quiet(move fd)
+    std.sys.Fs.lock(fd,.ExclusiveNonBlocking)?
+    let st = std.sys.Fs.stat_fd(fd)?
+    if !(st.kind is .File) || st.nlink > 1 || st.file_id() != std.sys.Fs.lstat(path)?.file_id() {
+        fail std.sys.IoError { kind: .Invalid, path: path.clone() }
+    }
+    move fd
+}
+
+priv fn cache_retire(stats: CacheStats) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let flavor = std.path.host_flavor()
+    let store = stats.current.path
+    let slot = std.path.parent_in(flavor,store) ?? ""
+    let id = std.path.file_name_in(flavor,slot) ?? ""
+    let locks = cli_join(stats.root,"v1/locks")
+    if !cache_slot(id) || !plain_dir(locks)? || !plain_dir(slot)? || !plain_dir(store)? ||
+        !cache_equal(store,cli_join(cli_join(stats.workspaces.path,id),"f52")) {
+        fail std.sys.IoError { kind: .Invalid, path: store.clone() }
+    }
+    let lock = cache_hold(cli_join(locks,"$id.lock"))?
+    defer std.sys.Fs.close_quiet(move lock)
+    let retired = retire_name(stats)?
+    if flavor is .Windows { std.sys.Fs.rename(store,retired)? }
+    cache_verify_store(retired)?
+    std.sys.Fs.remove_tree(retired)?
+}
+
+priv fn retire_name(stats: CacheStats) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let flavor = std.path.host_flavor()
+    let store = stats.current.path
+    let slot = std.path.parent_in(flavor,store) ?? ""
+    let lease = cache_hold(cli_join(store,".prune.lock"))?
+    defer std.sys.Fs.close_quiet(move lease)
+    let origin = std.sys.Fs.read_regular_bounded_nofollow(cli_join(slot,"origin"),65536)?
+    if (try cache_owner(origin.view_of(),stats.workspace)).ok() != .Some(true) {
+        fail std.sys.IoError { kind: .Invalid, path: slot.clone() }
+    }
+    cache_verify_store(store)?
+    let (pid,nonce) = std.sys.Fs.temp_seed(slot)
+    let name = cli_join(slot,".dracula-clean-$pid-$nonce")
+    if file_state(name)? is .Some(_) { fail std.sys.IoError { kind: .Invalid, path: name.clone() } }
+    // NTFS requires closing the inner lease before renaming the directory.
+    if !(flavor is .Windows) { std.sys.Fs.rename(store,name)? }
+    move name
+}
+
+fn cache_command(args: Vec<str>) -> u8
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    if args.len() == 0 || (args[0] != "clean" && args[0] != "stats") { return 2 }
+    let clean = args[0] == "clean"
+    let dry = false
+    let all = false
+    let rest: Vec<str> = []
+    for i in 1u64..args.len() {
+        if clean && args[i] == "--dry-run" { dry = true }
+        else if clean && args[i] == "--all" { all = true }
+        else { rest.push(args[i].clone()) }
+    }
+    let .Some(o) = parse_options("stats",rest) else { return 2 }
+    let dir = workspace_dir(o.project)?
+    if dir.is_empty() { std.sys.Stdio.eprintln("Missing workspace.blood."); return 1 }
+    if !clean { return native_cache_stats(dir,o.json)? }
+    if !(std.sys.Env.var("BLOOD_DB") ?? "").is_empty() {
+        std.sys.Stdio.eprintln("Unset BLOOD_DB before cleaning default caches.")
+        return 1
+    }
+    let stats = cache_read(dir)?
+    let ws = stats.workspaces.path
+    for shared in [stats.objects.path.clone(),stats.packages.path.clone()] {
+        if !shared.is_empty() && (cache_equal(shared,ws) || std.path.is_under_in(std.path.host_flavor(),ws,shared) ||
+            std.path.is_under_in(std.path.host_flavor(),shared,ws)) {
+            std.sys.Stdio.eprintln("A shared cache overlaps workspace stores.")
+            return 1
+        }
+    }
+    let result = CleanReport { scope: "workspace", dry_run: dry, freed_bytes: stats.current.bytes, removed_entries: stats.current.files }
+    if all {
+        let .Some(report) = prune_shared(stats,dry)? else { std.sys.Stdio.eprintln("Unable to prune the shared cache."); return 1 }
+        if !report.ok { std.sys.Stdio.eprintln("Blood cache busy."); return 1 }
+        result = move report
+    } else if !dry && stats.current.stores != 0 {
+        cache_retire(stats)?
+    }
+    if o.json { std.sys.Stdio.write_out("${std.json.encode(result)}\n")? }
+    else {
+        let verb = if dry { "Would remove" } else { "Removed" }
+        std.sys.Stdio.write_out("$verb ${result.removed_entries} entries (${result.freed_bytes} bytes) from ${result.scope} cache. Busy stores skipped: ${result.skipped_busy_stores}.\n")?
+    }
+    0
+}

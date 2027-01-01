@@ -1,0 +1,189 @@
+/// Version 1 bundles declared files. Version 2 invokes the kit's pinned module worker.
+namespace dracula_cli
+
+struct ManagedBundle {
+    root: str
+    remaining: u64 = 524288
+    paths: std.BTreeMap<str, bool>
+}
+
+fn managed_component(name: str) -> bool {
+    if name.is_empty() || name.ends_with(".") || name.ends_with(" ") { return false }
+    for i in 0u64..name.len() {
+        let c = name.byte(i)
+        if c < 32 || c == 127 || c == '\\' || c == ':' || c == '*' || c == '?' || c == '"' || c == '<' || c == '>' || c == '|' { return false }
+    }
+    let base = std.text.ascii_upper_str(std.text.trim_end(name.split(".")[0]))
+    if has_flag(["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"], base) { return false }
+    if base.starts_with("COM") || base.starts_with("LPT") {
+        let tail = base[3..base.len()]
+        if (tail.len() == 1 && std.text.is_ascii_digit(tail.byte(0))) || tail == "¹" || tail == "²" || tail == "³" { return false }
+    }
+    true
+}
+
+fn managed_resource(mut pack: ManagedBundle, path: str) -> Vec<u8>
+    needs { std.sys.Fs } fails { ManagedError, std.sys.IoError } {
+    if !path.starts_with("web/") { fail ManagedError { reason: "Expected a relative path under web/: $path." } }
+    let key = std.text.ascii_lower_str(path)
+    if pack.paths.contains(key) || pack.paths.len() >= 128 {
+        fail ManagedError { reason: "Duplicate WebUI file or more than 128 files at $path." }
+    }
+    pack.paths.insert(key, true)
+    let full = pack.root.clone()
+    for name in path.split("/") {
+        if !managed_component(name) || !managed_dir(full)? { fail ManagedError { reason: "Unsafe WebUI path $path." } }
+        full = cli_join(full, name)
+    }
+    let bytes = managed_bytes(full, pack.remaining)?
+    pack.remaining -= bytes.len()
+    move bytes
+}
+
+fn managed_list(mut pack: ManagedBundle, list: std.json.Value, separator: str) -> str
+    needs { std.sys.Fs } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let .List { items } = list else { fail ManagedError { reason: "Expected an array of WebUI file paths." } }
+    let parts: Vec<str> = []
+    for i in 0u64..list.len() {
+        let .Some(path) = items[i].as_str() else { fail ManagedError { reason: "Expected a WebUI file path." } }
+        let bytes = managed_resource(mut pack, path)?
+        parts.push(managed_text(bytes.view_of())?)
+    }
+    std.text.join(parts, separator)
+}
+
+fn managed_image(mut pack: ManagedBundle, path: str) -> str needs { std.sys.Fs } fails { ManagedError, std.sys.IoError } {
+    let ext = std.text.ascii_lower_str(std.path.extension_in(.Posix, path) ?? "")
+    let mime = match ext {
+        "png" => "image/png"
+        "gif" => "image/gif"
+        "jpg" | "jpeg" => "image/jpeg"
+        "svg" => "image/svg+xml"
+        "webp" => "image/webp"
+        "avif" => "image/avif"
+        _ => fail ManagedError { reason: "Unsupported image at $path." }
+    }
+    let data = managed_resource(mut pack, path)?
+    if data.is_empty() { fail ManagedError { reason: "Empty WebUI image at $path." } }
+    "data:$mime;base64,${std.enc.base64_str(data.view_of(), .Standard)}"
+}
+
+fn managed_expand(text: str, urls: std.BTreeMap<str, str>, max: u64) -> str fails { ManagedError } {
+    let result = ""
+    let i = 0u64
+    loop {
+        let .Some(start) = (try std.text.find_from(text, "{{asset:", i)).ok() else { break }
+        let .Some(end) = (try std.text.find_from(text, "}}", start + 8)).ok() else {
+            fail ManagedError { reason: "Unclosed WebUI asset placeholder." }
+        }
+        let key = text[start + 8..end]
+        let .Some(url) = urls.get_view(key) else { fail ManagedError { reason: "Unknown WebUI asset $key." } }
+        if result.len() + start - i + url.len() > max { fail ManagedError { reason: "Expanded WebUI exceeds 512 KiB." } }
+        result.push(text[i..start])
+        result.push(url)
+        i = end + 2
+    }
+    if result.len() + text.len() - i > max { fail ManagedError { reason: "Expanded WebUI exceeds 512 KiB." } }
+    result.push(text[i..text.len()])
+    move result
+}
+
+fn managed_tags(html: str) -> bool {
+    let source = std.text.ascii_lower_str(html)
+    let i = 0u64
+    while i < source.len() {
+        let .Some(tag) = (try std.text.find_from(source, "<", i)).ok() else { break }
+        i = tag + 1
+        while i < source.len() && source.byte(i) <= 32 { i += 1 }
+        if i < source.len() && source.byte(i) == '/' { i += 1 }
+        while i < source.len() && source.byte(i) <= 32 { i += 1 }
+        let start = i
+        while i < source.len() && std.text.is_ascii_alpha(source.byte(i)) { i += 1 }
+        if i < source.len() && source.byte(i) > 32 && source.byte(i) != '/' && source.byte(i) != '>' { continue }
+        if source[start..i] == "style" || source[start..i] == "script" { return true }
+    }
+    false
+}
+
+fn managed_namespace(manifest: str) -> str fails { ManagedError } {
+    let entry = manifest_value(manifest, "entry")
+    if !entry.ends_with(".main") { fail ManagedError { reason: "Expected a Blood entry ending in .main." } }
+    for name in entry.split(".") {
+        if name.is_empty() || std.text.is_ascii_digit(name.byte(0)) { fail ManagedError { reason: "Invalid Blood entry." } }
+        for i in 0u64..name.len() {
+            if !std.text.is_ascii_alnum(name.byte(i)) && name.byte(i) != '_' { fail ManagedError { reason: "Invalid Blood entry." } }
+        }
+    }
+    entry[0..entry.len()-5].clone()
+}
+
+struct ManagedPage { source: str, html: str, css: str, js: str }
+
+fn managed_page(home: str, root: str, folder: str, doc: std.json.Value) -> ManagedPage
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let version = managed_field(doc, "version")?.as_u64() ?? 0
+    let _ = match version {
+        1 => managed_keys(doc, ["version","html","styles","scripts"], ["assets"])?
+        2 => managed_keys(doc, ["version","html","entry"], ["assets"])?
+        _ => fail ManagedError { reason: "Expected WebUI manifest version 1 or 2." }
+    }
+    let ns = managed_namespace(managed_read(cli_join(folder, "package.blood"), 65536)?)?
+    let pack = ManagedBundle { root: root.clone(), paths: std.BTreeMap.new() }
+    let bytes = managed_resource(mut pack, managed_str(doc, "html")?)?
+    let html = managed_text(bytes.view_of())?
+    if html.trim().is_empty() || managed_tags(html) { fail ManagedError { reason: "Expected non-empty HTML without script or style tags." } }
+    let (css, js) = if version == 2 {
+        managed_modules(home, root, managed_str(doc, "entry")?)?
+    } else {
+        let styles = managed_list(mut pack, managed_field(doc, "styles")?, "\n")?
+        let scripts = managed_list(mut pack, managed_field(doc, "scripts")?, "\n;\n")?
+        (styles, scripts)
+    }
+    let lower = std.text.ascii_lower_str(js)
+    if lower.contains("</script") || std.text.ascii_lower_str(css).contains("</style") ||
+        ((try std.text.split_once(lower, "<!--")).ok() is .Some(pair) && pair.after.contains("<script")) {
+        fail ManagedError { reason: "Unsafe closing tag or ambiguous script escape in WebUI." }
+    }
+    let urls: std.BTreeMap<str, str> = std.BTreeMap.new()
+    if doc.get_view("assets") is .Some(assets) {
+        for key in managed_keys(assets, [], [])? {
+            let url = managed_image(mut pack, managed_str(assets, key)?)?
+            urls.insert(key.clone(), url)
+        }
+    }
+    if js.len() > 524288 { fail ManagedError { reason: "WebUI exceeds 512 KiB." } }
+    let body = managed_expand(html, urls, 524288 - js.len())?
+    let style = managed_expand(css, urls, 524288 - js.len() - body.len())?
+    let runtime = std.text.trim_end(managed_read(cli_join(home, "tools/web-runtime.js"), 524288)?)
+    let page = "<style id=\"dracula-style\">$style</style><div id=\"dracula-root\">$body</div><script id=\"dracula-script\" type=\"text/plain\">$js</script><script>$runtime</script>"
+    if page.len() > 524288 { fail ManagedError { reason: "WebUI including the runtime exceeds 512 KiB." } }
+    let fence = "#"
+    while page.contains("\"$fence") {
+        if fence.len() >= 16 { fail ManagedError { reason: "Unsupported Blood raw string delimiter in WebUI." } }
+        fence.push("#")
+    }
+    let source = "${ASSET_HEADER}namespace $ns\n\nconst PAGE: str = r$fence\"$page\"$fence\n"
+    ManagedPage { source, html: body, css: style, js }
+}
+
+fn managed_live_pack(home: str, root: str) -> Option<Vec<u8>>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    try {
+        let app = cli_join(root, "app")
+        let dir = if managed_dir(app)? && std.sys.Fs.exists(cli_join(app, "package.blood"))? { app.clone() } else { root.clone() }
+        let doc = managed_json(managed_read(cli_join(root, "dracula.web.json"), 65536)?)?
+        let page = managed_page(home, root, dir, doc)?
+        managed_write([ManagedOutput { path: cli_join(dir, "dracula_assets.blood"), source: page.source }], false)?
+        let parts: Vec<str> = []
+        for text in [page.html, page.css, page.js] {
+            parts.push(std.enc.base64_str(std.bytes.of_str(text), .Standard))
+        }
+        let payload = std.text.join(parts, ".")
+        payload.push("\n")
+        .Some(std.bytes.of_str(payload))
+    } catch {
+        ManagedError { reason } => { std.sys.Stdio.eprintln(reason); .None }
+        std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("WebUI could not access $path ($kind)."); .None }
+        std.Malformed { .. } => { std.sys.Stdio.eprintln("WebUI needs valid UTF-8."); .None }
+    }
+}

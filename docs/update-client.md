@@ -8,30 +8,28 @@ Compare the [M1 Pro window](images/updates-macos.png) and the [compact English l
 
 ## Start from the template
 
-From a checkout of `main` in PowerShell 7, run the following commands.
+Use the [Blood 0.0.30 CLI](blood-0.0.30.md) on Windows x64 or Apple silicon.
 
-```powershell
-./dracula.ps1 new ../UpdateDemo --template updates
-Set-Location ../UpdateDemo
-./dracula.ps1 run
+```sh
+dracula new UpdateDemo --template updates
+cd UpdateDemo
+dracula test app --vm -k "update suppression"
+dracula run
 ```
 
-A development build has no companion executable. The example reports that the updater is unavailable. To exercise real updates, [configure `dracula.updates.json` and the signing key](updates.md) and build with `./dracula.ps1 package --updates`. Start the application from the extracted or installed package in a writable location.
+The development build reports that the updater is unavailable because it has no companion executable. For a real update, [configure the feed and signing key](updates.md#configure-an-app), run `dracula package --updates`, and start the extracted or installed app in a writable location. The CLI builds the updater in Blood and embeds the public feed settings. The helper uses the operating system’s `curl` executable for downloads.
 
-For an existing managed application, run `./dracula.ps1 add updates --project ../MyApp` from the framework checkout. The package provides the [Blood client](../pkg/dracula_updates/updates.blood). Your application supplies the controls and decides when to check and restart.
+For an existing managed application, run `dracula add updates --project ../MyApp`. The package provides the [Blood client](../pkg/dracula_updates/updates.blood). Your app supplies the controls and decides when to check and restart.
 
 ## Preview without a feed
 
-Run these commands in the generated project. The [preview](../examples/updates/preview.blood) uses local sample data. It needs no update helper, signing key or server.
+Run `dracula preview` inside `UpdateDemo`. The [preview](../examples/updates/preview.blood) uses local sample data and needs no helper, key or server. It writes three images to `dist/`.
 
-```powershell
-./dracula.ps1 fetch
-$preview = if ($IsWindows) { 'update-preview.exe' } else { 'update-preview' }
-blood build app.preview.main --dev --frozen -o $preview
-& "./$preview"
-```
+- `app.png` shows the current release.
+- `updates-compact.png` shows the 440 × 380 window.
+- `updates-history.png` shows an older release.
 
-The preview writes `app.png`, `updates-compact.png` and `updates-history.png` in the working directory. They show the current release, a 440 × 380 window and an older release. From a framework checkout use `updates.preview.main` as the entry point.
+To build the same preview directly from the framework checkout, use the Blood entry point `updates.preview.main`.
 
 ## Connect the event loop
 

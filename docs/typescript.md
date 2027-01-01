@@ -4,17 +4,17 @@ Use `--template typescript` on the main branch to build a Blood app with an inte
 
 ## Run the example
 
-Install the [desktop build tools](../README.md) and Node.js 20 or newer. From the framework checkout in PowerShell 7, run
+Install the [desktop build tools](../README.md) and Node.js 20 or newer. With the native Blood CLI on PATH, run
 
-```powershell
-./dracula.ps1 new ../Desk --template typescript
-Set-Location ../Desk
-./dracula.ps1 dev
+```sh
+dracula new ../Desk --template typescript
+cd ../Desk
+dracula dev
 ```
 
 Click **+1 from Blood**, then **+1 from web**. Both rows should show 2. Start **Auto +5** and click **Stop** before the stream ends. Change the label in `web/counter.ts` and save. The native value survives the edit.
 
-The first online `new --template typescript` installs the pinned esbuild toolchain for the current user. You can also prepare it separately. These commands work from a checkout with `./dracula.ps1` in place of `dracula`.
+The first online `new --template typescript` installs the pinned esbuild toolchain for the current user. You can also prepare it separately.
 
 ```sh
 dracula frontend setup
@@ -113,7 +113,7 @@ dracula package
 
 ## Compiler cache
 
-[Setup](../tools/frontend.ps1) verifies both registry archives and the extracted files against pinned hashes for esbuild 0.28.2. Assets, checks, watch sessions and packaging use a verified local installation. If verification fails, move the named version and platform folder aside, then run `dracula frontend setup` again.
+[Setup](../cli/managed_frontend.blood) verifies both registry archives and the extracted files against pinned hashes for esbuild 0.28.2. Assets, checks, watch sessions and packaging use a verified local installation. If verification fails, move the named version and platform folder aside, then run `dracula frontend setup` again.
 
 | System | Default cache root |
 | --- | --- |

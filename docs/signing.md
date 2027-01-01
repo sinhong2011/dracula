@@ -1,6 +1,6 @@
 # Desktop installers and signing
 
-Use the CLI from `main` in a trusted application workspace. Run the commands below in PowerShell 7 on the target platform. Replace the sample identifiers and endpoints with your own.
+Put the [native CLI](blood-0.0.30.md) from `main` on PATH and work in a trusted application workspace on the target platform. Replace the sample identifiers and endpoints with your own.
 
 | Command | Windows | macOS |
 | --- | --- | --- |
@@ -17,12 +17,12 @@ For example, Notes 1.2.3 with `--installer` produces `dist/Notes-1.2.3-windows-x
 
 From a framework checkout, start with the [services example](services.md). On Windows, install [NSIS 3](https://nsis.sourceforge.io/Download) on the build machine. Put `makensis.exe` on PATH, use its standard Program Files location or set `DRACULA_MAKENSIS` to its full path. macOS uses built-in tools to make a compressed, read-only disk image.
 
-```powershell
-./dracula.ps1 new ../FileMonitor --template services
-Set-Location ../FileMonitor
-$env:DRACULA_BUNDLE_ID = 'com.example.filemonitor'
-./dracula.ps1 package --installer
-Get-ChildItem ./dist
+Set `DRACULA_BUNDLE_ID` in your shell first. In Command Prompt use `set "DRACULA_BUNDLE_ID=com.example.filemonitor"`. In a macOS shell use `export DRACULA_BUNDLE_ID=com.example.filemonitor`.
+
+```sh
+dracula new ../FileMonitor --template services
+cd ../FileMonitor
+dracula package --installer
 ```
 
 For an older managed workspace, use the current kit's `dracula package --installer --project ../FileMonitor`. Updating vendored packages leaves the project's older build scripts in place.
@@ -38,10 +38,10 @@ Package builds use a separate compiler output. The CLI stages and checks all req
 
 Install the Windows SDK Signing Tools. The certificate and its private key must be available to the current user in the Personal store. Supply the thumbprint without spaces and the HTTPS RFC 3161 endpoint provided by your timestamp authority.
 
-```powershell
-$env:DRACULA_BUNDLE_ID = 'com.example.notes'
-$env:DRACULA_WINDOWS_CERT_SHA1 = '<40 hexadecimal characters>'
-$env:DRACULA_WINDOWS_TIMESTAMP_URL = 'https://timestamp.example.invalid/rfc3161'
+```cmd
+set "DRACULA_BUNDLE_ID=com.example.notes"
+set "DRACULA_WINDOWS_CERT_SHA1=<40 hexadecimal characters>"
+set "DRACULA_WINDOWS_TIMESTAMP_URL=https://timestamp.example.invalid/rfc3161"
 dracula package --sign
 ```
 
@@ -51,27 +51,40 @@ The SHA-1 thumbprint selects a certificate. [SignTool](https://learn.microsoft.c
 
 Choose the full [Developer ID Application identity](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac/) from `security find-identity -v -p codesigning`. The signing identity and private key must be accessible to the build process.
 
-```powershell
-$env:DRACULA_BUNDLE_ID = 'com.example.notes'
-$env:DRACULA_MAC_SIGN_IDENTITY = 'Developer ID Application: Example Inc (TEAMID1234)'
+```sh
+export DRACULA_BUNDLE_ID='com.example.notes'
+export DRACULA_MAC_SIGN_IDENTITY='Developer ID Application: Example Inc (TEAMID1234)'
 dracula package --sign
 ```
 
 **Notarization uploads your software to Apple.** For distribution outside the App Store, first save credentials in a [notarytool keychain profile](https://developer.apple.com/documentation/Security/customizing-the-notarization-workflow). Run `xcrun notarytool store-credentials dracula-notary` and complete the prompts. Use that profile name for subsequent builds.
 
-```powershell
-$env:DRACULA_NOTARY_PROFILE = 'dracula-notary'
+```sh
+export DRACULA_NOTARY_PROFILE='dracula-notary'
 dracula package --sign --notarize --installer
 ```
 
-Dracula submits a temporary ZIP containing the app. It waits for acceptance, staples the ticket to the app and validates it before packaging. The optional [disk image](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution) gets its own signature, submission and validated ticket. Omit `--installer` for the portable ZIP only. For a rejected submission, use the reported ID to retrieve Apple’s diagnostics.
+Dracula submits a temporary ZIP containing the app. It waits for acceptance, staples the ticket to the app and validates it before packaging. The optional [disk image](https://developer.apple.com/documentation/xcode/packaging-mac-software-for-distribution) gets its own signature, submission and validated ticket. Omit `--installer` for the portable ZIP only. For a rejected submission, look up the submission ID in your history and retrieve Apple’s diagnostics.
 
-```powershell
-xcrun notarytool log 'replace-with-submission-id' --keychain-profile $env:DRACULA_NOTARY_PROFILE
+```sh
+xcrun notarytool history --keychain-profile "$DRACULA_NOTARY_PROFILE"
+xcrun notarytool log 'replace-with-submission-id' --keychain-profile "$DRACULA_NOTARY_PROFILE"
 ```
 
 ## Verify locally
 
-From the framework checkout, run `./tools/signing_tests.ps1 -Native`. Windows checks a signed SDK executable and rejects an invalid file. macOS compiles and signs a temporary app ad hoc, then detects a modified resource. Run `./tools/installer_win_tests.ps1 -Native` with 7-Zip and NSIS to sign a test installer and its embedded uninstaller with a temporary, untrusted certificate. The test uses a private folder and an INI file in place of the Start menu and registry. On macOS, `./tools/installer_mac_tests.ps1` mounts a test image read-only and ejects it. On either desktop, `./tools/services_smoke.ps1 -Installer` launches the real monitor from the extracted installer payload or the copied app and verifies communication with the WebView.
+From a checkout with the CLI built and dependencies fetched, run the [package smoke test](../tools/package_smoke.blood). In a Windows developer prompt, use the following command.
 
-These tests simulate production credentials, timestamp service calls and notary submissions. A distribution build with your own identity and a launch test on a separate machine are still needed to validate the complete release workflow.
+```cmd
+blood run tools/package_smoke.blood -- "%CD%\dracula.exe" --updates --web
+```
+
+On macOS, run the same test with the local binary.
+
+```sh
+blood run tools/package_smoke.blood -- "$PWD/dracula" --updates --web
+```
+
+The test generates a temporary update key and checks the portable archive, installer, digests and preservation of prior outputs after a failed build. Windows requires NSIS and checks the extracted installer payload when `7z.exe` is on PATH. macOS verifies the disk image and checks the ad hoc signature in the extracted ZIP. The test never runs an installer, uses a distribution identity or submits software to Apple.
+
+Before release, test a distribution build with your own identity on a separate machine. See [Linux packaging](linux.md#package-and-install) for Debian installers.

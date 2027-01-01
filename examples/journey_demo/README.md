@@ -1,6 +1,6 @@
 # Test a task across a restart
 
-Run this from a trusted Dracula checkout with Blood 0.0.26, PowerShell 7 and
+Run this from a trusted Dracula checkout with Blood 0.0.30, the native CLI and
 Python 3.10 or newer. Install PyYAML in the interpreter used by Dracula for
 the YAML scenario. Fetch dependencies once before the first build.
 

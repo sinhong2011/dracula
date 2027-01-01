@@ -1,0 +1,313 @@
+/// Build installers from the private payload. Never execute or compile a
+/// project-supplied installer script, even when the workspace contains one.
+namespace dracula_cli
+
+struct InstallerInput {
+    app: ArchiveInput
+    stage: str
+    payload: str
+    id: str
+    sign: PackageSigning
+}
+
+priv fn installer_name(name: str) -> bool {
+    if !archive_name_ok(name) || name.char_count() > 80 { return false }
+    for (i, c) in name.char_indices() {
+        if std.text.is_alphanumeric(c) { continue }
+        if i == 0 || (c != 32 && c != 46 && c != 95 && c != 43 && c != 40 &&
+            c != 41 && c != 38 && c != 39 && c != 45) { return false }
+    }
+    true
+}
+
+priv fn windows_metadata(name: str, id: str, version: str) -> bool {
+    if !installer_name(name) || !archive_name_ok(id) || id.len() > 96 ||
+        archive_identifier(name, id, false) != id || vs_version(version, 3) is .None ||
+        std.text.eq_ignore_ascii_case(name.split(".")[0], "uninstall") { return false }
+    for part in version.split(".") { if part.len() > 1 && part.starts_with("0") { return false } }
+    true
+}
+
+priv fn installer_nsis() -> str needs { std.sys.Fs, std.sys.Env } {
+    let explicit = std.sys.Env.var("DRACULA_MAKENSIS") ?? ""
+    if !explicit.is_empty() {
+        if !std.path.is_abs_in(.Windows, explicit) || !has_ext_ci(explicit, ".exe") { return "" }
+        return std.sys.which(explicit, .BinaryOnly) ?? ""
+    }
+    if std.sys.which("makensis.exe", .BinaryOnly) is .Some(tool) { return tool }
+    for var in ["ProgramFiles(x86)", "ProgramFiles"] {
+        let base = std.sys.Env.var(var) ?? ""
+        if !vs_root(base) { continue }
+        if std.sys.which("$base\\NSIS\\makensis.exe", .BinaryOnly) is .Some(tool) { return tool }
+    }
+    ""
+}
+
+priv fn installer_win(input: InstallerInput, names: Vec<str>, output: str)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let name = input.app.name
+    let version = input.app.version
+    let id = input.id
+    if !windows_metadata(name, id, version) { package_error("Invalid Windows installer name, identifier or version.")? }
+    let nsis = installer_nsis()
+    if nsis.is_empty() { package_error("Install NSIS 3 or set DRACULA_MAKENSIS to the absolute path of makensis.exe.")? }
+    let dir = archive_join(input.stage, "nsis")
+    let payload = archive_join(dir, "files")
+    std.sys.Fs.make_dir_all(payload)?
+    for file in names {
+        archive_copy(archive_join(input.payload, file), archive_join(payload, file))?
+    }
+    let updates = if has_flag(names, "DraculaUpdater.exe") { "1" } else { "0" }
+    let web = if has_flag(names, "WebView2Loader.dll") { "1" } else { "0" }
+    let source = "!define APP \"$name\"\n!define ID \"$id\"\n!define VER \"$version\"\n"
+    source.push("!define UPDATES $updates\n!define WEB $web\n")
+    let signing = !input.sign.identity.is_empty()
+    if signing {
+        archive_copy(std.sys.Process.self_path()?, archive_join(dir, "signer.exe"))?
+        source.push("!uninstfinalize 'signer.exe __sign-nsis \"%1\"' = 0\n")
+    }
+    source.push(nsis_template())
+    std.sys.Fs.write(archive_join(dir, "setup.nsi"), std.bytes.of_str(source))?
+    let _ = archive_run(nsis, ["/NOCONFIG", "/V2", "/WX", "/INPUTCHARSET", "UTF8", "setup.nsi"], dir)?
+    if signing && !std.sys.Fs.exists(archive_join(dir, "Uninstall.exe"))? {
+        package_error("NSIS skipped the uninstaller signing step.")?
+    }
+    std.sys.Fs.rename(archive_join(dir, "deliver.exe"), output)?
+    windows_sign(input.sign, output, dir)?
+}
+
+priv fn installer_mac(input: InstallerInput, output: str)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let name = input.app.name
+    let stage = input.stage
+    let dir = archive_join(stage, "image")
+    std.sys.Fs.create_dir(dir)?
+    let _ = archive_run("/usr/bin/ditto", [archive_join(input.payload, "$name.app"), archive_join(dir, "$name.app")], stage)?
+    archive_copy(archive_join(input.payload, "Dracula-LICENSE.txt"), archive_join(dir, "Dracula-LICENSE.txt"))?
+    let _ = archive_run("/bin/ln", ["-s", "/Applications", archive_join(dir, "Applications")], stage)?
+    let probe = std.sys.Process.run_status(std.sys.Command {
+        program: "/usr/sbin/diskutil", args: ["image", "create", "from", "--help"], cwd: stage.clone(),
+        stdout: .Capture, stderr: .Capture, timeout_ns: 15000000000u64
+    })?
+    if (probe.status is .Code { code: 0u8 }) &&
+        (probe.stdout.contains("--volumeName") || probe.stderr.contains("--volumeName")) {
+        let _ = archive_run("/usr/sbin/diskutil", ["image", "create", "from", "--format", "UDZO",
+            "--volumeName", name.clone(), dir.clone(), output.clone()], stage)?
+    } else {
+        let _ = archive_run("/usr/bin/hdiutil", ["create", "-quiet", "-fs", "HFS+", "-format", "UDZO",
+            "-volname", name.clone(), "-srcfolder", dir.clone(), output.clone()], stage)?
+    }
+    let _ = archive_run("/usr/bin/hdiutil", ["verify", "-quiet", output.clone()], stage)?
+    let id = input.id
+    mac_sign(input.sign, output, stage, "$id.dmg")?
+}
+
+priv fn nsis_template() -> str {
+    r#"Unicode true
+RequestExecutionLevel user
+ManifestDPIAware true
+SetCompressor /SOLID lzma
+OutFile "deliver.exe"
+!include "MUI2.nsh"
+!include "WordFunc.nsh"
+!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
+Name "${APP}"
+VIProductVersion "${VER}.0"
+VIAddVersionKey "ProductName" "${APP}"
+VIAddVersionKey "ProductVersion" "${VER}"
+VIAddVersionKey "FileVersion" "${VER}"
+VIAddVersionKey "FileDescription" "${APP} Setup"
+VIAddVersionKey "LegalCopyright" " "
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_INSTFILES
+!define MUI_FINISHPAGE_RUN "$INSTDIR\${APP}.exe"
+!define MUI_FINISHPAGE_RUN_NOTCHECKED
+!insertmacro MUI_PAGE_FINISH
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "TradChinese"
+!insertmacro MUI_LANGUAGE "SimpChinese"
+LangString InstallFailed ${LANG_ENGLISH} "Installation failed. Close ${APP} and check the installed version and destination."
+LangString InstallFailed ${LANG_TRADCHINESE} "安裝失敗。請關閉 ${APP} 並檢查已安裝的版本和安裝位置。"
+LangString InstallFailed ${LANG_SIMPCHINESE} "安装失败。请关闭 ${APP} 并检查已安装的版本和安装位置。"
+LangString UninstallFailed ${LANG_ENGLISH} "Uninstall failed. Close ${APP} and check the installed version."
+LangString UninstallFailed ${LANG_TRADCHINESE} "解除安裝失敗。請關閉 ${APP} 並檢查已安裝的版本。"
+LangString UninstallFailed ${LANG_SIMPCHINESE} "卸载失败。请关闭 ${APP} 并检查已安装的版本。"
+
+; Ignore /D= on both paths. Do not follow a replaced install directory.
+!macro Start
+    SetShellVarContext current
+    StrCpy $INSTDIR "$LOCALAPPDATA\Programs\${ID}"
+    System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\Dracula.${ID}") p .r0 ?e'
+    Pop $1
+    StrCmp $0 0 conflict
+    StrCmp $1 183 conflict
+    System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR") i .r0'
+    IntCmp $0 -1 +3
+    IntOp $0 $0 & 0x400
+    IntCmp $0 0 +1 conflict conflict
+    IfFileExists "$INSTDIR\.dracula-previous" conflict
+    ReadRegStr $2 HKCU "${KEY}" "DraculaApp"
+    ReadRegStr $3 HKCU "${KEY}" "DisplayVersion"
+    ReadRegStr $4 HKCU "${KEY}" "DraculaWeb"
+    ReadRegStr $6 HKCU "${KEY}" "DraculaUpdater"
+    ReadRegStr $7 HKCU "${KEY}" "DraculaInstallerVersion"
+    StrCmp $7 "" 0 +2
+    StrCpy $7 $3
+!macroend
+
+; Keep a backup during replacement. Never move or delete a wildcard.
+!macro CheckFile F
+    ; Read-only, directory and reparse entries cannot be safely replaced.
+    System::Call 'kernel32::GetFileAttributesW(w "$INSTDIR\${F}") i .r0'
+    IntCmp $0 -1 +3
+    IntOp $0 $0 & 0x411
+    IntCmp $0 0 +1 conflict conflict
+!macroend
+!macro Save F
+    IfFileExists "$INSTDIR\${F}" 0 +3
+    Rename "$INSTDIR\${F}" "$INSTDIR\.dracula-previous\${F}"
+    IfErrors restore
+!macroend
+!macro Restore F
+    IfFileExists "$INSTDIR\.dracula-previous\${F}" 0 +2
+    Rename "$INSTDIR\.dracula-previous\${F}" "$INSTDIR\${F}"
+!macroend
+!macro Discard F
+    Delete "$INSTDIR\.dracula-previous\${F}"
+!macroend
+!macro Install F
+    System::Call 'kernel32::CopyFileW(w "$PLUGINSDIR\payload\${F}", w "$INSTDIR\${F}", i 1) i .r0'
+    IntCmp $0 0 rollback
+!macroend
+!macro Remove F
+    Delete "$INSTDIR\${F}"
+!macroend
+!macro ManagedFiles Action Web Updater
+    StrCmp "${Updater}" "1" 0 noUpdates${Action}
+    !insertmacro ${Action} "DraculaUpdater.exe"
+    noUpdates${Action}:
+    !insertmacro ${Action} "${APP}.exe"
+    !insertmacro ${Action} "Dracula-LICENSE.txt"
+    !insertmacro ${Action} "Uninstall.exe"
+    StrCmp "${Web}" "1" 0 noWeb${Action}
+    !insertmacro ${Action} "WebView2Loader.dll"
+    !insertmacro ${Action} "WebView2-LICENSE.txt"
+    !insertmacro ${Action} "WebView2-NOTICE.txt"
+    noWeb${Action}:
+!macroend
+
+Section "Install"
+    !insertmacro Start
+    StrCmp $2 "${APP}" upgrade
+    StrCmp $2 "" 0 conflict
+    StrCmp $3 "" 0 conflict
+    EnumRegValue $5 HKCU "${KEY}" 0
+    StrCmp $5 "" 0 conflict
+    IfFileExists "$INSTDIR" conflict
+    IfFileExists "$SMPROGRAMS\${APP}.lnk" conflict
+    Goto prepare
+  upgrade:
+    !insertmacro ManagedFiles CheckFile "$4" "$6"
+    ${VersionCompare} "$3" "${VER}" $0
+    StrCmp $0 1 conflict
+    StrCmp $6 "1" +2
+    IfFileExists "$INSTDIR\DraculaUpdater.exe" conflict
+    StrCmp $4 "1" prepare
+    IfFileExists "$INSTDIR\WebView2Loader.dll" conflict
+    IfFileExists "$INSTDIR\WebView2-LICENSE.txt" conflict
+    IfFileExists "$INSTDIR\WebView2-NOTICE.txt" conflict
+  prepare:
+    ; Finish extraction before changing an existing installation.
+    ClearErrors
+    InitPluginsDir
+    SetOutPath "$PLUGINSDIR\payload"
+    File "files\${APP}.exe"
+    File "files\Dracula-LICENSE.txt"
+    !if ${UPDATES} == 1
+        File "files\DraculaUpdater.exe"
+    !endif
+    !if ${WEB} == 1
+        File "files\WebView2Loader.dll"
+        File "files\WebView2-LICENSE.txt"
+        File "files\WebView2-NOTICE.txt"
+    !endif
+    WriteUninstaller "$PLUGINSDIR\payload\Uninstall.exe"
+    IfErrors conflict
+    SetOutPath "$INSTDIR"
+    CreateDirectory "$INSTDIR\.dracula-previous"
+    IfErrors conflict
+    !insertmacro ManagedFiles Save "$4" "$6"
+    !insertmacro ManagedFiles Install "${WEB}" "${UPDATES}"
+    CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${APP}.exe"
+    WriteRegStr HKCU "${KEY}" "DisplayName" "${APP}"
+    WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\${APP}.exe"
+    WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
+    WriteRegStr HKCU "${KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+    WriteRegStr HKCU "${KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
+    WriteRegDWORD HKCU "${KEY}" "NoModify" 1
+    WriteRegDWORD HKCU "${KEY}" "NoRepair" 1
+    WriteRegStr HKCU "${KEY}" "DraculaApp" "${APP}"
+    WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VER}"
+    WriteRegStr HKCU "${KEY}" "DraculaWeb" "${WEB}"
+    WriteRegStr HKCU "${KEY}" "DraculaUpdater" "${UPDATES}"
+    WriteRegStr HKCU "${KEY}" "DraculaInstallerVersion" "${VER}"
+    IfErrors rollback
+    !insertmacro ManagedFiles Discard "$4" "$6"
+    RMDir "$INSTDIR\.dracula-previous"
+    IfErrors conflict
+    IfFileExists "$INSTDIR\.dracula-previous" conflict
+    Goto done
+  rollback:
+    !insertmacro ManagedFiles Remove "${WEB}" "${UPDATES}"
+    StrCmp $2 "" newFailed
+    WriteRegStr HKCU "${KEY}" "DisplayVersion" "$3"
+    WriteRegStr HKCU "${KEY}" "DraculaWeb" "$4"
+    WriteRegStr HKCU "${KEY}" "DraculaUpdater" "$6"
+    WriteRegStr HKCU "${KEY}" "DraculaInstallerVersion" "$7"
+    Goto restore
+  newFailed:
+    Delete "$SMPROGRAMS\${APP}.lnk"
+    DeleteRegKey HKCU "${KEY}"
+  restore:
+    !insertmacro ManagedFiles Restore "$4" "$6"
+    RMDir "$INSTDIR\.dracula-previous"
+    SetOutPath "$TEMP"
+    RMDir "$INSTDIR"
+  conflict:
+    MessageBox MB_ICONSTOP "$(InstallFailed)" /SD IDOK
+    SetErrorLevel 1
+    Abort
+  done:
+SectionEnd
+
+Section "Uninstall"
+    !insertmacro Start
+    StrCmp $2 "${APP}" 0 conflict
+    StrCmp $7 "${VER}" 0 conflict
+    !insertmacro ManagedFiles CheckFile "$4" "$6"
+    ClearErrors
+    CreateDirectory "$INSTDIR\.dracula-previous"
+    IfErrors conflict
+    !insertmacro ManagedFiles Save "$4" "$6"
+    !insertmacro ManagedFiles Discard "$4" "$6"
+    RMDir "$INSTDIR\.dracula-previous"
+    IfErrors conflict
+    IfFileExists "$INSTDIR\.dracula-previous" conflict
+    Delete "$SMPROGRAMS\${APP}.lnk"
+    DeleteRegKey HKCU "${KEY}"
+    SetOutPath "$TEMP"
+    RMDir "$INSTDIR"
+    Goto done
+  restore:
+    !insertmacro ManagedFiles Restore "$4" "$6"
+    RMDir "$INSTDIR\.dracula-previous"
+  conflict:
+    MessageBox MB_ICONSTOP "$(UninstallFailed)" /SD IDOK
+    SetErrorLevel 1
+    Abort
+  done:
+SectionEnd
+"#
+}

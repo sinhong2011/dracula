@@ -2,24 +2,24 @@
 
 Let the existing app keep its window, toolbar and event loop. Give each Dracula view its own scene, model, theme, locale and event queue. The [counter](../examples/embed/main.blood) uses the same draw and update functions in standalone and hosted mode.
 
-The source branch includes a C SDK for Windows x64, macOS arm64 and [Linux x64](linux.md). Use a local checkout of Dracula with Blood 0.0.26, PowerShell 7 and Clang. Build on the target machine. These commands create a sibling project.
+The source branch includes a C SDK for Windows x64, macOS arm64 and [Linux x64](linux.md). Put the [Blood 0.0.30 CLI](blood-0.0.30.md) and Clang on PATH. Build on the target machine. These commands create a sibling project.
 
-```powershell
-./dracula.ps1 new ../HostedCounter --template embed
-Set-Location ../HostedCounter
-./dracula.ps1 embed --release
+```sh
+dracula new ../HostedCounter --template embed
+cd ../HostedCounter
+dracula embed --release
 ```
 
-Use `./dracula.ps1 dev` to work on the component in a standalone window. Omit `--release` for a development library. An installed CLI built from the same checkout also accepts `dracula embed --project ../HostedCounter --release`.
+Use `dracula dev` to work on the component in a standalone window. Omit `--release` for a development library. To run the command from the original directory, use `dracula embed --project ../HostedCounter --release`.
 
 ## Run the Windows host
 
-Use an x64 Visual Studio developer shell with LLVM and the Windows SDK on the path. From the generated project, run the following in PowerShell.
+Use the x64 Native Tools Command Prompt for Visual Studio with LLVM and the Windows SDK on the path. From the generated project, run the following.
 
-```powershell
-Set-Location dist/embed/windows-x64
+```cmd
+cd dist\embed\windows-x64
 clang -std=c11 -O2 -Wall -Wextra -Werror -I. dracula_host.c dracula_win.c examples/windows.c -o counter.exe -luser32 -lgdi32 -limm32 -lshell32
-./counter.exe (Resolve-Path ./dracula_view.dll).Path
+counter.exe "%CD%\dracula_view.dll"
 ```
 
 ![Win32 toolbar and two independently styled Blood counters](images/embed-windows.png)
@@ -123,4 +123,10 @@ Use a trusted absolute UTF-8 library path, including a drive letter on Windows. 
 
 The adapters forward pointer, keyboard, scroll, composition and text events. They schedule frames during animation and reuse BGRA pixels at rest. Rendering includes a pixel readback and a copy. The SDK supports 0.75× to 3.2× backing scales, caps each side at 8192 pixels and caps a surface at 16,777,216 pixels. A native per-control accessibility tree, full system IME testing, and production distribution signatures remain open.
 
-Append `--test` to any counter command to run the host assertions and exit. From a source checkout with dependencies already fetched, run `./tools/embed_smoke.ps1` on an interactive desktop to build both configurations, relocate the release SDK and test it in a separate host process. Install fonts with Simplified and Traditional Chinese coverage for the title comparison. The core test switches the title to Simplified Chinese, restores Traditional Chinese and checks the original pixels after changing scale. Use `-Cli` with an extracted native launcher to exercise a local archive. See the [verification matrix](framework-comparison.md#desktop-embedding-verification) for the tested scenarios.
+Append `--test` to any counter command to run the host assertions and exit. From a source checkout with dependencies fetched, run the [package smoke test](../tools/package_smoke.blood) on an interactive desktop. It relocates the SDK and exercises a separate C host process. The `--host` flag adds the platform window test.
+
+```sh
+blood run tools/package_smoke.blood -- "$PWD/dracula" --host --skip-installer
+```
+
+In the Windows developer prompt, pass `"%CD%\dracula.exe"` as the CLI path. Install fonts with Simplified and Traditional Chinese coverage for the title comparison. The core test switches the title to Simplified Chinese, restores Traditional Chinese and checks the original pixels after changing scale. See the [verification matrix](framework-comparison.md#desktop-embedding-verification) for the tested scenarios.

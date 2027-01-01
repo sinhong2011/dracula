@@ -1,0 +1,94 @@
+/// The updater is a Blood workspace. Compile a private copy so installed
+/// helpers never accept trust settings from adjacent files or arguments.
+namespace dracula_cli
+
+struct UpdatePlan {
+    id: str = ""
+    helper: str = ""
+    config: str = ""
+    author: str = ""
+    root: str = ""
+}
+
+priv fn update_invalid(path: str) fails { std.sys.IoError } {
+    fail std.sys.IoError { kind: .Invalid, path: path.clone() }
+}
+
+priv fn update_compile(src: str, output: str) needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process }
+    fails { std.sys.IoError, std.Malformed } {
+    let .Some(compiler) = native_compiler()? else { update_invalid(src)?; return }
+    let .Some(setup) = native_toolchain()? else { update_invalid(src)?; return }
+    let child = std.sys.Process.run_status(std.sys.Command {
+        program: move compiler, args: ["build", "updater.main", "--frozen", "--release", "-o", output.clone()],
+        cwd: src.clone(), env: .Some(child_settings(setup, "")?), stdout: .Capture, stderr: .Capture, timeout_ns: 0
+    })?
+    if !(child.status is .Code { code: 0u8 }) || !std.sys.Fs.exists(output)? {
+        std.sys.Stdio.eprintln(child.stdout)
+        std.sys.Stdio.eprintln(child.stderr)
+        update_invalid(src)?
+    }
+}
+
+fn update_author(home: str, stage: str) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    let suffix = exe_suffix(std.path.host_flavor())
+    let file = "dracula-author$suffix"
+    let installed = cli_join(cli_join(home, "bin"), file)
+    if std.sys.Fs.exists(installed)? && std.sys.Fs.lstat(installed)?.kind is .File { return installed }
+    let author = cli_join(stage, file)
+    update_compile(cli_join(home, "tools/update_blood"), author)?
+    author
+}
+
+fn updates_command(home: str, args: Vec<str>) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    if args.len() != 2 || args[0] != "keygen" || args[1].is_empty() || args[1].starts_with("-") {
+        std.sys.Stdio.eprintln("Usage: dracula updates keygen PRIVATE_FILE")
+        return 2u8
+    }
+    let (pid, nonce) = std.sys.Fs.temp_seed(home)
+    let stage = cli_join(std.sys.temp_dir(), "dracula-author-$pid-$nonce")
+    std.sys.Fs.create_dir_mode(stage, 448u32)?
+    defer archive_clean(stage)
+    let author = update_author(home, stage)?
+    native_exec(author, ["keygen", std.sys.Fs.resolve(args[1])?], stage, [])?
+}
+
+struct UpdateTarget {
+    name: str
+    version: str
+    platform: str
+    web: bool
+    signed: bool
+}
+
+fn update_prepare(home: str, root: str, stage: str, target: UpdateTarget) -> UpdatePlan
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    let author = update_author(home, stage)?
+    let source = cli_join(home, "tools/update_blood")
+    let src = cli_join(stage, "updater-src")
+    std.sys.Fs.create_dir_mode(src, 448u32)?
+    for entry in std.sys.Fs.list(source)? {
+        let file = entry.name
+        if entry.kind is .File && file != "config.blood" && !file.ends_with("_tests.blood") &&
+            (file.ends_with(".blood") || file.ends_with(".h") || file.ends_with(".c")) {
+            let _ = std.sys.Fs.copy_file_with(cli_join(source, file), cli_join(src, file), std.sys.CopyOptions { overwrite: .FailIfExists })?
+        }
+    }
+    let config = cli_join(stage, "settings.json")
+    let code = native_exec(author, ["prepare", root.clone(), stage.clone(), target.name.clone(), target.version.clone(), target.platform.clone(),
+        if target.web { "1" } else { "0" }, if target.signed { "1" } else { "0" }], root, [])?
+    if code != 0 { update_invalid(config)? }
+    let id = std.sys.Fs.read_text(cli_join(stage, "identity.txt"))?
+    let suffix = exe_suffix(std.path.host_flavor())
+    let helper = cli_join(stage, "DraculaUpdater$suffix")
+    update_compile(src, helper)?
+    UpdatePlan { id, helper, config, author, root: root.clone() }
+}
+
+fn update_sign(home: str, plan: UpdatePlan, archive: str, metadata: str)
+    needs { std.sys.Process } fails { std.sys.IoError } {
+    if home.is_empty() { update_invalid(home)? }
+    let code = native_exec(plan.author, ["sign", plan.config.clone(), archive.clone(), metadata.clone()], plan.root, [])?
+    if code != 0 { update_invalid(metadata)? }
+}

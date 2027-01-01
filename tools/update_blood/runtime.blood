@@ -1,0 +1,207 @@
+namespace updater
+
+// Only these platform operations require OS handles. Verification, staging,
+// transaction boundaries and rollback decisions stay in Blood.
+pub extern service Native {
+    fn lock(dir: [u8], id: [u8]) -> bool = "dr_update_lock"
+    fn watch(pid: u32) -> bool = "dr_update_watch"
+    fn await_cleanup(pid: u32) -> bool = "dr_update_await_cleanup"
+    fn wait_parent() -> bool = "dr_update_wait"
+    fn launch(exe: [u8], dir: [u8], token: [u8], candidate: bool) -> bool = "dr_update_launch"
+    fn verify_file(exe: [u8]) -> bool = "dr_update_verify"
+    fn finish(dir: [u8], id: [u8], app: [u8], version: [u8]) = "dr_update_finish"
+}
+
+@derive(std.Json)
+struct Preference { version: str, saved: str, seconds: i64 }
+
+@derive(std.Json)
+struct Offer { version: str, notes: str, history: Vec<Note> }
+
+fn identity(c: Config, dir: str) -> str needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    let key = std.enc.hex_32(std.crypto.sha256("$dir\u{0}${c.id}\u{0}${c.channel}"))
+    let root = if std.os.target() is .Windows { std.sys.Env.var("APPDATA") ?? "" } else {
+        join(std.sys.Env.var("HOME") ?? "", "Library/Application Support")
+    }
+    require(std.path.is_abs_in(std.path.host_flavor(), root), "Missing application data directory")?
+    let folder = join(join(root, "Dracula"), "Updates")
+    std.sys.Fs.make_dir_all(folder)?
+    require(std.sys.Fs.lstat(folder)?.kind is .Dir, "Invalid settings directory")?
+    join(folder, key[0..32].clone())
+}
+
+fn choose(current: str, path: str, args: Vec<str>) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio } fails { std.sys.IoError } {
+    let exists = std.sys.Fs.exists(path)?
+    if exists { require(std.sys.Fs.lstat(path)?.kind is .File, "Invalid preferences")? }
+    if args.len() == 1 && args[0] == "reset" {
+        if exists { std.sys.Fs.remove(path)? }
+    } else {
+        require((args.len() == 2 && args[0] == "skip") || (args.len() == 3 && args[0] == "remind"), "Invalid reminder command")?
+        require(version(args[1])? > version(current)?, "Expected a newer version")?
+        let delay = if args.len() == 3 { number(args[2], 2592000) ?? 0 } else { 0u64 }
+        require(args.len() != 3 || delay > 0, "Invalid reminder delay")?
+        let pref = Preference { version: args[1].clone(), saved: std.time.format_rfc3339(std.sys.Clock.wall()), seconds: delay.to_i64() }
+        std.sys.Fs.write_atomic(path, std.json.encode(pref))?
+    }
+    std.sys.Stdio.write_out("saved\n")?
+}
+
+fn suppressed(path: str, id: str, wall: std.time.Timestamp) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    if !std.sys.Fs.exists(path)? { return "" }
+    let raw = read(path, 256)?
+    let p = decode<Preference>(raw)?
+    require(raw == std.json.encode(p) && p.seconds >= 0 && p.seconds <= 2592000, "Invalid preferences")?
+    let _ = version(p.version)?
+    let saved = std.time.parse_rfc3339(p.saved)?.ns
+    if p.version != id { return "" }
+    if p.seconds == 0 { return "skipped $id" }
+    // Keep subsecond precision and round the time *remaining* up. Rounding
+    // both timestamps down may expire a 3-second reminder after only 2.
+    if saved < 0 || wall.ns < saved { return "" }
+    let remaining = p.seconds * 1000000000 - (wall.ns - saved)
+    if remaining > 0 {
+        let left = (remaining + 999999999) / 1000000000
+        return "deferred $id $left"
+    }
+    ""
+}
+
+fn checked(command: str, move args: Vec<str>) -> str needs { std.sys.Process } fails { std.sys.IoError } {
+    let result = std.sys.Process.run_status(std.sys.Command {
+        program: command.clone(), args: move args, cwd: "", stdout: .Capture, stderr: .Capture, timeout_ns: 310000000000u64
+    })?
+    require(!result.timed_out && result.status is .Code { code: 0u8 }, "Command failed: $command")?
+    result.stdout
+}
+
+// Pull bounded chunks directly from curl. Never buffer the complete HTTP
+// response in a captured Output, or trust a server-declared length for the
+// progress bar. Hold the final tick until status, expiry and SHA-256 pass.
+fn stream_body(mut child: std.sys.IoChild, path: str, limit: u64, progress: bool) -> (u64, str)
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let file = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(path), .CreateNew, 384u32)?
+    let digest = std.crypto.Sha256.new()
+    let chunk = std.bytes.Bytes.with_capacity(65536)
+    let total = 0u64
+    let last = 0u64
+    let result = try {
+        loop {
+            chunk.clear()
+            let n = child.read_stdout_some(mut chunk)?
+            if n == 0 { break }
+            total += n
+            require(total <= limit, "Update exceeds the expected length")?
+            std.sys.Fs.write_all(file, chunk.view_of())?
+            digest.update(chunk.view_of())
+            if progress {
+                let percent = total * 100 / limit
+                if percent > last && percent < 100 {
+                    std.sys.Stdio.write_out("progress $percent\n")?
+                    last = percent
+                }
+            }
+        }
+        true
+    } catch {
+        std.sys.IoError { .. } => false
+    }
+    std.sys.Fs.close(move file)?
+    require(result, "Reading the update response failed")?
+    (total, std.enc.hex_32(digest.finish()))
+}
+
+fn download(url: str, path: str, limit: u64, progress: bool) -> (u64, str)
+    needs { std.sys.Process, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let curl = if std.os.target() is .Windows { join(std.sys.Env.var("SystemRoot") ?? "", "System32/curl.exe") } else { "/usr/bin/curl" }
+    require(std.path.is_abs_in(std.path.host_flavor(), curl), "Missing system curl")?
+    let opts = std.sys.SpawnOptions { stdin: .Null, stdout: .Capture, stderr: .Capture, own_group: false, reset_sigpipe: true }
+    let cmd = std.sys.Command {
+        program: curl, cwd: "", stdout: .Capture, stderr: .Capture, timeout_ns: 310000000000u64,
+        args: ["--disable", "--silent", "--fail", "--globoff", "--proto", "=http,https",
+            "--max-filesize", "$limit", "--max-time", if progress { "300" } else { "20" }, "--header", "Cache-Control: no-cache",
+            "--header", "Accept-Encoding: identity", "--write-out", "%{stderr}%{http_code}", "--url", url.clone()]
+    }
+    let child = std.sys.spawn_io(cmd, opts)?
+    let result = try stream_body(mut child, path, limit, progress)
+    let .Ok(info) = move result else {
+        child.abort()
+        fail std.sys.IoError { path: "Download refused", kind: .Invalid }
+    }
+    let out = child.close()?
+    require(!out.timed_out && out.status is .Code { code: 0u8 } && out.stderr == "200", "Expected direct HTTP 200 response")?
+    info
+}
+
+fn offer(r: Release, current: str) -> str fails { std.sys.IoError } {
+    let history: Vec<Note> = []
+    for item in r.history { if version(item.version)? > version(current)? { history.push(item.clone()) } }
+    let json = std.json.encode(Offer { version: r.version.clone(), notes: r.notes.clone(), history: move history })
+    require(json.len() + 6 <= 65536, "Oversized update offer")?
+    "offer $json"
+}
+
+fn parent(path: str) -> str { std.path.parent_in(std.path.host_flavor(), path) ?? "" }
+
+fn run(c: Config, args: Vec<str>) needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.sys.Process, Native, std.sys.Random }
+    fails { std.sys.IoError, std.Malformed } {
+    require(!args.is_empty(), "Missing update command")?
+    let me = std.sys.Process.self_path()?
+    let dir = parent(me)
+    let exe = join(dir, "${c.name}.exe")
+    if std.os.target() is .Windows {
+        require(std.text.eq_ignore_ascii_case(me, join(dir, "DraculaUpdater.exe")), "Unexpected updater path")?
+    } else {
+        dir = parent(parent(parent(dir)))
+        let contents = join(join(dir, "${c.name}.app"), "Contents")
+        require(me == join(join(contents, "Helpers"), "DraculaUpdater"), "Unexpected bundle path")?
+        exe = join(join(contents, "MacOS"), c.name)
+    }
+    require(std.sys.Fs.lstat(exe)?.kind is .File, "Missing application")?
+    if args[0] == "finish" { clean_old(dir, args)?; return }
+    let key = identity(c, dir)?
+    let prefs = "$key.preferences.json"
+    let failed = "$key.failed"
+    let action = args[0]
+    let check = args.len() == 1 && (action == "check" || action == "inspect" || action == "auto")
+    if !check {
+        require(Native.lock(dir, c.id), "Update or installer already running")?
+        if action != "install" { choose(c.version, prefs, args)?; return }
+        require(args.len() == 3, "Missing version and PID")?
+        let pid = number(args[2], 4294967295) ?? 0
+        require(pid > 1 && Native.watch(pid.to_u32()), "Expected calling application process")?
+    }
+    let (pid, nonce) = std.sys.Fs.temp_seed(dir)
+    let work = join(if check { std.sys.temp_dir() } else { dir.clone() }, ".dracula-update-$pid-$nonce")
+    std.sys.Fs.create_dir_mode(work, 448u32)?
+    defer cleanup(work)
+    let metadata = join(work, "latest.json")
+    let _ = download(c.feed, metadata, 65536, false)?
+    let release = verify(c, read(metadata, 65536)?, now())?
+    let id = release.version
+    if version(id)? <= version(c.version)? { std.sys.Stdio.write_out("current\n")?; return }
+    if std.sys.Fs.exists(failed)? && version(id)? <= version(read(failed, 32)?)? {
+        std.sys.Stdio.write_out("blocked $id\n")?
+        return
+    }
+    if check {
+        if action == "check" { std.sys.Stdio.write_out("available $id\n")?; return }
+        if action == "auto" {
+            let skip = suppressed(prefs, id, std.sys.Clock.wall())?
+            if !skip.is_empty() { std.sys.Stdio.write_out("$skip\n")?; return }
+        }
+        std.sys.Stdio.write_out("${offer(release, c.version)?}\n")?
+        return
+    }
+    require(args[1] == id, "Release changed since confirmation")?
+    let start = 0u64
+    for i in 0u64..c.feed.len() { if c.feed.byte(i) == '/' { start = i + 1 } }
+    let url = c.feed[0..start].clone()
+    std.url.encode_component(mut url, release.file)
+    let archive = join(work, "update.zip")
+    std.sys.Stdio.write_out("progress 0\n")?
+    let (size, digest) = download(url, archive, release.size, true)?
+    require(size == release.size && digest == release.sha256, "Download differs from the signed release")?
+    validate_release(c, release, now())?
+    std.sys.Stdio.write_out("progress 100\n")?
+    install(c, release, InstallPaths { dir, exe, failed, work: work.clone() })?
+}

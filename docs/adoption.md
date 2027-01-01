@@ -6,7 +6,7 @@
 
 ## 1. 設定工作區與依賴
 
-以下假設 Dracula 和既有專案 `MyApp` 位於同一個目錄下，使用 PowerShell 7 和 Blood 0.0.26。先確認專案原有的建置和測試可以通過。
+以下以既有專案 `MyApp` 為例，使用[原生 CLI](blood-0.0.30.md) 和 Blood 0.0.30。先確認專案原有的建置和測試可以通過。
 
 `adopt` 需要 `MyApp/package.blood` 與 `MyApp/workspace.blood` 位於同一層。若應用程式是工作區下的子套件，請手動複製 [pkg/dracula](../pkg/dracula) 到工作區，加入對應成員並自行維護套件版本。
 
@@ -15,7 +15,7 @@
 ```blood
 Workspace {
     members: [".", "pkg/dracula"]
-    toolchain: "0.0.26"
+    toolchain: "0.0.30"
 }
 ```
 
@@ -27,22 +27,23 @@ Dep { name: "ui.app", source: .Blood, allow_ffi: true }
 Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
 ```
 
-若要使用 Windows 系統匣或 macOS 選單列外掛，另加工作區成員 `pkg/dracula_tray` 和 [traydemo/package.blood](../examples/traydemo/package.blood) 中的 `dracula.tray` 依賴，下一步使用 `-Tray`。若已有自訂原生選單，可沿用原有實作。
+若要使用 Windows 系統匣或 macOS 選單列外掛，另加工作區成員 `pkg/dracula_tray` 和 [traydemo/package.blood](../examples/traydemo/package.blood) 中的 `dracula.tray` 依賴，下一步使用 `--tray`。若已有自訂原生選單，可沿用原有實作。
 
 ## 2. 安裝並驗證
 
-在 **Dracula 根目錄** 執行一次。若要安裝系統匣外掛，請在這條指令末尾加上 `-Tray`。
+在 **MyApp 根目錄** 執行一次。`.` 代表目前目錄。若要安裝系統匣外掛，請在這條指令末尾加上 `--tray`。
 
-```powershell
-./dracula.ps1 adopt ../MyApp
+```sh
+dracula adopt .
 ```
 
 這會新增 `pkg/dracula/`、選用的 `pkg/dracula_tray/` 和記錄來源檔雜湊的 `dracula.lock`。若已有同名套件或 `dracula.lock`，指令會停止。`adopt` 保留原本的建置腳本、套件宣告和 `package.lock`。
 
-進入 **MyApp 根目錄**，更新 Blood 依賴並檢查 `package.lock` 的差異。若應用程式依賴 Rust 靜態庫等原生元件，請先執行原有的原生建置步驟。
+若需要 AI 程式設計助理指引，可執行 `dracula skills install` 加入 `.agents/skills/dracula/SKILL.md` 和 `llms.txt`。已有同名檔案時會保留原內容。
 
-```powershell
-Set-Location -LiteralPath ../MyApp
+在相同目錄更新 Blood 依賴並檢查 `package.lock` 的差異。若應用程式依賴 Rust 靜態庫等原生元件，請先執行原有的原生建置步驟。
+
+```sh
 blood pkg lock
 blood pkg fetch
 blood check --frozen
@@ -133,12 +134,12 @@ fn read_label(id: u64, limit: u64) -> Option<str> needs { Host } {
 
 ## 日後更新
 
-在 **Dracula 根目錄** 執行同步。指令會從 `dracula.lock` 判斷要同步哪些選用套件，讓系統匣、WebView、檔案監看和核心的外掛介面保持一致。
+安裝目標版本的 CLI，再於 **MyApp 根目錄** 執行同步。指令會從 `dracula.lock` 判斷要同步哪些選用套件，讓系統匣、WebView、檔案監看和核心的外掛介面保持一致。
 
-```powershell
-./dracula.ps1 sync ../MyApp
+```sh
+dracula sync .
 ```
 
-使用 `main` 分支時，接入後可從框架目錄執行 `./dracula.ps1 add watch --project ../MyApp` 或 `./dracula.ps1 add web --project ../MyApp` 加入[原生服務](services.md)。指令會更新工作區和應用程式的套件宣告。
+使用 `main` 分支時，接入後可從應用程式目錄執行 `dracula add watch` 或 `dracula add web` 加入[原生服務](services.md)。指令會更新工作區和應用程式的套件宣告。
 
-`sync` 只更新框架套件和 `dracula.lock`。如果偵測到本機修改或已刪除的來源檔，請先手動比對差異再同步。若框架依賴改變，回到應用程式目錄執行 `blood pkg lock` 並審查 `package.lock`，再重跑第 2 步的檢查與測試。已快取所有依賴時，可使用 `blood pkg lock --offline`。
+`sync` 只更新框架套件和 `dracula.lock`。如果偵測到本機修改或已刪除的來源檔，請先手動比對差異再同步。若框架依賴改變，在應用程式目錄執行 `blood pkg lock` 並審查 `package.lock`，再重跑第 2 步的檢查與測試。已快取所有依賴時，可使用 `blood pkg lock --offline`。

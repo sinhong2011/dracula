@@ -1,0 +1,78 @@
+namespace updater
+
+fn safe_text(text: str) -> bool {
+    for (_, ch) in text.char_indices() {
+        if (ch < 32 && ch != 9 && ch != 10) || (ch >= 127 && ch <= 159) || ch == 0x061c ||
+            ch == 0x200e || ch == 0x200f || (ch >= 0x202a && ch <= 0x202e) || (ch >= 0x2066 && ch <= 0x2069) { return false }
+    }
+    true
+}
+
+fn valid_note(text: str) -> bool {
+    text.len() <= 8192 && !text.trim().is_empty() && safe_text(text)
+}
+
+fn heading(text: str) -> str from {} fails { std.sys.IoError } {
+    let parts: Vec<str> = []
+    for word in text.replace("\t", " ").split(" ") { if !word.is_empty() { parts.push(word.clone()) } }
+    if parts.is_empty() { return "" }
+    let token = parts[0].clone()
+    if token.starts_with("[") && token.ends_with("]") { token = token[1..token.len()-1].clone() }
+    let i = 0u64
+    while i < token.len() && (token.byte(i) == '[' || token.byte(i) == 'v' || token.byte(i) == 'V') { i += 1 }
+    if i == token.len() || !std.text.is_ascii_digit(token.byte(i)) { return "" }
+    let _ = version(token)?
+    require(parts.len() == 1 || (parts.len() == 3 && parts[1] == "-" && (try std.time.parse_date(parts[2])).is_ok()), "Invalid release heading")?
+    token
+}
+
+// Treat level two Markdown headings inside code fences as literal text.
+fn changelog(raw: str, wanted: str) -> Vec<Note> fails { std.sys.IoError } {
+    let text = (std.text.strip_prefix(raw, "\u{feff}") ?? raw).replace("\r\n", "\n")
+    require(safe_text(text), "Unsafe changelog characters")?
+    let target = version(wanted)?
+    let id = ""
+    let start = 0u64
+    let offset = 0u64
+    let fence = ""
+    let entries: Vec<Note> = []
+    let seen: std.BTreeMap<str, bool> = std.BTreeMap.new()
+    let source = "$text\n##"
+    for line in source.split("\n") {
+        let end = offset
+        offset += line.len() + 1
+        let spaces = 0u64
+        while spaces < line.len() && line.byte(spaces) == 32 { spaces += 1 }
+        if spaces > 3 { continue }
+        let rest = line[spaces..line.len()].clone()
+        if !fence.is_empty() {
+            if rest.starts_with(fence) && rest.trim().replace(fence[0..1], "").is_empty() { fence = "" }
+            continue
+        }
+        if rest.starts_with("\u{60}\u{60}\u{60}") || rest.starts_with("~~~") {
+            let i = 3u64
+            while i < rest.len() && rest.byte(i) == rest.byte(0) { i += 1 }
+            fence = rest[0..i].clone()
+            continue
+        }
+        if !rest.starts_with("## ") && !rest.starts_with("##\t") && rest.trim() != "##" { continue }
+        if !id.is_empty() && version(id)? <= target {
+            let notes = source[start..end].trim()
+            require(valid_note(notes), "Empty or oversized release note")?
+            let at = 0u64
+            while at < entries.len() && version(entries[at].version)? > version(id)? { at += 1 }
+            if at < 21 {
+                require((try entries.insert(at, Note { version: id.clone(), notes: notes.clone() })).is_ok(), "Cannot store history")?
+                if entries.len() > 21 { require((try entries.pop()).is_ok(), "Could not trim release notes")? }
+            }
+        }
+        id = heading(rest[2..rest.len()].clone())?
+        if !id.is_empty() {
+            require(!seen.contains(id), "Duplicate release heading")?
+            let _ = seen.insert(id.clone(), true)
+        }
+        start = offset
+    }
+    require(fence.is_empty() && !entries.is_empty() && entries[0].version == wanted, "Missing changelog version or open fence")?
+    move entries
+}

@@ -2,14 +2,16 @@
 
 選擇電子郵件更新、推播通知，或同時開啟兩者。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#checkbox) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#checkbox) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
 
 此範例需使用[原始碼套件](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下載版尚未收錄。
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.checkbox

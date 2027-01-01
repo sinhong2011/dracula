@@ -2,14 +2,16 @@
 
 将鼠标移到“存储空间”、按 Tab 聚焦或轻触按钮，即可查看用量。按 Esc 关闭提示。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tooltip) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tooltip) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
 
 此示例需要使用[源码包](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下载版尚未收录。
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.tooltip

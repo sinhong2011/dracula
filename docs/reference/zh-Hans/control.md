@@ -2,7 +2,7 @@
 
 切换同一控件的颜色与圆角半径。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#control) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#control) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 通过 [CLI](https://sinhong2011.github.io/dracula/#install) 运行 `dracula gallery`，或[添加 Git 依赖](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 

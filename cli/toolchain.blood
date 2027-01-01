@@ -1,0 +1,265 @@
+/// Discover the Windows SDK once per invocation. Pass it only to compiler
+/// children. Other platforms keep the original byte-for-byte environment.
+namespace dracula_cli
+
+fn toolchain_env(values: Vec<str>) -> Option<Vec<str>> {
+    if values.is_empty() { .None } else { .Some(values.clone()) }
+}
+
+// Blood 0.0.30 raised the AArch64 floor. Apple's major versions differ
+// from upstream LLVM, and Linux distributions prefix the version banner.
+@derive(Copy)
+enum ClangHost { MacArm64, Linux, Other }
+
+fn clang_supported(banner: str, host: ClangHost) -> bool {
+    let .Some(version) = (try std.text.split_once(banner, "clang version ")).ok() else { return false }
+    let .Some(numbers) = (try std.text.split_once(version.after, ".")).ok() else { return false }
+    let .Some(major) = (try std.num.parse_u64(numbers.before)).ok() else { return false }
+    if host is .Linux { return major >= 19 } // Dracula's Linux UI also uses C23 #embed.
+    if !(host is .MacArm64) { return major >= 16 }
+    if version.before.ends_with("Apple ") { major >= 17 } else { major >= 18 }
+}
+
+fn doctor_clang(env: Vec<str>) -> bool
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let windows = std.os.target() is .Windows
+    let linux = std.os.target_os() == 0
+    let name = std.sys.Env.var("BLOOD_CC") ?? "clang"
+    let compiler = if windows && !std.path.is_abs_in(.Windows, name) { toolchain_program(env, name) }
+        else { std.sys.which(name, .BinaryOnly) }
+    let .Some(path) = move compiler else {
+        std.sys.Stdio.eprintln("Clang not found. Set BLOOD_CC to its executable.")
+        return false
+    }
+    let cc = std.sys.Process.run_status(std.sys.Command {
+        program: move path, args: ["--version"], cwd: "", env: toolchain_env(env),
+        stdout: .Capture, stderr: .Capture, timeout_ns: 15000000000u64
+    })?
+    let arm64 = !windows && !linux && (archive_run("/usr/bin/uname", ["-m"], "")?).trim() == "arm64"
+    let host: ClangHost = if linux { .Linux } else if arm64 { .MacArm64 } else { .Other }
+    if !(cc.status is .Code { code: 0u8 }) || !clang_supported(cc.stdout, host) {
+        let minimum = if linux { "Clang 19+" } else if arm64 { "Apple Clang 17+ or Clang 18+" } else { "Clang 16+" }
+        std.sys.Stdio.eprintln("Install $minimum or set BLOOD_CC. Found ${cc.stdout.trim()}")
+        return false
+    }
+    if windows && toolchain_program(env, "lld-link.exe") is .None {
+        std.sys.Stdio.eprintln("Install LLVM with lld-link and add it to PATH.")
+        return false
+    }
+    std.sys.Stdio.write_out("${cc.stdout.trim()}\n")?
+    true
+}
+
+fn toolchain_program(values: Vec<str>, name: str) -> Option<str> needs { std.sys.Env, std.sys.Fs } {
+    if values.is_empty() { return std.sys.which(name, .BinaryOnly) }
+    if name.is_empty() || name.contains("/") || name.contains("\\") || name.contains(":") { return .None }
+    let file = if has_ext_ci(name, ".exe") { name.clone() } else { "$name.exe" }
+    for line in values {
+        let .Some(pair) = (try std.text.split_once(line, "=")).ok() else { continue }
+        if !std.text.eq_ignore_ascii_case(pair.before, "PATH") { continue }
+        for dir in std.path.split_paths_in(.Windows, pair.after) {
+            if !std.path.is_abs_in(.Windows, dir) { continue }
+            let path = std.path.join_in(.Windows, dir, file)
+            if std.sys.which(path, .BinaryOnly) is .Some(found) { return .Some(move found) }
+        }
+        break
+    }
+    .None
+}
+
+fn vs_root(path: str) -> bool {
+    path.len() >= 3 && path.byte(1) == ':' && std.path.is_abs_in(.Windows, path) &&
+        !path.contains("\n") && !path.contains("\r") && !path.contains("\"") && !path.contains(";")
+}
+
+fn vs_ready(env: std.sys.EnvMap) -> bool {
+    std.text.eq_ignore_ascii_case(env.get("VSCMD_ARG_TGT_ARCH") ?? "", "x64") &&
+        !(env.get("INCLUDE") ?? "").trim().is_empty() && !(env.get("LIB") ?? "").trim().is_empty()
+}
+
+// cmd /u writes UTF-16LE regardless of the console's active code page.
+fn vs_decode(data: [u8]) -> str fails { std.Malformed } {
+    if data.len % 2 != 0 { return "" }
+    let units: Vec<u16> = []
+    for i in 0u64..(data.len / 2) {
+        units.push(data[2 * i].to_u16() | (data[2 * i + 1].to_u16() << 8))
+    }
+    std.utf16.utf16_to_utf8_strict(units.view_of())?
+}
+
+// Keep the old search paths behind the selected SDK. Do not import cmd.exe's
+// internal variables, directory pseudo-variables or other batch output.
+fn vs_merge(move env: std.sys.EnvMap, output: str, base: str) -> std.sys.EnvMap fails { std.Malformed } {
+    let result = std.sys.EnvMap.unset(move env, "VSCMD_ARG_TGT_ARCH")
+    let paths = false
+    let headers = false
+    let libraries = false
+    for raw in output.split("\n") {
+        let line = std.text.strip_suffix(raw, "\r") ?? raw
+        let .Some(pair) = (try std.text.split_once(line, "=")).ok() else { continue }
+        if pair.after.trim().is_empty() { continue }
+        for key in ["PATH", "INCLUDE", "LIB", "LIBPATH", "VSCMD_ARG_TGT_ARCH", "VSCMD_ARG_HOST_ARCH",
+            "VSINSTALLDIR", "VCINSTALLDIR", "VCToolsInstallDir", "VCToolsVersion", "VisualStudioVersion",
+            "WindowsSdkDir", "WindowsSDKVersion", "WindowsSDKLibVersion", "WindowsSdkBinPath",
+            "WindowsSdkVerBinPath", "UniversalCRTSdkDir", "UCRTVersion"] {
+            if !std.text.eq_ignore_ascii_case(pair.before, key) { continue }
+            if key == "PATH" { paths = true }
+            if key == "INCLUDE" { headers = true }
+            if key == "LIB" { libraries = true }
+            let value = if key == "PATH" && !base.is_empty() { std.text.strip_suffix(pair.after, ";$base") ?? pair.after }
+                else { pair.after.clone() }
+            if key == "PATH" || key == "INCLUDE" || key == "LIB" || key == "LIBPATH" {
+                let original = result.get(key) ?? ""
+                if !original.is_empty() { value = "$value;$original" }
+            }
+            result = std.sys.EnvMap.set(move result, key, value)?
+            break
+        }
+    }
+    if !paths || !headers || !libraries {
+        result = std.sys.EnvMap.unset(move result, "VSCMD_ARG_TGT_ARCH")
+    }
+    move result
+}
+
+// Each part of a Windows version number fits a WORD. Compare complete
+// versions numerically (e.g. 10.0.10000.0 comes after 10.0.9999.0).
+fn vs_version(text: str, count: u64) -> Option<u64> {
+    let parts = text.split(".")
+    if parts.len() != count || count > 4 { return .None }
+    let rank = 0u64
+    for part in parts {
+        if part.is_empty() || part.len() > 5 { return .None }
+        for i in 0u64..part.len() {
+            if part.byte(i) < '0' || part.byte(i) > '9' { return .None }
+        }
+        let .Some(n) = (try std.num.parse_u64(part)).ok() else { return .None }
+        if n > 65535 { return .None }
+        rank = rank * 65536 + n
+    }
+    .Some(rank)
+}
+
+fn vs_files(dir: str, files: Vec<str>) -> bool needs { std.sys.Fs } {
+    for file in files {
+        if !((try std.sys.Fs.exists(std.path.join_in(.Windows, dir, file))).ok() ?? false) { return false }
+    }
+    true
+}
+
+// Fast path for the standard x64 layout. Check tools, headers and libraries
+// together so a partially installed kit cannot shadow a usable older SDK.
+fn vs_standard(root: str, programs: str) -> Option<str> needs { std.sys.Fs } {
+    let file = "$root\\VC\\Auxiliary\\Build\\Microsoft.VCToolsVersion.default.txt"
+    let .Some(bytes) = (try std.sys.Fs.read(file)).ok() else { return .None }
+    let .Some(contents) = (try std.text.from_utf8_slice(bytes.view_of())).ok() else { return .None }
+    let version = contents.trim()
+    if vs_version(version, 3) is .None { return .None }
+    let vc = "$root\\VC\\Tools\\MSVC\\$version"
+    let bin = "$vc\\bin\\Hostx64\\x64"
+    if !vs_files(bin, ["cl.exe", "link.exe", "editbin.exe", "lib.exe"]) ||
+        !vs_files(vc, ["include\\vcruntime.h", "lib\\x64\\msvcrt.lib", "lib\\x64\\vcruntime.lib",
+            "lib\\x64\\legacy_stdio_definitions.lib"]) { return .None }
+
+    let kits = "$programs\\Windows Kits\\10"
+    let best = 0u64
+    let sdk = ""
+    let entries = (try std.sys.Fs.list("$kits\\Include")).ok() ?? []
+    for entry in entries {
+        if !(entry.kind is .Dir) { continue }
+        let id = entry.name
+        let .Some(rank) = vs_version(id, 4) else { continue }
+        if rank <= best { continue }
+        if !vs_files("$kits\\Include\\$id", ["um\\Windows.h", "shared\\sdkddkver.h", "ucrt\\stdio.h"]) ||
+            !vs_files("$kits\\Lib\\$id", ["um\\x64\\kernel32.lib", "ucrt\\x64\\ucrt.lib"]) ||
+            !vs_files("$kits\\bin\\$id\\x64", ["rc.exe"]) { continue }
+        best = rank
+        sdk = id.clone()
+    }
+    if sdk.is_empty() { return .None }
+    let inc = "$kits\\Include\\$sdk"
+    let lib = "$kits\\Lib\\$sdk"
+    let sdk_bin = "$kits\\bin\\$sdk"
+    let paths = "PATH=$bin;$sdk_bin\\x64\nINCLUDE=$vc\\include;$inc\\ucrt;$inc\\shared;$inc\\um;$inc\\winrt;$inc\\cppwinrt\nLIB=$vc\\lib\\x64;$lib\\ucrt\\x64;$lib\\um\\x64"
+    let msvc = "VSINSTALLDIR=$root\\\nVCINSTALLDIR=$root\\VC\\\nVCToolsInstallDir=$vc\\\nVCToolsVersion=$version"
+    let kit = "WindowsSdkDir=$kits\\\nWindowsSDKVersion=$sdk\\\nWindowsSDKLibVersion=$sdk\\\nWindowsSdkBinPath=$kits\\bin\\\nWindowsSdkVerBinPath=$sdk_bin\\\nUniversalCRTSdkDir=$kits\\\nUCRTVersion=$sdk"
+    .Some("$paths\n$msvc\n$kit\nVSCMD_ARG_TGT_ARCH=x64\nVSCMD_ARG_HOST_ARCH=x64")
+}
+
+fn vs_setup(move env: std.sys.EnvMap) -> Option<std.sys.EnvMap>
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    let programs = env.get("ProgramFiles(x86)") ?? ""
+    let windows = env.get("SystemRoot") ?? ""
+    if !vs_root(programs) || !vs_root(windows) { return .None }
+    let installer = std.path.join_in(.Windows, programs, "Microsoft Visual Studio\\Installer")
+    let where = std.path.join_in(.Windows, installer, "vswhere.exe")
+    if !std.sys.Fs.exists(where)? { return .None }
+    let query = std.sys.Command {
+        program: move where, cwd: move installer, stdout: .Capture, stderr: .Capture, timeout_ns: 30_000_000_000
+        args: ["-utf8", "-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+            "-property", "installationPath"]
+    }
+    let vs = std.sys.run_bytes(query, 131072)?
+    if vs.truncated || !(vs.status is .Code { code: 0u8 }) { return .None }
+    let text = std.text.from_utf8_slice(vs.stdout.view_of())?
+    let root = (std.text.strip_prefix(text, "﻿") ?? text).trim()
+    if !vs_root(root) { return .None }
+    if vs_standard(root, programs) is .Some(settings) {
+        return .Some(vs_merge(move env, settings, "")?)
+    }
+
+    // Only fixed commands reach cmd.exe. Neither the installation path nor
+    // the project or a user PATH entry becomes part of the shell command.
+    let system = std.path.join_in(.Windows, windows, "System32")
+    let base = "$system;$windows;$system\\Wbem"
+    let child: Vec<str> = ["PATH=$base", "VSCMD_SKIP_SENDTELEMETRY=1"]
+    for key in ["SystemRoot", "SystemDrive", "windir", "ProgramData", "TEMP", "TMP",
+        "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "USERPROFILE", "APPDATA", "LOCALAPPDATA"] {
+        if env.get(key) is .Some(value) { child.push("$key=$value") }
+    }
+    let dir = std.path.join_in(.Windows, root, "Common7\\Tools")
+    let command = "/d /u /v:off /c call .\\VsDevCmd.bat -arch=x64 -host_arch=x64 -no_logo >nul && set"
+    if !std.sys.Fs.exists(std.path.join_in(.Windows, dir, "VsDevCmd.bat"))? {
+        dir = std.path.join_in(.Windows, root, "VC\\Auxiliary\\Build")
+        if !std.sys.Fs.exists(std.path.join_in(.Windows, dir, "vcvars64.bat"))? { return .None }
+        command = "/d /u /v:off /c call .\\vcvars64.bat >nul && set"
+    }
+    let init = std.sys.Command {
+        program: std.path.join_in(.Windows, system, "cmd.exe"), args: [], raw_win_args: .Some(move command)
+        cwd: move dir, env: .Some(move child), stdout: .Capture, stderr: .Capture, timeout_ns: 60_000_000_000
+    }
+    let result = std.sys.run_bytes(init, 1_048_576)?
+    if result.truncated || !(result.status is .Code { code: 0u8 }) { return .None }
+    let settings = vs_merge(move env, vs_decode(result.stdout.view_of())?, base)?
+    if !vs_ready(settings) { return .None }
+    .Some(move settings)
+}
+
+fn native_toolchain() -> Option<Vec<str>>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    if !(std.os.target() is .Windows) { return .Some([]) }
+    let env = std.sys.Env.snapshot()
+    if !vs_ready(env) {
+        let .Some(settings) = vs_setup(move env)? else {
+            std.sys.Stdio.eprintln("Install Visual Studio x64 C++ Build Tools and the Windows SDK.")
+            return .None
+        }
+        env = move settings
+    }
+    let root = env.get("ProgramFiles") ?? ""
+    if vs_root(root) {
+        let llvm = std.path.join_in(.Windows, root, "LLVM\\bin")
+        let path = env.get("PATH") ?? ""
+        let first = (try std.text.split_once(path, ";")).ok()
+        if std.sys.Fs.exists(llvm)? && !std.text.eq_ignore_ascii_case(if first is .Some(pair) { pair.before } else { path }, llvm) {
+            env = std.sys.EnvMap.set(move env, "PATH", "$llvm;$path")?
+        }
+    }
+    let values: Vec<str> = []
+    for entry in env.entries_bytes() {
+        let key = std.text.from_utf8_slice(entry.key.view_of())?
+        let value = std.text.from_utf8_slice(entry.value.view_of())?
+        values.push("$key=$value")
+    }
+    .Some(move values)
+}

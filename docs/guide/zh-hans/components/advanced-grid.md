@@ -2,7 +2,7 @@
 
 > 搜索 1,000 个文件、编辑文件名或大小，或跨列选中单元格。切换到“详细信息”可查看自定义单元格和置顶分组标题，未排序时可用手柄拖动整行。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#advanced-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#advanced-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353)
 
 ## 安装方式
 
@@ -10,8 +10,10 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.advanced_grid

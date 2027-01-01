@@ -2,14 +2,16 @@
 
 查看两个项目在 48 天内的提交活动。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#heatmap) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#heatmap) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
 
 此示例需要使用[源码包](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.5.0 下载版尚未收录。
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.heatmap

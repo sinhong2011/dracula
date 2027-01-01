@@ -2,7 +2,7 @@
 
 > 用 −10 和 +10 調整百分比，觀察進度條的長度。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#progress) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#progress) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
 
 ## 安裝方式
 

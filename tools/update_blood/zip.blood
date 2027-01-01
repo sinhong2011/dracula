@@ -1,0 +1,136 @@
+/// Read only explicitly named regular archive members. Never hand a
+/// downloaded path, symlink, ZIP extra field or permission to an extractor.
+namespace updater
+
+fn short_le(data: [u8], p: u64) -> u64 {
+    data[p].to_u64() + data[p+1].to_u64()*256
+}
+
+fn word_le(data: [u8], p: u64) -> u64 {
+    short_le(data,p) + short_le(data,p+2)*65536
+}
+
+fn members(c: Config) -> Vec<str> {
+    if c.platform != "windows-x64" {
+        let dir = "${c.name}.app/Contents"
+        return ["Dracula-LICENSE.txt", "$dir/Info.plist", "$dir/MacOS/${c.name}", "$dir/Helpers/DraculaUpdater",
+            "$dir/Resources/Dracula-LICENSE.txt", "$dir/_CodeSignature/CodeResources"]
+    }
+    let files: Vec<str> = ["${c.name}.exe", "DraculaUpdater.exe", "Dracula-LICENSE.txt"]
+    if c.web {
+        for name in ["WebView2Loader.dll", "WebView2-LICENSE.txt", "WebView2-NOTICE.txt"] { files.push(name.clone()) }
+    }
+    move files
+}
+
+fn allowed(path: str, expected: Vec<str>, mac: bool) -> bool {
+    for leaf in expected {
+        if leaf == path { return true }
+        if !mac { continue }
+        if path.ends_with("/") && leaf.starts_with(path) { return true }
+        let prefix = "__MACOSX/"
+        if prefix == path { return true }
+        for name in leaf.split("/") {
+            if path == "$prefix._$name" { return true }
+            prefix.push(name)
+            prefix.push("/")
+            if prefix == path { return true }
+        }
+    }
+    false
+}
+
+fn extract_member(data: [u8], cdir: u64, p: u64, path: str, dest: str, size: u64)
+    needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let method = short_le(data, p+10)
+    let length = word_le(data, p+20)
+    let offset = word_le(data, p+42)
+    require(offset + 30 <= cdir && word_le(data, offset) == 0x04034b50, "Missing local ZIP header")?
+    let n = short_le(data, offset+26)
+    let begin = offset + 30 + n + short_le(data, offset+28)
+    require(begin + length <= cdir && n == path.len() &&
+        std.text.from_utf8_slice(data[offset+30..offset+30+n])? == path &&
+        short_le(data, offset+8) == method && (short_le(data, offset+6) & 1) == 0, "Invalid ZIP member")?
+    if size == 0 { return }
+    let packed = data[begin..begin+length]
+    let raw = if method == 8 {
+        let .Some(decoded) = (try std.compress.deflate.inflate_raw(packed, size)).ok() else {
+            fail std.sys.IoError { kind: .Invalid, path: "Invalid DEFLATE stream" }
+        }
+        move decoded
+    } else {
+        require(length == size, "ZIP length mismatch")?
+        packed.to_vec()
+    }
+    require(raw.len() == size && std.hash.crc32(raw.view_of()).to_u64() == word_le(data,p+16), "ZIP checksum mismatch")?
+    // AppleDouble is supplemental metadata, never part of the app tree.
+    if !path.starts_with("__MACOSX/") {
+        let output = join(dest, path)
+        std.sys.Fs.make_dir_all(parent(output))?
+        create(output, raw.view_of())?
+    }
+}
+
+fn unpack(data: [u8], dest: str, c: Config) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    require(data.len >= 22, "Truncated ZIP")?
+    let tail = data.len-22
+    let start = word_le(data,tail+16)
+    let count = short_le(data,tail+10)
+    require(word_le(data,tail) == 0x06054b50 && word_le(data,tail+4) == 0 && short_le(data,tail+20) == 0 &&
+        short_le(data,tail+8) == count && count > 0 && count <= 96 && start + word_le(data,tail+12) == tail, "Invalid ZIP directory")?
+    let expected = members(c)
+    let seen: std.BTreeMap<str,bool> = std.BTreeMap.new()
+    let total = 0u64
+    let p = start
+    for _ in 0u64..count {
+        require(p + 46 <= tail && word_le(data,p) == 0x02014b50, "Invalid ZIP directory entry")?
+        let n = short_le(data,p+28)
+        let next = p + 46 + n + short_le(data,p+30) + short_le(data,p+32)
+        require(next <= tail && n > 0, "Invalid ZIP directory offset")?
+        let path = std.text.from_utf8_slice(data[p+46..p+46+n])?
+        require(allowed(path, expected, c.platform != "windows-x64") && !seen.contains(path), "Unexpected or duplicate ZIP member")?
+        let _ = seen.insert(path.clone(), true)
+        let size = word_le(data,p+24)
+        total += size
+        let mode = short_le(data,p+40)
+        let kind = mode & 0xf000
+        let method = short_le(data,p+10)
+        require((method == 0 || method == 8) && (short_le(data,p+8) & 1) == 0 &&
+            (mode & 0xe00) == 0 && (kind == 0 || kind == (if path.ends_with("/") { 0x4000u64 } else { 0x8000u64 })) &&
+            (size == 0) == path.ends_with("/") && total <= 1073741824, "Unsafe ZIP member")?
+        extract_member(data, start, p, path, dest, size)?
+        p = next
+    }
+    require(p == tail, "Unexpected ZIP directory data")?
+    for name in expected { require(seen.contains(name), "Missing archive member")? }
+}
+
+fn validate_bundle(c: Config, r: Release, stage: str)
+    needs { std.sys.Process, Native } fails { std.sys.IoError } {
+    if c.platform == "windows-x64" {
+        if r.signed {
+            for name in ["${c.name}.exe", "DraculaUpdater.exe"] {
+                require(Native.verify_file(join(stage,name)), "Authenticode validation failed")?
+            }
+        }
+        return
+    }
+    let app = join(stage, "${c.name}.app")
+    let root = join(app, "Contents")
+    let helper = join(root, "Helpers/DraculaUpdater")
+    let exe = join(join(root, "MacOS"), c.name)
+    let _ = checked("/bin/chmod", ["0755", helper.clone(), exe])?
+    for (key, value) in [("CFBundleExecutable", c.name.clone()), ("CFBundleVersion", r.version.clone()),
+        ("CFBundleShortVersionString", r.version.clone()), ("CFBundleIdentifier", c.id.clone()), ("CFBundlePackageType", "APPL")] {
+        let result = checked("/usr/bin/plutil", ["-extract", key.clone(), "raw", "-o", "-", join(root,"Info.plist")])?
+        require(result.trim() == value, "App bundle identity mismatch")?
+    }
+    for path in [helper, app] {
+        let args: Vec<str> = ["--verify", "--strict"]
+        if r.signed {
+            args.push("-R=anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists")
+        }
+        args.push(path.clone())
+        let _ = checked("/usr/bin/codesign", move args)?
+    }
+}

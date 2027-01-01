@@ -6,12 +6,12 @@ The [writing desk](../examples/extensions/main.blood) keeps a draft open while y
 
 ## Try the writing desk
 
-Use a source checkout on Windows x64 or Apple silicon with the [desktop prerequisites](bridge.md#run-the-example). The extension authoring commands require PowerShell 7.3 or newer. The sample includes a signed package and needs no private key.
+Put the [native CLI](blood-0.0.30.md) on PATH on Windows x64 or Apple silicon and install the [desktop prerequisites](bridge.md#run-the-example). The sample includes a signed package and needs no private key.
 
-```powershell
-./dracula.ps1 new ../WritingDesk --template extensions
-Set-Location ../WritingDesk
-./dracula.ps1 run
+```sh
+dracula new ../WritingDesk --template extensions
+cd ../WritingDesk
+dracula run
 ```
 
 1. Edit the draft. The word count and character count follow your input.
@@ -25,22 +25,36 @@ Use a new host ID, tool ID and key for each independent sample. The template cop
 
 The [manifest](../examples/extensions/demo/words.json) names the host, extension, minimum compatible API, build number, capabilities and a local JavaScript file. Change the two IDs in both `demo/words.json` and the native `policy()` in `app/main.blood`. Keep the private key in an account-private location outside the project. Restrict the folder ACL on Windows.
 
-```powershell
-$env:DRACULA_EXTENSION_KEY_FILE = Join-Path $HOME 'writing-tools.pk8'
-$public = ./dracula.ps1 extensions keygen $env:DRACULA_EXTENSION_KEY_FILE
-$public
-./dracula.ps1 extensions pack demo/words.json demo/words.dext
-./dracula.ps1 extensions verify demo/words.dext $public
-./dracula.ps1 extensions embed demo/words.dext $public app/words.blood
+The Blood authoring commands use OpenSSL for P-256 keys and signatures. On macOS they use `/usr/bin/openssl`. On Windows put OpenSSL on PATH or use Git for Windows in its default location. The running app uses native verification APIs.
+
+Generate the key once. In Windows Command Prompt use the following commands.
+
+```cmd
+set "DRACULA_EXTENSION_KEY_FILE=%USERPROFILE%\writing-tools.pk8"
+dracula extensions keygen "%DRACULA_EXTENSION_KEY_FILE%"
+```
+
+On macOS, use the following commands.
+
+```sh
+export DRACULA_EXTENSION_KEY_FILE="$HOME/writing-tools.pk8"
+dracula extensions keygen "$DRACULA_EXTENSION_KEY_FILE"
+```
+
+Replace `PUBLIC_KEY_HEX` below with the printed public key, then package and verify the tool.
+
+```sh
+dracula extensions pack demo/words.json demo/words.dext
+dracula extensions verify demo/words.dext PUBLIC_KEY_HEX
+dracula extensions embed demo/words.dext PUBLIC_KEY_HEX app/words.blood
 ```
 
 Set `PUBLIC_KEY` in `app/main.blood` to the printed public key. Commit the public key, manifest, script and generated `app/words.blood`. The host checks the package against its compiled policy even when the tool was embedded successfully. Key generation refuses to overwrite a file. Keep the original private key for later builds.
 
-Run the host once with `./dracula.ps1 run`. Leave it open. In another terminal in the project directory, edit the output text in `demo/words.js`, increment `build` in `demo/words.json` and run the following.
+Run the host once with `dracula run`. Leave it open. In another terminal in the project directory, edit the output text in `demo/words.js`, increment `build` in `demo/words.json` and set `DRACULA_EXTENSION_KEY_FILE` to the original key path again.
 
-```powershell
-$env:DRACULA_EXTENSION_KEY_FILE = Join-Path $HOME 'writing-tools.pk8'
-./dracula.ps1 extensions pack demo/words.json demo/words.dext
+```sh
+dracula extensions pack demo/words.json demo/words.dext
 ```
 
 Choose **Load words.dext** in the running host. A new build can be signed without any change to the host binary. Try a higher build that throws during activation. The previous counter should continue updating. To change the default for *new* installations, rerun `extensions embed` before packaging the host. Use an explicit install action to upgrade an existing installation.
@@ -81,7 +95,7 @@ Use `dracula add web` and follow the [interactive WebView guide](bridge.md). The
 | Capabilities | Up to 16 distinct names. Each starts with a lowercase letter and contains up to 48 lowercase letters, digits, dots or hyphens. The host checks every request. |
 | Entry | One relative `.js` file, UTF-8, no NUL. Bundle dependencies beforehand. The complete signed package must fit in 49,152 bytes. |
 
-The [signer](../tools/extensions.ps1) signs the six LF-terminated header fields and the exact script bytes with ECDSA P-256 and SHA-256. The first line contains the lowercase hex [P1363 signature](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dsasignatureformat). Preserve the bytes of `.dext` files during checkout and distribution. Native verification uses [Windows CNG](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcryptverifysignature) or [Apple Security](https://developer.apple.com/documentation/security/seckeyverifysignature(_:_:_:_:_:)). Keep these keys separate from [application update keys](updates.md).
+The [signer](../tools/update_blood/extensions.blood) signs the six LF-terminated header fields and the exact script bytes with ECDSA P-256 and SHA-256. The first line contains the lowercase hex [P1363 signature](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.dsasignatureformat). Preserve the bytes of `.dext` files during checkout and distribution. Native verification uses [Windows CNG](https://learn.microsoft.com/en-us/windows/win32/api/bcrypt/nf-bcrypt-bcryptverifysignature) or [Apple Security](https://developer.apple.com/documentation/security/seckeyverifysignature(_:_:_:_:_:)). Keep these keys separate from [application update keys](updates.md).
 
 Each tool has a per-user record under `Dracula/Extensions/host-<host>/id-<id>` in LocalAppData or `~/Library/Application Support`. A successful trial replaces the record under a lock only if its previous bytes still match. On conflict the candidate is discarded. Removal deletes the script from the record and retains the highest accepted build. Someone with permission to delete or restore the local store can reset this history. The rollback check covers activation errors. It does not recover an earlier tool after a crash in already committed code.
 

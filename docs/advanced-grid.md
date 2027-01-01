@@ -1,6 +1,6 @@
 # Build an advanced data grid
 
-The [desktop file browser](../examples/gallery/file_grid.blood) and [WASM example](../web/gallery/app/file_grid.blood) use the same grid. Run `./dracula.ps1 gallery` and open **Display → Advanced data grid**. Click **Type**, then Shift-click **KB** twice. The first four sizes in the CSV group should read 937, 936, 935 and 934 KB.
+The [desktop file browser](../examples/gallery/file_grid.blood) and [WASM example](../web/gallery/app/file_grid.blood) use the same grid. Run `dracula gallery` and open **Display → Advanced data grid**. Click **Type**, then Shift-click **KB** twice. The first four sizes in the CSV group should read 937, 936, 935 and 934 KB.
 
 [Windows capture](images/grid-sorted-windows.png) · [M1 Pro capture](images/grid-sorted-macos.png) · [API reference](reference/advanced-grid.md) · [Verification](framework-comparison.md#advanced-grid-verification)
 

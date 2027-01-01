@@ -1,0 +1,73 @@
+/// From a checkout, after frontend setup, pass the absolute checkout or installed CLI path.
+/// blood run tools/scaffold_smoke.blood -- /absolute/path/to/dracula
+namespace scaffold_smoke
+
+fn path(base: str, file: str) -> str { std.path.join_in(std.path.host_flavor(), base, file) }
+
+fn check(ok: bool, label: str) fails { std.sys.IoError } {
+    if !ok { fail std.sys.IoError { kind: .Invalid, path: label.clone() } }
+}
+
+fn execute(cli: str, dir: str, move args: Vec<str>) -> str
+    needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let label = std.text.join(args, " ")
+    let result = std.sys.Process.run_status(std.sys.Command {
+        program: cli.clone(), args: move args, cwd: dir.clone(),
+        stdout: .Capture, stderr: .Capture, timeout_ns: 120000000000u64
+    })?
+    if !(result.status is .Code { code: 0u8 }) || result.timed_out {
+        std.sys.Stdio.eprintln(result.stderr)
+        fail std.sys.IoError { kind: .Invalid, path: label }
+    }
+    result.stdout
+}
+
+fn smoke() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process }
+    fails { std.sys.IoError, std.Malformed } {
+    let cli = std.sys.Env.arg(0) ?? ""
+    check(std.path.is_abs_in(std.path.host_flavor(), cli) && std.sys.Env.arg(1) is .None, "Expected an absolute CLI path")?
+    let tmp = std.sys.temp_dir()
+    let (pid, seed) = std.sys.Fs.temp_seed(tmp)
+    let work = path(tmp, "dracula-scaffold-$pid-$seed")
+    std.sys.Fs.create_dir_mode(work, 448u32)?
+    defer std.sys.Fs.remove_tree(work)?
+    let skill = ".agents/skills/dracula/SKILL.md"
+    let source = std.sys.Fs.read_text(skill)?
+    let index = std.sys.Fs.read_text("docs/llms.txt")?
+    check(execute(cli, work, ["docs","--skill"])? == source, "Skill content")?
+    check(execute(cli, work, ["docs"])? == index, "Default index")?
+    for locale in ["zh-Hant","zh-Hans"] {
+        let contents = std.sys.Fs.read_text("docs/llms.$locale.txt")?
+        check(execute(cli, work, ["docs","--lang",locale.clone()])? == contents, locale)?
+    }
+    check(execute(cli, work, ["docs","--full"])? == std.sys.Fs.read_text("docs/llms-full.txt")?, "Offline reference")?
+    for template in ["starter","minimal","sidebar","dashboard","multi-window","tray","updates",
+                     "embed","hybrid","bridge","typescript","services","sqlite","extensions"] {
+        let project = path(work,"Test $template")
+        let _ = execute(cli,work,["new",project.clone(),"--offline","--template",template.clone()])?
+        check(std.sys.Fs.read_text(path(project,skill))? == source, template)?
+        check(std.sys.Fs.read_text(path(project,"llms.txt"))? == index, template)?
+        for file in ["dracula.ps1","tools/blood.ps1","tools/updater/go.mod"] {
+            check(!std.sys.Fs.exists(path(project,file))?, "$template bundled $file")?
+        }
+    }
+    let app = path(work,"Test starter")
+    let installed = path(app,skill)
+    let local = path(app,"llms.txt")
+    std.sys.Fs.remove_tree(path(app,".agents"))?
+    std.sys.Fs.write_atomic(local,std.bytes.of_str("my index"))?
+    let _ = execute(cli,work,["skills","install","--project",app.clone()])?
+    check(std.sys.Fs.read_text(installed)? == source && std.sys.Fs.read_text(local)? == "my index", "Keep local index")?
+    std.sys.Fs.remove(local)?
+    std.sys.Fs.write_atomic(installed,std.bytes.of_str("my skill"))?
+    let _ = execute(cli,app,["skills","install"])?
+    check(std.sys.Fs.read_text(installed)? == "my skill" && std.sys.Fs.read_text(local)? == index, "Keep local skill")?
+    std.sys.Stdio.write_out("Verified 14 templates, offline documentation and preservation of project skill and index edits.\n")?
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } {
+    try { smoke()?; 0u8 } catch {
+        std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("Scaffold verification failed at $path ($kind)."); 1u8 }
+        std.Malformed { .. } => { std.sys.Stdio.eprintln("Expected UTF-8."); 1u8 }
+    }
+}

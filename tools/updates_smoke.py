@@ -41,11 +41,10 @@ def exercise(work, url):
     key = work / "private.key"
     settings = project / "dracula.updates.json"
     meta = f"latest-{PLATFORM}.json"
-    cli = Path(sys.argv[1]).resolve(strict=True) if len(sys.argv) > 1 else ROOT / "dracula.ps1"
+    cli = Path(sys.argv[1]).resolve(strict=True) if len(sys.argv) > 1 else ROOT / ("dracula.exe" if os.name == "nt" else "dracula")
 
     def command(script, *args, capture=False):
-        cmd = ["pwsh", "-NoLogo", "-NoProfile", "-File", script] if script.suffix == ".ps1" else [script]
-        result = subprocess.run([*cmd, *args],
+        result = subprocess.run([script, *args],
                                 env=env, check=True, cwd=work, timeout=360, text=True,
                                 stdout=subprocess.PIPE if capture else None)
         return result.stdout.strip() if capture else None
@@ -107,15 +106,15 @@ def exercise(work, url):
         opts = ["--updates"]
         if ver == "0.1.0":
             opts.append("--installer")
-        command(project / "dracula.ps1", "package", *opts)
+        command(cli, "package", "--project", project, *opts)
         bundle = dist / f"{APP}-{ver}-{PLATFORM}.zip"
         for artifact in (bundle, dist / meta):
             sidecar = Path(str(artifact) + ".sha256")
             if sidecar.read_text().strip() != f"{digest(artifact)}  {artifact.name}":
                 raise RuntimeError("Bad package checksum")
         with ZipFile(bundle) as archive:
-            if b"Go Authors" not in archive.read("Dracula-LICENSE.txt"):
-                raise RuntimeError("Missing Go notice")
+            if b"MIT License" not in archive.read("Dracula-LICENSE.txt"):
+                raise RuntimeError("Missing framework license")
             if any(n.endswith((".key", ".go", ".ps1", "dracula.updates.json")) for n in archive.namelist()):
                 raise RuntimeError("Unexpected build file in package")
         metadata = json.loads((dist / meta).read_bytes())["release"]
@@ -155,7 +154,10 @@ def exercise(work, url):
             raise RuntimeError(f"Unexpected helper response {result.returncode}: {result.stdout!r} {result.stderr!r}")
 
     def offer(cmd, target, history):
-        result = subprocess.run([helper, cmd], env=runtime, cwd=appdir, capture_output=True, timeout=35, check=True)
+        result = subprocess.run([helper, cmd], env=runtime, cwd=appdir, capture_output=True, timeout=35)
+        if result.returncode:
+            raise RuntimeError(f"Updater {cmd} for {target} exited {result.returncode}: "
+                               f"{result.stdout[:128]!r} {result.stderr[:1024]!r}")
         frames = result.stdout.splitlines()
         if len(frames) != 1 or not frames[0].startswith(b"offer "):
             raise RuntimeError(f"Unexpected offer frame for {cmd}")

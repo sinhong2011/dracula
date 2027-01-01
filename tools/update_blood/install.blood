@@ -1,0 +1,168 @@
+/// Stage beside the installation on the same volume. A recovery marker
+/// keeps the previous files available if restoring them encounters an error.
+namespace updater
+
+fn clean_old(dir: str, args: Vec<str>) needs { std.sys.Fs, Native, std.sys.Clock } fails { std.sys.IoError } {
+    require(std.os.target() is .Windows && args.len() == 3 && args[1].starts_with(".dracula-update-"), "Invalid finish command")?
+    let pid = number(args[2], 4294967295) ?? 0
+    let parts = args[1].split("-")
+    require(parts.len() == 4 && parts[2] == args[2] && number(parts[3], 18446744073709551615u64) is .Some(_) &&
+        pid > 1 && Native.await_cleanup(pid.to_u32()), "Invalid cleanup request")?
+    let work = join(dir, args[1])
+    let prev = join(work, "previous")
+    let old = join(prev, "DraculaUpdater.exe")
+    require(std.sys.Fs.lstat(work)?.kind is .Dir && std.sys.Fs.lstat(prev)?.kind is .Dir && std.sys.Fs.lstat(old)?.kind is .File &&
+        !std.sys.Fs.exists(join(work,"recover"))?, "Invalid cleanup directory")?
+    // Image sections and file scanners may retain handles for a short
+    // interval after the process has signalled. Remove only these names.
+    for path in [old, prev, work] {
+        let attempts = 0u64
+        while (try std.sys.Fs.remove(path)).is_err() {
+            if !std.sys.Fs.exists(path)? { break }
+            attempts += 1
+            if attempts >= 100 { std.sys.Fs.remove(path)?; break }
+            std.sys.Clock.sleep(std.time.millis(50))
+        }
+    }
+}
+
+fn cleanup(work: str) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    if (try std.sys.Fs.exists(join(work, "recover"))).ok() != .Some(false) { return }
+    if (try std.sys.Fs.remove_tree(work)).is_ok() || !(std.os.target() is .Windows) { return }
+    // Windows can hold the previous image open until this process exits.
+    let prev = join(work, "previous")
+    let old = join(prev, "DraculaUpdater.exe")
+    if (try std.sys.Fs.exists(old)).ok() != .Some(true) { return }
+    for name in ["staged", "latest.json", "update.zip"] {
+        let path = join(work, name)
+        if (try std.sys.Fs.exists(path)).ok() == .Some(true) && !(try std.sys.Fs.remove_tree(path)).is_ok() {
+            std.sys.Stdio.eprintln("Could not clean $path")
+        }
+    }
+    if (try std.sys.Fs.list(prev)).ok() is .Some(files) {
+        for file in files {
+            if file.name != "DraculaUpdater.exe" && file.kind is .File && !(try std.sys.Fs.remove(join(prev, file.name))).is_ok() {
+                std.sys.Stdio.eprintln("Could not clean previous application file")
+            }
+        }
+    }
+    let dir = parent(work)
+    let name = std.path.file_name_in(.Windows, work) ?? ""
+    let cmd = std.sys.Command {
+        program: join(dir, "DraculaUpdater.exe"), args: ["finish", name, "${std.sys.Process.pid()}"], cwd: dir.clone(),
+        stdout: .Null, stderr: .Null, timeout_ns: 0
+    }
+    let options = std.sys.SpawnOptions { stdin: .Null, stdout: .Null, stderr: .Null, own_group: false, reset_sigpipe: true, detached: true }
+    let .Some(child) = (try std.sys.spawn_io(cmd, options)).ok() else { return }
+    match child.detach() {
+        .Ok(_) => {}
+        .Err(std.sys.IoDetachError { child: failed, .. }) => failed.abort()
+    }
+}
+
+struct Swap {
+    dir: str
+    previous: str
+    staged: str
+    names: Vec<str>
+    saved: u64 = 0
+    installed: u64 = 0
+}
+
+fn preflight(tx: Swap, bundle: bool) -> Vec<std.sys.Stat> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let state: Vec<std.sys.Stat> = []
+    for root in [tx.dir.clone(), tx.staged.clone(), tx.previous.clone()] {
+        require(std.sys.Fs.lstat(root)?.kind is .Dir, "Expected a local directory")?
+    }
+    for name in tx.names {
+        require(!std.sys.Fs.exists(join(tx.previous, name))?, "Occupied backup destination")?
+        for dir in [tx.dir.clone(), tx.staged.clone()] {
+            let st = std.sys.Fs.lstat(join(dir, name))?
+            require(if bundle { st.kind is .Dir } else { st.kind is .File && st.nlink == 1 }, "Invalid installation entry")?
+            state.push(st)
+        }
+    }
+    move state
+}
+
+fn relocate(src: str, dst: str, name: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let next = join(dst, name)
+    require(!std.sys.Fs.exists(next)?, "Occupied destination")?
+    std.sys.Fs.rename(join(src,name), next)?
+}
+
+fn apply(mut tx: Swap) needs { std.sys.Fs } fails { std.sys.IoError } {
+    while tx.saved < tx.names.len() {
+        relocate(tx.dir, tx.previous, tx.names[tx.saved])?
+        tx.saved += 1
+    }
+    while tx.installed < tx.names.len() {
+        relocate(tx.staged, tx.dir, tx.names[tx.installed])?
+        tx.installed += 1
+    }
+}
+
+fn restore(mut tx: Swap) needs { std.sys.Fs } fails { std.sys.IoError } {
+    while tx.installed > 0 {
+        relocate(tx.dir, tx.staged, tx.names[tx.installed - 1])?
+        tx.installed -= 1
+    }
+    while tx.saved > 0 {
+        relocate(tx.previous, tx.dir, tx.names[tx.saved - 1])?
+        tx.saved -= 1
+    }
+}
+
+fn token() -> str needs { std.sys.Random } fails { std.sys.IoError } {
+    let .Some(random) = (try std.sys.Random.bytes(32)).ok() else {
+        fail std.sys.IoError { path: "Missing random source", kind: .Invalid }
+    }
+    std.enc.hex_str(random.view_of())
+}
+
+fn stage_archive(c: Config, r: Release, file: str, stage: str) needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let bytes = read_bytes(file, r.size)?
+    require(std.enc.hex_32(std.crypto.sha256(bytes.view_of())) == r.sha256, "Archive changed before extraction")?
+    unpack(bytes.view_of(), stage, c)?
+}
+
+struct InstallPaths { dir: str, exe: str, failed: str, work: str }
+
+fn install(c: Config, r: Release, paths: InstallPaths) needs { std.sys.Fs, std.sys.Stdio, std.sys.Process, Native, std.sys.Random }
+    fails { std.sys.IoError, std.Malformed } {
+    let dir = paths.dir
+    let exe = paths.exe
+    let failed = paths.failed
+    let work = paths.work
+    let mac = c.platform != "windows-x64"
+    let tx = Swap {
+        dir: dir.clone(), previous: join(work, "previous"), staged: join(work, "staged"),
+        names: if mac { ["${c.name}.app"] } else { members(c) }
+    }
+    std.sys.Fs.create_dir_mode(tx.previous, 448u32)?
+    std.sys.Fs.create_dir_mode(tx.staged, 448u32)?
+    stage_archive(c, r, join(work, "update.zip"), tx.staged)?
+    validate_bundle(c, r, tx.staged)?
+    let before = preflight(tx, mac)?
+    let original = archive_digest(exe)?
+    let (_, digest) = original.clone()
+    let challenge = token()?
+    let restart = token()?
+    let marker = join(work,"recover")
+    std.sys.Stdio.write_out("restart\n")?
+    require(Native.wait_parent(), "Previous process is still running")?
+    require(before == preflight(tx, mac)? && archive_digest(exe)? == original, "Existing application changed")?
+    create(marker, "Restore the previous files before removing this directory.\n")?
+    let applied = (try apply(mut tx)).is_ok()
+    if applied && Native.launch(exe, dir, challenge, true) {
+        std.sys.Fs.remove(marker)?
+        Native.finish(dir, c.id, c.name, r.version)
+        return
+    }
+    if applied && !(try std.sys.Fs.write_atomic(failed, r.version)).is_ok() { std.sys.Stdio.eprintln("Could not record failed startup") }
+    restore(mut tx)?
+    std.sys.Fs.remove(marker)?
+    let (_, restored) = archive_digest(exe)?
+    require(restored == digest && Native.launch(exe, dir, restart, false), "Previous application restored without a startup confirmation")?
+    require(false, "New version failed, previous application restored")?
+}

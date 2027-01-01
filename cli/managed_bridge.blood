@@ -1,0 +1,341 @@
+/// Generate deterministic TypeScript and native bindings from a validated schema.
+namespace dracula_cli
+
+struct BridgeCall {
+    name: str
+    input: str
+    output: str
+    handler: str
+    chunk: str
+    source: str
+}
+struct BridgeSignal { name: str, emit: str, record: str }
+struct BridgeSchema {
+    state: str
+    calls: Vec<BridgeCall>
+    streams: Vec<BridgeCall>
+    events: Vec<BridgeSignal>
+}
+
+fn bridge_ref(contract: BridgeContract, obj: std.json.Value, name: str) -> str fails { ManagedError } {
+    let record = managed_str(obj, name)?
+    if !contract.fields.contains(record) { fail ManagedError { reason: "Unknown contract record '$record' at $name." } }
+    record
+}
+
+fn bridge_channel(name: str) fails { ManagedError } {
+    if name.starts_with("dracula.extensions.") || name.starts_with("plugin.") {
+        fail ManagedError { reason: "Reserved channel $name. Register it with the native service." }
+    }
+}
+
+fn bridge_local(name: str, upper: bool) -> bool {
+    if !managed_key(name) || name.contains("-") || name.contains(".") { return false }
+    if upper { name.byte(0) >= 'A' && name.byte(0) <= 'Z' }
+    else { name.byte(0) >= 'a' && name.byte(0) <= 'z' }
+}
+
+fn bridge_calls(contract: BridgeContract, obj: std.json.Value, stream: bool) -> Vec<BridgeCall> fails { ManagedError } {
+    let list: Vec<BridgeCall> = []
+    for name in managed_keys(obj, [], [])? {
+        bridge_channel(name)?
+        let spec = managed_field(obj, name)?
+        let optional: Vec<str> = if stream { ["source","chunk"] } else { [] }
+        let keys = managed_keys(spec, ["input","output","handler"], optional)?
+        let chunk = if has_flag(keys, "chunk") { bridge_ref(contract, spec, "chunk")? } else { "" }
+        let source = if has_flag(keys, "source") { bridge_ref(contract, spec, "source")? } else { "" }
+        if stream && chunk.is_empty() && source.is_empty() {
+            fail ManagedError { reason: "Expected chunk or source for stream $name." }
+        }
+        let handler = managed_str(spec, "handler")?
+        if !bridge_local(handler, false) { fail ManagedError { reason: "Expected local Blood handler for $name." } }
+        list.push(BridgeCall { name: name.clone(), handler, chunk, source,
+            input: bridge_ref(contract, spec, "input")?, output: bridge_ref(contract, spec, "output")? })
+    }
+    move list
+}
+
+fn bridge_schema(doc: std.json.Value, contract: BridgeContract) -> BridgeSchema fails { ManagedError } {
+    let _ = managed_keys(doc, ["version","state","calls","events"], ["streams"])?
+    let state = managed_str(doc, "state")?
+    if !bridge_local(state, true) || state == "BridgeApi" { fail ManagedError { reason: "Expected a local Blood state type." } }
+    let calls = managed_field(doc, "calls")?
+    let events = managed_field(doc, "events")?
+    let streams = (try doc.get("streams")).ok() ?? managed_json("{}")?
+    if calls.len() + events.len() + streams.len() > 256 { fail ManagedError { reason: "Maximum 256 bridge channels." } }
+    let methods = bridge_calls(contract, calls, false)?
+    let channels = bridge_calls(contract, streams, true)?
+    for item in channels {
+        if calls.get_view(item.name) is .Some(_) { fail ManagedError { reason: "Both call and stream declared for ${item.name}." } }
+    }
+    let signals: Vec<BridgeSignal> = []
+    let used: std.BTreeMap<str, bool> = std.BTreeMap.new()
+    for name in managed_keys(events, [], [])? {
+        bridge_channel(name)?
+        let stem = name.replace("-", "_").replace(".", "_")
+        let emit = "emit_$stem"
+        if used.contains(emit) { fail ManagedError { reason: "Duplicate generated event name '$emit'." } }
+        used.insert(emit.clone(), true)
+        signals.push(BridgeSignal { name: name.clone(), emit, record: bridge_ref(contract, events, name)? })
+    }
+    BridgeSchema { state, calls: methods, streams: channels, events: signals }
+}
+
+fn bridge_client(schema: BridgeSchema, contract: BridgeContract, runtime: str) -> str {
+    let ts = "${BRIDGE_TWO}\nconst records = {\n"
+    for record in contract.fields.keys_cloned() {
+        let .Some(fields) = contract.fields.get_view(record) else { continue }
+        let entries: Vec<str> = []
+        for (field, shape) in fields.entries_cloned() { entries.push("\"$field\": \"$shape\"") }
+        let line = std.text.join(entries, ", ")
+        ts.push("  \"$record\": { $line },\n")
+    }
+    ts.push("} as const\nconst calls = {\n")
+    for item in schema.calls {
+        ts.push("  \"${item.name}\": { input: \"${item.input}\", output: \"${item.output}\" },\n")
+    }
+    ts.push("} as const\nconst streams = {\n")
+    for item in schema.streams {
+        ts.push("  \"${item.name}\": { input: \"${item.input}\", output: \"${item.output}\"")
+        if !item.chunk.is_empty() { ts.push(", chunk: \"${item.chunk}\"") }
+        if !item.source.is_empty() { ts.push(", source: \"${item.source}\"") }
+        ts.push(" },\n")
+    }
+    ts.push("} as const\nconst events = {\n")
+    for item in schema.events { ts.push("  \"${item.name}\": \"${item.record}\",\n") }
+    ts.push("} as const\n\n")
+    ts.push(std.text.trim_end(runtime))
+    ts.push("\n")
+    move ts
+}
+
+fn bridge_dispatch(schema: BridgeSchema, contract: BridgeContract) -> str {
+    let code = "${BRIDGE_TWO}namespace ${contract.ns}\n"
+    code.push(r#"
+struct BridgeApi { records: Vec<dracula.web.RecordSpec> }
+
+fn BridgeApi.new() -> BridgeApi {
+    BridgeApi { records: [
+"#)
+    for name in contract.fields.keys_cloned() {
+        let .Some(fields) = contract.fields.get_view(name) else { continue }
+        code.push("        dracula.web.RecordSpec { name: \"$name\", fields: [\n")
+        for (field, kind) in fields.entries_cloned() {
+            code.push("            dracula.web.FieldSpec { name: \"$field\", kind: \"$kind\" },\n")
+        }
+        code.push("        ] },\n")
+    }
+    code.push("    ] }\n}\n")
+    if !schema.calls.is_empty() {
+        code.push(r#"
+fn BridgeApi.handle(api: BridgeApi, mut state: @state, view: dracula.web.AppView,
+    call: dracula.web.Call) -> bool needs { dracula.web.AppHost } {
+    if call.kind != "call" { return false }
+"#.replace("@state", schema.state))
+        for item in schema.calls {
+            code.push(r#"    if call.name == "@name" {
+        if !call.matches(api.records.view_of(), "@input") { return view.reject(call, "Invalid input") }
+        let request = call.input<@input>() catch { std.json.Bad { .. } => return view.reject(call, "Invalid input") }
+        let result: Result<@output, str> = @handler(mut state, move request)
+        match move result {
+            .Ok { value } => {
+                if !dracula.web.matches_record(value, api.records.view_of(), "@output") {
+                    return view.reject(call, "Invalid output")
+                }
+                return view.reply(call, value)
+            }
+            .Err { error } => return view.reject(call, error)
+        }
+    }
+"#.replace("@name", item.name).replace("@input", item.input).replace("@output", item.output).replace("@handler", item.handler))
+        }
+        code.push("    view.reject(call, \"Unknown method\")\n}\n")
+    }
+    if !schema.streams.is_empty() {
+        code.push(r#"
+fn BridgeApi.accept(api: BridgeApi, mut state: @state, mut view: dracula.web.AppView,
+    move frame: dracula.web.Call, now_ns: u64) -> bool needs { dracula.web.AppHost } {
+    if frame.kind != "open" && frame.kind != "call" {
+        view.control_stream(move frame, now_ns)
+        return true
+    }
+    if view.stream_active(frame.request_id()) { return true }
+"#.replace("@state", schema.state))
+        if !schema.calls.is_empty() {
+            code.push("    if frame.kind == \"call\" { return api.handle(mut state, view, frame) }\n")
+        } else {
+            code.push("    let _ = state\n    if frame.kind == \"call\" { return view.reject(frame, \"Unknown method\") }\n")
+        }
+        code.push("    if view.stream_count() >= 32 { return view.reject(frame, \"Too many streams\") }\n")
+        for item in schema.streams {
+            code.push(r#"    if frame.name == "@name" {
+        if !frame.matches(api.records.view_of(), "@input") { return view.reject(frame, "Invalid input") }
+        return view.start_stream(move frame, now_ns)
+    }
+"#.replace("@name", item.name).replace("@input", item.input))
+        }
+        code.push(r#"    view.reject(frame, "Unknown stream")
+}
+
+fn BridgeApi.pump(api: BridgeApi, mut state: @state, mut view: dracula.web.AppView,
+    now_ns: u64) -> bool needs { dracula.web.AppHost } {
+    let count = view.stream_count()
+    let ok = true
+    for _ in 0u64..count {
+        let .Some(job) = view.next_stream(now_ns) else { continue }
+        if !api.step(mut state, mut view, move job, now_ns) { ok = false }
+    }
+    ok
+}
+
+priv fn BridgeApi.step(api: BridgeApi, mut state: @state, mut view: dracula.web.AppView,
+    move job: dracula.web.StreamJob, now_ns: u64) -> bool needs { dracula.web.AppHost } {
+"#.replace("@state", schema.state))
+        for item in schema.streams {
+            code.push(r#"    if job.request.name == "@name" {
+        let request = job.request.input<@input>() catch { std.json.Bad { .. } => return view.reject(job.request, "Invalid input") }
+"#.replace("@name", item.name).replace("@input", item.input))
+            let has_source = !item.source.is_empty()
+            if has_source {
+                code.push(r#"        let item: Option<@source> = .None
+        if job.item is .Some(frame) {
+            if !frame.matches(api.records.view_of(), "@source") { return view.reject(job.request, "Invalid source") }
+            let value = frame.input<@source>() catch { std.json.Bad { .. } => return view.reject(job.request, "Invalid source") }
+            item = .Some(move value)
+        }
+"#.replace("@source", item.source))
+            }
+            let arg = if has_source { ", move item" } else { "" }
+            let chunk_type = if item.chunk.is_empty() { item.output } else { item.chunk }
+            code.push("        let step: dracula.web.StreamStep<$chunk_type, ${item.output}> = ${item.handler}(mut state, move request, job.context$arg)\n")
+            code.push("        return view.advance_stream(move job, move step, api.records.view_of(), \"${item.chunk}\", \"${item.output}\", $has_source, now_ns)\n    }\n")
+        }
+        code.push("    view.reject(job.request, \"Unknown stream\")\n}\n")
+    }
+    for signal in schema.events {
+        code.push(r#"
+fn BridgeApi.@emit(api: BridgeApi, view: dracula.web.AppView, payload: @type) -> bool needs { dracula.web.AppHost } {
+    if !dracula.web.matches_record(payload, api.records.view_of(), "@type") { return false }
+    view.emit("@name", payload)
+}
+"#.replace("@emit", signal.emit).replace("@type", signal.record).replace("@name", signal.name))
+    }
+    move code
+}
+
+fn bridge_simple_shape(doc: std.json.Value) -> str fails { ManagedError } {
+    let fields: Vec<str> = []
+    for name in managed_keys(doc, [], [])? {
+        let kind = managed_str(doc, name)?
+        if kind != "number" && kind != "string" && kind != "boolean" {
+            fail ManagedError { reason: "Expected number, string or boolean at '$name'." }
+        }
+        fields.push("\"$name\": \"$kind\"")
+    }
+    if fields.is_empty() { return "{}" }
+    let entries = std.text.join(fields, ", ")
+    "{ $entries }"
+}
+
+fn bridge_simple(doc: std.json.Value) -> str fails { ManagedError } {
+    let calls = managed_field(doc, "calls")?
+    let events = managed_field(doc, "events")?
+    let client = "${BRIDGE_ONE}\nconst calls = {\n"
+    for name in managed_keys(calls, [], [])? {
+        let spec = managed_field(calls, name)?
+        let _ = managed_keys(spec, ["input","output"], [])?
+        let input = bridge_simple_shape(managed_field(spec, "input")?)?
+        let output = bridge_simple_shape(managed_field(spec, "output")?)?
+        client.push("  \"$name\": { input: $input, output: $output },\n")
+    }
+    client.push("} as const\n\nconst events = {\n")
+    for name in managed_keys(events, [], [])? {
+        let shape = bridge_simple_shape(managed_field(events, name)?)?
+        client.push("  \"$name\": $shape,\n")
+    }
+    client.push("} as const\n\n")
+    client.push(r#"type Primitives = { string: string, number: number, boolean: boolean }
+type Shape = Readonly<Record<string, keyof Primitives>>
+type Fields<S extends Shape> = keyof S extends never
+  ? Record<string, never>
+  : { -readonly [K in keyof S]: Primitives[S[K]] }
+
+export type CallInput<N extends keyof typeof calls> = Fields<(typeof calls)[N]['input']>
+export type CallOutput<N extends keyof typeof calls> = Fields<(typeof calls)[N]['output']>
+export type EventData<N extends keyof typeof events> = Fields<(typeof events)[N]>
+
+interface Bridge {
+  call(name: string, payload: object): Promise<unknown>
+  on(name: string, receive: (payload: unknown) => void): () => void
+}
+
+function bridge(): Bridge {
+  const host = (window as Window & { dracula?: Bridge }).dracula
+  if (!host) throw new Error('Dracula bridge unavailable')
+  return host
+}
+
+function lookup<T>(registry: Record<string, T>, name: string): T {
+  if (!Object.prototype.hasOwnProperty.call(registry, name)) throw new TypeError('Unknown channel ' + name)
+  return registry[name]!
+}
+
+// Send the validated primitive fields, independent of getters or a custom toJSON.
+function validate(name: string, shape: Shape, data: unknown): Record<string, unknown> {
+  if (!data || typeof data !== 'object' || Array.isArray(data) ||
+      Object.keys(data).length !== Object.keys(shape).length) {
+    throw new TypeError('Invalid object for ' + name)
+  }
+  const result: Record<string, unknown> = {}
+  for (const key of Object.keys(data)) {
+    const value = (data as Record<string, unknown>)[key]
+    if (!Object.prototype.hasOwnProperty.call(shape, key) || typeof value !== shape[key] ||
+        (typeof value === 'number' && !Number.isFinite(value))) {
+      throw new TypeError('Invalid field ' + name + '.' + key)
+    }
+    result[key] = value
+  }
+  return result
+}
+
+export async function call<N extends keyof typeof calls>(name: N, payload: CallInput<N>): Promise<CallOutput<N>> {
+  const spec = lookup<{ input: Shape, output: Shape }>(calls, name)
+  const input = validate(name, spec.input, payload)
+  const result = await bridge().call(name, input)
+  return validate(name, spec.output, result) as CallOutput<N>
+}
+
+export function on<N extends keyof typeof events>(name: N, receive: (payload: EventData<N>) => void): () => void {
+  const spec = lookup<Shape>(events, name)
+  return bridge().on(name, data => {
+    receive(validate(name, spec, data) as EventData<N>)
+  })
+}
+"#)
+    move client
+}
+
+fn bridge_outputs(home: str, root: str, folder: str, doc: std.json.Value, automatic: bool) -> Vec<ManagedOutput>
+    needs { std.sys.Fs } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let web = cli_join(root, "web")
+    let _ = managed_dir(web)?
+    let ts = cli_join(web, "dracula.ts")
+    let native = cli_join(folder, "dracula_bindings.blood")
+    let version = managed_field(doc, "version")?.as_u64() ?? 0
+    if version == 1 {
+        if managed_info(native)? is .Some(_) && managed_read(native, 4194304)?.starts_with(BRIDGE_TWO) {
+            fail ManagedError { reason: "Orphaned v2 dispatcher. Restore its schema before building." }
+        }
+        let _ = managed_keys(doc, ["version","calls","events"], [])?
+        if automatic { return [] }
+        return [ManagedOutput { path: ts, source: bridge_simple(doc)? }]
+    }
+    if version != 2 { fail ManagedError { reason: "Expected bridge schema version 1 or 2." } }
+    let contract = bridge_contract(managed_read(cli_join(folder, "contract.blood"), 65539)?)?
+    let schema = bridge_schema(doc, contract)?
+    let runtime = managed_read(cli_join(home, "tools/bindings-client.ts"), 262144)?
+    [
+        ManagedOutput { path: ts, source: bridge_client(schema, contract, runtime) },
+        ManagedOutput { path: native, source: bridge_dispatch(schema, contract) }
+    ]
+}

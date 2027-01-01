@@ -4,37 +4,27 @@
 
 用 Blood 寫原生桌面工具。新專案直接從 `app/main.blood` 的狀態、畫面與事件開始。視窗生命週期、主題、通知、剪貼簿回饋、輸入與測試工具由 `dracula` 提供。Windows 系統匣與 macOS 選單列共用獨立的 `dracula.tray` 套件。
 
-以 [MyGo 的桌面 API 與 CLI](https://github.com/egoist/mygo) 和 [Native Shell 的共用元件與狀態](https://github.com/longbridge/nsh) 為設計參考。實作直接使用 Blood 的 `ui.View`、`ui.Scene` 與 `ui.app.Runner`。專案不依賴 Go、Rust、Node 或 WebView。
+Dracula 參考 [MyGo 的桌面 API 與 CLI](https://github.com/egoist/mygo) 和 [Native Shell 的共用元件與狀態](https://github.com/longbridge/nsh)，以 Blood 的 `ui.View`、`ui.Scene` 與 `ui.app.Runner` 實作。CLI 與封裝工具都以 Blood 編寫，不需要 PowerShell 或 Go。一般原生 app 也不需要 Node 或 WebView。
 
 ## 建立第一個 app
 
-若已依[安裝說明](../README.zh-Hant.md)裝好 CLI，可從任意目錄執行 `dracula new MyNotes --template minimal --run`。進入 MyNotes 後，用 `dracula dev` 監看檔案、重新建置及重啟。使用 `dracula package` 為目前平台產生 ZIP 和校驗碼。
-
-在 Dracula 根目錄以 PowerShell 7 執行。目標目錄必須尚未存在。
-
-```powershell
-./dracula.ps1 doctor
-./dracula.ps1 fetch
-./dracula.ps1 new ../MyNotes
-Set-Location ../MyNotes
-./dracula.ps1 test
-./dracula.ps1 run
-```
-
-- 一般範本是[待辦清單](../examples/starter/main.blood)，支援中文輸入、Enter 新增、完成與移回、複製、明暗切換。僅保留本次執行的資料。
-- 從 Dracula 根目錄執行 `./dracula.ps1 new ../MyTimer -Tray` 可建立[常駐工具](../examples/traydemo/main.blood)。按關閉會收至系統匣，點圖示可還原。若無法註冊圖示，關閉視窗會退出。
-- 在產生的專案執行 `./dracula.ps1 build -Release`，Windows 輸出為 `dist/MyNotes.exe`。視窗名稱在 `app/main.blood` 的 `TITLE`，版本和 Windows 產品資訊在 `app/package.blood`。
-
-[Blood **0.0.26**](https://github.com/anomalyco/blood/releases/tag/v0.0.26) 的桌面套件已在 Windows x64 和 Apple M1 Pro（macOS 27.3）執行原生測試。macOS 選單列支援需使用 main 分支，並在主執行緒執行 AppKit 事件迴圈。Windows 建置使用 LLVM Clang、lld-link、Visual Studio C++ x64 Build Tools 和 Windows SDK。指令先讀 `BLOOD_EXE`，再查找 `%LOCALAPPDATA%\Programs\Blood-0.0.26\bin\blood.exe` 與 PATH。初次使用若缺少鎖定的 Blood 套件，先執行 `./dracula.ps1 fetch`。
-
-在 macOS 上也可以直接使用 Blood 與 Xcode Command Line Tools。從框架根目錄執行下列指令。
+依照 [Blood 0.0.30 快速入門](blood-0.0.30.md)準備目前原始碼版本的 `dracula`。以下指令會建立 `MyNotes` 並下載鎖定的相依套件，目標目錄必須尚未存在。
 
 ```sh
-blood pkg fetch
-blood check --frozen
-blood test --engine native --frozen
-blood build --release --frozen starter.main -o starter
+dracula doctor
+dracula new MyNotes
+cd MyNotes
+dracula test app
+dracula run
 ```
+
+- 預設的[待辦清單](../examples/starter/main.blood)支援中文輸入、Enter 新增、完成與移回、複製及明暗切換。關閉視窗後資料會清除。
+- 想從簡單的[計數器](../examples/minimal/main.blood)開始可用 `dracula new Counter --template minimal --run`。要做[常駐工具](../examples/traydemo/main.blood)，在 Windows 或 macOS 用 `dracula new MyTimer --template tray`。macOS 的 AppKit 事件迴圈需在主執行緒運行。
+- `dracula build --release` 在 Windows 產生 `dist/MyNotes.exe`。視窗標題在 `app/main.blood` 的 `TITLE`，版本與 Windows 產品資訊在 `app/package.blood`。
+- `dracula package` 會在 `dist/` 產生 Windows ZIP、含臨時簽章的 macOS 應用程式 ZIP 或 [Linux tar.gz](linux.md#package-and-install)，另附 SHA-256 校驗檔。加上 `--installer` 可建立安裝程式，Windows 需要 NSIS 3。
+- Windows 與 macOS 可用 `--sign` 加上[發行簽章](signing.md)，用 `--updates` 產生[簽署更新](updates.md)。更新程式使用系統的 `curl` 下載檔案。[擴充工具](extensions.md)的簽署與驗證指令需要 OpenSSL。
+
+Windows 需安裝 LLVM、Visual Studio C++ x64 Build Tools 和 Windows SDK。CLI 先讀取 `BLOOD_EXE`，再查找 `%LOCALAPPDATA%\Programs\Blood-0.0.30\bin\blood.exe` 與 PATH。macOS 需安裝 Xcode Command Line Tools。若套件尚未下載，在專案目錄執行 `dracula fetch`。
 
 ## 一個畫面的寫法
 
@@ -47,7 +37,7 @@ namespace app
 @derive(Copy) struct Model { count: u64 = 0 }
 
 fn draw(app: dracula.App<Model>, mut v: ui.View<Msg>) {
-    let p = dracula.palette(app.dark)
+    let p = dracula.palette(app.dark, .ZhHant)
     let bg = v.style(ui.Style { bg: .Some(p.canvas) })
     v.col("root", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
         dracula.label(mut v, p, "count", "計數 ${app.state.count}", .Title)
@@ -60,8 +50,8 @@ fn update(mut app: dracula.App<Model>, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
 }
 
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
-        dracula.run(dracula.Window { title: "Counter", width: 640.0, height: 420.0 },
+    provide { dracula.SystemFontHost, ui.WindowHost } {
+        dracula.run(dracula.Window { fonts: dracula.system_fonts(), title: "Counter", width: 640.0, height: 420.0 },
             dracula.App.new(Model {}), draw, update)
     }
 }
@@ -109,59 +99,60 @@ let label = dracula.format_text(page, ["2", "9"])  // 共 9 項，第 2 項
 
 ## 在多個專案維護同一份框架
 
-已有 Blood app 時，可以沿用原本的目錄和建置腳本。依照[接入指南](adoption.md)準備 workspace，再從框架根目錄執行 `./dracula.ps1 adopt ../MyApp/desktop`。
+`dracula new` 會將框架原始碼、測試與鎖檔放進 workspace。請提交 `dracula.lock` 和 `package.lock`，並將業務程式碼放在 `app/`。所有範本直接使用全域 CLI。
 
-`new` 把當前版本的套件原始碼、測試、Blood 鎖檔和建置工具帶入新 workspace。可單獨搬移或提交專案。將業務程式碼放在 `app/`，共用修正放回 Dracula 的 `pkg/`。請把 `dracula.lock` 和 `package.lock` 一起納入版本控制。
+已有 Blood app 可先按[接入指南](adoption.md)準備 workspace，保留原有建置腳本。`adopt`、`sync` 和 `update` 都由 Blood CLI 執行。在專案的上層目錄執行適用的指令。
 
-```powershell
-# 在 Dracula 根目錄更新既有專案
-./dracula.ps1 sync ../MyNotes
-../MyNotes/dracula.ps1 test
+```sh
+dracula adopt MyApp/desktop
+dracula sync MyNotes
+dracula test app --project MyNotes
 ```
 
 `sync` 先比對 `dracula.lock` 與所有受管來源，再更新框架檔案。若本機修改或移除受管檔，或新版移除了舊版的來源，會在寫入前停止，需先人工合併。它保留 `app/`、建置腳本、workspace 與 Blood 鎖檔。若框架升級牽涉工具鏈或外部依賴，需另行更新上述檔案。也可選用 [Git 套件](package.md)。已安裝全域 CLI 的專案可在工作區執行 `dracula update`，從本機工具包同步框架。
 
 ## 建置分析與快取
 
-Windows 和 macOS 均可用 PowerShell 7 執行。未指定 `--project` 時，指令作用於腳本所在的 workspace。新專案會帶上這些指令。既有 app 可從 Dracula 根目錄指定目標，無需覆蓋 app 自己的建置腳本。
+在原生專案根目錄執行下列指令。也可用 `--project DIR` 選擇含 `workspace.blood` 的目錄。
 
-```powershell
-./dracula.ps1 build --profile
-./dracula.ps1 build --watch --profile --project ../MyNotes
-./dracula.ps1 build --watch --profile --linker clang
-./dracula.ps1 build --project ../MyNotes --profile --json
-./dracula.ps1 cache stats
-./dracula.ps1 cache stats --project ../MyNotes --json
-./dracula.ps1 cache clean --dry-run
-./dracula.ps1 cache clean --all --dry-run
+```sh
+dracula build --profile
+dracula build --profile --json
+dracula build --profile --linker clang
+dracula cache stats
+dracula cache stats --json
 ```
 
-`build --profile` 預設用開發模式，加 `--release` 可量最佳化建置。成功後會顯示各階段耗時與命中數，並將 Blood 的原始分析存到目標的 `dist/<名稱>.profile.json`。加 `--json` 可將標準輸出直接交給 `ConvertFrom-Json`。看 `wall_ns` 了解編譯器總時間，`emit.compiled` 是實際編譯的原生物件數，`emit.artifact_hit` 表示直接重用了完整產物。階段時間可能包含平行工作，請勿相加。測量範圍不含腳本啟動、外部原生庫的準備或封裝。
+`build --profile` 預設測量開發建置，加入 `--release` 可測量最佳化建置。成功後會印出階段耗時與快取命中數，將原始分析寫入 `dist/<名稱>.profile.json`。加入 `--json` 可直接讀取標準輸出的 JSON。
+
+- `wall_ns` 是編譯器總時間，未計工具鏈初始化和封裝。各階段可能平行執行，不能直接相加。
+- `emit.compiled` 是實際編譯的原生物件數。`emit.artifact_hit` 為真時直接重用完整產物。
 
 ### 存檔後自動建置
 
-`build --watch` 先建置一次，再監看目標 workspace。存檔失敗或編譯出錯後仍會等待下一次修改，按 Ctrl+C 結束。配合 `--profile --json`，每次成功在標準輸出寫一行 JSON，診斷訊息送到標準錯誤。這個模式只更新執行檔，不會重啟 app。
+`dracula dev` 會建置並啟動 app，存檔後重新建置。建置失敗時會保留上一個可用的視窗，成功後才重啟。`dracula build --watch` 只更新執行檔。按 Ctrl+C 結束監看。已下載相依套件時可用 `dracula dev --offline` 跳過啟動時的下載。
 
-監看範圍包括 Blood、鎖檔、C/C++ 和 Objective-C 來源、靜態庫與常用資源，略過 `.git`、`.blood`、`.build`、`dist`、`target` 及 `node_modules`。每約 40 毫秒檢查一次變更事件，連續修改會等約 60 毫秒後合併建置。若 Rust 程式碼有變，仍須用 app 原本的流程更新靜態庫。
+原生監看器約每 100 毫秒掃描一次，等檔案穩定約 120 毫秒後建置。監看 Blood、鎖檔、C、Objective-C 和常用資源，略過 `.git`、`.blood`、`.build`、`dist`、`target`、`lib` 及 `node_modules`。每輪都會啟動 Blood 重用磁碟快取。外部原生庫仍需用專案自己的流程更新。
 
-Blood 0.0.26 已移除 `blood daemon`。`--watch` 保留 PowerShell 和工具鏈環境，每輪啟動 Blood 驗證磁碟快取。若想衡量開發時的等待時間，請分別記錄存檔到建置完成的時間、`wall_ns` 與 `link`，這三者的測量範圍不同。
+原生監看器支援[受管 WebUI 即時更新](bridge.md#refresh-a-running-page)，也可同時使用 `--profile`、`--json`、`--linker`。`dracula build --watch --profile --json` 每次成功在標準輸出寫一行 JSON，診斷訊息送到標準錯誤。
 
 ### 連結方式與快取
 
 `--linker auto` 是預設值，沿用 Blood 和目前環境的設定。`--linker clang` 只在這次建置或監看期間讓 Clang 驅動連結，Windows 設定 `BLOOD_WIN_DIRECT_LLD=0`，macOS 設定 `BLOOD_DIRECT_LD=0`。兩者可使用相同的底層連結器。比較時請分別改動一行程式，避免直接命中完整產物。
 
-`link` 包含 Blood 管理的原生相依項檢查和 C 編譯。若改一行程式後 `emit.compiled` 已經降到 1，`link` 仍然很慢，可比對兩次建置間 C 物件的寫入時間，檢查共用標頭、平台 SDK 和編譯旗標。專案外的 PowerShell 啟動時間要另計。在 macOS 上，或 Windows 的 PowerShell 7 已載入 Visual Studio x64 開發環境時，`build` 直接呼叫建置腳本。一般 Windows 終端仍在子程序初始化開發環境，保留呼叫端的設定。
+`link` 包含原生相依項檢查和 C 編譯。若只改一行程式且 `emit.compiled` 已降到 1，連結仍然很慢，可比較 C 物件的寫入時間，檢查共用標頭、平台 SDK 和編譯旗標。若腳本另建 workspace，請將 `--project` 指向實際編譯的目錄。
 
-指定的專案須有 `workspace.blood`，建置時須使用產生的 `app/` 結構或在根目錄的 `package.blood` 宣告 `entry: "名稱.main"`。有原生橋接的專案需先備妥對應平台的程式庫。若建置腳本會另建 workspace，請把 `--project` 指向實際編譯的目錄。
+`dracula cache stats` 只讀取快取。Blood 0.0.30 的 `current` 只計入目前 workspace 的預設 `f52` 資料庫。`workspaces` 已包含它，也包含舊版本留下的 `f43`，請勿重複加總。`standard_library` 計算 `k2-std`，另有共用物件、已下載套件及工具鏈。可用 `BLOOD_CACHE_DIR` 指定專案外的絕對路徑，或用 `BLOOD_OBJ_CACHE`、`BLOOD_PKG_CACHE` 分別調整物件和套件快取。
 
-- `cache stats` 分列目前專案、全部 workspace、共用物件、下載的套件與工具鏈。全部 workspace 已包含目前專案。可設定 `BLOOD_CACHE_DIR` 指向專案外的絕對路徑。
-- `cache clean` 只清理由 Blood 0.0.26 記錄為目標 workspace 的預設編譯資料庫，保留共用物件、套件、其他專案及 `dist/`。具名 slot 和自訂資料庫不在單一專案清理範圍內。設定了 `BLOOD_DB` 或無法取得使用鎖時會停止。先加 `--dry-run` 可查看預估大小，兩種清理均支援 `--json`。
-- **`cache clean --all` 會影響同一快取下所有 Blood 專案，包括未用 Dracula 的專案。** 它呼叫 Blood 的 `cache prune --max-gb 0`，保留已下載套件。建議先預覽，日常開發可保留快取以加快下次編譯。
+清理前建議先用 `--dry-run` 確認影響範圍。
 
-執行 `./tools/cli_tests.ps1` 可用獨立測試快取驗證改碼後的分析、連結設定還原、清理範圍與鎖定保護。`./tools/watch_tests.ps1` 會實際存檔、製造編譯錯誤再修正，確認監看可恢復並忽略 `dist` 輸出。
+- `dracula cache clean --dry-run` 只估算目前專案的預設 `f52`，保留具名 slot、舊格式、共用物件、套件、其他專案和 `dist/`。設定 `BLOOD_DB` 時禁止清理，實際清理也會檢查使用鎖。
+- **`dracula cache clean --all --dry-run` 預覽所有共用此快取的 Blood 專案，包括未使用 Dracula 的專案。** 移除 `--dry-run` 後會呼叫 Blood 的 `cache prune --max-gb 0`，保留已下載套件。兩種清理均支援 `--json`。
 
 ## 開發與驗證
 
-在框架根目錄執行 `./dracula.ps1 check`、`./dracula.ps1 lint`、`./dracula.ps1 test`。加 `-Release` 可驗證最佳化建置。用 `./dracula.ps1 run` 或 `./dracula.ps1 run -Tray` 試兩個範例。`./dracula.ps1 preview` 用 Blood 離屏視窗產生 `dist/starter.png`。`./tools/scaffold_tests.ps1 -Build` 在 `dist/` 內建立兩個獨立 workspace，測試產生、編譯與同步衝突保護。
+在原生專案執行 `dracula check`、`dracula lint` 和 `dracula test`。測試預設使用原生引擎，`dracula test app` 只測 app 套件。要快速驗證純邏輯，可在[更新範本](update-client.md)執行 `dracula test app --vm -k "update suppression"`。視窗、系統整合與外部函式仍需原生測試。
+
+在框架根目錄執行 `dracula preview` 可產生 `dist/starter.png`。執行 `blood run tools/ci.blood` 會檢查並測試 CLI、框架、WebUI 和封裝流程。加上 `-- --release` 會建立工具包與範例封裝，並在獨立目錄驗證解壓、安裝和離線建立專案。
 
 [既有專案接入指南](adoption.md) 整理了單筆與批次事件、選取還原、原生資料交換、文字換行、數值控制及轉場實例。

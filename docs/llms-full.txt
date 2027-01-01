@@ -1,37 +1,48 @@
 # Dracula
 
-Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. The CLI on `main` also supports Linux x64 and includes twelve templates.
+Dracula is an MIT-licensed toolkit for native Blood 0.0.30 desktop apps on Windows x64 and macOS Apple silicon. The source CLI also supports Linux x64. The Blood CLI creates all 14 templates. The TypeScript template also needs Node.js 20+ and esbuild.
 
 The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main only`, use the source package from the repository.
 
 ## Install the CLI
 
-Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Git and PowerShell 7. Put `blood` on PATH or set `BLOOD_EXE` to its full path.
+Build the native CLI from `main` with [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Git on PATH. Blood handles project creation, live rebuilds, packaging and updates. You don’t need PowerShell or Go.
 
 | Platform | Native build tools |
 | --- | --- |
 | Windows x64 | Visual Studio C++ x64 Build Tools, Windows SDK, LLVM Clang and `lld-link` |
-| macOS | Xcode Command Line Tools |
-| [Linux x64 from source](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md) | Clang 19+, wgpu-native 29, Vulkan and GTK 4 for embedding |
+| macOS (Apple silicon) | Xcode Command Line Tools |
+| [Linux x64](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md) | Clang 19+, wgpu-native 29, Vulkan and the desktop development libraries |
 
-**Windows x64** · [install.ps1](https://github.com/sinhong2011/dracula/blob/main/install.ps1)
-
-```powershell
-Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
-./install.ps1
-```
-
-Open a new terminal so the command is on PATH.
-
-**macOS · Apple silicon** · [install.sh](https://github.com/sinhong2011/dracula/blob/main/install.sh)
+Start in the directory where you keep your projects. On Windows, use the **x64 Native Tools Command Prompt for VS**.
 
 ```sh
-curl -fL https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh -o install.sh
-sh ./install.sh
-export PATH="$HOME/.local/bin:$PATH"
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+cd cli
 ```
 
-The installer checks the toolkit archive against its SHA-256 file. Keep `~/.local/bin` on PATH in your shell profile.
+**Windows x64**
+
+```bat
+blood build dracula_cli.main --release --frozen -o ..\dracula.exe
+..\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
+cd ..\..
+```
+
+**macOS · Linux**
+
+```sh
+blood build dracula_cli.main --release --frozen -o ../dracula
+../dracula install --prefix "$HOME/.local/opt/dracula"
+export PATH="$HOME/.local/opt/dracula/bin:$PATH"
+cd ../..
+```
+
+Choose a new directory for `--prefix`. The PATH change lasts for this terminal session. To keep it, add the installed `bin` directory to your user PATH or shell profile. See the [build and upgrade guide](https://github.com/sinhong2011/dracula/blob/main/docs/blood-0.0.30.md).
+
+Maintaining an older app? The [v0.5.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) uses Blood 0.0.26 and has a separate installation procedure.
 
 ## Create an app
 
@@ -43,6 +54,8 @@ dracula dev
 ```
 
 Use a new directory. Edit `app/main.blood` and save to rebuild. A successful build restarts your app. If compilation fails, your last working window stays open. Use `--offline` with a warm cache to skip fetching.
+
+New projects include the [Dracula Skill](https://github.com/sinhong2011/dracula/blob/main/.agents/skills/dracula/SKILL.md) and `llms.txt`. In an existing Blood workspace, run `dracula skills install` to add missing files and preserve local edits. Inspect the instructions with `dracula docs --skill` or read the offline reference with `dracula docs --full`.
 
 Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--template`. The default is `starter`. Add `--run` to launch once after creation.
 
@@ -64,21 +77,9 @@ Use `--template embed` on `main` to [mount two Blood views](https://github.com/s
 
 The [system font guide](https://github.com/sinhong2011/dracula/blob/main/docs/system-fonts.md) shows how to switch between English, Traditional Chinese and Simplified Chinese per view.
 
-The `updates` template on `main` adds a [native update window](https://github.com/sinhong2011/dracula/blob/main/docs/update-client.md). Run the [local update test](https://github.com/sinhong2011/dracula/blob/main/docs/updates.md#try-it-without-publishing) to see an upgrade and an automatic rollback without publishing anything.
+The [native update window](https://github.com/sinhong2011/dracula/blob/main/docs/update-client.md) in `--template updates` on `main` shows signed release notes and lets users skip a version or set a reminder. [Test an upgrade and rollback locally](https://github.com/sinhong2011/dracula/blob/main/docs/updates.md#try-it-without-publishing).
 
-Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for existing apps.
-
-## Use components from main
-
-For examples marked `main only`, create a project from a checkout. The local script copies the framework sources into the new project.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 new ../MyApp --template minimal
-cd ../MyApp
-pwsh -NoProfile -File ./dracula.ps1 dev
-```
+Keep `dracula.lock` and `package.lock` in version control. For an app you already have, see the [integration guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md).
 
 For an existing workspace, follow the [source adoption guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md).
 Choose either a vendored package or a Git dependency for the same package name.
@@ -127,7 +128,7 @@ See how [MimoTrip](https://sinhong2011.github.io/dracula/guide/showcase/#mimotri
 ```text
 Dracula | Native Blood desktop apps
 
-  dracula doctor                         Check Blood 0.0.26 and native build tools
+  dracula doctor                         Check Blood 0.0.30 and native build tools
   dracula new MyApp [--template NAME]    Create a workspace and fetch dependencies
   dracula new MyApp --run                Open the app after creation
   dracula new Replies --template hybrid  Replay offline HTML charts with native OpenUI and ChatKit actions
@@ -136,12 +137,20 @@ Dracula | Native Blood desktop apps
   dracula frontend                       Check the optional frontend toolchain
   dracula frontend setup [--offline]     Install or verify the pinned esbuild toolchain
   dracula gallery                        Browse components and copy Blood examples
+  dracula docs [--lang zh-Hant|zh-Hans]  Read the local llms.txt index
+  dracula docs --full | --skill          Print the full guide or the Dracula skill
+  dracula skills install [--project DIR] Add the project skill and llms.txt without overwriting edits
+  dracula wasm [--gallery|--replies]     Rebuild a browser preview with Clang and wasm-ld
+  dracula bundle                         Archive the current CLI, packages and templates
+  dracula install --prefix DIR           Copy the kit into a new local directory
 
   Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, hybrid, bridge, typescript, services, sqlite, updates, extensions, embed
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
+  dracula dev --native                   Cross-platform pure-Blood watcher (no PowerShell required)
   dracula run                            Build and run once
+  dracula preview                        Render the project's offline preview into dist/
   dracula build [--release] [--profile]  Build to dist/ and optionally report timings
   dracula build --watch                  Rebuild on save without launching
   dracula package                        Create a release ZIP or Linux tar.gz
@@ -156,7 +165,11 @@ Dracula | Native Blood desktop apps
   dracula package --sign                 Sign with your Windows or Mac signing identity
   dracula package --sign --notarize      Submit to Apple and staple accepted tickets
   dracula fetch | check | lint | test    Manage dependencies and verify code
-  dracula cache stats | clean --dry-run  Inspect cache usage or preview a cleanup
+  dracula check app                      Check a package with Blood 0.0.30
+  dracula test app --vm -k TEXT          Run selected pure tests without native linking
+  dracula cache stats [--json]           Inspect workspace and shared caches
+  dracula cache clean [--dry-run]        Retire this workspace's unlocked compiler store
+  dracula cache clean --all --dry-run    Preview shared pruning while keeping package downloads
   dracula ui-review init                 Configure headless Blood or WebUI screenshots
   dracula ui-review init --desktop       Configure live window and tray menu capture
   dracula ui-review capture              Save screenshots and an offline report
@@ -178,7 +191,9 @@ Dracula | Native Blood desktop apps
 
   Use --offline with new, dev, gallery or frontend setup to skip fetching.
   Use --project DIR with build, run, dev, package, add or update to select an app.
-  Project-local ./dracula.ps1 handles builds. Use the global CLI for kit operations.
+  All commands run from the Blood executable. No PowerShell or Go is required.
+  TypeScript uses Node.js 20+, tar and esbuild. Extension signing uses OpenSSL.
+  Windows setup files require NSIS. Use the OS signing tools for distribution.
   Use dracula ui-review --help for Python dependencies and screen selection.
   https://sinhong2011.github.io/dracula/
 ```
@@ -203,7 +218,7 @@ Use `--template updates` for a [native update window](https://sinhong2011.github
 
 ## Linux and system fonts on main
 
-Build the [Linux x64 toolkit](https://sinhong2011.github.io/dracula/linux.md) from source with Blood 0.0.26, PowerShell 7, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts](https://sinhong2011.github.io/dracula/system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing. Share that locale with `Html.parse(fragment, dark, lang)` for generated previews or `AppPage.trusted(fragment, dark, lang)` for bundled application pages.
+Build the [Linux x64 toolkit](https://sinhong2011.github.io/dracula/linux.md) from source with Blood 0.0.30, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts](https://sinhong2011.github.io/dracula/system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing. Share that locale with `Html.parse(fragment, dark, lang)` for generated previews or `AppPage.trusted(fragment, dark, lang)` for bundled application pages.
 
 ## Native embedding on main
 
@@ -215,7 +230,7 @@ Use `--template extensions` to try a [signed word counter](https://sinhong2011.g
 
 ## Native services on main
 
-Use `./dracula.ps1 new ../FileMonitor --template services` in a checkout. The [monitor](https://sinhong2011.github.io/dracula/services.md) grants a [trusted WebView](https://sinhong2011.github.io/dracula/bridge.md) access to file change notifications. The native app supplies the path and owns the tray. Use the script-disabled preview for AI content.
+Use `dracula new ../FileMonitor --template services` in a checkout. The [monitor](https://sinhong2011.github.io/dracula/services.md) grants a [trusted WebView](https://sinhong2011.github.io/dracula/bridge.md) access to file change notifications. The native app supplies the path and owns the tray. Use the script-disabled preview for AI content.
 
 ## UI review on main
 

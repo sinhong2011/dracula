@@ -2,7 +2,7 @@
 
 > 輸入文字篩選檔案。按 Enter 選取第一筆結果，按 Esc 清空搜尋框。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106)
 
 ## 安裝方式
 
@@ -10,8 +10,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.search_field

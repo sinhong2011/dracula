@@ -1,0 +1,241 @@
+/// Create a standalone Blood workspace from an installed Dracula kit.
+namespace dracula_cli
+
+// Keep format 1 compatible with workspaces created by earlier CLIs.
+@derive(std.Json)
+struct ScaffoldLock {
+    format: u64 = 1
+    tray: bool
+    web: bool
+    watch: bool
+    sqlite: bool
+    updates: bool
+    files: std.BTreeMap<str, str>
+}
+
+struct ScaffoldFile {
+    path: str
+    data: Vec<u8>
+}
+
+struct ScaffoldApp {
+    example: str
+    name: str
+}
+
+fn scaffold_example(template: str) -> str {
+    match std.text.ascii_lower_str(template) {
+        "" => "starter"
+        "tray" => "traydemo"
+        "typescript" => "bridge"
+        "multi-window" => "multi_window"
+        "starter" | "minimal" | "sidebar" | "dashboard" | "updates" | "embed"
+        | "hybrid" | "bridge" | "services" | "sqlite" | "extensions" => std.text.ascii_lower_str(template)
+        _ => ""
+    }
+}
+
+fn scaffold_lock(example: str) -> ScaffoldLock {
+    let web = match example {
+        "hybrid" | "bridge" | "services" | "sqlite" | "extensions" => true
+        _ => false
+    }
+    ScaffoldLock {
+        tray: example == "traydemo" || example == "services",
+        web, watch: example == "services", sqlite: example == "sqlite",
+        updates: example == "updates", files: std.BTreeMap.new()
+    }
+}
+
+fn scaffold_valid_name(name: str) -> bool {
+    if name.is_empty() || name.char_count() > 64 || name.ends_with(" ") { return false }
+    for (at, c) in name.char_indices() {
+        if std.text.is_alphanumeric(c) || c == 95 { continue }
+        if at == 0 || (c != 32 && c != 45) { return false }
+    }
+    let upper = std.text.ascii_upper_str(name)
+    if upper == "CON" || upper == "PRN" || upper == "NUL" || upper == "AUX" { return false }
+    if upper.starts_with("COM") || upper.starts_with("LPT") {
+        if upper.len() == 4 && std.text.is_ascii_digit(upper.byte(3)) { return false }
+    }
+    true
+}
+
+fn scaffold_sha256(text: str) -> str {
+    let bytes = std.bytes.of_str(text)
+    std.enc.hex_32(std.crypto.sha256(bytes))
+}
+
+// Git can change line endings between a Windows checkout and another machine.
+fn scaffold_digest(text: str) -> str {
+    let content = std.text.strip_prefix(text, "\u{feff}") ?? text
+    std.text.ascii_upper_str(scaffold_sha256(content.replace("\r\n", "\n")))
+}
+
+fn scaffold_notes_id(name: str) -> str {
+    let slug = ""
+    let dash = false
+    for i in 0..name.len() {
+        let c = std.text.ascii_lower(name.byte(i))
+        if c < 128 && std.text.is_ascii_alnum(c) {
+            if dash { slug.push("-") }
+            std.text.push_byte(mut slug, c)
+            dash = false
+        } else {
+            dash = !slug.is_empty()
+        }
+    }
+    if !slug.is_empty() { slug.push("-") }
+    let digest = std.crypto.sha256(std.bytes.of_str(name))
+    std.enc.push_hex(mut slug, digest, 8)
+    move slug
+}
+
+fn scaffold_source(source: str, file: str, project: ScaffoldApp) -> str {
+    let name = project.name
+    let example = project.example
+    let out = source.replace("namespace $example", "namespace app")
+    if file == "preview.blood" || file == "smoke.blood" || file == "dev.blood" {
+        // Preserve qualified names like dracula.sqlite.Host and dracula.updates.ReleaseNote.
+        for prefix in [" ", "(", "<", "\""] {
+            out = out.replace("$prefix${example}.", "${prefix}app.")
+        }
+    }
+    if file == "main.blood" {
+        for line in out.split("\n") {
+            if line.starts_with("const TITLE: str = \"") {
+                out = out.replace(line.trim(), "const TITLE: str = \"$name\"")
+                break
+            }
+        }
+        if example == "sqlite" {
+            out = out.replace("const DATA_DIR: str = \"DraculaNotes\"",
+                "const DATA_DIR: str = \"DraculaNotes-${scaffold_notes_id(name)}\"")
+        }
+    }
+    if file == "package.blood" {
+        out = out.replace("name: \"$example\"", "name: \"app\"")
+        out = out.replace("\"${example}.main\"", "\"app.main\"")
+        let windows = "    windows: Windows { product: \"$name\", description: \"$name\" }"
+        out = out.replace("    caps: []", "$windows\n    caps: []")
+    }
+    move out
+}
+
+fn scaffold_managed(mut files: Vec<ScaffoldFile>, mut lock: ScaffoldLock, path: str, text: str) {
+    lock.files.insert(path.clone(), scaffold_digest(text))
+    files.push(ScaffoldFile { path: path.clone(), data: std.bytes.of_str(text) })
+}
+
+fn scaffold_packages(home: str, mut files: Vec<ScaffoldFile>, mut lock: ScaffoldLock)
+    needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let packages: Vec<str> = ["dracula"]
+    if lock.tray { packages.push("dracula_tray") }
+    if lock.web { packages.push("dracula_web") }
+    if lock.watch { packages.push("dracula_watch") }
+    if lock.sqlite { packages.push("dracula_sqlite") }
+    if lock.updates { packages.push("dracula_updates") }
+    let license = std.sys.Fs.read_text("$home/LICENSE")?
+    for pkg in packages {
+        let dir = "pkg/$pkg"
+        let manifest = std.sys.Fs.read_text("$home/$dir/package.blood")?
+        scaffold_managed(mut files, mut lock, "$dir/package.blood", manifest)
+        scaffold_managed(mut files, mut lock, "$dir/LICENSE", license)
+        for entry in std.sys.Fs.list("$home/$dir")? {
+            let file = entry.name
+            if file == "package.blood" || file.starts_with(".") { continue }
+            if entry.kind is .File && (file.ends_with(".blood") || file.ends_with(".c")
+                || file.ends_with(".h") || file.ends_with(".m")) {
+                let key = "$dir/$file"
+                scaffold_managed(mut files, mut lock, key, std.sys.Fs.read_text("$home/$key")?)
+            }
+        }
+    }
+}
+
+fn scaffold_extras(home: str, example: str, mut files: Vec<ScaffoldFile>, typescript: bool)
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    if example == "embed" {
+        for file in ["dracula.h", "dracula_internal.h", "dracula_host.c", "dracula_win.c",
+                     "dracula_mac.m", "dracula_gtk.c", "examples/windows.c", "examples/macos.m", "examples/linux.c"] {
+            let path = "sdk/embed/$file"
+            files.push(ScaffoldFile { path, data: std.sys.Fs.read("$home/$path")? })
+        }
+    }
+    for (src,dst) in [(".agents/skills/dracula/SKILL.md",".agents/skills/dracula/SKILL.md"),("docs/llms.txt","llms.txt")] {
+        files.push(ScaffoldFile { path: dst.clone(), data: std.sys.Fs.read(cli_join(home,src))? })
+    }
+    if typescript {
+        for path in ["dracula.bridge.json","dracula.web.json","web/index.html","web/style.css","web/main.ts",
+                     "web/counter.ts","web/plus.svg","web/styles.d.ts","web/tsconfig.json"] {
+            let folder = if path == "dracula.bridge.json" { "bridge" } else { "bridge/typescript" }
+            files.push(ScaffoldFile { path: path.clone(), data: std.sys.Fs.read("$home/examples/$folder/$path")? })
+        }
+        return
+    }
+    let paths: Vec<str> = match example {
+        "extensions" => ["demo/words.json", "demo/words.js", "demo/words.dext", "demo/host.d.ts"]
+        "bridge" => ["dracula.bridge.json", "dracula.web.json", "web/index.html", "web/style.css",
+                     "web/counter.js", "web/dracula.ts"]
+        _ => []
+    }
+    for path in paths {
+        files.push(ScaffoldFile { path: path.clone(), data: std.sys.Fs.read("$home/examples/$example/$path")? })
+    }
+}
+
+fn native_new(home: str, target: str, template: str) -> u8
+    needs { std.sys.Fs, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed } {
+    let example = scaffold_example(template)
+    if example.is_empty() {
+        std.sys.Stdio.eprintln("Choose starter, minimal, sidebar, dashboard, multi-window, tray, hybrid, bridge, typescript, services, sqlite, updates, extensions or embed.")
+        return 2u8
+    }
+    let flavor = std.path.host_flavor()
+    let name = std.path.file_name_in(flavor, target) ?? ""
+    if !scaffold_valid_name(name) {
+        std.sys.Stdio.eprintln("Use a project name of up to 64 letters, digits, spaces, underscores or hyphens.")
+        return 2u8
+    }
+    if std.sys.Fs.exists(target)? {
+        std.sys.Stdio.eprintln("Destination already exists: $target")
+        return 1u8
+    }
+    // Read and validate all kit inputs before creating the destination.
+    let files: Vec<ScaffoldFile> = []
+    let lock = scaffold_lock(example)
+    scaffold_packages(home, mut files, mut lock)?
+    files.push(ScaffoldFile { path: "dracula.lock", data: std.bytes.of_str(std.json.encode_pretty(lock)) })
+    for path in ["VERSION", "package.lock", ".gitignore", "blood-lint.json"] {
+        if path == "blood-lint.json" && !lock.web && !lock.updates { continue }
+        files.push(ScaffoldFile { path: path.clone(), data: std.sys.Fs.read("$home/$path")? })
+    }
+    let workspace = std.sys.Fs.read_text("$home/workspace.blood")?.replace("\"examples/*\"", "\"app\"")
+    files.push(ScaffoldFile { path: "workspace.blood", data: std.bytes.of_str(workspace) })
+    let typescript = std.text.eq_ignore_ascii_case(template,"typescript")
+    let dir = "$home/examples/$example"
+    let app: Vec<str> = ["main.blood", "package.blood"]
+    for entry in std.sys.Fs.list(dir)? {
+        let file = entry.name
+        if typescript && (file == "dracula_assets.blood" || file == "dracula_bindings.blood") { continue }
+        if file == "main.blood" || file == "package.blood" || file.starts_with(".") { continue }
+        if entry.kind is .File && file.ends_with(".blood") { app.push(file.clone()) }
+    }
+    let project = ScaffoldApp { example, name }
+    for file in app {
+        let source = std.sys.Fs.read_text("$dir/$file")?
+        let text = scaffold_source(source, file, project)
+        files.push(ScaffoldFile { path: "app/$file", data: std.bytes.of_str(text) })
+    }
+    scaffold_extras(home, project.example, mut files, typescript)?
+    std.sys.Fs.make_dir_all(std.path.parent_in(flavor, target) ?? ".")?
+    std.sys.Fs.create_dir(target)?
+    for file in files {
+        let path = "$target/${file.path}"
+        std.sys.Fs.make_dir_all(std.path.parent_in(flavor, path) ?? target)?
+        std.sys.Fs.write(path, file.data)?
+    }
+    std.sys.Stdio.write_out("Created $target\n")?
+    0u8
+}

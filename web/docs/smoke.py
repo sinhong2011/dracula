@@ -37,6 +37,30 @@ def search(page, query, heading):
     expect(page.locator("h1")).to_have_text(heading)
 
 
+def check_installation(page):
+    for os, marker in [("mac", "export PATH"), ("linux", "export PATH"), ("windows", "dracula.exe")]:
+        button = page.locator(f'[data-os="{os}"]')
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        code = page.locator("#installCode").inner_text()
+        assert "blood build dracula_cli.main --release --frozen" in code and marker in code
+        assert "install --prefix" in code and ".ps1" not in code and "pwsh" not in code
+        copy = page.locator('[data-copy="installCode"]')
+        copy.click()
+        page.wait_for_function("async text => await navigator.clipboard.readText() === text", arg=code)
+    expect(page.locator("#review")).to_have_attribute("href", "guide/installation/")
+    page.locator('[data-copy="skillCode"]').click()
+    page.wait_for_function("async () => (await navigator.clipboard.readText()).includes('dracula skills install')")
+    page.set_viewport_size({"width": 360, "height": 800})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.set_viewport_size({"width": 1366, "height": 900})
+    page.goto(SITE + "gallery/#checkbox")
+    expect(page.locator("#commands")).to_contain_text("blood build dracula_cli.main")
+    expect(page.locator("#commands")).to_contain_text("gallery")
+    expect(page.locator("#setup")).to_have_attribute("href", "../guide/installation/")
+    page.goto(SITE)
+
+
 def run(browser, live):
     ctx = browser.new_context(viewport={"width": 1366, "height": 900},
                               permissions=["clipboard-read", "clipboard-write"])
@@ -48,6 +72,7 @@ def run(browser, live):
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status >= 400 else None)
     page.goto(SITE)
+    check_installation(page)
     page.locator('#navLinks a[href="guide/"]').click()
     expect(page.locator("h1")).to_have_text("Introduction")
     search(page, "Switch", "Switch")

@@ -31,41 +31,53 @@
 
 # 安裝 CLI
 
-> 在 Windows x64 或 Apple 晶片的 Mac 上設定 Dracula v0.5.0 和 Blood 0.0.26。
+> 在 Windows x64、Apple 晶片的 Mac 或 Linux x64 上使用 Blood 0.0.30 建置原生 CLI。
 
-兩個平台都需要 [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26)、Git 和 PowerShell 7。請確認能從 `PATH` 找到 `blood`，或將環境變數 `BLOOD_EXE` 設為編譯器的完整路徑。
+安裝 Git 和 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30)，並將兩者加入 `PATH`。以下指令會從 `main` 建置 CLI，並安裝範本、套件和離線文件。請選擇新目錄，若指定的目錄已存在，安裝就會停止。
 
 ## Windows x64
 
-安裝 Visual Studio Build Tools，勾選「使用 C++ 的桌面開發」和 Windows SDK。安裝 LLVM 時，請一併安裝 Clang 和 `lld-link`。在 PowerShell 7 執行以下指令。
+安裝 Visual Studio Build Tools 的「使用 C++ 的桌面開發」工作負載、Windows SDK，以及包含 Clang 和 `lld-link` 的 LLVM。開啟 **x64 Native Tools Command Prompt for VS**。
 
-```powershell
-Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
-./install.ps1
+```text
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula\cli
+blood build dracula_cli.main --release --frozen -o ..\dracula.exe
+cd ..
+.\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
+cd ..
 ```
 
-安裝後開啟新的終端機，讓更新後的 `PATH` 生效。
+如要在新終端機使用 `dracula`，請在 Windows 設定中將 `%LOCALAPPDATA%\DraculaCLI\bin` 加入使用者的 `Path`。
 
-## macOS（Apple 晶片）
+## Apple 晶片的 Mac 與 Linux x64
 
-若尚未安裝 Xcode Command Line Tools，先執行 `xcode-select --install`。接著在終端機執行安裝程式，將 CLI 加入目前 shell 的 `PATH`。
+在 macOS 上，若尚未安裝 Xcode Command Line Tools，請執行 `xcode-select --install`。在 Linux 上，請先[準備 Clang 19 以上版本、wgpu-native 和桌面函式庫](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md)。
 
 ```sh
-curl -fL https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh -o install.sh
-sh ./install.sh
-export PATH="$HOME/.local/bin:$PATH"
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula install --prefix "$HOME/.local/opt/dracula"
+cd ..
+export PATH="$HOME/.local/opt/dracula/bin:$PATH"
 ```
 
-將最後一行加入 shell 設定檔，之後開啟終端機就能直接使用 `dracula`。
+將 `export` 那行加入 shell 設定檔，即可在新終端機使用 CLI。
 
-## 確認安裝結果
+## 驗證安裝
 
 ```sh
-dracula --version
 dracula doctor
+dracula docs --lang zh-Hant
+dracula docs --skill
 ```
 
-第一個指令應該會顯示 `Dracula 0.5.0`。第二個指令會檢查編譯器、Git 和平台工具。若看到 `[fix]`，請依照提示修正後再執行 `dracula doctor`。看到 `Ready` 後，就可以[建立第一個應用程式](https://sinhong2011.github.io/dracula/guide/zh-hant/first-app)。
+確認 `doctor` 找到 Blood 0.0.30。後兩行分別顯示本機元件索引和給 AI 程式設計助理的專案指引。接著可以[建立第一個應用程式](https://sinhong2011.github.io/dracula/guide/zh-hant/first-app)或[接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)。
+
+若要維護 [v0.5.0](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) 的應用程式，請參閱該版本的說明。該版 CLI 尚未提供離線文件指令。
 
 
 ---
@@ -86,9 +98,11 @@ dracula dev
 
 按兩次 **Add one**，再將語言切換為繁體中文並變更外觀。數字應維持在 **2**，直到你按下「歸零」。
 
+14 個範本都包含 `llms.txt` 和 `.agents/skills/dracula/SKILL.md`。計數器執行期間，可以在另一個終端機執行 `dracula docs --lang zh-Hant`，查閱繁體中文元件索引。
+
 ## 追蹤按鈕訊息
 
-開啟 `app/main.blood`。以下程式碼都已包含在[範本](https://github.com/sinhong2011/dracula/blob/v0.5.0/examples/minimal/main.blood)中。`Model` 儲存數字和語言，`Msg` 列出應用程式能處理的操作。
+開啟 `app/main.blood`。以下程式碼都已包含在[範本](https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood)中。`Model` 儲存數字和語言，`Msg` 列出應用程式能處理的操作。
 
 ```blood
 @derive(Copy)
@@ -146,6 +160,8 @@ dracula test
 
 > 在 Blood 桌面應用程式中指定 Dracula v0.5.0，並用 package.lock 追蹤版本。
 
+下方 Git 依賴固定使用 Dracula v0.5.0。使用原始碼版和 Blood 0.0.30 請參閱[遷移指南](https://github.com/sinhong2011/dracula/blob/main/docs/blood-0.0.30.md)。
+
 這種做法讓 Blood 自動取得 Dracula。若想將框架原始碼放在工作區，請改用 [CLI 接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)。同時使用兩種方式會產生兩個名為 `dracula` 的套件。
 
 ## 檢查原生權限
@@ -187,18 +203,18 @@ blood test --engine native --frozen
 
 > 將 Dracula 原始碼加入工作區，保留原有的建置腳本和事件迴圈。
 
-用 `adopt` 將框架原始碼和應用程式放在一起。若希望由 Blood 下載框架，請改用 [Git 依賴](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
+使用[原生 CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation) 和 Blood 0.0.30，將 Dracula 原始碼複製到工作區。若專案仍固定使用舊版 v0.5.0，請參閱 [Git 依賴指南](https://sinhong2011.github.io/dracula/guide/zh-hant/package)。
 
 ## 準備工作區
 
-以下範例使用 PowerShell 7 和 Blood 0.0.26。將 `MyApp` 和 Dracula 原始碼目錄放在同一層，確認 `MyApp` 根目錄下有 `workspace.blood` 和 `package.blood`。
+在應用程式根目錄開啟終端機，確認該目錄下有 `workspace.blood` 和 `package.blood`。下方指令中的 `.` 代表目前目錄。
 
 在 `workspace.blood` 保留既有成員，加入 `pkg/dracula`。若原本只有根套件，設定如下。
 
 ```blood
 Workspace {
     members: [".", "pkg/dracula"]
-    toolchain: "0.0.26"
+    toolchain: "0.0.30"
 }
 ```
 
@@ -212,16 +228,15 @@ Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_l
 
 ## 複製與驗證
 
-在 **Dracula 根目錄** 執行一次以下指令。
+在應用程式根目錄執行一次 `adopt`。
 
-```powershell
-./dracula.ps1 adopt ../MyApp
+```sh
+dracula adopt .
 ```
 
-CLI 會將原始碼複製到 `pkg/dracula`，並把檔案雜湊值記錄在 `dracula.lock`。若任一項已存在，指令就會停止。先照原有流程建置原生依賴，再切換到應用程式目錄執行檢查。
+CLI 會將原始碼複製到 `pkg/dracula`，並把檔案雜湊值記錄在 `dracula.lock`。若任一項已存在，指令就會停止。照原有流程建置原生依賴，再於相同目錄執行檢查。
 
-```powershell
-Set-Location -LiteralPath ../MyApp
+```sh
 blood pkg lock
 blood pkg fetch
 blood check --frozen
@@ -230,12 +245,20 @@ blood test --engine native --frozen
 
 執行原有的發行建置。檢查並一併提交工作區和套件宣告、複製的原始碼、`package.lock` 和 `dracula.lock`。
 
+## 加入 AI 程式設計助理指引
+
+若需要 `.agents/skills/dracula/SKILL.md` 和 `llms.txt`，可執行以下指令。已有同名檔案時會保留原內容。執行 `dracula docs --full` 可查看完整離線參考。
+
+```sh
+dracula skills install
+```
+
 ## 更新本機副本
 
-將 Dracula 切換到目標版本，再從 Dracula 根目錄執行以下指令。
+安裝目標版本的 CLI，再於應用程式根目錄執行以下指令。`sync` 會使用該版 CLI 隨附的原始碼。
 
-```powershell
-./dracula.ps1 sync ../MyApp
+```sh
+dracula sync .
 ```
 
 若 `sync` 偵測到本機修改，請先比對差異再重試。更新後重新執行上述檢查。[完整接入指南](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)也介紹了系統匣選單、鍵盤焦點和自訂事件迴圈的整合方式。
@@ -279,31 +302,31 @@ let blocks = dracula.ReplyStream.into_blocks(move stream)
 
 > 檢查一般與減少動態效果兩種模式下的退場動畫，再用離線報告比對修改前後的畫面。
 
-請在 Windows 或 macOS 上使用 PowerShell 7，從可信任的 [main 分支](https://github.com/sinhong2011/dracula/tree/main)專案根目錄執行以下指令。v0.5.0 的 CLI 尚未提供介面檢查功能。首次使用時，請依照[環境設定步驟](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#try-it-in-this-checkout)安裝 Python 3.10 以上版本、Pillow、Playwright 和 Chromium。
+請在 Windows 或 macOS 上使用[原生 Dracula CLI](https://sinhong2011.github.io/dracula/guide/zh-hant/installation)，從可信任的 [main 分支](https://github.com/sinhong2011/dracula/tree/main)專案根目錄執行以下指令。v0.5.0 的 CLI 尚未提供介面檢查功能。首次使用時，請依照[環境設定步驟](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#try-it-in-this-checkout)安裝 Python 3.10 以上版本、Pillow、Playwright 和 Chromium。
 
 ## 檢查退場動畫
 
 這[兩個測試情境](https://github.com/sinhong2011/dracula/blob/main/.ui-review/config.json)都會在圖表載入期間停止[串流回覆](https://sinhong2011.github.io/dracula/guide/zh-hant/genui)。
 
-```powershell
-./dracula.ps1 ui-review motion --screen 'sse-stop,sse-stop-reduced'
+```sh
+dracula ui-review motion --screen "sse-stop,sse-stop-reduced"
 ```
 
 依照指令輸出的路徑開啟 `index.html`。在 `sse-stop` 中，回覆應該一邊縮小一邊淡出，退場期間按鈕無法操作。開啟「減少動態效果」的 `sse-stop-reduced` 則應立即移除回覆。即使最後的截圖相同，也要檢查兩次的動畫曲線。
 
 ## 比對修改前後的畫面
 
-先擷取使用者關閉比較卡片後的對話畫面。請保持這個 PowerShell 視窗開啟，稍後會用到這次執行的識別碼。
+先擷取使用者關閉比較卡片後的對話畫面。複製 JSON 結果最外層的 `id`。
 
-```powershell
-$before = ./dracula.ps1 ui-review capture --screen mixed-return --json | ConvertFrom-Json
+```sh
+dracula ui-review capture --screen mixed-return --json
 ```
 
-修改介面，重新建置受影響的網頁資源。使用同一部電腦、相同的瀏覽器和字型，再擷取一次畫面。
+修改介面，重新建置受影響的網頁資源。使用同一部電腦、相同的瀏覽器和字型，再擷取一次畫面。將 `BEFORE_ID` 換成剛才複製的識別碼。比對時會使用最新一次擷取的畫面作為修改後的圖片。
 
-```powershell
-$after = ./dracula.ps1 ui-review capture --screen mixed-return --json | ConvertFrom-Json
-./dracula.ps1 ui-review compare --run-id $after.id --baseline $before.id
+```sh
+dracula ui-review capture --screen mixed-return
+dracula ui-review compare --baseline BEFORE_ID
 ```
 
 開啟第二次的報告，查看標示出來的像素差異。這次比對會保留已核准的基準圖。分享前請確認截圖沒有私人資料。[完整指南](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md)也介紹了原生視窗、系統匣選單和多步驟操作的測試方式。
@@ -344,7 +367,7 @@ AshlarDisplay 可以排列螢幕、調整亮度和音量。從 v0.7.5 起，Drac
 
 > 試按儲存、取消與刪除，比較三種按鈕樣式。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#button) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L114)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#button) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L114)
 
 ## 安裝方式
 
@@ -386,7 +409,7 @@ dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))
 
 > 用一組相連的按鈕縮小、重設或放大文字。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#button-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#button-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5)
 
 ## 安裝方式
 
@@ -394,8 +417,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.button_group
@@ -433,7 +458,7 @@ dracula.button_group(mut v, p, "zoom", ["Zoom out", "Reset", "Zoom in"]) {
 
 > 開啟或關閉自動儲存。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#switch) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#switch) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39)
 
 ## 安裝方式
 
@@ -478,7 +503,7 @@ dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
 
 > 選擇電子郵件更新、推播通知，或同時開啟兩者。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#checkbox) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#checkbox) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
 
 ## 安裝方式
 
@@ -486,8 +511,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.checkbox
@@ -527,7 +554,7 @@ v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
 
 > 點選選項或使用方向鍵選擇通知頻率。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#radio-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#radio-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
 
 ## 安裝方式
 
@@ -535,8 +562,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.radio_group
@@ -574,7 +603,7 @@ dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
 
 > 切換日、週、月三種範圍。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#segmented) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L126)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#segmented) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L126)
 
 ## 安裝方式
 
@@ -618,7 +647,7 @@ dracula.segmented(mut v, "range", ["Day", "Week", "Month"], [0i32, 1i32, 2i32],
 
 > 拖曳滑塊或用方向鍵調整百分比。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#slider) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#slider) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
 
 ## 安裝方式
 
@@ -663,7 +692,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 > 輸入訊息後按 Enter 送出。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159)
 
 ## 安裝方式
 
@@ -709,7 +738,7 @@ dracula.field(mut v, p, "text", "Type a message", s.draft, Msg.Submit) { move ch
 
 > 試著在選單中切換語言。這只會改變範例中的選項，文件語言會保持不變。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#menu) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#menu) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
 
 ## 安裝方式
 
@@ -717,8 +746,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.menu
@@ -762,7 +793,7 @@ v.stack("picker", ui.Box.fixed(220.0, 166.0)) { mut v =>
 
 > 將數量調整為 1 到 9，達到上下限時對應的按鈕會停用。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#stepper) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#stepper) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22)
 
 ## 安裝方式
 
@@ -770,8 +801,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.stepper
@@ -815,7 +848,7 @@ dracula.stepper(mut v, p, "quantity", s.quantity, 1, 9, s.lang) { value =>
 
 > 點選星星或使用方向鍵評分。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#rating) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#rating) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
 
 ## 安裝方式
 
@@ -823,8 +856,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.rating
@@ -863,7 +898,7 @@ dracula.rating(mut v, p, "stars", s.stars, s.lang) { choice =>
 
 > 輸入文字篩選檔案。按 Enter 選取第一筆結果，按 Esc 清空搜尋框。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#search-field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106)
 
 ## 安裝方式
 
@@ -871,8 +906,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.search_field
@@ -918,7 +955,7 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 
 > 同時選取多個標籤，也能逐一取消。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tag-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tag-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156)
 
 ## 安裝方式
 
@@ -926,8 +963,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.tag_group
@@ -965,7 +1004,7 @@ dracula.tag_group(mut v, p, "tags", ["Design", "Code", "Docs"],
 
 > 點選色票或用方向鍵選色，查看對應的十六進位色碼。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#swatch-picker) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#swatch-picker) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7)
 
 ## 安裝方式
 
@@ -973,8 +1012,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.swatch_picker
@@ -1015,7 +1056,7 @@ dracula.swatch_picker(mut v, p, "colors",
 
 > 點選項目或使用方向鍵、Home、End 選取文字大小。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#listbox) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L31)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#listbox) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L31)
 
 ## 安裝方式
 
@@ -1023,8 +1064,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.listbox
@@ -1062,7 +1105,7 @@ dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
 
 > 分別調整每日提醒的小時和分鐘。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#time-picker) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L91)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#time-picker) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L91)
 
 ## 安裝方式
 
@@ -1070,8 +1113,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.time_picker
@@ -1110,7 +1155,7 @@ dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes =>
 
 > 將草稿送審再發佈，觀察狀態徽章的變化。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#badge) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#badge) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102)
 
 ## 安裝方式
 
@@ -1118,8 +1163,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.badge
@@ -1157,7 +1204,7 @@ dracula.badge(mut v, p, "published", "Published", .Success)
 
 > 切換人物，查看圓形頭像中的姓名縮寫。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#avatar) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#avatar) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119)
 
 ## 安裝方式
 
@@ -1165,8 +1212,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.avatar
@@ -1204,7 +1253,7 @@ dracula.label(mut v, p, "name", "Ada Chen", .Body)
 
 > 展開頭像群組，查看其餘成員的姓名縮寫。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#avatar-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L137)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#avatar-group) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L137)
 
 ## 安裝方式
 
@@ -1212,8 +1261,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.avatar_group
@@ -1250,7 +1301,7 @@ dracula.avatar_group(mut v, p, "team",
 
 > 點選問題展開答案，再點一次即可收合。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#accordion) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L195)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#accordion) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L195)
 
 ## 安裝方式
 
@@ -1258,8 +1309,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.accordion
@@ -1302,7 +1355,7 @@ dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
 
 > 按一下標題來展開或隱藏檔案詳情。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#collapsible) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L204)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#collapsible) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L204)
 
 ## 安裝方式
 
@@ -1310,8 +1363,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.collapsible
@@ -1350,7 +1405,7 @@ dracula.collapsible(mut v, p, "file", "File details", "Notes.txt · 24 KB",
 
 > 切換 Windows 和 macOS 的快捷鍵標示。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#kbd) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#kbd) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42)
 
 ## 安裝方式
 
@@ -1358,8 +1413,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.kbd
@@ -1394,7 +1451,7 @@ dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])
 
 > 切換兩週的活躍使用者人數，查看各週增減幅度。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#stat-card) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L78)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#stat-card) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L78)
 
 ## 安裝方式
 
@@ -1402,8 +1459,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.stat_card
@@ -1440,7 +1499,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 > 點選欄位標題或在標題上按 Enter 排序，使用方向鍵在儲存格間移動。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#data-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#data-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
 
 ## 安裝方式
 
@@ -1448,8 +1507,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.data_grid
@@ -1496,7 +1557,7 @@ dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(
 
 > 搜尋 1,000 個檔案、編輯檔名或大小，或跨欄選取儲存格。切換到「詳細資料」可查看自訂儲存格和置頂分組標題，未排序時可用把手拖曳整列。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#advanced-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#advanced-grid) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353)
 
 ## 安裝方式
 
@@ -1504,8 +1565,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.advanced_grid
@@ -1557,7 +1620,7 @@ dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
 
 > 新增範例檔案，再將它移除以回到空白狀態。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#empty-state) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L93)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#empty-state) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L93)
 
 ## 安裝方式
 
@@ -1565,8 +1628,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.empty_state
@@ -1602,7 +1667,7 @@ dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get starte
 
 > 點選上層資料夾，再重設路徑回到「相片」。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#breadcrumb) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L168)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#breadcrumb) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L168)
 
 ## 安裝方式
 
@@ -1610,8 +1675,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.breadcrumb
@@ -1649,7 +1716,7 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
 
 > 點選頁碼直接跳頁，或用箭頭逐頁瀏覽。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#pagination) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#pagination) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197)
 
 ## 安裝方式
 
@@ -1657,8 +1724,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.pagination
@@ -1698,7 +1767,7 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 
 > 點選分頁標籤或使用方向鍵切換信箱。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229)
 
 ## 安裝方式
 
@@ -1706,8 +1775,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.tabs
@@ -1749,7 +1820,7 @@ v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
 
 > 切換時間範圍，比較 17 筆樣本的高峰。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#sparkline) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#sparkline) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37)
 
 ## 安裝方式
 
@@ -1791,7 +1862,7 @@ dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
 
 > 沿著同一條中軸比較傳入與傳出流量。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#bars) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#bars) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73)
 
 ## 安裝方式
 
@@ -1840,7 +1911,7 @@ dracula.mirrored_bars(mut v, "traffic", ui.Size { w: 280.0, h: 96.0 },
 
 > 按 +10 讓圓弧順時針延伸，按 −10 縮短圓弧。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#ring) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#ring) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
 
 ## 安裝方式
 
@@ -1887,7 +1958,7 @@ dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },
 
 > 用 −10 和 +10 調整百分比，觀察進度條的長度。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#progress) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#progress) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
 
 ## 安裝方式
 
@@ -1932,7 +2003,7 @@ dracula.progress(mut v, "bar", "filled", ui.Size { w: 280.0, h: 8.0 },
 
 > 切換兩週的資料，比較每天的任務數。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#bar-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#bar-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55)
 
 ## 安裝方式
 
@@ -1940,8 +2011,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.bar_chart
@@ -1978,7 +2051,7 @@ dracula.bar_chart(mut v, p, "tasks", ui.Size { w: 240.0, h: 92.0 },
 
 > 比較今年和去年每月的使用者人數。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#area-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#area-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106)
 
 ## 安裝方式
 
@@ -1986,8 +2059,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.area_chart
@@ -2024,7 +2099,7 @@ dracula.area_chart(mut v, p, "users", ui.Size { w: 240.0, h: 92.0 },
 
 > 比較個人與團隊空間中各類檔案的占比。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#donut-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#donut-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170)
 
 ## 安裝方式
 
@@ -2032,8 +2107,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.donut_chart
@@ -2070,7 +2147,7 @@ dracula.donut_chart(mut v, p, "files", ui.Size { w: 92.0, h: 92.0 },
 
 > 查看兩個專案在 48 天內的提交活動。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#heatmap) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#heatmap) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
 
 ## 安裝方式
 
@@ -2078,8 +2155,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.heatmap
@@ -2120,7 +2199,7 @@ dracula.heatmap(mut v, p, "activity", ui.Size { w: 240.0, h: 92.0 },
 
 > 調整儲存空間用量，觀察半圓儀表的變化。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#gauge) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#gauge) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210)
 
 ## 安裝方式
 
@@ -2128,8 +2207,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.gauge
@@ -2167,7 +2248,7 @@ dracula.gauge(mut v, p, "storage", ui.Size { w: 152.0, h: 92.0 },
 
 > 比較專注工作、會議與行政事務各占多少時間。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#breakdown-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#breakdown-chart) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179)
 
 ## 安裝方式
 
@@ -2175,8 +2256,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.breakdown_chart
@@ -2213,7 +2296,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 > 比較一般、成功與錯誤提示在頁面中的樣式。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#notice) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L193)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#notice) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L193)
 
 ## 安裝方式
 
@@ -2254,7 +2337,7 @@ dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
 
 > 關閉更新公告，再次顯示橫幅。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#banner) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L164)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#banner) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L164)
 
 ## 安裝方式
 
@@ -2262,8 +2345,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.banner
@@ -2303,7 +2388,7 @@ if s.banner {
 
 > 顯示儲存確認通知，2.4 秒後自動清除。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#toast) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L41)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#toast) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L41)
 
 ## 安裝方式
 
@@ -2341,7 +2426,7 @@ app.flash("Your changes are saved")
 
 > 開啟對話框，選擇確認或取消。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#dialog) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#dialog) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90)
 
 ## 安裝方式
 
@@ -2390,7 +2475,7 @@ dracula.floating_panel(mut v, "layer", "panel",
 
 > 將游標移到「儲存空間」、按 Tab 聚焦或輕觸按鈕，即可查看用量。按 Esc 關閉提示。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tooltip) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tooltip) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
 
 ## 安裝方式
 
@@ -2398,8 +2483,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.tooltip
@@ -2443,7 +2530,7 @@ dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
 
 > 試試模擬下載。只有選取的檔案會顯示進度，其他按鈕留在原位，等下載完成後即可使用。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#loading-button) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L43)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#loading-button) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L43)
 
 ## 安裝方式
 
@@ -2451,8 +2538,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.loading_button
@@ -2503,7 +2592,7 @@ for id in 0u64..files.len() {
 
 > 暫停或繼續模擬同步。開啟減少動態效果時，指示器會保持靜止，文字仍會顯示同步狀態。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#spinner) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L29)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#spinner) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L29)
 
 ## 安裝方式
 
@@ -2511,8 +2600,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.spinner
@@ -2553,7 +2644,7 @@ dracula.action(mut v, p, "toggle", if s.paused { "Resume" } else { "Pause" },
 
 > 在載入中的骨架畫面和完整個人資料之間切換。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#skeleton) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L119)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#skeleton) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L119)
 
 ## 安裝方式
 
@@ -2561,8 +2652,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.skeleton
@@ -2597,7 +2690,7 @@ dracula.skeleton(mut v, p, "placeholder", 3u64)
 
 > 逐步完成帳戶設定，再重設流程。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#progress-tracker) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L140)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#progress-tracker) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L140)
 
 ## 安裝方式
 
@@ -2605,8 +2698,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.progress_tracker
@@ -2643,7 +2738,7 @@ dracula.progress_tracker(mut v, p, "setup",
 
 > 重播導覽項目的短距離進場動畫。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#navigation) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#navigation) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 ## 安裝方式
 
@@ -2682,7 +2777,7 @@ v.rect("navigation", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 > 重播內容面板向上滑動並淡入的效果。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#pane) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#pane) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 ## 安裝方式
 
@@ -2721,7 +2816,7 @@ v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 > 重播彈出視窗從上方滑入的效果。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#popup) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#popup) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 ## 安裝方式
 
@@ -2760,7 +2855,7 @@ v.rect("popup", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 > 切換同一控制項的顏色與圓角半徑。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#control) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#control) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 ## 安裝方式
 

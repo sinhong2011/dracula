@@ -1,0 +1,28 @@
+import{pn as e,tn as t}from"./quartzdocs-Cm_RbrGc.js";import{n,t as r}from"./mdx-head-CnGRHH1N.js";var i=[{depth:2,id:`windows-x64`,text:`Windows x64`},{depth:2,id:`macos-on-apple-silicon-and-linux-x64`,text:`macOS on Apple silicon and Linux x64`},{depth:2,id:`verify-the-installation`,text:`Verify the installation`}],a={group:`Get started`,title:`Install the CLI`,description:`Build the native CLI with Blood 0.0.30 on Windows x64, Apple silicon or Linux x64.`,order:2};function o(e){let i={a:`a`,code:`code`,h2:`h2`,p:`p`,pre:`pre`,span:`span`,strong:`strong`,...n(),...e.components};return[t(r,{title:`Install the CLI · Dracula`,description:`Build the native CLI with Blood 0.0.30 on Windows x64, Apple silicon or Linux x64.`}),`
+`,t(i.p,{get children(){return[`Install Git and `,t(i.a,{href:`https://github.com/anomalyco/blood/releases/tag/v0.0.30`,children:`Blood 0.0.30`}),`. Put both on `,t(i.code,{children:`PATH`}),`. The commands below build the CLI from `,t(i.code,{children:`main`}),` and install a copy of its templates, packages and offline documentation. Choose a new installation directory. The CLI stops if that directory already exists.`]}}),`
+`,t(i.h2,{id:`windows-x64`,children:`Windows x64`}),`
+`,t(i.p,{get children(){return[`Install Visual Studio Build Tools with `,t(i.strong,{children:`Desktop development with C++`}),`, the Windows SDK and LLVM with Clang and `,t(i.code,{children:`lld-link`}),`. Open `,t(i.strong,{children:`x64 Native Tools Command Prompt for VS`}),`.`]}}),`
+`,t(i.pre,{class:`shiki shiki-themes github-light github-dark`,style:{"--shiki-light":`#24292e`,"--shiki-dark":`#e1e4e8`,"--shiki-light-bg":`#fff`,"--shiki-dark-bg":`#24292e`},tabindex:`0`,get children(){return t(i.code,{get children(){return[t(i.span,{class:`line`,get children(){return t(i.span,{children:`git clone https://github.com/sinhong2011/dracula.git`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`cd dracula\\cli`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`blood build dracula_cli.main --release --frozen -o ..\\dracula.exe`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`cd ..`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`.\\dracula.exe install --prefix "%LOCALAPPDATA%\\DraculaCLI"`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`set "PATH=%LOCALAPPDATA%\\DraculaCLI\\bin;%PATH%"`})}}),`
+`,t(i.span,{class:`line`,get children(){return t(i.span,{children:`cd ..`})}})]}})}}),`
+`,t(i.p,{get children(){return[`To use `,t(i.code,{children:`dracula`}),` in new terminals, add `,t(i.code,{children:`%LOCALAPPDATA%\\DraculaCLI\\bin`}),` to your user `,t(i.code,{children:`Path`}),` in Windows settings.`]}}),`
+`,t(i.h2,{id:`macos-on-apple-silicon-and-linux-x64`,children:`macOS on Apple silicon and Linux x64`}),`
+`,t(i.p,{get children(){return[`On macOS, install Xcode Command Line Tools with `,t(i.code,{children:`xcode-select --install`}),` if needed. On Linux, first `,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/docs/linux.md`,children:`prepare Clang 19+, wgpu-native and desktop libraries`}),`.`]}}),`
+`,t(i.pre,{class:`shiki`,tabindex:`0`,"data-language":`sh`,get children(){return t(i.code,{class:`language-sh`,get children(){return[t(i.span,{class:`tok-keyword`,children:`git`}),` clone https://github.com/sinhong2011/dracula.git
+`,t(i.span,{class:`tok-keyword`,children:`cd`}),` dracula/cli
+`,t(i.span,{class:`tok-keyword`,children:`blood`}),` build dracula_cli.main `,t(i.span,{class:`tok-keyword`,children:`--release`}),` `,t(i.span,{class:`tok-keyword`,children:`--frozen`}),` `,t(i.span,{class:`tok-keyword`,children:`-o`}),` ../dracula
+`,t(i.span,{class:`tok-keyword`,children:`cd`}),` ..
+`,t(i.span,{class:`tok-keyword`,children:`./dracula`}),` install `,t(i.span,{class:`tok-keyword`,children:`--prefix`}),` `,t(i.span,{class:`tok-string`,children:`"$HOME/.local/opt/dracula"`}),`
+`,t(i.span,{class:`tok-keyword`,children:`cd`}),` ..
+`,t(i.span,{class:`tok-keyword`,children:`export`}),` PATH=`,t(i.span,{class:`tok-string`,children:`"$HOME/.local/opt/dracula/bin:$PATH"`})]}})}}),`
+`,t(i.p,{get children(){return[`Add the `,t(i.code,{children:`export`}),` line to your shell profile to make the CLI available in new terminals.`]}}),`
+`,t(i.h2,{id:`verify-the-installation`,children:`Verify the installation`}),`
+`,t(i.pre,{class:`shiki`,tabindex:`0`,"data-language":`sh`,get children(){return t(i.code,{class:`language-sh`,get children(){return[t(i.span,{class:`tok-keyword`,children:`dracula`}),` doctor
+`,t(i.span,{class:`tok-keyword`,children:`dracula`}),` docs
+`,t(i.span,{class:`tok-keyword`,children:`dracula`}),` docs `,t(i.span,{class:`tok-keyword`,children:`--skill`})]}})}}),`
+`,t(i.p,{get children(){return[`Check that `,t(i.code,{children:`doctor`}),` finds Blood 0.0.30. The next two commands display the local component index and project instructions for coding agents. `,t(i.a,{href:`/dracula/guide/first-app`,children:`Build your first app`}),` or `,t(i.a,{href:`/dracula/guide/adoption`,children:`add Dracula to an existing app`}),`.`]}}),`
+`,t(i.p,{get children(){return[`Maintaining an app on `,t(i.a,{href:`https://github.com/sinhong2011/dracula/releases/tag/v0.5.0`,children:`v0.5.0`}),`? Use that release’s instructions. Its CLI predates the offline documentation commands.`]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

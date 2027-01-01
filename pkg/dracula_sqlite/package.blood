@@ -6,9 +6,11 @@ Package {
     test_caps: [.Fs, .Env]
     ffi: Ffi {
         symbols: ["dracula_sqlite_*"]
-        common: Link { c_sources: ["database.c", "paths.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"] }
-        windows: Link { libs: ["winsqlite3", "ole32", "shell32", "uuid"] }
-        macos: Link { libs: ["sqlite3"] }
-        linux: Link { libs: ["sqlite3"] }
+        links: [
+            Link { c_sources: ["database.c", "paths.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"] }
+            Link { target: "macos", libs: ["sqlite3"] }
+            Link { target: "linux", libs: ["sqlite3"] }
+            Link { target: "windows", libs: ["winsqlite3", "ole32", "shell32", "uuid"] }
+        ]
     }
 }

@@ -1,0 +1,135 @@
+namespace dracula_cli
+
+test "managed WebUI rejects duplicate keys and unknown fields before generation" {
+    let duplicate = managed_json(r#"{"version":1,"\u0076ersion":1}"#)?
+    assert (try managed_keys(duplicate, ["version"], [])).is_err()
+    let extra = managed_json(r#"{"version":1,"sideEffect":"run"}"#)?
+    assert (try managed_keys(extra, ["version"], [])).is_err()
+    assert !managed_key("__proto__")
+    assert !managed_key("name\"")
+    assert managed_key("counter.increment-once")
+}
+
+test "managed WebUI keeps local files and validates HTML and image expansion budgets" {
+    for bad in ["", ".", "..", "nul.txt", "conin$", "COM1", "lpt¹.js", "foo ", "icon.", "a\\b", "a:b", "bad\0name"] {
+        assert !managed_component(bad)
+    }
+    assert managed_component("頁面 app.js")
+    assert managed_tags("<h1>Hello</h1></ SCRipt>")
+    assert managed_tags("<STYLE/>")
+    assert !managed_tags("<scripture>A</scripture><strong>ok</strong>")
+    let urls: std.BTreeMap<str, str> = std.BTreeMap.new()
+    urls.insert("icon", "value")
+    assert managed_expand("{{asset:icon}}/{{asset:icon}}", urls, 11)? == "value/value"
+    assert (try managed_expand("{{asset:icon}}/{{asset:icon}}", urls, 10)).is_err()
+    assert (try managed_expand("{{asset:unknown}}", urls, 100)).is_err()
+    assert (try managed_expand("{{asset:icon", urls, 100)).is_err()
+}
+
+test "managed WebUI reads a bounded UTF-8 snapshot, deduplicates inputs and embeds binary images" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("project/web")?
+        std.sys.Fs.write("project/web/mark.svg", std.bytes.of_str("<svg/>"))?
+        std.sys.Fs.write("project/web/page.html", std.bytes.of_str("\u{feff}頁面\r\n"))?
+        let bundle = ManagedBundle { root: "project", paths: std.BTreeMap.new() }
+        let page = managed_resource(mut bundle, "web/page.html")?
+        assert managed_text(page.view_of())? == "頁面\n"
+        assert managed_image(mut bundle, "web/mark.svg")? == "data:image/svg+xml;base64,PHN2Zy8+"
+        for bad in ["web/Page.html","web/../notes","notes"] {
+            let invalid: Option<Vec<u8>> = try managed_resource(mut bundle, bad)
+            assert invalid is .None
+        }
+        let big: Option<Vec<u8>> = try managed_bytes("project/web/page.html", 2)
+        assert big is .None
+    }
+}
+
+test "managed contract resolves nested forward references and enforces Copy and type depth" {
+    let input = r#"namespace desktop.api_v2
+@derive(std.Json)
+pub struct Keys {
+    pub z: Option<Vec< // forward reference
+      Value>>
+    name: str,
+    pub: bool
+}
+@derive(Copy, std.Json) struct Value { change:i64, enabled:Option<bool> }"#
+    let contract = bridge_contract(input)?
+    assert contract.ns == "desktop.api_v2"
+    let .Some(fields) = contract.fields.get_view("Keys") else { assert false; return }
+    assert fields.get_cloned("z") == .Some("Option<Vec<Value>>")
+    assert fields.keys_cloned() == ["name", "pub", "z"]
+    for bad in [
+        "@derive(std.Json) struct Rec { x: Vec<Rec> }",
+        "@derive(std.Json) struct Rec { x: Absent }",
+        "@derive(std.Json) struct Rec { x: Option<Option<str>> }",
+        "@derive(std.Json) struct Rec { x: Vec<Vec<Vec<Vec<Vec<Vec<Vec<Vec<Vec<Vec<Vec<Vec<Vec<Vec<Vec<i64>>>>>>>>>>>>>>> }",
+        "@derive(std.Json) struct Rec { x: u64 x: bool }",
+        "@derive(std.Json) struct Rec { x: u64, x: bool }",
+        "@derive(Copy,std.Json) struct Rec { x: str }",
+        "@derive(std.Json) struct Rec {} fn extra() {}",
+        "@derive(std.Json) struct BridgeApi {}",
+        "@derive(std.Json) struct Rec {} @derive(std.Json) struct Rec {}"
+    ] { assert (try bridge_contract("namespace app; $bad")).is_err() }
+}
+
+test "managed bridge rejects executable identifiers, reserved channels, ambiguities and unknown records" {
+    let contract = bridge_contract("namespace app; @derive(std.Json) struct Delta { n: i64 }")?
+    let doc = r#"{"version":2,"state":"Model","calls":{"add":{"input":"Delta","output":"Delta","handler":"handle_add"}},"events":{"counter.changed":"Delta"},"streams":{"read":{"input":"Delta","output":"Delta","handler":"read_step","source":"Delta"}}}"#
+    let valid = bridge_schema(managed_json(doc)?, contract)?
+    let native = bridge_dispatch(valid, contract)
+    assert native.contains("read_step(mut state, move request, job.context, move item)")
+    assert native.contains("fn BridgeApi.emit_counter_changed")
+    for (a, b) in [
+        ("Model","Model()"), ("handle_add","external.handler"), ("add","plugin.watch.status"),
+        ("counter.changed","dracula.extensions.trial"), ("read","add"),
+        (r#""counter.changed":"Delta""#, r#""counter.changed":"Delta","counter-changed":"Delta""#),
+        (r#""source":"Delta""#,r#""source":"Missing""#)
+    ] {
+        let changed = managed_json(doc.replace(a, b))?
+        assert (try bridge_schema(changed, contract)).is_err()
+    }
+}
+
+test "managed bindings preflight both files before replacing either and keep check read-only" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("web")?
+        std.sys.Fs.make_dir_all("app")?
+        let old = "${BRIDGE_ONE}old"
+        std.sys.Fs.write("web/dracula.ts", std.bytes.of_str(old))?
+        let outputs: Vec<ManagedOutput> = [
+            ManagedOutput { path: "web/dracula.ts", source: "${BRIDGE_TWO}client" },
+            ManagedOutput { path: "app/dracula_bindings.blood", source: "${BRIDGE_TWO}native" }
+        ]
+        let verify: Option<()> = try managed_write(outputs, true)
+        assert verify is .None
+        assert !std.sys.Fs.exists("app/dracula_bindings.blood")?
+        std.sys.Fs.write("app/dracula_bindings.blood", std.bytes.of_str("handwritten"))?
+        let commit: Option<()> = try managed_write(outputs, false)
+        assert commit is .None
+        assert std.sys.Fs.read_text("web/dracula.ts")? == old
+        assert std.sys.Fs.read_text("app/dracula_bindings.blood")? == "handwritten"
+        std.sys.Fs.remove("app/dracula_bindings.blood")?
+        managed_write(outputs, false)?
+        managed_write(outputs, true)?
+        assert std.sys.Fs.read_text("web/dracula.ts")? == outputs[0].source
+    }
+}
+
+test "managed bridge v1 preserves canonical field order and a plain TypeScript client" {
+    let doc = managed_json(r#"{"version":1,"calls":{"send":{"output":{},"input":{"z":"number","a":"boolean"}}},"events":{"changed":{"x":"string"}}}"#)?
+    let client = bridge_simple(doc)?
+    assert client.starts_with(BRIDGE_ONE)
+    assert client.contains(r#""send": { input: { "a": "boolean", "z": "number" }, output: {} }"#)
+    assert client.contains(r#""changed": { "x": "string" }"#)
+    assert client.contains("export async function call")
+    assert (try bridge_simple_shape(managed_json(r#"{"value":"script"}"#)?)).is_err()
+}
+
+test "managed frontend provides separate artifact digests and rejects unknown targets" {
+    for platform in ["win32-x64","darwin-arm64","linux-x64"] {
+        let (archive, binary) = managed_pins(platform)?
+        assert archive.len() == 88 && binary.len() == 64
+    }
+    assert (try managed_pins("untrusted")).is_err()
+}

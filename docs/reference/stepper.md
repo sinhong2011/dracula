@@ -2,14 +2,16 @@
 
 Adjust the quantity from 1 to 9. Each end disables its own button.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#stepper) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#stepper) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22)
 
 Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.5.0 downloads do not include it.
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.stepper

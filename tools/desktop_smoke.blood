@@ -1,0 +1,233 @@
+/// Run in a logged-in desktop with the Blood and WebView dependencies cached.
+/// blood run tools/desktop_smoke.blood -- /absolute/path/to/dracula [hybrid|services|sqlite|bridge] [--installer]
+/// The installer option verifies the services payload without installing it.
+namespace desktop_smoke
+
+fn path(dir: str, leaf: str) -> str {
+    std.path.join_in(std.path.host_flavor(), dir, leaf)
+}
+
+fn require(ok: bool, label: str) fails { std.sys.IoError } {
+    if !ok { fail std.sys.IoError { kind: .Invalid, path: label.clone() } }
+}
+
+fn run(work: str, program: str, move args: Vec<str>, expected: u8 = 0u8)
+    needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let result = std.sys.Process.run_status(std.sys.Command {
+        program: program.clone(), args: move args, cwd: work.clone(),
+        stdout: .Capture, stderr: .Capture, timeout_ns: 300000000000u64
+    })?
+    if !(result.status is .Code { code } && code == expected) || result.timed_out {
+        std.sys.Stdio.eprintln(result.stdout)
+        std.sys.Stdio.eprintln(result.stderr)
+        fail std.sys.IoError { kind: .Invalid, path: "$program (expected $expected, got ${result.status})" }
+    }
+}
+
+// Only transform generated application sources inside this test's private directory.
+fn substitute(source: str, before: str, after: str) -> str fails { std.sys.IoError } {
+    require(source.split(before).len() == 2, "Expected one template marker '$before'")?
+    source.replace(before, after)
+}
+
+fn configure(project: str, template: str)
+    needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let main = path(project, "app/main.blood")
+    let source = std.sys.Fs.read_text(main)?.replace("\r\n","\n")
+    match template {
+        "hybrid" => {
+            source = substitute(source, "while dracula.web.next(", "let shown = 0u64\n        while dracula.web.next(")?
+            source = substitute(source, "if status == .Unavailable && !app.state.offline {", r#"if status == .Unavailable { return 3 }
+            if status == .Visible {
+                if shown == 2 { return 0 }
+                shown += 1
+                app.state.compare = !app.state.compare
+                runner.invalidate_all()
+                runner.wake_now()
+            }
+            if status == .Unavailable && !app.state.offline {"#)?
+            source = substitute(source, "\n        0u8\n    }\n}", "\n        4u8\n    }\n}")?
+        }
+        "services" => { source = substitute(source, "run(PAGE, false)", "run(app.smoke.test_page(), true)")? }
+        "sqlite" => {
+            source = substitute(source, "let .Some(path) = dracula.sqlite.data_path(DATA_DIR, \"notes.db\") else { return 1 }\n        run(path, PAGE)", "app.smoke.run()")?
+            require(!source.contains("sqlite.data_path("), "Refusing to open an existing database")?
+        }
+        "bridge" => {
+            source = substitute(source, "provide { dracula.SystemFontHost, ui.WindowHost, dracula.web.Host, dracula.web.AppHost } { run(PAGE, .App) }", "app.smoke.main()")?
+        }
+        _ => fail std.sys.IoError { kind: .Invalid, path: template.clone() }
+    }
+    std.sys.Fs.write_atomic(main, std.bytes.of_str(source))?
+}
+
+fn digest(file: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let st = std.sys.Fs.lstat(file)?
+    require(st.kind is .File && st.len > 0 && st.len < 268435456, "Invalid release file $file")?
+    let bytes = std.sys.Fs.read(file)?
+    std.enc.hex_32(std.crypto.sha256(bytes.view_of()))
+}
+
+fn verify(folder: str, name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let file = path(folder,name)
+    let hash = digest(file)?
+    require(std.sys.Fs.read_text("$file.sha256")?.trim() == "$hash  $name", "Invalid checksum for $file")?
+    file
+}
+
+fn installed(out: str, archive: str, original: str) -> str
+    needs { std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    if std.os.target() is .Windows {
+        let .Some(tool) = std.sys.which("7z.exe", .BinaryOnly) else { fail std.sys.IoError { kind: .NotFound, path: "7z.exe" } }
+        run(out, tool, ["x","-osetup",archive.clone()])?
+        let files = path(out, "setup/$$PLUGINSDIR/payload")
+        require(std.sys.Fs.list(files)?.len() == 5, "Unexpected setup contents")?
+        for file in ["Services demo.exe","Dracula-LICENSE.txt","WebView2Loader.dll","WebView2-LICENSE.txt","WebView2-NOTICE.txt"] {
+            require(digest(path(files, file))? == digest(path(out, file))?, "Installer mismatch at $file")?
+        }
+        return path(files, "Services demo.exe")
+    }
+    let (pid,seed) = std.sys.Fs.temp_seed(out)
+    let mount = path(std.sys.temp_dir(), "dracula-desktop-dmg-$pid-$seed")
+    let copied = path(out, "copied/Services demo.app")
+    std.sys.Fs.make_dir_all(path(out,"copied"))?
+    // Mount only an artifact just produced by this test. Keep its read-only
+    // mount outside the disposable directory if detachment ever fails.
+    let attach = try run(out, "/usr/sbin/diskutil", ["image","attach","--readOnly","--nobrowse","--mountPoint",mount.clone(),archive.clone()])
+    if attach.is_err() {
+        run(out, "/usr/bin/hdiutil", ["attach","-readonly","-nobrowse","-mountpoint",mount.clone(),archive.clone()])?
+    }
+    defer run(out, "/usr/sbin/diskutil", ["eject",mount.clone()])?
+    require(std.sys.Fs.read_link(path(mount,"Applications"))? == "/Applications", "Missing Applications link")?
+    run(out, "/usr/bin/ditto", [path(mount,"Services demo.app"),copied.clone()])?
+    run(out, "/usr/bin/codesign", ["--verify","--strict",copied.clone()])?
+    let binary = path(copied,"Contents/MacOS/Services demo")
+    require(digest(binary)? == digest(original)?, "DMG and ZIP programs differ")?
+    binary
+}
+
+fn unpack(project: str, name: str, installer: bool) -> str
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let dist = path(project,"dist")
+    let out = path(project,"unpacked")
+    let win = std.os.target() is .Windows
+    let linux = std.os.target_os() == 0
+    let ext = if linux { ".tar.gz" } else { ".zip" }
+    let archives: Vec<str> = []
+    for file in std.sys.Fs.list(dist)? {
+        if file.kind is .File && file.name.ends_with(ext) { archives.push(file.name.clone()) }
+        if file.kind is .Dir {
+            require(!file.name.starts_with("release-") && !file.name.starts_with("package-"), "Leaked staging directory")?
+        }
+    }
+    require(archives.len() == 1, "Expected one packaged app")?
+    let filename = archives[0]
+    let archive = verify(dist, filename)?
+    let loose = if win { "$name.exe" } else { name.clone() }
+    require(std.sys.Fs.lstat(path(dist,loose))?.kind is .File, "Missing standalone executable")?
+    std.sys.Fs.create_dir_mode(out,448u32)?
+    let exe = if win {
+        run(out, "tar.exe", ["-xf",archive.clone()])?
+        require(std.sys.Fs.lstat(path(out,"WebView2Loader.dll"))?.kind is .File, "Missing WebView2 loader")?
+        path(out,loose)
+    } else if linux {
+        run(out, "tar", ["-xzf",archive.clone()])?
+        path(out,"app.dracula.sqlite-notes/bin/app.dracula.sqlite-notes")
+    } else {
+        run(out, "/usr/bin/ditto", ["-x","-k",archive.clone(),out.clone()])?
+        run(out, "/usr/bin/codesign", ["--verify","--strict","$name.app"])?
+        path(out,"$name.app/Contents/MacOS/$name")
+    }
+    if !installer { return exe }
+    let stem = filename[0..filename.len()-ext.len()]
+    let setup = if win { "$stem-setup.exe" } else { "$stem.dmg" }
+    installed(out, verify(dist, setup)?, exe)?
+}
+
+fn services(dir: str, exe: str)
+    needs { std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let child = std.sys.spawn_io(std.sys.Command {
+        program: exe.clone(), args: [], cwd: dir.clone(), stdout: .Inherit, stderr: .Inherit, timeout_ns: 60000000000u64
+    }, std.sys.SpawnOptions { stdin: .Null, stdout: .Inherit, stderr: .Inherit, own_group: true, reset_sigpipe: true })?
+    defer child.abort()
+    let note = path(dir,"notes.txt")
+    for _ in 0u64..30u64 {
+        std.sys.Fs.write(note, b"brief")?
+        if child.wait_within(400000000u64)? is .Some(exit) { require(exit is .Code { code: 0u8 }, "Services exited early")?; return }
+        std.sys.Fs.write_atomic(note, b"draft")?
+        if child.wait_within(400000000u64)? is .Some(exit) { require(exit is .Code { code: 0u8 }, "Services failed during modification")?; return }
+        std.sys.Fs.remove(note)?
+        if child.wait_within(700000000u64)? is .Some(exit) { require(exit is .Code { code: 0u8 }, "Services failed during removal")?; return }
+    }
+    fail std.sys.IoError { kind: .TimedOut, path: "services verification" }
+}
+
+fn exercise(cli: str, work: str, template: str, installer: bool)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    let name = match template {
+        "hybrid" => "Visual Replies"
+        "services" => "Services demo"
+        "sqlite" => "SQLite notes"
+        "bridge" => "Bridge test"
+        _ => fail std.sys.IoError { kind: .Invalid, path: template.clone() }
+    }
+    let project = path(work, name)
+    std.sys.Stdio.write_out("Testing $template in a fresh desktop project.\n")?
+    run(work, cli, ["new",project.clone(),"--template",template.clone(),"--offline"])?
+    configure(project,template)?
+    if template == "hybrid" || template == "bridge" {
+        run(project,cli,["build","--offline"])?
+        let dist = path(project,"dist")
+        let binary = path(dist,if std.os.target() is .Windows { "$name.exe" } else { name.clone() })
+        run(dist,binary,[])?
+    } else {
+        let args: Vec<str> = ["package","--offline"]
+        if installer { args.push("--installer") }
+        run(project,cli,move args)?
+        let exe = unpack(project,name,installer)?
+        if template == "services" { services(path(project,"unpacked"),exe)? }
+        else {
+            let data = path(project, "測試 notes")
+            std.sys.Fs.create_dir_mode(data,448u32)?
+            for expected in [0u8,12u8] {
+                run(data,exe,[],expected)?
+                let db = path(data,"notes.db")
+                require(std.sys.Fs.list(data)?.len() == 1 && std.sys.Fs.lstat(db)?.kind is .File, "Unexpected database files")?
+                let bytes = std.sys.Fs.read(db)?
+                require(bytes.len() >= 16 && bytes[0..16] == b"SQLite format 3\0", "Invalid SQLite header")?
+            }
+        }
+    }
+    std.sys.Stdio.write_out("Passed $template desktop checks.\n")?
+}
+
+fn smoke() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    let cli = std.sys.Env.arg(0) ?? ""
+    require(std.path.is_abs_in(std.path.host_flavor(),cli), "Expected absolute Dracula CLI path")?
+    let filter = ""
+    let installer = false
+    loop (i: u64 = 1) {
+        let .Some(word) = std.sys.Env.arg(i) else { break }
+        if word == "--installer" { installer = true }
+        else if filter.is_empty() && (word == "hybrid" || word == "services" || word == "sqlite" || word == "bridge") { filter = word.clone() }
+        else { require(false, "Unexpected argument $word")? }
+        continue(i+1)
+    }
+    require(!installer || filter.is_empty() || filter == "services", "Installer verification requires services")?
+    require(std.os.target_os() != 0 || filter == "sqlite" || filter == "bridge" || filter == "hybrid", "Select a non-tray example on Linux")?
+    let temp = std.sys.temp_dir()
+    let (pid,seed) = std.sys.Fs.temp_seed(temp)
+    let work = path(temp,"dracula-check-$pid-$seed")
+    std.sys.Fs.create_dir_mode(work,448u32)?
+    defer std.sys.Fs.remove_tree(work)?
+    for template in ["hybrid","services","sqlite","bridge"] {
+        if filter.is_empty() || filter == template { exercise(cli, work, template, installer && template == "services")? }
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } {
+    try { smoke()?; 0u8 } catch {
+        std.sys.IoError { kind, path } => { std.sys.Stdio.eprintln("Desktop smoke failed at $path ($kind)."); 1u8 }
+        std.Malformed { .. } => { std.sys.Stdio.eprintln("Expected UTF-8 desktop sources."); 1u8 }
+    }
+}

@@ -61,9 +61,9 @@
 </header>
 <main>
   <section class="hero" aria-labelledby="title">
-    <a class="tag" href="https://github.com/sinhong2011/dracula/releases/tag/v0.5.0"><span>v0.5.0</span>Windows x64 &nbsp;·&nbsp; Apple silicon <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
+    <a class="tag" href="#ai"><span>Blood 0.0.30</span>Built-in Skill &amp; offline docs <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
     <h1 id="title">Native desktop apps<br><em>built with Blood.</em></h1>
-    <p class="intro">Dracula gives you six app templates, reusable controls and a CLI for building on Windows and macOS.</p>
+    <p class="intro">Build for Windows, macOS and Linux with a native CLI, 14 project templates and reusable UI components.</p>
     <div class="actions">
       <a class="primary" href="guide/installation/">Get started <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
       <a href="gallery/"><svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-box"/></svg> Browse components</a>
@@ -159,17 +159,21 @@
     <div class="columns">
       <div>
         <div class="picker" aria-label="Operating system" role="group">
-          <button data-os="windows" aria-pressed="true">Windows x64</button><button data-os="mac" aria-pressed="false">macOS · Apple silicon</button>
+          <button data-os="windows" aria-pressed="true">Windows x64</button><button data-os="mac" aria-pressed="false">Apple silicon</button><button data-os="linux" aria-pressed="false">Linux x64</button>
         </div>
-        <p>Install <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.26">Blood 0.0.26</a>, Git and PowerShell 7. Put <code>blood</code> on PATH or set <code>BLOOD_EXE</code> to its absolute path.</p>
-        <p id="native">Install Visual Studio C++ x64 Build Tools, Windows SDK and LLVM with Clang and lld-link.</p>
-        <p id="after">Run the installer in PowerShell 7. Open a new terminal for the next commands.</p>
-        <p><a id="review" href="https://github.com/sinhong2011/dracula/blob/v0.5.0/install.ps1">Review the installer ↗</a></p>
+        <p>Build the CLI from <code>main</code>. Put <a href="https://github.com/anomalyco/blood/releases/tag/v0.0.30">Blood 0.0.30</a> and Git on PATH.</p>
+        <p id="native">Install the Visual Studio C++ x64 tools, Windows SDK and LLVM with Clang and lld-link. Open the x64 Native Tools Command Prompt.</p>
+        <p>Start in your projects directory. Choose an unused install folder. The PATH change lasts for this terminal session.</p>
+        <p><a id="review" href="guide/installation/">Read the installation guide ↗</a></p>
       </div>
       <div class="steps">
-        <div class="terminal"><div><span id="shell">PowerShell 7</span><button data-copy="installCode">Copy</button></div>
-<pre id="installCode">Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
-./install.ps1</pre></div>
+        <div class="terminal"><div><span id="shell">x64 Native Tools Command Prompt</span><button data-copy="installCode">Copy</button></div>
+<pre id="installCode">git clone https://github.com/sinhong2011/dracula.git
+cd dracula\cli
+blood build dracula_cli.main --release --frozen -o ..\dracula.exe
+..\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
+cd ..\..</pre></div>
         <div class="terminal"><div><span>First window</span><button data-copy="startCode">Copy</button></div>
 <pre id="startCode">dracula doctor
 dracula new MyApp --template minimal
@@ -240,12 +244,12 @@ dracula dev</pre></div>
       <dt>dracula ui-review capture</dt><dd>On main, <a href="guide/ui-review/">review screenshots and motion</a> offline. Use <code>--config desktop</code> in the checkout to capture the window and tray menu.</dd>
       <dt>dracula ui-review interact</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#verify-tray-interactions">test the Tray app</a> on Windows and macOS. Check hide, restore and quit in a six-step report.</dd>
       <dt>dracula ui-review journey</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#run-a-journey">run a task through a restart</a> in Blood or WebUI. Inspect each action, assertion and screenshot offline.</dd>
-      <dt>dracula ui-review journey --config icons</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#check-for-blank-or-repeated-icons">check 42 native outline icons</a> at two sizes in light and dark mode. Flag blank or repeated shapes.</dd>
+      <dt>dracula ui-review journey --config icons</dt><dd>On main, <a href="https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#check-for-blank-or-repeated-icons">check 45 native outline icons</a> at two sizes in light and dark mode. Flag blank or repeated shapes.</dd>
       <dt>dracula test</dt><dd>Run native tests against the locked dependencies.</dd>
       <dt>dracula build --profile</dt><dd>Inspect compiler timings and object reuse. Add <code>--watch</code> to rebuild without launching.</dd>
       <dt>dracula cache stats</dt><dd>Compare project and shared caches. Preview cleanup with <code>dracula cache clean --dry-run</code>.</dd>
       <dt>dracula update</dt><dd>Sync from the installed kit. Locally edited framework files stop the update. Your app code stays yours.</dd>
-      <dt>dracula package</dt><dd>Build a release ZIP and checksum in <code>dist/</code>. Run on each target OS. Include additional app assets, signing and notarization in your release process.</dd>
+      <dt>dracula package</dt><dd>Build a release archive and checksum in <code>dist/</code>. Run on each target OS. Add <code>--installer</code> for an NSIS installer, DMG or Debian package.</dd>
     </dl>
     <a href="https://github.com/sinhong2011/dracula/blob/main/CLI-HELP.txt">Full command list ↗</a>
   </section>
@@ -256,10 +260,16 @@ dracula dev</pre></div>
     <p><a href="replies/">Try visual replies</a> with inline HTML, OpenUI Lang and ChatKit widget JSON. <a href="guide/genui/">Desktop integration guide ↗</a></p>
     <div class="columns">
       <div>
-        <p>Give your coding assistant the <a href="llms.txt">index URL</a> to look up individual components. The full guide includes installation steps, CLI commands, a complete app and every gallery example.</p>
+        <p>New projects include the <a href="https://github.com/sinhong2011/dracula/blob/main/.agents/skills/dracula/SKILL.md">Dracula Skill</a> and <a href="llms.txt">llms.txt</a>. In an existing Blood workspace, install the missing files without overwriting local edits.</p>
+        <p>Read the full guide offline with <code>dracula docs --full</code>. It includes a complete app and every gallery example.</p>
         <p>For a single component, choose <strong>Copy for AI</strong> in the <a href="gallery/#checkbox">gallery</a> to copy the example and API in your language. Each component also has a plain <a href="reference/checkbox.md">Markdown page</a>.</p>
       </div>
       <div>
+        <div class="terminal">
+          <div><span>Existing workspace</span><button data-copy="skillCode">Copy</button></div>
+          <pre id="skillCode">dracula skills install
+dracula docs --skill</pre>
+        </div>
         <div class="terminal">
           <div><span>Documentation index</span><button data-copy="aiIndex">Copy</button></div>
           <pre id="aiIndex"><a href="llms.txt">https://sinhong2011.github.io/dracula/llms.txt</a></pre>

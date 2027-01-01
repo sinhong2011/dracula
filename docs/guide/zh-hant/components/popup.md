@@ -2,7 +2,7 @@
 
 > 重播彈出視窗從上方滑入的效果。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#popup) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#popup) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 ## 安裝方式
 

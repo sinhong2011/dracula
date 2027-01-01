@@ -3,5 +3,5 @@ Package {
     entry: "dracula_cli.main"
     version: "0.5.0"
     windows: Windows { product: "Dracula", description: "Dracula desktop development CLI" }
-    caps: [.Env, .Fs, .Stdio, .Process]
+    caps: [.Env, .Fs, .Stdio, .Process, .Clock]
 }

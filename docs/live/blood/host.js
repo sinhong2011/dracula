@@ -294,7 +294,6 @@ function frameDigest(frame) {
       if (s.radii) { mix(1); mixF32(s.radii[0]); mixF32(s.radii[1]); mixF32(s.radii[2]); mixF32(s.radii[3]) } else mix(0)
     }
   }
-  mix(frame.wakeup?.kind === 'now' ? 2 : frame.wakeup?.kind === 'at' ? 1 : 0)
   return `${h1}:${h2}`
 }
 const isNavKey = key => typeof key === 'string' && (
@@ -313,6 +312,29 @@ const navigationKeys = new Map([
 ])
 
 const gridModifiers = e => (e.metaKey ? 1 : 0) | (e.shiftKey ? 2 : 0) | (e.altKey ? 4 : 0) | (e.ctrlKey ? 8 : 0)
+
+// Blood 0.0.30 ui_host_abi.h uses the high bits of EV_SCROLL.mods.
+// Older surfaces ignore the added notch and page bits. Keep the existing
+// web line height, and resolve page deltas against the appropriate axis.
+const WHEEL_PRECISE = 1 << 22, WHEEL_NOTCH = 1 << 23, WHEEL_PAGE = 1 << 24
+export function wheelInput(e, width, height, shiftColumns) {
+  // Read mode before the deltas: some browsers expose compatibility pixels
+  // when the first property accessed is deltaX or deltaY.
+  const mode = e.deltaMode
+  if (!Number.isFinite(e.deltaX) || !Number.isFinite(e.deltaY)) return null
+  const horizontal = shiftColumns && e.shiftKey && !e.deltaX
+  const step = mode === 1 ? 24 : 1
+  const unitX = mode === 2 ? width * 0.875 : step
+  const unitY = mode === 2 ? height * 0.875 : step
+  // DOM describes viewport movement, Blood expects content movement in 1/16 pt.
+  const x = -(horizontal ? e.deltaY : e.deltaX) * unitX
+  const y = horizontal ? 0 : -e.deltaY * unitY
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null
+  const sx = clampI32(x * 16), sy = clampI32(y * 16)
+  if (!sx && !sy) return null
+  const kind = mode === 2 ? WHEEL_NOTCH | WHEEL_PAGE : mode === 1 ? WHEEL_NOTCH : WHEEL_PRECISE
+  return { sx, sy, mods: gridModifiers(e) | kind }
+}
 
 // data_grid emits arrows. advanced_grid emits the localized sort direction
 // and, for compound sorts, its priority. Only the first key owns aria-sort.
@@ -1118,7 +1140,7 @@ export async function start(opts = {}) {
   let width = 0, height = fixedHeight || posFinite(surface.clientHeight) || 134
   let scale = 1, serial = 0, sendSeq = 0, raf = 0, timer = 0, pointer = null, pointerCaptured = false
   let detachWindowPointer = null, observer = null, sync = null, tornDown = false
-  let lastInputWasPointer = false, lastFrame = null, lastStepNow = 0
+  let lastInputWasPointer = false, lastFrame = null, lastStepNow = 0, easingAt = null
   let reply = null
   let showShapes = el('back-toggle')?.checked !== false, showLabels = el('labels-toggle')?.checked !== false, lastInterleaved = false
   function applyShapesVis() {
@@ -1267,6 +1289,7 @@ export async function start(opts = {}) {
         return null
       }
       lastFrame = frame
+      if (frame.wakeup.kind !== 'now') easingAt = null
       frame.pointerFocus = lastInputWasPointer
       paint(frame)
       sync(frame, type === ev.down)
@@ -1301,14 +1324,24 @@ export async function start(opts = {}) {
 
   // Reuses the same timestamp for the preceding `EV.move` and `EV.scroll` so `route_event_tick`
   // never injects a `Tick` between them; an unconsumed scroll leaves `FrameBuffers` untouched.
-  function dispatchScroll(movePt, sx, sy) {
+  function dispatchScroll(movePt, sx, sy, mods = 0) {
     const now = movePt ? sceneTime() : lastStepNow
     if (movePt && !send(ev.move, 0, movePt[0], movePt[1], now)) return false
     if (tornDown || ui.dead) return false
     const before = !captureScroll && lastFrame ? frameDigest(lastFrame) : null
-    const after = send(ev.scroll, 0, sx, sy, now)
+    const previousWakeup = lastFrame?.wakeup.kind
+    const after = send(ev.scroll, mods, sx, sy, now)
     if (!after) return false
-    return captureScroll || (before !== null && frameDigest(after) !== before)
+    // A first notch can change only the wakeup. Subsequent
+    // notches retarget the same animation before its next frame. Keep those
+    // in the surface. Controls which update immediately (like the grid)
+    // must still hand unconsumed input to the page as soon as they hit an edge.
+    const changed = before !== null && frameDigest(after) !== before
+    const wakeupChanged = previousWakeup !== after.wakeup.kind
+    const samePoint = easingAt && movePt && movePt[0] === easingAt[0] && movePt[1] === easingAt[1]
+    easingAt = !changed && sy && (mods & WHEEL_NOTCH) && !reducedMotion.matches &&
+      playback !== 'off' && after.wakeup.kind === 'now' && (wakeupChanged || samePoint) ? movePt : null
+    return captureScroll || changed || wakeupChanged || !!easingAt
   }
 
   function resize() {
@@ -1450,18 +1483,10 @@ export async function start(opts = {}) {
       e.preventDefault()
     })
     listen(surface, 'wheel', e => {
-      if (tornDown || ui.dead || e.defaultPrevented || e.ctrlKey || e.metaKey) return
-      if (!Number.isFinite(e.deltaX) || !Number.isFinite(e.deltaY)) return
-      const mult = e.deltaMode === 1 ? 24 : e.deltaMode === 2 ? (height || 600) : 1
-      // EV_SCROLL uses content-motion sign (+a content right, +b content down); DOM wheel is viewport-offset.
-      const horizontal = e.shiftKey && !e.deltaX && surface.dataset.component === 'advanced-grid'
-      const dx = -(horizontal ? e.deltaY : e.deltaX) * mult
-      const dy = horizontal ? 0 : -e.deltaY * mult
-      if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
-      const sx = clampI32(dx * 16)
-      const sy = clampI32(dy * 16)
-      if ((dx === 0 && dy === 0) || (sx === 0 && sy === 0)) return
-      if (dispatchScroll(readPoint(e), sx, sy)) e.preventDefault()
+      if (tornDown || ui.dead || !e.cancelable || e.defaultPrevented || e.ctrlKey || e.metaKey) return
+      const wheel = wheelInput(e, width, height, surface.dataset.component === 'advanced-grid')
+      const pt = wheel && readPoint(e)
+      if (pt && dispatchScroll(pt, wheel.sx, wheel.sy, wheel.mods)) e.preventDefault()
     }, { passive: false })
     const isRootTarget = node => !node || node === window || node === document
       || (document.body != null && node === document.body)

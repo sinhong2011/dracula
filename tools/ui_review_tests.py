@@ -33,8 +33,8 @@ class ReviewTests(unittest.TestCase):
 
     def cli(self, *words, code=0):
         env = {**os.environ, "DRACULA_PYTHON": sys.executable}
-        cmd = ["pwsh", "-NoProfile", "-File", ROOT / "dracula.ps1", "-GlobalCli",
-               "ui-review", *words, "--project", self.project, "--json"]
+        launcher = os.environ.get("DRACULA_EXECUTABLE") or ROOT / ("dracula.exe" if os.name == "nt" else "dracula")
+        cmd = [launcher, "ui-review", *words, "--project", self.project, "--json"]
         result = subprocess.run(cmd, cwd=self.site, env=env, capture_output=True, encoding="utf-8", timeout=75)
         self.assertEqual(result.returncode, code, result.stdout + result.stderr)
         return json.loads(result.stdout)
@@ -373,13 +373,24 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(package.count("ffi: Ffi"), 1)
             self.assertEqual(package.count("symbols:"), 1)
             self.assertIn('symbols: ["dracula_linux_font", "dracula_review_menu"]', package)
-            self.assertIn('linux: Link { c_sources: ["font_linux.c"], libs: ["fontconfig"] }', package)
+            self.assertEqual(package.count("links: ["), 1)
+            self.assertIn('Link { target: "linux", c_sources: ["font_linux.c"], libs: ["fontconfig"] }', package)
+            self.assertIn('target: "macos"', package)
             self.assertIn('c_sources: ["desktop_macos.m"]', package)
             program = (root / main).read_text(encoding="utf-8")
             self.assertIn("dracula.SystemFontHost", program)
             self.assertIn("ui.WindowHost, dracula.ReviewMenu,", program)
         for path, data in original.items():
             self.assertEqual(path.read_bytes(), data)
+
+    def test_mac_menu_preserves_older_named_links_and_rejects_duplicate_targets(self):
+        source = '    ffi: Ffi {\n        symbols: []\n        linux: Link { libs: ["fontconfig"] }\n    }'
+        prepared = desktop_macos._menu_manifest(source)
+        self.assertIn("linux: Link", prepared)
+        self.assertIn("macos: Link", prepared)
+        self.assertNotIn("links: [", prepared)
+        with self.assertRaises(ValueError):
+            desktop_macos._menu_manifest('    ffi: Ffi {\n        symbols: []\n        links: [Link { target: "macos" }]\n    }')
 
     def test_mac_menu_supports_legacy_tray_and_no_ffi(self):
         files = {

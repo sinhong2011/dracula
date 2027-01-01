@@ -2,7 +2,7 @@
 
 > 試著在選單中切換語言。這只會改變範例中的選項，文件語言會保持不變。
 
-Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#menu) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#menu) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
 
 ## 安裝方式
 
@@ -10,8 +10,10 @@ Blood 0.0.26 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.menu

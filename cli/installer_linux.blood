@@ -1,0 +1,82 @@
+/// Build a Debian package from the same audited Linux runtime as the tarball.
+/// The packaging directory is private. Maintainer scripts are never accepted.
+namespace dracula_cli
+
+priv fn installer_elf(path: str, shared: bool) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    let file = std.sys.Fs.open(path, .ReadNonBlockNoFollow)?
+    defer std.sys.Fs.close_quiet(move file)
+    let b = std.bytes.Bytes.with_capacity(20)
+    std.sys.Fs.read_at(file, 0, 20, mut b)? == 20 && b.byte(0) == 127 && b.byte(1) == 'E' &&
+        b.byte(2) == 'L' && b.byte(3) == 'F' && b.byte(4) == 2 && b.byte(5) == 1 &&
+        (b.byte(16) == 3 || (!shared && b.byte(16) == 2)) &&
+        b.byte(17) == 0 && b.byte(18) == 62 && b.byte(19) == 0
+}
+
+priv fn installer_dependencies(result: str) -> str {
+    let deps = ""
+    for line in result.split("\n") {
+        let .Some(text) = (try std.text.strip_prefix(line, "shlibs:Depends=")).ok() else { continue }
+        if !deps.is_empty() || text.is_empty() || !std.text.is_ascii_alnum(text.byte(0)) { return "" }
+        for b in std.bytes.of_str(text) {
+            if !std.text.is_ascii_alnum(b) && b != ' ' && b != '.' && b != ',' && b != '+' && b != '~' &&
+                b != '(' && b != ')' && b != ':' && b != '>' && b != '<' && b != '=' && b != '-' { return "" }
+        }
+        deps = text.clone()
+    }
+    if deps.is_empty() { return "" }
+    for dep in deps.split(",") {
+        if dep.trim() == "libvulkan1" || dep.trim().starts_with("libvulkan1 ") { return deps }
+    }
+    "$deps, libvulkan1"
+}
+
+priv fn installer_deb(input: InstallerInput, output: str)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let name = input.app.name
+    let id = input.id
+    let version = input.app.version
+    if !installer_name(name) || archive_identifier(name, id, true) != id || id.is_empty() {
+        package_error("Expected a reverse-DNS package identifier and a plain application name.")?
+    }
+    let work = archive_join(input.stage, "deb")
+    let tree = "$work/root"
+    let app = "$tree/usr/lib/$id"
+    let desktop = "$tree/usr/share/applications/$id.desktop"
+    let maintainer = "Dracula local build <builder@localhost>"
+    let description = "Description: $name\n"
+    std.sys.Fs.make_dir_all("$work/debian")?
+    let dirs: Vec<str> = ["0755"]
+    for dir in [tree.clone(), "$tree/DEBIAN", "$tree/usr", "$tree/usr/bin", "$tree/usr/lib", "$tree/usr/share",
+        "$tree/usr/share/applications", app.clone(), "$app/bin", "$app/lib"] {
+        std.sys.Fs.create_dir(dir)?
+        dirs.push(dir.clone())
+    }
+    let exe = "bin/$id"
+    let gpu = "lib/libwgpu_native.so"
+    for file in [exe.clone(), gpu.clone(), "Dracula-LICENSE.txt", "wgpu-LICENSE.txt"] {
+        archive_copy(archive_join(input.payload, file), archive_join(app, file))?
+    }
+    if !installer_elf("$app/$exe", false)? || !installer_elf("$app/$gpu", true)? {
+        package_error("Linux packages require x86-64 ELF binaries.")?
+    }
+    let entry = "[Desktop Entry]\nType=Application\nName=$name\nExec=/usr/bin/$id\nTerminal=false\nCategories=Utility;\n"
+    std.sys.Fs.write(desktop, std.bytes.of_str(entry))?
+    let _ = archive_run("/usr/bin/ln", ["-s", "../lib/$id/$exe", "$tree/usr/bin/$id"], work)?
+    let meta = "Source: $id\nMaintainer: $maintainer\n\nPackage: $id\nArchitecture: amd64\n$description"
+    std.sys.Fs.write("$work/debian/control", std.bytes.of_str(meta))?
+    let prefix = "root/usr/lib/$id"
+    let result = archive_run("/usr/bin/dpkg-shlibdeps", ["-O", "-l$prefix/lib", "-e$prefix/$exe", "-e$prefix/$gpu"], work)?
+    let deps = installer_dependencies(result)
+    if deps.is_empty() { package_error("Could not determine shared library dependencies.")? }
+    let control = "$tree/DEBIAN/control"
+    let details = "Package: $id\nVersion: $version\nArchitecture: amd64\nSection: utils\nPriority: optional\n"
+    details.push("Maintainer: $maintainer\nDepends: $deps\nRecommends: mesa-vulkan-drivers, fonts-dejavu-core\n$description")
+    std.sys.Fs.write(control, std.bytes.of_str(details))?
+    dirs.push("$app/$exe")
+    let _ = archive_run("/usr/bin/chmod", move dirs, work)?
+    let _ = archive_run("/usr/bin/chmod", ["0644", control, desktop, "$app/$gpu",
+        "$app/Dracula-LICENSE.txt", "$app/wgpu-LICENSE.txt"], work)?
+    let _ = archive_run("/usr/bin/dpkg-deb", ["--root-owner-group", "--build", tree, output.clone()], work)?
+    let actual = archive_run("/usr/bin/dpkg-deb", ["--field", output.clone(), "Package"], work)?
+    if actual.trim() != id { package_error("Debian package verification failed.")? }
+}

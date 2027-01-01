@@ -2,7 +2,7 @@
 
 > Zoom out, reset the scale or zoom in with three connected buttons.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5)
 
 ## Installation
 
@@ -10,8 +10,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.button_group

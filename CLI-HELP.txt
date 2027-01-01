@@ -1,6 +1,6 @@
 Dracula | Native Blood desktop apps
 
-  dracula doctor                         Check Blood 0.0.26 and native build tools
+  dracula doctor                         Check Blood 0.0.30 and native build tools
   dracula new MyApp [--template NAME]    Create a workspace and fetch dependencies
   dracula new MyApp --run                Open the app after creation
   dracula new Replies --template hybrid  Replay offline HTML charts with native OpenUI and ChatKit actions
@@ -9,12 +9,20 @@ Dracula | Native Blood desktop apps
   dracula frontend                       Check the optional frontend toolchain
   dracula frontend setup [--offline]     Install or verify the pinned esbuild toolchain
   dracula gallery                        Browse components and copy Blood examples
+  dracula docs [--lang zh-Hant|zh-Hans]  Read the local llms.txt index
+  dracula docs --full | --skill          Print the full guide or the Dracula skill
+  dracula skills install [--project DIR] Add the project skill and llms.txt without overwriting edits
+  dracula wasm [--gallery|--replies]     Rebuild a browser preview with Clang and wasm-ld
+  dracula bundle                         Archive the current CLI, packages and templates
+  dracula install --prefix DIR           Copy the kit into a new local directory
 
   Templates: starter (default), minimal, sidebar, tray, dashboard, multi-window, hybrid, bridge, typescript, services, sqlite, updates, extensions, embed
 
   From your project
   dracula dev                            Rebuild and restart after a successful save
+  dracula dev --native                   Cross-platform pure-Blood watcher (no PowerShell required)
   dracula run                            Build and run once
+  dracula preview                        Render the project's offline preview into dist/
   dracula build [--release] [--profile]  Build to dist/ and optionally report timings
   dracula build --watch                  Rebuild on save without launching
   dracula package                        Create a release ZIP or Linux tar.gz
@@ -29,7 +37,11 @@ Dracula | Native Blood desktop apps
   dracula package --sign                 Sign with your Windows or Mac signing identity
   dracula package --sign --notarize      Submit to Apple and staple accepted tickets
   dracula fetch | check | lint | test    Manage dependencies and verify code
-  dracula cache stats | clean --dry-run  Inspect cache usage or preview a cleanup
+  dracula check app                      Check a package with Blood 0.0.30
+  dracula test app --vm -k TEXT          Run selected pure tests without native linking
+  dracula cache stats [--json]           Inspect workspace and shared caches
+  dracula cache clean [--dry-run]        Retire this workspace's unlocked compiler store
+  dracula cache clean --all --dry-run    Preview shared pruning while keeping package downloads
   dracula ui-review init                 Configure headless Blood or WebUI screenshots
   dracula ui-review init --desktop       Configure live window and tray menu capture
   dracula ui-review capture              Save screenshots and an offline report
@@ -51,6 +63,8 @@ Dracula | Native Blood desktop apps
 
   Use --offline with new, dev, gallery or frontend setup to skip fetching.
   Use --project DIR with build, run, dev, package, add or update to select an app.
-  Project-local ./dracula.ps1 handles builds. Use the global CLI for kit operations.
+  All commands run from the Blood executable. No PowerShell or Go is required.
+  TypeScript uses Node.js 20+, tar and esbuild. Extension signing uses OpenSSL.
+  Windows setup files require NSIS. Use the OS signing tools for distribution.
   Use dracula ui-review --help for Python dependencies and screen selection.
   https://sinhong2011.github.io/dracula/

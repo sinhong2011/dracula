@@ -62,13 +62,13 @@ Use the same option when a user drags a slider.
 
 The [gallery views](gallery/app) and the demo share [Dracula’s core package](../pkg/dracula), the [dependency lockfile](package.lock) and a [Blood bridge](app/bridge.blood). The bridge gives each window its own `ui.web.Surface`. JavaScript forwards input, draws frames on Canvas 2D and mirrors controls into the accessibility tree.
 
-Run the commands below from the repository root. For WebAssembly builds, install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), LLVM with Clang and `wasm-ld`, and PowerShell 7. Place the tools on `PATH` or set `BLOOD_EXE` and `BLOOD_WASM_LD` to their executable paths.
+Run the commands below from the repository root. For WebAssembly builds, install [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30), LLVM with Clang and `wasm-ld`, and the [Blood CLI](../docs/blood-0.0.30.md). Place the tools on `PATH` or set `BLOOD_EXE` and `BLOOD_WASM_LD` to their executable paths.
 
 | When you edit | Run | Output |
 | --- | --- | --- |
-| [Demo](app/main.blood) | `pwsh -NoProfile -File ./web/build.ps1` | `docs/live/surface.wasm` |
-| [Gallery examples](gallery/app) | `pwsh -NoProfile -File ./web/build.ps1 -Gallery` | `docs/gallery/components.wasm` |
-| [Native reply playground](replies/main.blood) | `pwsh -NoProfile -File ./web/build.ps1 -Replies` | `docs/replies/replies.wasm` |
+| [Demo](app/main.blood) | `dracula wasm` | `docs/live/surface.wasm` |
+| [Gallery examples](gallery/app) | `dracula wasm --gallery` | `docs/gallery/components.wasm` |
+| [Native reply playground](replies/main.blood) | `dracula wasm --replies` | `docs/replies/replies.wasm` |
 | [WebUI tokens](../docs/live/blood/tokens.css) | `python tools/web_tokens.py` | `pkg/dracula_web/tokens.blood` and [site and canvas fonts](../docs/live/blood/fonts.css) |
 | [Catalog](gallery/catalog.py), desktop snippets, API, CLI help or setup instructions | `python web/gallery/catalog.py` | [JSON](../docs/gallery/catalog.json), [index](../docs/llms.txt), [full text](../docs/llms-full.txt) and [Markdown references](../docs/reference) |
 
@@ -107,4 +107,4 @@ The [visual replies test](replies_test.py) checks progressive text, pending prev
 
 The self-contained WebUI theme adapts semantic colors, sizing and timing from [Ashlar UI tokens](https://github.com/ashlarjs/ashlar-ui/tree/main/packages/tokens) under the [MIT License](https://github.com/ashlarjs/ashlar-ui/blob/main/LICENSE), © 2026 sinhong2011.
 
-The [browser runtime](../docs/live/blood) adapts [Blood ui.web v0.0.26](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/web/js), © 2026 Anomaly, distributed under the [MIT License](../docs/live/blood/LICENSE). Dracula’s examples and gallery use [Dracula’s MIT License](../LICENSE). The [Ashlar UI button documentation](https://ashlarui.com/docs/button) inspired the gallery’s preview, code and API layout.
+The [browser runtime](../docs/live/blood) handles Blood 0.0.30 wheel events and retains compatibility with older WASM examples. It adapts [Blood ui.web v0.0.26](https://github.com/anomalyco/blood/tree/v0.0.26/pkg/ui/web/js), © 2026 Anomaly, distributed under the [MIT License](../docs/live/blood/LICENSE). Dracula’s examples and gallery use [Dracula’s MIT License](../LICENSE). The [Ashlar UI button documentation](https://ashlarui.com/docs/button) inspired the gallery’s preview, code and API layout.

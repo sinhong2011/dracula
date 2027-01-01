@@ -1,0 +1,104 @@
+/// Run from the source checkout with Blood 0.0.30 in a native build environment.
+/// blood run tools/ci.blood -- --release also builds the CLI and example archives.
+namespace dracula_ci
+
+fn path(base: str, file: str) -> str { std.path.join_in(std.path.host_flavor(), base, file) }
+
+fn run(program: str, cwd: str, move args: Vec<str>) needs { std.sys.Stdio, std.sys.Process } fails { std.sys.IoError } {
+    let title = std.text.join(args," ")
+    std.sys.Stdio.write_out("Running $program $title\n")?
+    let r = std.sys.Process.run_status(std.sys.Command {
+        program: program.clone(), args: move args, cwd: cwd.clone(), stdout: .Inherit, stderr: .Inherit,
+        timeout_ns: 0u64
+    })?
+    if !(r.status is .Code { code: 0u8 }) { fail std.sys.IoError { kind: .Invalid, path: title } }
+}
+
+fn sqlite_host(root: str, win: bool)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    // The probe creates real databases and lock fixtures in its working directory.
+    let (pid, nonce) = std.sys.Fs.temp_seed(root)
+    let work = path(std.sys.temp_dir(), "dracula-sqlite-$pid-$nonce")
+    std.sys.Fs.create_dir_mode(work,448u32)?
+    defer std.sys.Fs.remove_tree(work)?
+    let probe = path(work, if win { "probe.exe" } else { "probe" })
+    let args: Vec<str> = ["-std=c11","-Wall","-Wextra","-Werror",path(root,"tools/sqlite_tests.c"),"-o",probe.clone()]
+    if win { args.push("-lwinsqlite3") }
+    else { args.push("-lsqlite3"); args.push("-pthread") }
+    run(std.sys.Env.var("BLOOD_CC") ?? "clang",work,move args)?
+    run(probe,work,[])?
+}
+
+fn check() needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let root = std.sys.Fs.resolve(".")?
+    let win = std.os.target() is .Windows
+    let linux = std.os.target_os() == 0
+    let bin = if win { "dracula.exe" } else { "dracula" }
+    let cli = path(root,bin)
+    let blood = std.sys.Env.var("BLOOD_EXE") ?? (std.sys.which("blood", .BinaryOnly) ?? "blood")
+    let release = std.sys.Env.arg(0) == .Some("--release")
+    if (!release && std.sys.Env.arg(0) is .Some(_)) || std.sys.Env.arg(1) is .Some(_) {
+        fail std.sys.IoError { kind: .Invalid, path: "expected [--release]" }
+    }
+    let dir = path(root,"cli")
+    run(blood,dir,["check","--frozen"])?
+    run(blood,dir,["lint","--frozen"])?
+    run(blood,dir,["test","--engine","native","--frozen","--dev"])?
+    run(blood,dir,["build","dracula_cli.main","--release","--frozen","-o",cli.clone()])?
+    if !linux {
+        let helper = path(root,"tools/update_blood")
+        run(blood,helper,["check","--frozen"])?
+        run(blood,helper,["lint","--frozen"])?
+        run(blood,helper,["test","--engine","native","--dev","--frozen"])?
+    }
+    for action in ["doctor","fetch","check","lint","test"] { run(cli,root,[action.clone()])? }
+    sqlite_host(root,win)?
+    for action in ["bindings","assets"] {
+        run(cli,root,[action.clone(),"--project","examples/bridge","--check"])?
+    }
+    run(cli,root,["frontend","setup"])?
+    if !release { run(blood,root,["run","tools/scaffold_smoke.blood","--",cli.clone()])? }
+    run(blood,root,["run","tools/web_smoke.blood","--",cli.clone()])?
+    let args: Vec<str> = ["run","tools/package_smoke.blood","--",cli.clone()]
+    if !linux { args.push("--web"); args.push("--updates") }
+    else { args.push("--host"); args.push("--web") }
+    run(blood,root,move args)?
+    if !linux {
+        run(blood,root,["run","tools/extensions_smoke.blood","--",cli.clone()])?
+        run(if win { "python" } else { "python3" },root,["tools/extension_native_tests.py"])?
+        run("node",root,["--unhandled-rejections=strict","--test","tools/bridge_runtime_tests.mjs"])?
+    }
+    if release {
+        run(cli,root,["bundle"])?
+        for sample in ["starter","gallery"] { run(cli,root,["package","--example",sample.clone()])? }
+        let (pid,nonce) = std.sys.Fs.temp_seed(root)
+        let stage = path(std.sys.temp_dir(),"dracula-ci-$pid-$nonce")
+        std.sys.Fs.create_dir_mode(stage,448u32)?
+        defer std.sys.Fs.remove_tree(stage)?
+        let version = std.sys.Fs.read_text(path(root,"VERSION"))?.trim()
+        let platform = if win { "windows-x64.zip" } else if linux { "linux-x64.tar.gz" } else { "macos-arm64.tar.gz" }
+        let archive = path(root,"dist/dracula-$version-$platform")
+        if win { run("tar",stage,["-xf",archive])? }
+        else { run("tar",stage,["-xzf",archive])? }
+        let target = path(stage,"Installed kit")
+        let extracted = path(stage,"dracula/bin/$bin")
+        run(extracted,root,["install","--prefix",target.clone()])?
+        let installed = path(path(target,"bin"),bin)
+        run(installed,root,["doctor"])?
+        run(blood,root,["run","tools/scaffold_smoke.blood","--",installed.clone()])?
+        let demo = path(stage,"Test App")
+        run(installed,root,["new",demo.clone(),"--offline","--template","updates"])?
+        run(installed,demo,["test","app","--vm","-k","update suppression"])?
+        run(installed,demo,["preview"])?
+        if !linux {
+            run(if win { "python" } else { "python3" },root,["tools/updates_smoke.py",installed.clone()])?
+        }
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    try { check()?; 0u8 } catch {
+        std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("Verification failed at $path ($kind)."); 1u8 }
+        std.Malformed { .. } => { std.sys.Stdio.eprintln("Expected UTF-8."); 1u8 }
+    }
+}

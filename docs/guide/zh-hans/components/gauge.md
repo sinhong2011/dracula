@@ -2,7 +2,7 @@
 
 > 调整存储空间用量，观察半圆仪表的变化。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#gauge) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#gauge) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210)
 
 ## 安装方式
 
@@ -10,8 +10,10 @@ Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?la
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.gauge

@@ -1,0 +1,285 @@
+/// Package changes are planned against the entire lock before the first write.
+namespace dracula_cli
+
+fn file_state(path: str) -> Option<std.sys.Stat> needs { std.sys.Fs } fails { std.sys.IoError } {
+    match try std.sys.Fs.lstat(path) {
+        .Ok(st) => .Some(st)
+        .Err(e) => { if e.kind is .NotFound { return .None }; fail e }
+    }
+}
+
+fn plain_dir(path: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    let .Some(st) = file_state(path)? else { return false }
+    if !(st.kind is .Dir) { fail std.sys.IoError { path: path.clone(), kind: .NotDir } }
+    true
+}
+
+fn plain_file(path: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    let .Some(st) = file_state(path)? else { return false }
+    if !(st.kind is .File) || st.nlink > 1 { fail std.sys.IoError { path: path.clone(), kind: .Invalid } }
+    true
+}
+
+fn write_fresh(path: str, data: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let file = std.sys.Fs.open(path, .CreateNew)?
+    defer std.sys.Fs.close(move file)?
+    std.sys.Fs.write_all(file, data)?
+}
+
+priv fn vendor_flag(c: std.json.Cursor, name: str) -> bool fails { std.json.Bad } {
+    let .Some(field) = (try c.field(name)).ok() else { return false }
+    field.as_bool()?
+}
+
+priv fn vendor_previous(bytes: [u8]) -> ScaffoldLock fails { std.json.Bad } {
+    let c = std.json.Cursor.new(bytes)
+    ScaffoldLock {
+        format: c.field("format")?.as_u64()?, tray: vendor_flag(c,"tray")?, web: vendor_flag(c,"web")?,
+        watch: vendor_flag(c,"watch")?, sqlite: vendor_flag(c,"sqlite")?, updates: vendor_flag(c,"updates")?,
+        files: c.field("files")?.decode<std.BTreeMap<str,str>>()?
+    }
+}
+
+// Keep byte offsets into the original UTF-8 text, including CRLF and comments.
+struct ManifestToken {
+    value: str
+    end: u64
+}
+
+priv fn vendor_tokens(text: str) -> Option<Vec<ManifestToken>> {
+    let out: Vec<ManifestToken> = []
+    let i = 0u64
+    while i < text.len() {
+        let start = i
+        let c = text.byte(i)
+        i += 1
+        if c <= 32 { continue }
+        if c == '/' && i < text.len() && text.byte(i) == '/' {
+            while i < text.len() && text.byte(i) != '\n' { i += 1 }
+            continue
+        }
+        if c == '"' {
+            while i < text.len() && text.byte(i) != '"' {
+                if text.byte(i) == '\\' { i += 1 }
+                i += 1
+            }
+            if i >= text.len() { return .None }
+            i += 1
+        } else if std.text.is_ascii_alpha(c) || c == '_' {
+            while i < text.len() {
+                let b = text.byte(i)
+                if !(std.text.is_ascii_alpha(b) || std.text.is_ascii_digit(b) || b == '_') { break }
+                i += 1
+            }
+        } else if c >= 128 { continue }
+        out.push(ManifestToken { value: text[start..i].clone(), end: i })
+    }
+    .Some(move out)
+}
+
+priv fn vendor_list(t: Vec<ManifestToken>, name: str) -> Option<(u64,u64)> {
+    let found: Option<(u64,u64)> = .None
+    for i in 0u64..t.len() {
+        if i+2 >= t.len() || t[i].value != name || t[i+1].value != ":" || t[i+2].value != "[" { continue }
+        if found is .Some(_) { return .None }
+        let depth = 1u64
+        let j = i+3
+        while j < t.len() {
+            if t[j].value == "[" { depth += 1 }
+            if t[j].value == "]" { depth -= 1; if depth == 0 { break } }
+            j += 1
+        }
+        if j == t.len() { return .None }
+        found = .Some((i+2,j))
+    }
+    found
+}
+
+priv fn vendor_member(text: str, feature: str) -> Option<str> {
+    let .Some(t) = vendor_tokens(text) else { return .None }
+    let .Some((start,end)) = vendor_list(t,"members") else { return .None }
+    let target = "\"pkg/dracula_$feature\""
+    let at = 0u64
+    for i in start+1..end {
+        let token = t[i].value
+        if token == target || token == "\"pkg/*\"" { return .Some(text.clone()) }
+        if token == "\"pkg/dracula\"" {
+            if at != 0 { return .None }
+            at = t[i].end
+        }
+    }
+    if at == 0 { return .None }
+    .Some("${text[0..at]}, $target${text[at..text.len()]}")
+}
+
+priv fn vendor_dep(text: str, feature: str) -> Option<str> {
+    let .Some(t) = vendor_tokens(text) else { return .None }
+    let .Some((start,end)) = vendor_list(t,"deps") else { return .None }
+    let base = false
+    let present = false
+    let target = "\"dracula.$feature\""
+    let i = start+1
+    while i < end {
+        if t[i].value == "," { i += 1; continue }
+        if i+1 >= end || t[i].value != "Dep" || t[i+1].value != "{" { return .None }
+        let name = ""
+        let ffi = false
+        let depth = 1u64
+        i += 2
+        while i < end {
+            if depth == 1 && i+2 < end && t[i+1].value == ":" {
+                if t[i].value == "name" { name = t[i+2].value.clone() }
+                if t[i].value == "allow_ffi" { ffi = t[i+2].value == "true" }
+            }
+            if t[i].value == "{" { depth += 1 }
+            if t[i].value == "}" { depth -= 1; if depth == 0 { break } }
+            i += 1
+        }
+        if depth != 0 { return .None }
+        if name == "\"dracula\"" { base = true }
+        if name == target {
+            if present || !ffi { return .None }
+            present = true
+        }
+        i += 1
+    }
+    if !base { return .None }
+    if present { return .Some(text.clone()) }
+    let nl = if text.contains("\r\n") { "\r\n" } else { "\n" }
+    let at = t[start].end
+    let after = text[at..text.len()]
+    let extra = if after.starts_with(nl) { "" } else { "$nl        " }
+    .Some("${text[0..at]}$nl        Dep { name: $target, allow_ffi: true }$extra$after")
+}
+
+priv fn vendor_error(message: str) -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln(message)
+    1u8
+}
+
+struct VendorPlan { action: str, feature: str }
+
+priv fn vendor_apply(home: str, root: str, plan: VendorPlan) -> u8
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let action = plan.action
+    let feature = plan.feature
+    let lock_path = cli_join(root,"dracula.lock")
+    let manifest = cli_join(root,"workspace.blood")
+    let first = action == "adopt"
+    let generated = !first && plain_dir(cli_join(root,"app"))? && plain_file(cli_join(root,"app/package.blood"))?
+    let package = cli_join(root, if generated { "app/package.blood" } else { "package.blood" })
+    if !plain_file(manifest)? || !plain_file(package)? || plain_file(lock_path)? == first {
+        return vendor_error("Expected a prepared workspace. Use adopt once and sync for subsequent upgrades.")
+    }
+    let previous = scaffold_lock("")
+    if !first {
+        let raw = std.sys.Fs.read_regular_bounded_nofollow(lock_path, 4194304)?
+        let .Some(prior) = (try vendor_previous(raw.view_of())).ok() else { return vendor_error("Invalid dracula.lock.") }
+        if prior.format != 1 || prior.files.len() == 0 { return vendor_error("Unknown or empty dracula.lock.") }
+        previous = move prior
+    }
+    if feature == "i18n" {
+        if !generated { return vendor_error("i18n requires an app/ package.") }
+        let path = cli_join(root,"app/translations.blood")
+        if !plain_file(path)? {
+            write_fresh(path,std.bytes.of_str(r#"namespace app
+
+// Remove priv when calling this helper from another source file.
+priv fn localized_greeting(lang: dracula.Locale, name: str) -> str {
+    let pattern = dracula.tr(lang, "Hello, {0}", "你好，{0}", "你好，{0}")
+    dracula.format_text(pattern, [name.clone()])
+}
+
+test "greeting preserves the name" {
+    assert localized_greeting(.En, "Ada") == "Hello, Ada"
+    assert localized_greeting(dracula.locale("zh-TW"), "Ada") == "你好，Ada"
+    assert localized_greeting(.ZhHans, "Ada") == "你好，Ada"
+}
+"#))?
+        }
+        std.sys.Stdio.write_out("Translations  $path\n")?
+        return 0
+    }
+    let next = ScaffoldLock { tray: previous.tray || feature == "tray", web: previous.web || feature == "web",
+        sqlite: previous.sqlite || feature == "sqlite", updates: previous.updates || feature == "updates",
+        watch: previous.watch || feature == "watch", files: std.BTreeMap.new() }
+    let edits: Vec<ScaffoldFile> = []
+    if action == "add" {
+        let src = std.sys.Fs.read_text(package)?
+        let ws = std.sys.Fs.read_text(manifest)?
+        let .Some(new_src) = vendor_dep(src,feature) else { return vendor_error("Review the dracula.$feature dependency and allow_ffi permission in $package.") }
+        let .Some(new_ws) = vendor_member(ws,feature) else { return vendor_error("Expected one workspace members list including pkg/dracula or pkg/*.") }
+        if new_src != src { edits.push(ScaffoldFile { path: package.clone(), data: std.bytes.of_str(new_src) }) }
+        if new_ws != ws { edits.push(ScaffoldFile { path: manifest.clone(), data: std.bytes.of_str(new_ws) }) }
+    }
+    let sources: Vec<ScaffoldFile> = []
+    scaffold_packages(home,mut sources,mut next)?
+    let pkg = cli_join(root,"pkg")
+    let _ = plain_dir(pkg)?
+    let mut_dirs: Vec<str> = []
+    let changes: Vec<u64> = []
+    for key in previous.files.keys_cloned() {
+        if next.files.get_cloned(key) is .None { return vendor_error("Upstream removed $key. Review manually.") }
+    }
+    for i in 0u64..sources.len() {
+        let key = sources[i].path
+        let dest = cli_join(root,key)
+        let old = previous.files.get_cloned(key)
+        if key.ends_with("/package.blood") {
+            let dir = std.path.parent_in(std.path.host_flavor(),dest) ?? ""
+            if plain_dir(dir)? {
+                if old is .None { return vendor_error("Existing unmanaged package in $dir.") }
+            } else {
+                if old is .Some(_) { return vendor_error("Locally removed package in $dir.") }
+                mut_dirs.push(dir)
+            }
+        }
+        if plain_file(dest)? {
+            let actual = scaffold_digest(std.sys.Fs.read_text(dest)?)
+            if next.files.get_cloned(key) == .Some(actual.clone()) { continue }
+            if old != .Some(actual) { return vendor_error("Local changes in $key. Merge manually before syncing.") }
+        } else if old is .Some(_) { return vendor_error("Locally removed file $key.") }
+        changes.push(i)
+    }
+    let lint = cli_join(root,"blood-lint.json")
+    let add_lint = feature == "sqlite" && !plain_file(lint)?
+    if !plain_dir(pkg)? { std.sys.Fs.create_dir(pkg)? }
+    for dir in mut_dirs { std.sys.Fs.create_dir(dir)? }
+    for i in changes {
+        let dest = cli_join(root,sources[i].path)
+        if plain_file(dest)? { std.sys.Fs.write_atomic(dest,sources[i].data)? }
+        else { write_fresh(dest,sources[i].data)? }
+    }
+    if add_lint { write_fresh(lint,std.sys.Fs.read(cli_join(home,"blood-lint.json"))?)? }
+    for edit in edits { std.sys.Fs.write_atomic(edit.path,edit.data)? }
+    let json = std.json.encode_pretty(next)
+    std.sys.Fs.write_atomic(lock_path,std.bytes.of_str("$json\n"))?
+    std.sys.Stdio.write_out("Updated ${changes.len()} framework files in $root. Review dependency changes before frozen builds.\n")?
+    0
+}
+
+fn vendor_command(home: str, action: str, args: Vec<str>) -> u8
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let path = ""
+    let feature = ""
+    let i = 0u64
+    while i < args.len() {
+        let a = args[i]
+        if (action == "add" || action == "update") && (a == "--project" || a == "-p") && path.is_empty() && i+1 < args.len() {
+            i += 1
+            path = args[i].clone()
+        } else if action == "adopt" && (a == "-Tray" || a == "--tray") { feature = "tray" }
+        else if (action == "adopt" || action == "sync") && !a.starts_with("-") && path.is_empty() { path = a.clone() }
+        else if action == "add" && feature.is_empty() {
+            match a {
+                "web" | "tray" | "sqlite" | "updates" | "watch" | "i18n" => { feature = a.clone() }
+                _ => return vendor_error("Use add with tray, web, watch, sqlite, updates or i18n.")
+            }
+        } else { return vendor_error("Invalid arguments for $action.") }
+        i += 1
+    }
+    if ((action == "adopt" || action == "sync") && path.is_empty()) || (action == "add" && feature.is_empty()) { return 2 }
+    let root = workspace_dir(path)?
+    if root.is_empty() { return vendor_error("No workspace found.") }
+    vendor_apply(home, root, VendorPlan { action: action.clone(), feature })?
+}

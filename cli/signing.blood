@@ -1,0 +1,173 @@
+/// Distribution credentials are read only when explicitly requested. Signing
+/// tools get separate arguments, never a generated shell command.
+namespace dracula_cli
+
+struct PackageSigning {
+    tool: str = ""
+    identity: str = ""
+    timestamp: str = ""
+    profile: str = ""
+}
+
+priv fn package_error(message: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.eprintln(message)
+    fail std.sys.IoError { kind: .Invalid, path: "package" }
+}
+
+priv fn valid_timestamp(url: str) -> bool {
+    let tail = std.text.strip_prefix(url, "https://") ?? ""
+    if tail.is_empty() || tail.contains("#") || tail.contains("\\") { return false }
+    for b in std.bytes.of_str(tail) { if b <= 32 || b == 127 { return false } }
+    let authority = tail.split("/")[0].split("?")[0].clone()
+    let parts = authority.split(":")
+    if parts.len() > 2 || parts[0].is_empty() || parts[0].len() > 253 { return false }
+    if parts.len() == 2 {
+        for b in std.bytes.of_str(parts[1]) { if !std.text.is_ascii_digit(b) { return false } }
+        let .Some(port) = (try std.num.parse_u64(parts[1])).ok() else { return false }
+        if port == 0 || port > 65535 { return false }
+    }
+    for label in parts[0].split(".") {
+        if label.is_empty() || label.len() > 63 || label.starts_with("-") || label.ends_with("-") { return false }
+        for b in std.bytes.of_str(label) {
+            if !std.text.is_ascii_alnum(b) && b != '-' { return false }
+        }
+    }
+    true
+}
+
+priv fn signing_label(text: str) -> bool {
+    if text.trim() != text || text.is_empty() || text.starts_with("-") { return false }
+    for (_, ch) in text.char_indices() { if ch < 32 || (ch >= 127 && ch < 160) { return false } }
+    true
+}
+
+priv fn signing_tool() -> str needs { std.sys.Env, std.sys.Fs } {
+    let base = std.sys.Env.var("ProgramFiles(x86)") ?? ""
+    if !vs_root(base) { return "" }
+    let bin = "$base\\Windows Kits\\10\\bin"
+    let best = 0u64
+    let selected = ""
+    for entry in (try std.sys.Fs.list(bin)).ok() ?? [] {
+        if !(entry.kind is .Dir) { continue }
+        let .Some(rank) = vs_version(entry.name, 4) else { continue }
+        if rank <= best { continue }
+        let path = archive_join(archive_join(bin, entry.name), "x64\\signtool.exe")
+        let .Some(info) = (try std.sys.Fs.lstat(path)).ok() else { continue }
+        if !(info.kind is .File) { continue }
+        selected = move path
+        best = rank
+    }
+    move selected
+}
+
+priv fn package_signing(opts: Options) -> PackageSigning
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let os = std.os.target_os()
+    if opts.notarize && (!opts.sign || os != 1) {
+        package_error("--notarize requires --sign on macOS.")?
+    }
+    if !opts.sign { return PackageSigning {} }
+    if os == 2 {
+        let sha = std.sys.Env.var("DRACULA_WINDOWS_CERT_SHA1") ?? ""
+        let url = std.sys.Env.var("DRACULA_WINDOWS_TIMESTAMP_URL") ?? ""
+        let valid = sha.len() == 40
+        for b in std.bytes.of_str(sha) {
+            let lo = std.text.ascii_lower(b)
+            if !std.text.is_ascii_digit(b) && !(lo >= 'a' && lo <= 'f') { valid = false }
+        }
+        if !valid { package_error("Set DRACULA_WINDOWS_CERT_SHA1 to the 40-character certificate thumbprint.")? }
+        if !valid_timestamp(url) { package_error("Set DRACULA_WINDOWS_TIMESTAMP_URL to an HTTPS timestamp endpoint without credentials or a fragment.")? }
+        let tool = signing_tool()
+        if tool.is_empty() { package_error("Install the Windows SDK signing tools.")? }
+        return PackageSigning { identity: sha, timestamp: url, tool }
+    }
+    if os != 1 { package_error("Distribution signing supports Windows and macOS.")? }
+    let identity = std.sys.Env.var("DRACULA_MAC_SIGN_IDENTITY") ?? ""
+    if !signing_label(std.text.strip_prefix(identity, "Developer ID Application: ") ?? "") {
+        package_error("Set DRACULA_MAC_SIGN_IDENTITY to the full Developer ID Application identity.")?
+    }
+    let profile = if opts.notarize { std.sys.Env.var("DRACULA_NOTARY_PROFILE") ?? "" } else { "" }
+    if opts.notarize && !signing_label(profile) { package_error("Set DRACULA_NOTARY_PROFILE to a stored notarytool keychain profile.")? }
+    PackageSigning { identity, profile }
+}
+
+priv fn windows_sign(sign: PackageSigning, exe: str, cwd: str)
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    if sign.identity.is_empty() { return }
+    let st = std.sys.Fs.lstat(exe)?
+    if !has_ext_ci(exe, ".exe") || !(st.kind is .File) || st.nlink > 1 || st.len == 0 {
+        package_error("Expected a regular executable for signing.")?
+    }
+    let _ = archive_run(sign.tool, ["sign", "/sha1", sign.identity.clone(), "/fd", "SHA256", "/tr",
+        sign.timestamp.clone(), "/td", "SHA256", exe.clone()], cwd)?
+    let _ = archive_run(sign.tool, ["verify", "/pa", "/tw", exe.clone()], cwd)?
+}
+
+// NSIS invokes a private copy of the launcher, never the consumer's scripts.
+fn sign_nsis_callback(args: Vec<str>) -> u8
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    if !(std.os.target() is .Windows) || args.len() != 1 { return 2 }
+    let cwd = std.sys.Fs.resolve(".")?
+    let exe = std.sys.Process.self_path()?
+    if !std.text.eq_ignore_ascii_case(exe, archive_join(cwd, "signer.exe")) ||
+        !std.sys.Fs.exists(archive_join(cwd, "setup.nsi"))? ||
+        !std.sys.Fs.exists(archive_join(cwd, "files/Dracula-LICENSE.txt"))? { return 2 }
+    let generated = std.sys.Fs.resolve(args[0])?
+    let src = std.sys.Fs.lstat(generated)?
+    if !(src.kind is .File) || src.nlink > 1 || src.len == 0 { return 2 }
+    let signing = package_signing(Options { sign: true })?
+    let temp = archive_join(cwd, "Uninstall.exe")
+    archive_copy(generated, temp)?
+    windows_sign(signing, temp, cwd)?
+    std.sys.Fs.write_atomic(generated, std.sys.Fs.read(temp)?.view_of())?
+    0
+}
+
+@derive(std.Json)
+struct NotaryReply { status: str, id: str }
+
+priv fn notary_accepted(text: str) -> bool {
+    let .Some(reply) = (try std.json.decode<NotaryReply>(text)).ok() else { return false }
+    reply.status == "Accepted" && signing_label(reply.id)
+}
+
+priv fn mac_sign(sign: PackageSigning, target: str, stage: str, id: str = "")
+    needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let app = target.ends_with(".app")
+    let dmg = target.ends_with(".dmg")
+    if dmg && sign.identity.is_empty() { return }
+    let info = std.sys.Fs.lstat(target)?
+    let valid = if app { info.kind is .Dir } else { info.kind is .File && info.nlink <= 1 }
+    if !valid {
+        package_error("Invalid signing target.")?
+    }
+    let args: Vec<str> = ["--force", "--sign"]
+    if sign.identity.is_empty() { args.push("-") }
+    else {
+        args.push(sign.identity.clone())
+        args.push("--timestamp")
+        if !dmg { args.push("--options"); args.push("runtime") }
+    }
+    if !id.is_empty() { args.push("--identifier"); args.push(id.clone()) }
+    args.push(target.clone())
+    let _ = archive_run("/usr/bin/codesign", move args, stage)?
+    let _ = archive_run("/usr/bin/codesign", ["--verify", "--strict", target.clone()], stage)?
+    if sign.profile.is_empty() || (!app && !dmg) { return }
+    let upload = target.clone()
+    if app {
+        upload = archive_join(stage, "notary.zip")
+        let _ = archive_run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", "--keepParent",
+            target.clone(), upload.clone()], stage)?
+    }
+    let response = std.sys.Process.run_status(std.sys.Command {
+        program: "/usr/bin/xcrun", args: ["notarytool", "submit", upload, "--keychain-profile",
+            sign.profile.clone(), "--wait", "--output-format", "json"], cwd: stage.clone(),
+        stdout: .Capture, stderr: .Inherit, timeout_ns: 3600000000000u64
+    })?
+    if !(response.status is .Code { code: 0u8 }) || response.timed_out || !notary_accepted(response.stdout) {
+        package_error("Apple notarization failed. Check the notarytool log before retrying.")?
+    }
+    for action in ["staple", "validate"] {
+        let _ = archive_run("/usr/bin/xcrun", ["stapler", action.clone(), target.clone()], stage)?
+    }
+}

@@ -1,1 +1,0 @@
-var e={description:`Set up Dracula v0.5.0 and Blood 0.0.26 on Windows x64 or Apple silicon.`,toc:[{depth:2,id:`windows-x64`,text:`Windows x64`},{depth:2,id:`macos-on-apple-silicon`,text:`macOS on Apple silicon`},{depth:2,id:`verify-the-installation`,text:`Verify the installation`}]};export{e as default};

@@ -2,6 +2,7 @@
 /// host only transports input, accessibility data and drawing commands.
 namespace live
 
+@derive(Copy)
 struct Model {
     lang: dracula.Locale = .En
     dark: bool = true

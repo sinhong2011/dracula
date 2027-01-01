@@ -1,0 +1,139 @@
+/// Run in the Dracula checkout with a built CLI and Blood 0.0.30.
+/// blood run tools/extensions_smoke.blood -- /absolute/path/to/dracula
+/// No extension code is executed. All writes go to a new private workspace.
+namespace extensions_smoke
+
+struct Tool { cli: str, dir: str, env: Vec<str> }
+
+fn path(root: str, file: str) -> str { std.path.join_in(std.path.host_flavor(),root,file) }
+
+fn check(ok: bool, label: str) fails { std.sys.IoError } {
+    if !ok { fail std.sys.IoError { path: label.clone(), kind: .Invalid } }
+}
+
+fn invoke(t: Tool, move args: Vec<str>, reject: bool = false) -> str needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let action = args[1].clone()
+    let child = std.sys.Process.run_status(std.sys.Command {
+        program: t.cli.clone(), args: move args, cwd: t.dir.clone(), env: .Some(t.env.clone()),
+        stdout: .Capture, stderr: .Capture, timeout_ns: 180000000000u64
+    })?
+    let ok = if reject { child.status is .Code { code: 1u8 } && !child.stderr.trim().is_empty() }
+        else { child.status is .Code { code: 0u8 } }
+    if !ok || child.timed_out {
+        std.sys.Stdio.eprintln(child.stderr)
+        fail std.sys.IoError { kind: .Invalid, path: "extensions $action" }
+    }
+    child.stdout.trim().clone()
+}
+
+fn write(file: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.write_atomic(file,text)?
+}
+
+fn fixture(t: Tool) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let root = std.sys.Fs.resolve("examples/extensions")?
+    let public = ""
+    for line in std.sys.Fs.read_text(path(root,"main.blood"))?.split("\n") {
+        if line.starts_with("const PUBLIC_KEY: str = ") {
+            let parts = line.split("\"")
+            check(parts.len() == 3, "fixture publisher")?
+            public = parts[1].clone()
+        }
+    }
+    let input = path(root,"demo/words.dext")
+    let meta = invoke(t, ["extensions","verify",input.clone(),public.clone()])?
+    check(meta.contains("\"id\":\"org.dracula.words\"") && meta.contains("\"draft.listen\""), "fixture metadata")?
+    write(path(t.dir,"package.blood"),std.sys.Fs.read_text(path(root,"package.blood"))?)?
+    let _ = invoke(t, ["extensions","embed",input,public,"words.blood"])?
+    let expected = std.sys.Fs.read_text(path(root,"words.blood"))?.replace("\r\n","\n")
+    check(std.sys.Fs.read_text(path(t.dir,"words.blood"))? == expected, "fixture bytes differ")?
+}
+
+fn literal(t: Tool, signed: str) needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { std.sys.IoError } {
+    let hash = std.enc.hex_32(std.crypto.sha256(signed))
+    let app = path(t.dir,"notes app")
+    write(path(app,"workspace.blood"),"Workspace { members: [\".\"], toolchain: \"0.0.30\" }\n")?
+    write(path(app,"main.blood"),"namespace notes.host\npub fn main() -> u8 { 0u8 }\n")?
+    write(path(app,"literal_tests.blood"),"namespace notes.host\ntest \"exact bytes\" { assert std.enc.hex_32(std.crypto.sha256(EXTENSION_SAMPLE)) == \"$hash\" }\n")?
+    let compiler = std.sys.Env.var("BLOOD_EXE") ?? (std.sys.which("blood",.BinaryOnly) ?? "")
+    let result = std.sys.Process.run_status(std.sys.Command {
+        program: compiler, args: ["test","--engine","vm","--frozen"], cwd: app,
+        stdout: .Inherit, stderr: .Inherit, timeout_ns: 90000000000u64
+    })?
+    check(!result.timed_out && result.status is .Code { code: 0u8 }, "embedded byte comparison")?
+}
+
+fn exercise(t: Tool, key: str) needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let public = invoke(t, ["extensions","keygen",key.clone()])?
+    check(public.starts_with("04") && public.len() == 130, "P-256 public key")?
+    let secret = std.sys.Fs.read(key)?
+    let _ = invoke(t, ["extensions","keygen",key.clone()], true)?
+    check(std.sys.Fs.read(key)? == secret, "existing private key changed")?
+    let other = invoke(t, ["extensions","keygen","other.key"])?
+    let manifest = path(t.dir,"sample tool.json")
+    let package = path(t.dir,"sample tool.dext")
+    let json = "{\"host\":\"org.app\",\"id\":\"org.app.words\",\"api\":\"1.0\",\"build\":7,\"capabilities\":[\"note.read\"],\"entry\":\"字數.js\"}"
+    let js = "// 字數 🚆 $$name \\\\ \"quote\"\r\n\t\u{7}\u{2028}\n"
+    write(manifest,json)?
+    write(path(t.dir,"字數.js"),js)?
+    let _ = invoke(t, ["extensions","pack",manifest.clone(),package.clone()])?
+    let signed = std.sys.Fs.read_text(package)?
+    let payload = "\ndracula-extension-v1\norg.app\norg.app.words\n1.0\n7\nnote.read\n$js"
+    check(signed.len() == 128 + payload.len() && signed.ends_with(payload), "signed payload bytes")?
+    let meta = invoke(t, ["extensions","verify",package.clone(),public.clone()])?
+    check(meta == "{\"host\":\"org.app\",\"id\":\"org.app.words\",\"api\":\"1.0\",\"build\":7,\"capabilities\":[\"note.read\"]}", "extension metadata")?
+    let _ = invoke(t, ["extensions","verify",package.clone(),other], true)?
+    let dir = path(t.dir,"notes app")
+    std.sys.Fs.create_dir(dir)?
+    let output = path(dir,"sample.blood")
+    write(path(dir,"package.blood"),"Package {\n    name: \"notes.host\"\n    entry: \"notes.host.main\"\n    version: \"0.1.0\"\n    caps: []\n}\n")?
+    let _ = invoke(t, ["extensions","embed",package.clone(),public.clone(),output.clone()])?
+    literal(t,signed)?
+    let source = std.sys.Fs.read_text(output)?
+    for bad in [json.replace("字數.js","../other.js"),json.replace("\"note.read\"","\"note.read\",\"note.read\""),
+                json.replace("\"build\":7","\"build\":7,\"build\":8")] {
+        write(manifest,bad)?
+        let _ = invoke(t, ["extensions","pack",manifest.clone(),package.clone()], true)?
+        check(std.sys.Fs.read_text(package)? == signed, "failed pack replaced valid package")?
+    }
+    for bad in [signed.replace("org.app.words","org.app.changed"),signed.replace("字數","tampered")] {
+        write(package,bad)?
+        let _ = invoke(t, ["extensions","verify",package.clone(),public.clone()], true)?
+        let _ = invoke(t, ["extensions","embed",package.clone(),public.clone(),output.clone()], true)?
+        check(std.sys.Fs.read_text(output)? == source, "failed verification replaced valid source")?
+    }
+    write(package,signed)?
+    write(output,"// handwritten\n")?
+    let _ = invoke(t, ["extensions","embed",package,public,output.clone()], true)?
+    check(std.sys.Fs.read_text(output)? == "// handwritten\n", "overwrote handwritten source")?
+}
+
+fn smoke() needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let cli = std.sys.Env.arg(0) ?? ""
+    check(std.path.is_abs_in(std.path.host_flavor(),cli) && std.sys.Env.arg(1) is .None, "Expected absolute path to Dracula")?
+    let tmp = std.sys.temp_dir()
+    let (pid,nonce) = std.sys.Fs.temp_seed(tmp)
+    let dir = path(tmp,"dracula-extensions-$pid-$nonce")
+    std.sys.Fs.create_dir_mode(dir,448u32)?
+    defer std.sys.Fs.remove_tree(dir)?
+    let key = path(dir,"publishing key.pk8")
+    let env: Vec<str> = []
+    for item in std.sys.Env.snapshot().entries_bytes() {
+        let name = std.text.from_utf8_slice(item.key.view_of())?
+        if std.text.eq_ignore_ascii_case(name,"DRACULA_EXTENSION_KEY_FILE") { continue }
+        let value = std.text.from_utf8_slice(item.value.view_of())?
+        env.push("$name=$value")
+    }
+    env.push("DRACULA_EXTENSION_KEY_FILE=$key")
+    let tool = Tool { cli, dir: dir.clone(), env: move env }
+    fixture(tool)?
+    exercise(tool,key)?
+    std.sys.Stdio.write_out("Passed signed fixture compatibility, P-256 keygen, pack, verify, embed, exact VM bytes and negative cases.\n")?
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } {
+    try { smoke()?; 0u8 } catch {
+        std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("Extension smoke failed at $path ($kind)"); 1u8 }
+        std.Malformed { .. } => { std.sys.Stdio.eprintln("Invalid UTF-8"); 1u8 }
+    }
+}

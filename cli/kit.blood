@@ -1,0 +1,169 @@
+/// A distribution contains runtime assets and source templates, never the
+/// caller's checkout, caches, signing material or test build products.
+namespace dracula_cli
+
+fn kit_source(name: str) -> bool {
+    if name.starts_with(".") || name.contains("/") || name.contains("\\") { return false }
+    name.ends_with(".blood") || name.ends_with(".h") || name.ends_with(".c") || name.ends_with(".m")
+}
+
+priv fn kit_sources(home: str, folder: str, mut paths: Vec<str>)
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    let dir = cli_join(home,folder)
+    if !plain_dir(dir)? { fail std.sys.IoError { path: dir, kind: .NotDir } }
+    for f in std.sys.Fs.list(dir)? {
+        if !kit_source(f.name) { continue }
+        if !(f.kind is .File) { fail std.sys.IoError { path: f.name.clone(), kind: .Invalid } }
+        paths.push("$folder/${f.name}")
+    }
+}
+
+priv fn kit_files(home: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let paths: Vec<str> = [
+        "VERSION","LICENSE","CLI-HELP.txt","workspace.blood","package.lock","blood-lint.json",".gitignore",
+        ".agents/skills/dracula/SKILL.md","docs/llms.txt","docs/llms-full.txt","docs/llms.zh-Hant.txt","docs/llms.zh-Hans.txt",
+        "tools/linux-install.sh","tools/wgpu-LICENSE.txt","tools/web-runtime.js","tools/web-bundle.cjs","tools/bindings-client.ts",
+        "examples/bridge/dracula.bridge.json","examples/bridge/dracula.web.json","examples/bridge/web/index.html",
+        "examples/bridge/web/style.css","examples/bridge/web/counter.js","examples/bridge/web/dracula.ts",
+        "examples/bridge/typescript/dracula.web.json","examples/bridge/typescript/web/index.html",
+        "examples/bridge/typescript/web/style.css","examples/bridge/typescript/web/main.ts",
+        "examples/bridge/typescript/web/counter.ts","examples/bridge/typescript/web/plus.svg",
+        "examples/bridge/typescript/web/styles.d.ts","examples/bridge/typescript/web/tsconfig.json",
+        "examples/extensions/demo/words.json","examples/extensions/demo/words.js","examples/extensions/demo/words.dext",
+        "examples/extensions/demo/host.d.ts"
+    ]
+    for file in ["main.py","browser.py","native.py","compare.py","report.py","journey.py","journey_web.py","regions.py",
+        "desktop.py","desktop_windows.py","desktop_macos.py","desktop_macos.m","tray_windows.py","tray_macos.py","tray_macos.m"] {
+        paths.push("tools/ui_review/$file")
+    }
+    for dir in ["pkg/dracula","pkg/dracula_tray","pkg/dracula_updates","pkg/dracula_watch","pkg/dracula_web","pkg/dracula_sqlite",
+                "tools/update_blood","sdk/embed","sdk/embed/examples","web/app","web/gallery/app","web/replies"] {
+        kit_sources(home,dir,mut paths)?
+    }
+    for example in ["starter","minimal","sidebar","traydemo","dashboard","multi_window","hybrid","bridge",
+                    "services","sqlite","updates","extensions","embed","gallery"] {
+        kit_sources(home,"examples/$example",mut paths)?
+    }
+    paths.push("web/workspace.blood")
+    paths.push("web/package.lock")
+    move paths
+}
+
+priv fn kit_copy(from_path: str, target: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let bytes = std.sys.Fs.read_regular_bounded_nofollow(from_path,134217728)?
+    std.sys.Fs.make_dir_all(std.path.parent_in(std.path.host_flavor(),target) ?? ".")?
+    write_fresh(target,bytes.view_of())?
+}
+
+priv fn kit_stage(home: str, target: str) -> Vec<str>
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let files = kit_files(home)?
+    for file in files { kit_copy(cli_join(home,file),cli_join(target,file))? }
+    let suffix = exe_suffix(std.path.host_flavor())
+    let exe = "bin/dracula$suffix"
+    let author = "bin/dracula-author$suffix"
+    let launch = cli_join(target,exe)
+    let tool = cli_join(target,author)
+    kit_copy(std.sys.Process.self_path()?,launch)?
+    let prebuilt = cli_join(home,author)
+    if plain_file(prebuilt)? { kit_copy(prebuilt,tool)? }
+    else { update_compile(cli_join(target,"tools/update_blood"),tool)? }
+    if !(std.os.target() is .Windows) { let _ = archive_run("chmod",["0755",launch,tool],target)? }
+    files.push(exe)
+    files.push(author)
+    move files
+}
+
+priv fn kit_bundle(home: str, dist: str, stage: str) -> u8
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let version = std.sys.Fs.read_text(cli_join(home,"VERSION"))?.trim()
+    if !archive_version_ok(version) { return 1 }
+    let os = std.os.target_os()
+    let platform = if os == 2 { "windows-x64.zip" } else {
+        let arch = archive_run("/usr/bin/uname",["-m"],home)?.trim()
+        if os == 1 && arch == "arm64" { "macos-arm64.tar.gz" }
+        else if os == 0 && arch == "x86_64" { "linux-x64.tar.gz" }
+        else { std.sys.Stdio.eprintln("Unsupported distribution platform."); return 1 }
+    }
+    let name = "dracula-$version-$platform"
+    let archive = cli_join(stage,name)
+    let files = kit_stage(home,cli_join(stage,"dracula"))?
+    if os == 2 {
+        let paths: Vec<str> = []
+        for path in files { paths.push("dracula/$path") }
+        archive_utf8_zip(stage,paths,archive)?
+    } else {
+        let _ = archive_run("tar",["-czf",archive.clone(),"dracula"],stage)?
+    }
+    let hash = archive_hash(archive)?
+    write_fresh("$archive.sha256",std.bytes.of_str("$hash  $name\n"))?
+    archive_publish(dist,stage,name)?
+    std.sys.Stdio.write_out("Created ${cli_join(dist,name)}\nSHA256 $hash\n")?
+    0
+}
+
+priv fn kit_wasm(home: str, stage: str, args: Vec<str>) -> u8
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let gallery = has_flag(args,"--gallery")
+    let replies = has_flag(args,"--replies")
+    if gallery && replies { return 2 }
+    for a in args { if a != "--offline" && a != "--gallery" && a != "--replies" { return 2 } }
+    let target = if gallery { "gallery/components.wasm" } else if replies { "replies/replies.wasm" } else { "live/surface.wasm" }
+    let app = if gallery { "web/gallery/app" } else if replies { "web/replies" } else { "web/app" }
+    let .Some(blood) = native_compiler()? else { return 127 }
+    let env = child_settings([], "")?
+    if std.sys.Env.var("BLOOD_JOBS") is .None { env.push("BLOOD_JOBS=3") }
+    let paths: Vec<str> = []
+    kit_sources(home,"pkg/dracula",mut paths)?
+    for path in paths { kit_copy(cli_join(home,path),cli_join(stage,path))? }
+    for file in ["workspace.blood","package.lock"] { kit_copy(cli_join(home,"web/$file"),cli_join(stage,file))? }
+    let sources: Vec<str> = []
+    kit_sources(home,app,mut sources)?
+    if gallery || replies { sources.push("web/app/bridge.blood") }
+    let folder = cli_join(stage,"app")
+    for path in sources {
+        let name = std.path.file_name_in(.Posix,path) ?? ""
+        kit_copy(cli_join(home,path),cli_join(folder,name))?
+    }
+    if !has_flag(args,"--offline") && native_exec(blood,["pkg","fetch"],folder,env)? != 0 { return 1 }
+    if native_exec(blood,["check","--frozen"],folder,env)? != 0 { return 1 }
+    let output = cli_join(stage,"surface.wasm")
+    let result = native_exec(blood,["build","--target","wasm32-unknown-unknown","--emit","cdylib","--release",
+        "--frozen","-o",output.clone()],folder,env)?
+    if result != 0 { return result }
+    let dest = cli_join(home,"docs/$target")
+    std.sys.Fs.make_dir_all(std.path.parent_in(std.path.host_flavor(),dest) ?? ".")?
+    let bytes = std.sys.Fs.read_regular_bounded_nofollow(output,134217728)?
+    std.sys.Fs.write_atomic(dest,bytes.view_of())?
+    std.sys.Stdio.write_out("Built $dest\n")?
+    0
+}
+
+fn kit_command(home: str, action: str, args: Vec<str>) -> u8
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    if action == "install" {
+        if args.len() != 2 || args[0] != "--prefix" || args[1].trim().is_empty() { return 2 }
+        let target = std.sys.Fs.resolve(args[1])?
+        if file_state(target)? is .Some(_) { std.sys.Stdio.eprintln("Choose a new directory for --prefix."); return 1 }
+        let parent = std.path.parent_in(std.path.host_flavor(),target) ?? ""
+        std.sys.Fs.make_dir_all(parent)?
+        let (pid,nonce) = std.sys.Fs.temp_seed(parent)
+        let staging = cli_join(parent,".dracula-install-$pid-$nonce")
+        std.sys.Fs.create_dir_mode(staging,448u32)?
+        errdefer archive_clean(staging)
+        let _ = kit_stage(home,staging)?
+        if file_state(target)? is .Some(_) { fail std.sys.IoError { path: target, kind: .Invalid } }
+        std.sys.Fs.rename(staging,target)?
+        std.sys.Stdio.write_out("Installed in $target. Add ${cli_join(target,"bin")} to PATH.\n")?
+        return 0
+    }
+    if action == "bundle" && !args.is_empty() { return 2 }
+    let dist = cli_join(home,"dist")
+    if !plain_dir(dist)? { std.sys.Fs.create_dir(dist)? }
+    let (pid,nonce) = std.sys.Fs.temp_seed(dist)
+    let stage = cli_join(dist,".dracula-$pid-$nonce")
+    std.sys.Fs.create_dir_mode(stage,448u32)?
+    defer archive_clean(stage)
+    if action == "wasm" { return kit_wasm(home,stage,args)? }
+    kit_bundle(home,dist,stage)?
+}

@@ -1,0 +1,49 @@
+namespace dracula_cli
+
+test "embed compiler selects the top-level package and rejects options" {
+    let source = "Package { deps: [ Dep { name: \"wrong\" } ], // name: \"old\"\n name: \"app.demo\" }"
+    assert embed_package(source) == "app.demo"
+    assert embed_package("Package { name:\"app\" }") == "app"
+    assert embed_package("Package { name: \"--help\" }").is_empty()
+    assert embed_package("Package { entry: \"{name: bad}\", deps: [ Dep { name: \"dep\" } ] }").is_empty()
+    assert embed_package("Package { name: \"unterminated").is_empty()
+}
+
+test "embed ABI preserves span lengths, constness and all nine exports" {
+    let header = r#"extern uint32_t dracula_embed_abi(void);
+extern uint64_t dracula_embed_open(const uint8_t *ptr, size_t len);
+extern uint32_t dracula_embed_close(uint64_t id);
+extern uint32_t dracula_embed_input(uint64_t id, uint32_t kind, float x, float y, float dx, float dy, uint32_t key, uint32_t mods, const uint8_t *text_ptr, size_t text_len);
+extern uint64_t dracula_embed_frame(uint64_t id, uint32_t w, uint32_t h, uint32_t dpi, uint64_t time);
+extern uint64_t dracula_embed_pixels(uint64_t id, uint8_t *out_ptr, size_t out_len);
+extern int32_t dracula_embed_call(uint64_t id, const uint8_t *request_ptr, size_t request_len, uint8_t *out_ptr, size_t out_len);
+extern int32_t dracula_embed_take(uint64_t id, uint8_t *out_ptr, size_t out_len);
+extern uint32_t dracula_embed_active(uint64_t id);
+"#
+    assert embed_abi(header).is_empty()
+    assert embed_abi(header.replace("dracula_embed_take", "dracula_embed_other")).contains("Missing export dracula_embed_take")
+    assert embed_abi(header.replace("size_t request_len", "int request_len")).contains("Wrong ABI for dracula_embed_call")
+    assert embed_abi(header.replace("const uint8_t *ptr", "uint8_t *ptr")).contains("Wrong ABI for dracula_embed_open")
+    assert !embed_abi(header.repeat(2)).is_empty()
+}
+
+test "embed rebuild leaves host files intact and rejects changed SDK inputs" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        std.sys.Fs.make_dir_all("dist/host")?
+        std.sys.Fs.write("dist/host/custom.c", std.bytes.of_str("keep"))?
+        for stage in ["one", "two", "three"] {
+            std.sys.Fs.make_dir_all(stage)?
+            std.sys.Fs.write("$stage/dracula.h", std.bytes.of_str(stage))?
+            if stage == "three" {
+                std.sys.Fs.write("dist/host/dracula.h", std.bytes.of_str("local"))?
+                assert !embed_publish("dist/host", stage, ["dracula.h"])?
+                assert std.sys.Fs.read_text("dist/host/dracula.h")? == "local"
+            } else {
+                assert embed_publish("dist/host", stage, ["dracula.h"])?
+                assert std.sys.Fs.read_text("dist/host/dracula.h")? == stage
+            }
+            assert !std.sys.Fs.exists("dist/host.lock")?
+            assert std.sys.Fs.read_text("dist/host/custom.c")? == "keep"
+        }
+    }
+}

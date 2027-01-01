@@ -2,7 +2,7 @@
 
 > 按 +10 让圆弧顺时针延伸，按 −10 缩短圆弧。
 
-Blood 0.0.26 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#ring) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#ring) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
 
 ## 安装方式
 

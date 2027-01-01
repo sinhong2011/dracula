@@ -328,9 +328,17 @@ function install() {
   const setup = $('#setup')
   if (fromSource) {
     $('#install-label').textContent = 'Git · main'
-    $('#commands').textContent = 'git clone https://github.com/sinhong2011/dracula.git\ncd dracula\npwsh -NoProfile -File ./dracula.ps1 gallery'
-    setup.replaceChildren(icon('external'), t('adopt'))
-    setup.href = guideBase() + 'adoption/'
+    const win = /Windows/.test(navigator.userAgent)
+    const exe = win ? '..\\dracula.exe' : '../dracula'
+    $('#commands').textContent = [
+      'git clone https://github.com/sinhong2011/dracula.git',
+      'cd dracula',
+      'cd cli',
+      'blood build dracula_cli.main --release --frozen -o ' + exe,
+      exe + ' gallery'
+    ].join('\n')
+    setup.replaceChildren(icon('external'), t('prerequisites'))
+    setup.href = guideBase() + 'installation/'
     return
   }
   pressed('#methods', $('[data-method="' + method + '"]'))

@@ -1,0 +1,43 @@
+namespace dracula_cli
+
+test "vendoring keeps comments and CRLF while adding only one permission" {
+    let src = "Package {\r\n    // deps: [Dep { name: \"dracula.web\" }]\r\n    deps: [Dep { name: \"dracula\", allow_ffi: true }]\r\n}\r\n"
+    let .Some(added) = vendor_dep(src,"web") else { assert false; return }
+    assert added.contains("\r\n        Dep { name: \"dracula.web\", allow_ffi: true }")
+    assert added.contains("// deps: [Dep { name: \"dracula.web\" }]")
+    assert vendor_dep(added,"web") == .Some(added.clone())
+    assert vendor_dep(added.replace("allow_ffi: true","allow_ffi: false"),"web") is .None
+    assert vendor_dep(src.replace("dracula\"","other\""),"web") is .None
+    let ws = "Workspace { members: [\".\", \"pkg/dracula\"] }"
+    assert vendor_member(ws,"tray") == .Some("Workspace { members: [\".\", \"pkg/dracula\", \"pkg/dracula_tray\"] }")
+    assert vendor_member("members: [\"pkg/*\"]","sqlite") == .Some("members: [\"pkg/*\"]")
+    assert vendor_member("members: [\"pkg/*\"] members: []","web") is .None
+}
+
+test "format one locks accept absent optional packages" {
+    let lock = vendor_previous(b"{\"format\":1,\"files\":{\"pkg/dracula/package.blood\":\"ABC\"}}")?
+    assert !lock.sqlite && !lock.web && !lock.updates
+    assert lock.files.get_cloned("pkg/dracula/package.blood") == .Some("ABC")
+    let roundtrip = vendor_previous(std.bytes.of_str(std.json.encode(lock)))?
+    assert roundtrip.files.len() == 1
+}
+
+test "sync validates changes before writing a single file" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        std.sys.Fs.make_dir_all("kit/pkg/dracula")?
+        std.sys.Fs.make_dir_all("desk")?
+        std.sys.Fs.write("desk/workspace.blood",b"Workspace {}")?
+        std.sys.Fs.write("desk/package.blood",b"Package {}")?
+        std.sys.Fs.write("kit/pkg/dracula/package.blood",b"original")?
+        std.sys.Fs.write("kit/LICENSE",b"license")?
+        assert vendor_apply("kit","desk",VendorPlan { action: "adopt", feature: "" })? == 0
+        std.sys.Fs.write("kit/pkg/dracula/package.blood",b"next")?
+        std.sys.Fs.write("desk/pkg/dracula/LICENSE",b"local")?
+        let plan = VendorPlan { action: "sync", feature: "" }
+        assert vendor_apply("kit","desk",plan)? != 0
+        assert std.sys.Fs.read_text("desk/pkg/dracula/package.blood")? == "original"
+        std.sys.Fs.write("desk/pkg/dracula/LICENSE",b"license")?
+        assert vendor_apply("kit","desk",plan)? == 0
+        assert std.sys.Fs.read_text("desk/pkg/dracula/package.blood")? == "next"
+    }
+}

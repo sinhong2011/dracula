@@ -29,11 +29,12 @@ typedef struct {
     gboolean closed;
 } DWindow;
 
-// Match ui/window/core.blood and ui_host_abi.h in Blood 0.0.26.
+// Match ui/window/core.blood and ui_host_abi.h in Blood 0.0.30.
 enum {
     DW_TICK = 1, DW_RESIZE, DW_MOVE, DW_DOWN, DW_UP, DW_SCROLL, DW_KEY,
     DW_TEXT, DW_QUIT = 10, DW_BLUR = 12, DW_FOCUS, DW_MODS, DW_KEY_UP = 18
 };
+enum { DW_WHEEL_PRECISE = 1u << 22, DW_WHEEL_NOTCH = 1u << 23 };
 
 static int dw_pt(double n) {
     // Blood pointer positions and deltas are signed sixteenths of a point.
@@ -128,9 +129,12 @@ static void dw_cancelled(GtkGesture *gesture, GdkEventSequence *sequence, DWindo
 
 static gboolean dw_scroll(GtkEventControllerScroll *wheel, double dx, double dy, DWindow *d) {
     GdkModifierType state = gtk_event_controller_get_current_event_state(GTK_EVENT_CONTROLLER(wheel));
-    // Host events use the sign of content motion, GTK reports viewport motion.
-    double unit = gtk_event_controller_scroll_get_unit(wheel) == GDK_SCROLL_UNIT_WHEEL ? -24 : -1;
-    return dw_post(d, DW_SCROLL, dw_mods(state), dw_pt(dx * unit), dw_pt(dy * unit));
+    // GTK reports viewport motion. Blood's Linux hosts use content motion
+    // at 120 logical points per notch and point deltas for smooth scrolling.
+    gboolean notch = gtk_event_controller_scroll_get_unit(wheel) == GDK_SCROLL_UNIT_WHEEL;
+    double unit = notch ? -120.0 : -1.0;
+    uint32_t mods = dw_mods(state) | (notch ? DW_WHEEL_NOTCH : DW_WHEEL_PRECISE);
+    return dw_post(d, DW_SCROLL, mods, dw_pt(dx * unit), dw_pt(dy * unit));
 }
 
 static void dw_focus_in(GtkEventControllerFocus *focus, DWindow *d) {

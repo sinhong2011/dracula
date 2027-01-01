@@ -399,7 +399,7 @@ static HRESULT STDMETHODCALLTYPE default_option(PreviewOptions *self, LPWSTR *ou
 }
 static HRESULT STDMETHODCALLTYPE sdk_target(PreviewOptions *self, LPWSTR *out) {
     (void)self;
-    // CORE_WEBVIEW_TARGET_PRODUCT_VERSION from the SDK pinned in tools/webview2.ps1.
+    // CORE_WEBVIEW_TARGET_PRODUCT_VERSION from the SDK pinned in cli/webview.blood.
     static const WCHAR version[] = L"159.0.4402.50";
     *out = CoTaskMemAlloc(sizeof(version));
     if (!*out) return E_OUTOFMEMORY;

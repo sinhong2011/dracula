@@ -2,7 +2,7 @@
 
 Drag the thumb or use the arrow keys to adjust the percentage.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#slider) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#slider) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
 
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 

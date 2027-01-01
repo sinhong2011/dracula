@@ -2,6 +2,8 @@
 
 > 在 Blood 桌面應用程式中指定 Dracula v0.5.0，並用 package.lock 追蹤版本。
 
+下方 Git 依賴固定使用 Dracula v0.5.0。使用原始碼版和 Blood 0.0.30 請參閱[遷移指南](https://github.com/sinhong2011/dracula/blob/main/docs/blood-0.0.30.md)。
+
 這種做法讓 Blood 自動取得 Dracula。若想將框架原始碼放在工作區，請改用 [CLI 接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)。同時使用兩種方式會產生兩個名為 `dracula` 的套件。
 
 ## 檢查原生權限

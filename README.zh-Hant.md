@@ -4,7 +4,7 @@
 <p align="center"><a href="README.md">English</a> · <strong>繁體中文</strong> · <a href="README.zh-Hans.md">简体中文</a></p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml?query=branch%3Amain"><img src="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.26 在 Windows x64 與 macOS arm64 的檢查和原生測試"></a>
+  <a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml?query=branch%3Amain"><img src="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.30 在 Windows x64 與 macOS arm64 的檢查和原生測試"></a>
 </p>
 
 <p align="center">
@@ -28,32 +28,43 @@ Dracula 負責管理視窗、文字輸入、轉場與剪貼簿回饋。你可以
 
 ## 安裝 CLI
 
-安裝 [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26)、Git 和 PowerShell 7。將 `blood` 加入 PATH，或將 `BLOOD_EXE` 設為執行檔的完整路徑。
+將 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) 與 Git 加入 PATH，就能從 `main` 分支建置原生 CLI。建立專案、存檔後自動重建、打包與更新都由 Blood 處理，無須安裝 PowerShell 或 Go。
 
 | 平台 | 原生建置工具 |
 | --- | --- |
 | Windows x64 | Visual Studio C++ x64 Build Tools、Windows SDK、LLVM Clang 與 `lld-link` |
-| macOS | Xcode Command Line Tools |
-| [Linux x64 原始碼版](docs/linux.md) | Clang 19+、wgpu-native 29、Vulkan。嵌入時需 GTK 4 |
+| macOS (Apple silicon) | Xcode Command Line Tools |
+| [Linux x64](docs/linux.md) | Clang 19+、wgpu-native 29、Vulkan 與桌面開發函式庫 |
 
-**Windows x64** · [install.ps1](install.ps1)
-
-```powershell
-Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
-./install.ps1
-```
-
-安裝後開啟新的終端機，讓 PATH 設定生效。
-
-**macOS · Apple silicon** · [install.sh](install.sh)
+請從存放專案的目錄開始。Windows 請開啟 **x64 Native Tools Command Prompt for VS**。
 
 ```sh
-curl -fL https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh -o install.sh
-sh ./install.sh
-export PATH="$HOME/.local/bin:$PATH"
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+cd cli
 ```
 
-安裝程式會比對工具包的 SHA-256 校驗碼。在 macOS 上，可將最後一行加入 shell 設定檔。
+**Windows x64**
+
+```bat
+blood build dracula_cli.main --release --frozen -o ..\dracula.exe
+..\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
+cd ..\..
+```
+
+**macOS · Linux**
+
+```sh
+blood build dracula_cli.main --release --frozen -o ../dracula
+../dracula install --prefix "$HOME/.local/opt/dracula"
+export PATH="$HOME/.local/opt/dracula/bin:$PATH"
+cd ../..
+```
+
+`--prefix` 必須指定尚未存在的目錄。上面的 PATH 設定只在目前的終端機生效。若要永久使用，請將安裝後的 `bin` 目錄加入使用者 PATH 或 shell 設定檔。詳見[建置與升級指南](docs/blood-0.0.30.md)。
+
+若需維護舊專案，請參閱 [v0.5.0 發佈頁面](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)。該版使用 Blood 0.0.26，安裝步驟與 `main` 不同。
 
 ## 建立第一個應用程式
 
@@ -65,6 +76,8 @@ dracula dev
 ```
 
 請選擇尚未存在的目錄。修改 `app/main.blood` 後存檔，建置成功會自動重啟應用程式，失敗則保留上次的視窗。已有快取時可加 `--offline` 略過下載。
+
+每個新專案都包含 [Dracula Skill](.agents/skills/dracula/SKILL.md) 與 `llms.txt`。在既有 Blood 專案中執行 `dracula skills install` 可補上缺少的檔案，並保留本機修改。用 `dracula docs --skill` 查看指引，或用 `dracula docs --lang zh-Hant` 閱讀繁中索引。
 
 用 `--template` 選擇[範本](https://sinhong2011.github.io/dracula/#templates)，預設為 `starter`。加上 `--run` 就能在建立後直接執行。
 
@@ -88,17 +101,17 @@ dracula dev
 
 在 `main` 分支用 `--template updates` 建立[原生更新視窗](docs/update-client.md)，顯示已簽章的更新說明，讓使用者略過版本或稍後再提醒。可在[本機測試升級與啟動失敗後自動回復舊版](docs/updates.md#try-it-without-publishing)。
 
-請將 `dracula.lock` 與 `package.lock` 納入版本控制。產生的專案也附有 `./dracula.ps1`，可以獨立建置。已有 Blood 專案請參考[接入指南](docs/adoption.md)。
+請將 `dracula.lock` 與 `package.lock` 納入版本控制。已有 Blood 專案請參考[接入指南](docs/adoption.md)。
 
 <details>
 <summary>從原始碼執行待辦清單範例</summary>
 
-```powershell
-git clone https://github.com/sinhong2011/dracula.git
-Set-Location dracula
-./dracula.ps1 doctor
-./dracula.ps1 fetch
-./dracula.ps1 run
+在剛才複製的 Dracula 原始碼根目錄中執行以下指令。
+
+```sh
+dracula doctor
+dracula fetch
+dracula run
 ```
 
 試著輸入一筆待辦事項，先別按 Enter，直接在側欄切換到 **EN** 或 **简体**。介面與內建範例會跟著切換語言，輸入中的草稿會保留原文。關閉範例後，這次新增的資料就會清除。
@@ -177,7 +190,7 @@ pub fn main() -> u8 {
 | 自訂原生事件迴圈與處理順序 | [Pump](pkg/dracula/pump.blood) · [事件測試](pkg/dracula/pump_tests.blood) |
 | 轉場、滑桿與圖表 | [動效](pkg/dracula/motion.blood) · [控制項](pkg/dracula/adjust.blood) · [圖表](pkg/dracula/charts.blood) |
 | 繁中、簡中與英文介面 | [語系與格式化](pkg/dracula/i18n.blood) · [翻譯測試](pkg/dracula/i18n_tests.blood) |
-| Windows 系統匣與 macOS 選單列的多語選單（main） | [系統匣範例](examples/traydemo/main.blood) · 在框架根目錄執行 `./dracula.ps1 run -Tray` |
+| Windows 系統匣與 macOS 選單列的多語選單（main） | [系統匣範例](examples/traydemo/main.blood) · 在框架根目錄執行 `dracula run --tray` |
 
 ## 建置與分析
 
@@ -185,29 +198,29 @@ pub fn main() -> u8 {
 
 | 指令 | 用途 |
 | --- | --- |
-| `./dracula.ps1 build --release` | 將最佳化的執行檔輸出至 `dist/`。 |
-| `./dracula.ps1 build --watch --profile` | 存檔後自動建置，顯示編譯耗時與快取命中次數。要使用新版執行檔，請自行重啟程式。 |
-| `./dracula.ps1 cache stats` | 分別顯示工作區與共用快取的空間用量。 |
-| `./dracula.ps1 cache clean --dry-run` | 預估目前工作區可釋放的空間。 |
-| `./dracula.ps1 ui-review capture` | [擷取桌面視窗、系統選單、離屏畫面與 WebUI，並檢查動效](docs/ui-review.md)（main，英文指南）。 |
-| `./dracula.ps1 ui-review interact` | 在 Windows 與 macOS [驗證 Tray 應用程式能隱藏、還原視窗並正常離開](docs/ui-review.md#verify-tray-interactions)（main）。 |
-| `./dracula.ps1 ui-review journey` | [執行原生與 WebUI 情境測試](docs/ui-review.md#run-a-journey)，預載測試資料、重啟後檢查狀態，並逐步截圖（main）。 |
-| `./dracula.ps1 ui-review journey --config icons` | [檢查 45 個不依賴字型的圖示](docs/ui-review.md#check-for-blank-or-repeated-icons)，找出深淺色主題下的空白或重複圖案（main）。 |
+| `dracula build --release` | 將最佳化的執行檔輸出至 `dist/`。 |
+| `dracula build --watch --profile` | 存檔後自動建置，顯示編譯耗時與快取命中次數。要使用新版執行檔，請自行重啟程式。 |
+| `dracula cache stats` | 分別顯示工作區與共用快取的空間用量。 |
+| `dracula cache clean --dry-run` | 預估目前工作區可釋放的空間。 |
+| `dracula ui-review capture` | [擷取桌面視窗、系統選單、離屏畫面與 WebUI，並檢查動效](docs/ui-review.md)（main，英文指南）。 |
+| `dracula ui-review interact` | 在 Windows 與 macOS [驗證 Tray 應用程式能隱藏、還原視窗並正常離開](docs/ui-review.md#verify-tray-interactions)（main）。 |
+| `dracula ui-review journey` | [執行原生與 WebUI 情境測試](docs/ui-review.md#run-a-journey)，預載測試資料、重啟後檢查狀態，並逐步截圖（main）。 |
+| `dracula ui-review journey --config icons` | [檢查 45 個不依賴字型的圖示](docs/ui-review.md#check-for-blank-or-repeated-icons)，找出深淺色主題下的空白或重複圖案（main）。 |
 
-回到 Dracula 根目錄執行 `./dracula.ps1 sync ../MyNotes`，即可更新框架套件。同步前會檢查本機修改，保留應用程式、建置腳本與 Blood 鎖檔。
+回到 Dracula 根目錄執行 `dracula sync ../MyNotes`，即可更新框架套件。同步前會檢查本機修改，保留應用程式、建置腳本與 Blood 鎖檔。
 
 <details>
 <summary>驗證框架與產生預覽圖</summary>
 
-```powershell
-./dracula.ps1 check
-./dracula.ps1 lint
-./dracula.ps1 test
-./dracula.ps1 preview
-./tools/scaffold_tests.ps1 -Build
+```sh
+dracula check
+dracula lint
+dracula test
+dracula preview
+blood run tools/ci.blood -- --release
 ```
 
-請在 Dracula 根目錄執行。`preview` 以離屏視窗產生 `dist/starter.png`。範本測試會建置一般視窗與系統匣兩個專案，並確認同步時能保護本機修改。
+請在 Dracula 根目錄執行。`preview` 以離屏視窗產生 `dist/starter.png`。最後一行會在本機測試封裝、安裝臨時 CLI 並驗證更新，不會發佈版本。
 
 </details>
 

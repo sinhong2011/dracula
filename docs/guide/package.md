@@ -2,6 +2,8 @@
 
 > Pin Dracula v0.5.0 in a Blood desktop app and track updates in package.lock.
 
+The Git dependency below pins Dracula v0.5.0. For the source checkout and Blood 0.0.30, follow the [migration guide](https://github.com/sinhong2011/dracula/blob/main/docs/blood-0.0.30.md).
+
 Choose this route to let Blood fetch Dracula. If you prefer to keep the framework source in your workspace, [use the CLI to copy it](https://sinhong2011.github.io/dracula/guide/adoption). Combining both methods creates two packages named `dracula`.
 
 ## Check native permissions

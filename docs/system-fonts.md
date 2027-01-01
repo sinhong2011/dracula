@@ -18,7 +18,7 @@ The [same grid](../examples/gallery/grid_preview.blood) at 2× scale shows Tradi
 
 On Windows, `dracula.run`, `dracula.next` and `dracula.next_multi` register the two Chinese families automatically when `Window.fonts` is empty. Pass the active locale to `dracula.palette` when drawing. macOS uses Core Text automatically.
 
-For a cross-platform project, include `dracula.SystemFontHost` in the services provided by `main` and resolve the faces once before opening windows. Linux needs this step to find installed Chinese fonts through Fontconfig. All CLI templates include it, including the native layer of the [bridge](../examples/bridge/main.blood) and [hybrid](../examples/hybrid/main.blood) examples. The [scaffolding test](../tools/scaffold_tests.ps1) checks each generated entry point.
+For a cross-platform project, include `dracula.SystemFontHost` in the services provided by `main` and resolve the faces once before opening windows. Linux needs this step to find installed Chinese fonts through Fontconfig. All CLI templates include it, including the native layer of the [bridge](../examples/bridge/main.blood) and [hybrid](../examples/hybrid/main.blood) examples. See the [project generator](../cli/scaffold.blood) for the template entry points.
 
 ```blood
 pub fn main() -> u8 {

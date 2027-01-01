@@ -1,0 +1,55 @@
+namespace dracula_cli
+
+test "webview rejects wrong content and size before installation" {
+    provide { std.sys.MemFs } {
+        let hash = "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+        std.sys.Fs.write("input", std.bytes.of_str("abc"))?
+        assert web_checked("input", 3, hash)? is .Some(_)
+        assert web_checked("input", 4, hash)? is .None
+        std.sys.Fs.write("input", std.bytes.of_str("abd"))?
+        assert web_checked("input", 3, hash)? is .None
+    }
+}
+
+test "webview stage replaces stale files but skips identical files and refuses directories" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.write("target", std.bytes.of_str("old"))?
+        web_stage("target", std.bytes.of_str("new"))?
+        assert std.sys.Fs.read_text("target")? == "new"
+        let before = std.sys.Fs.stat("target")?
+        web_stage("target", std.bytes.of_str("new"))?
+        assert std.sys.Fs.stat("target")? == before
+        std.sys.Fs.make_dir_all("directory")?
+        assert !(try web_stage("directory", std.bytes.of_str("new"))).is_ok()
+    }
+}
+
+test "webview environment preserves include paths and replaces stale keys once" {
+    let env = web_environment(["Path=D:\\Tools", "include=D:\\A=B;D:\\B",
+        "dracula_webview2_sdk=old", "DRACULA_WEBVIEW2_LOADER=old"], "C:\\SDK")
+    assert env.len() == 4
+    assert env[0] == "Path=D:\\Tools"
+    assert env[1] == "INCLUDE=C:\\SDK\\build\\native\\include;D:\\A=B;D:\\B"
+    assert env[2] == "DRACULA_WEBVIEW2_SDK=C:\\SDK"
+    assert env[3] == "DRACULA_WEBVIEW2_LOADER=C:\\SDK\\build\\native\\x64\\WebView2Loader.dll"
+    assert web_environment(env, "C:\\SDK") == env
+}
+
+test "WebView2 cache misses offline never create a staging area or start a download" {
+    provide { std.sys.MemFs, std.sys.Env.Test, std.sys.Process.Test } {
+        let result: Option<()> = try web_sdk_install("cache", "cache/sdk", true)
+        assert result is .None
+        assert !std.sys.Fs.exists("cache")?
+    }
+}
+
+test "WebView2 refuses linked inputs and never follows a linked loader destination" {
+    provide { std.sys.MemFs } {
+        let hash = "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+        std.sys.Fs.write("data", std.bytes.of_str("abc"))?
+        std.sys.Fs.symlink("data", "loader")?
+        assert web_checked("loader", 3, hash)? is .None
+        assert (try web_stage("loader", std.bytes.of_str("new"))).is_err()
+        assert std.sys.Fs.read_text("data")? == "abc"
+    }
+}

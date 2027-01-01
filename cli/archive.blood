@@ -1,0 +1,484 @@
+/// Stage only the executable and its runtime. External tools take argv
+/// directly so no application or project name becomes shell syntax.
+namespace dracula_cli
+
+struct ArchiveInput {
+    binary: str
+    name: str
+    version: str
+}
+
+priv fn archive_join(parent: str, child: str) -> str {
+    std.path.join_in(std.path.host_flavor(), parent, child)
+}
+
+priv fn archive_name_ok(name: str) -> bool {
+    if name.is_empty() || name.len() > 180 || name.ends_with(".") || name.ends_with(" ") ||
+        name.starts_with("-") || name.starts_with("@") || name.starts_with(" ") { return false }
+    for b in std.bytes.of_str(name) {
+        if b < 32 || b == 127 || b == '/' || b == '\\' || b == ':' || b == '"' ||
+            b == '<' || b == '>' || b == '?' || b == '*' || b == '|' { return false }
+    }
+    let parts = name.split(".")
+    for dev in ["CON","PRN","NUL","AUX","COM1","COM2","COM3","COM4","COM5","COM6","COM7","COM8","COM9",
+                "LPT1","LPT2","LPT3","LPT4","LPT5","LPT6","LPT7","LPT8","LPT9"] {
+        if std.text.eq_ignore_ascii_case(parts[0], dev) { return false }
+    }
+    true
+}
+
+priv fn archive_version_ok(version: str) -> bool {
+    let parts = version.split(".")
+    if parts.len() != 3 { return false }
+    for part in parts {
+        if part.is_empty() || part.len() > 9 { return false }
+        for b in std.bytes.of_str(part) {
+            if !std.text.is_ascii_digit(b) { return false }
+        }
+    }
+    true
+}
+
+priv fn archive_identifier(name: str, explicit: str, linux: bool) -> str {
+    let id = explicit.clone()
+    if id.is_empty() {
+        let slug = ""
+        let separator = false
+        for b in std.bytes.of_str(name) {
+            if std.text.is_ascii_alnum(b) {
+                if separator && !slug.is_empty() { slug.push("-") }
+                separator = false
+                slug.push_byte(std.text.ascii_lower(b))
+            } else { separator = true }
+        }
+        if slug.is_empty() { return "" }
+        id = "app.dracula.$slug"
+    }
+    if id.len() > 127 || !id.contains(".") { return "" }
+    for label in id.split(".") {
+        if label.is_empty() || label.len() > 63 || label.starts_with("-") || label.ends_with("-") { return "" }
+        for b in std.bytes.of_str(label) {
+            if !std.text.is_ascii_alnum(b) && b != '-' { return "" }
+        }
+    }
+    if !linux { return id }
+    let lower = ""
+    for b in std.bytes.of_str(id) {
+        let ch = std.text.ascii_lower(b)
+        if ch < 128 { lower.push_byte(ch) }
+    }
+    lower
+}
+
+priv fn archive_plist(name: str, id: str, version: str) -> str {
+    let label = name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    let out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\n"
+    out.push("<key>CFBundleExecutable</key><string>$label</string>\n")
+    out.push("<key>CFBundleName</key><string>$label</string>\n")
+    out.push("<key>CFBundleIdentifier</key><string>$id</string>\n")
+    out.push("<key>CFBundlePackageType</key><string>APPL</string>\n")
+    out.push("<key>CFBundleShortVersionString</key><string>$version</string>\n")
+    out.push("<key>CFBundleVersion</key><string>$version</string>\n")
+    out.push("<key>NSHighResolutionCapable</key><true/>\n</dict></plist>\n")
+    out
+}
+
+// Read the target machine from the PE header. PROCESSOR_ARCHITECTURE may
+// be absent in an editor's environment or name the host rather than the app.
+priv fn archive_windows_x64(binary: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    let file = std.sys.Fs.open(binary, .ReadNonBlockNoFollow)?
+    defer std.sys.Fs.close_quiet(move file)
+    let header = std.bytes.Bytes.with_capacity(64)
+    if std.sys.Fs.read_at(file, 0, 64, mut header)? != 64 || header.byte(0) != 'M' || header.byte(1) != 'Z' {
+        return false
+    }
+    let offset = header.byte(60).to_u64() + header.byte(61).to_u64() * 256 +
+        header.byte(62).to_u64() * 65536 + header.byte(63).to_u64() * 16777216
+    header.clear()
+    std.sys.Fs.read_at(file, offset, 6, mut header)? == 6 && header.byte(0) == 'P' && header.byte(1) == 'E' &&
+        header.byte(2) == 0 && header.byte(3) == 0 && header.byte(4) == 0x64 && header.byte(5) == 0x86
+}
+
+priv fn archive_hash(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let file = std.sys.Fs.open(path, .ReadNonBlockNoFollow)?
+    defer std.sys.Fs.close_quiet(move file)
+    let hash = std.crypto.Sha256.new()
+    let buffer = std.bytes.Bytes.with_capacity(65536)
+    loop {
+        buffer.clear()
+        if std.sys.Fs.read_some(file, mut buffer)? == 0 { break }
+        hash.update(buffer.view_of())
+    }
+    std.enc.hex_32(hash.finish())
+}
+
+priv fn archive_copy(src: str, dst: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let info = std.sys.Fs.lstat(src)?
+    if !(info.kind is .File) || info.len == 0 {
+        fail std.sys.IoError { kind: .Invalid, path: src.clone() }
+    }
+    let n = std.sys.Fs.copy_file_with(src, dst, std.sys.CopyOptions { overwrite: .FailIfExists })?
+    if n != info.len { fail std.sys.IoError { kind: .UnexpectedEof, path: src.clone() } }
+}
+
+priv fn archive_run(program: str, move args: Vec<str>, cwd: str) -> str
+    needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let result = std.sys.Process.run_status(std.sys.Command {
+        program: program.clone(), args: move args, cwd: cwd.clone(),
+        stdout: .Capture, stderr: .Capture, timeout_ns: 300000000000u64
+    })?
+    if !(result.status is .Code { code: 0u8 }) || result.timed_out {
+        let detail = result.stderr.trim()
+        std.sys.Stdio.eprintln("$program failed. $detail")
+        fail std.sys.IoError { kind: .Invalid, path: program.clone() }
+    }
+    result.stdout
+}
+
+priv fn archive_clean(stage: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let .Some(entries) = (try std.sys.Fs.list(stage)).ok() else { return }
+    for file in entries {
+        if file.name.starts_with("previous-") {
+            std.sys.Stdio.eprintln("Check the saved package files in $stage.")
+            return
+        }
+    }
+    if !(try std.sys.Fs.remove_tree(stage)).is_ok() {
+        std.sys.Stdio.eprintln("Could not remove package staging directory $stage.")
+    }
+}
+
+priv fn archive_remove(path: str) needs { std.sys.Fs, std.sys.Stdio } {
+    if !(try std.sys.Fs.remove(path)).is_ok() {
+        std.sys.Stdio.eprintln("Could not remove $path.")
+    }
+}
+
+priv fn archive_restore(backup: str, path: str, existed: bool) needs { std.sys.Fs, std.sys.Stdio } {
+    if existed {
+        if !(try std.sys.Fs.rename(backup, path)).is_ok() {
+            std.sys.Stdio.eprintln("Could not restore $path from $backup.")
+        }
+    } else if (try std.sys.Fs.exists(path)).ok() != .Some(false) { archive_remove(path) }
+}
+
+priv fn archive_save(path: str, backup: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError } {
+    if !std.sys.Fs.exists(path)? { return false }
+    let st = std.sys.Fs.lstat(path)?
+    if !(st.kind is .File) { fail std.sys.IoError { kind: .Invalid, path: path.clone() } }
+    std.sys.Fs.rename(path, backup)?
+    true
+}
+
+// All names are from a fixed SDK manifest or a validated set of release
+// artifacts. Unwind the whole set if publishing any later file fails.
+priv fn archive_replace(dist: str, stage: str, files: Vec<str>, index: u64 = 0)
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    if index == files.len() { return }
+    // Absolute entries are loose binaries already inside private staging.
+    // Keep SDK subdirectories only for relative manifest entries.
+    let path = files[index]
+    let target = std.path.host_flavor()
+    let loose = std.path.is_abs_in(target, path)
+    let dest = archive_join(dist, if loose { std.path.file_name_in(target, path) ?? "" } else { path })
+    let source = if loose { path.clone() } else { archive_join(stage, path) }
+    let previous = archive_join(stage, "previous-$index")
+    let old = archive_save(dest, previous)?
+    errdefer archive_restore(previous, dest, old)
+    std.sys.Fs.rename(source, dest)?
+    archive_replace(dist, stage, files, index + 1)?
+    if old { archive_remove(previous) }
+}
+
+priv fn archive_publish(dist: str, stage: str, filename: str, extras: Vec<str> = [], loose: Vec<str> = [])
+    needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let lock = archive_join(dist, ".dracula-package.lock")
+    let fd = std.sys.Fs.open(lock, .CreateNew)?
+    defer {
+        std.sys.Fs.close_quiet(move fd)
+        archive_remove(lock)
+    }
+    let files: Vec<str> = [filename.clone(), "$filename.sha256"]
+    for extra in extras { files.push(extra.clone()); files.push("$extra.sha256") }
+    for file in loose { files.push(file.clone()) }
+    archive_replace(dist, stage, files)?
+}
+
+priv fn archive_mac(package: InstallerInput, archive: str, plan: UpdatePlan)
+    needs { std.sys.Process, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let payload = package.payload
+    let id = package.id
+    let input = package.app
+    let name = input.name
+    let app = archive_join(payload, "$name.app")
+    let contents = archive_join(app, "Contents")
+    let mac = archive_join(contents, "MacOS")
+    let resources = archive_join(contents, "Resources")
+    std.sys.Fs.make_dir_all(mac)?
+    std.sys.Fs.make_dir_all(resources)?
+    let exe = archive_join(mac, name)
+    archive_copy(input.binary, exe)?
+    archive_copy(archive_join(payload, "Dracula-LICENSE.txt"), archive_join(resources, "Dracula-LICENSE.txt"))?
+    let text = archive_plist(name, id, input.version)
+    std.sys.Fs.write(archive_join(contents, "Info.plist"), std.bytes.of_str(text))?
+    let _ = archive_run("/bin/chmod", ["0755", exe.clone()], payload)?
+    if !plan.helper.is_empty() {
+        let helpers = archive_join(contents, "Helpers")
+        std.sys.Fs.create_dir(helpers)?
+        let exe = archive_join(helpers, "DraculaUpdater")
+        archive_copy(plan.helper, exe)?
+        let _ = archive_run("/bin/chmod", ["0755", exe.clone()], payload)?
+        mac_sign(package.sign, exe, package.stage, "$id.updater")?
+    }
+    mac_sign(package.sign, app, package.stage)?
+    let _ = archive_run("/usr/bin/ditto", ["-c", "-k", "--sequesterRsrc", payload.clone(), archive.clone()], payload)?
+}
+
+struct LinuxRuntime {
+    executable: str
+    library_dir: str
+    license_dir: str
+    rpath: str
+}
+
+priv fn archive_linux_runtime(home: str, stage: str, dest: LinuxRuntime)
+    needs { std.sys.Process, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let exe = dest.executable
+    let lib = dest.library_dir
+    let payload = dest.license_dir
+    let rpath = dest.rpath
+    let elf = archive_run("readelf", ["--wide", "--dynamic", "--dyn-syms", exe.clone()], stage)?
+    if !elf.contains("[libwgpu_native.so]") || !elf.contains("UND wgpuCreateInstance") {
+        std.sys.Stdio.eprintln("Rebuild the Linux app with the wgpu-native 29 headers and library.")
+        fail std.sys.IoError { path: exe.clone(), kind: .Invalid }
+    }
+    let runtime = archive_join(lib, "libwgpu_native.so")
+    archive_copy("/usr/local/lib/libwgpu_native.so", runtime)?
+    if archive_hash(runtime)? != "be0d8270dd9d78e1039eeb413ee21be8a89776a752e56d6b0f57eefbbc2d749c" {
+        std.sys.Stdio.eprintln("Expected the pinned Linux wgpu-native 29.0.1.1 release.")
+        fail std.sys.IoError { path: runtime.clone(), kind: .Invalid }
+    }
+    let tools = archive_join(home, "tools")
+    archive_copy(archive_join(tools, "wgpu-LICENSE.txt"), archive_join(payload, "wgpu-LICENSE.txt"))?
+    let _ = archive_run("patchelf", ["--set-rpath", rpath.clone(), exe.clone()], stage)?
+    let actual = archive_run("patchelf", ["--print-rpath", exe.clone()], stage)?
+    if actual.trim() != rpath { fail std.sys.IoError { path: exe.clone(), kind: .Invalid } }
+}
+
+priv fn archive_linux(home: str, stage: str, archive: str, app: ArchiveInput, id: str)
+    needs { std.sys.Process, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let payload = archive_join(stage, id)
+    let name = app.name
+    let bin = archive_join(payload, "bin")
+    let lib = archive_join(payload, "lib")
+    std.sys.Fs.make_dir_all(bin)?
+    std.sys.Fs.make_dir_all(lib)?
+    let exe = archive_join(bin, id)
+    archive_copy(app.binary, exe)?
+    archive_linux_runtime(home, stage, LinuxRuntime {
+        executable: exe.clone(), library_dir: lib, license_dir: payload.clone(), rpath: "$$ORIGIN/../lib"
+    })?
+    let tools = archive_join(home, "tools")
+    let text = "[Desktop Entry]\nType=Application\nName=$name\nExec=$id\nTerminal=false\nCategories=Utility;\n"
+    std.sys.Fs.write(archive_join(payload, "$id.desktop"), std.bytes.of_str(text))?
+    let src = std.sys.Fs.read_text(archive_join(tools, "linux-install.sh"))?
+    let script = src.replace("\r\n", "\n").replace("@PACKAGE@", id)
+    let installer = archive_join(payload, "install.sh")
+    std.sys.Fs.write(installer, std.bytes.of_str(script))?
+    let _ = archive_run("chmod", ["0755", exe.clone(), installer.clone()], stage)?
+    let _ = archive_run("tar", ["--owner=0", "--group=0", "--numeric-owner", "-czf", archive.clone(), "--", id.clone()], stage)?
+}
+
+// The Windows system tar can narrow UTF-8 argv through the active code page.
+// Write the executable and license as UTF-8 ZIP32 entries directly.
+priv fn archive_utf8_zip(payload: str, names: Vec<str>, path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let file = std.sys.Fs.open(path, .CreateNew)?
+    defer std.sys.Fs.close(move file)?
+    let central = std.bytes.Bytes.with_capacity(512)
+    let offset = 0u64
+    for name in names {
+        let source = archive_join(payload, name)
+        let st = std.sys.Fs.stat(source)?
+        if st.len > 1073741824 { fail std.sys.IoError { kind: .Invalid, path: source.clone() } }
+        let bytes = std.sys.Fs.read(source)?
+        let packed = std.compress.deflate.deflate(bytes.view_of())
+        let fields = std.bytes.Bytes.with_capacity(26)
+        fields.push_u16_le(20)
+        fields.push_u16_le(0x0800)
+        fields.push_u16_le(8)
+        fields.push_u16_le(0)
+        fields.push_u16_le(33)
+        fields.push_u32_le(std.hash.crc32(bytes.view_of()))
+        fields.push_u32_le(packed.len().to_u32())
+        fields.push_u32_le(bytes.len().to_u32())
+        fields.push_u16_le(name.len().to_u16())
+        fields.push_u16_le(0)
+        let local = std.bytes.Bytes.with_capacity(256)
+        local.push_u32_le(0x04034b50)
+        local.push_bytes(fields.view_of())
+        local.push_str(name)
+        std.sys.Fs.write_all(file, local.view_of())?
+        std.sys.Fs.write_all(file, packed.view_of())?
+        central.push_u32_le(0x02014b50)
+        central.push_u16_le(20)
+        central.push_bytes(fields.view_of())
+        central.push_u16_le(0)
+        central.push_u16_le(0)
+        central.push_u16_le(0)
+        central.push_u32_le(0)
+        central.push_u32_le(offset.to_u32())
+        central.push_str(name)
+        offset += local.len() + packed.len()
+    }
+    let size = central.len().to_u32()
+    central.push_u32_le(0x06054b50)
+    central.push_u32_le(0)
+    central.push_u16_le(names.len().to_u16())
+    central.push_u16_le(names.len().to_u16())
+    central.push_u32_le(size)
+    central.push_u32_le(offset.to_u32())
+    central.push_u16_le(0)
+    std.sys.Fs.write_all(file, central.view_of())?
+}
+
+fn package_build_dir(dist: str, opts: Options) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let _ = package_signing(opts)?
+    let (pid, nonce) = std.sys.Fs.temp_seed(dist)
+    let dir = archive_join(dist, "release-$pid-$nonce")
+    std.sys.Fs.create_dir_mode(dir, 448u32)?
+    move dir
+}
+
+fn native_package(home: str, root: str, app: ArchiveInput, web: bool = false, opts: Options = Options {}) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    let binary = app.binary
+    let name = app.name
+    let version = app.version
+    let target = std.path.host_flavor()
+    let os = std.os.target_os()
+    if !std.path.is_abs_in(target, root) || !std.path.is_abs_in(target, home) ||
+        !std.path.is_abs_in(target, binary) || !archive_name_ok(name) || !archive_version_ok(version) {
+        std.sys.Stdio.eprintln("Expected absolute paths, a single application name and numeric x.y.z version.")
+        return 1
+    }
+    let platform = if os == 2 {
+        if !archive_windows_x64(binary)? {
+            std.sys.Stdio.eprintln("Native Windows packages require x64.")
+            return 1
+        }
+        "windows-x64"
+    } else {
+        let arch = archive_run("/usr/bin/uname", ["-m"], root)?
+        if os == 1 && arch.trim() == "arm64" { "macos-arm64" }
+        else if os == 1 && arch.trim() == "x86_64" { "macos-x64" }
+        else if os == 0 && arch.trim() == "x86_64" { "linux-x64" }
+        else { std.sys.Stdio.eprintln("Unsupported packaging host."); return 1 }
+    }
+    let id = archive_identifier(name, std.sys.Env.var("DRACULA_BUNDLE_ID") ?? "", os == 0)
+    if !opts.updates && (os != 2 || opts.installer || opts.sign) && id.is_empty() {
+        std.sys.Stdio.eprintln("Set DRACULA_BUNDLE_ID to an ASCII reverse-DNS application identifier.")
+        return 1
+    }
+    let sign = package_signing(opts)?
+    if os == 0 && opts.updates {
+        package_error("Signed updates currently support Windows and macOS.")?
+    }
+    if std.text.eq_ignore_ascii_case(name, "DraculaUpdater") && opts.updates {
+        package_error("The update helper needs its own executable name.")?
+    }
+    let dist = archive_join(root, "dist")
+    std.sys.Fs.make_dir_all(dist)?
+    let info = std.sys.Fs.lstat(dist)?
+    if !(info.kind is .Dir) { fail std.sys.IoError { path: dist.clone(), kind: .NotDir } }
+    let (pid, nonce) = std.sys.Fs.temp_seed(dist)
+    let stage = archive_join(dist, "package-$pid-$nonce")
+    std.sys.Fs.create_dir_mode(stage, 448u32)?
+    defer archive_clean(stage)
+    let plan = UpdatePlan {}
+    if opts.updates {
+        plan = update_prepare(home, root, stage, UpdateTarget {
+            name: name.clone(), version: version.clone(), platform: platform.clone(), web, signed: opts.sign
+        })?
+        if plan.id.is_empty() || plan.helper.is_empty() || archive_identifier(name, plan.id, false) != plan.id {
+            package_error("Invalid updater configuration.")?
+        }
+        id = plan.id.clone()
+    }
+    let payload = archive_join(stage, if os == 0 { id.clone() } else { "payload" })
+    std.sys.Fs.make_dir_all(payload)?
+    let license = archive_join(archive_join(archive_join(root, "pkg"), "dracula"), "LICENSE")
+    if !std.sys.Fs.exists(license)? { license = archive_join(home, "LICENSE") }
+    archive_copy(license, archive_join(payload, "Dracula-LICENSE.txt"))?
+    let ext = if os == 0 { "tar.gz" } else { "zip" }
+    let stem = "$name-$version-$platform"
+    let filename = "$stem.$ext"
+    let archive = archive_join(stage, filename)
+    let extras: Vec<str> = []
+    let setup = if os == 2 { "$stem-setup.exe" } else if os == 1 { "$stem.dmg" } else { "$stem.deb" }
+    let installer = archive_join(stage, setup)
+    let input = InstallerInput { app: app.clone(), stage: stage.clone(), payload: payload.clone(),
+        id: id.clone(), sign }
+    if os == 2 {
+        let exe = "$name.exe"
+        archive_copy(binary, archive_join(payload, exe))?
+        windows_sign(input.sign, archive_join(payload, exe), stage)?
+        let names: Vec<str> = [exe, "Dracula-LICENSE.txt"]
+        if web {
+            if native_webview([], payload, opts.offline)? is .None { return 1u8 }
+            for file in ["WebView2Loader.dll", "WebView2-LICENSE.txt", "WebView2-NOTICE.txt"] {
+                names.push(file.clone())
+            }
+        }
+        if opts.updates {
+            let helper = archive_join(payload, "DraculaUpdater.exe")
+            archive_copy(plan.helper, helper)?
+            windows_sign(input.sign, helper, stage)?
+            names.push("DraculaUpdater.exe")
+        }
+        archive_utf8_zip(payload, names, archive)?
+        if opts.installer { installer_win(input, names, installer)? }
+    } else if os == 1 {
+        archive_mac(input, archive, plan)?
+        if opts.installer { installer_mac(input, installer)? }
+    } else {
+        archive_linux(home, stage, archive, app, id)?
+        if opts.installer { installer_deb(input, installer)? }
+    }
+    if opts.installer { extras.push(setup) }
+    if opts.updates {
+        let metadata = "latest-$platform.json"
+        update_sign(home, plan, archive, archive_join(stage, metadata))?
+        extras.push(metadata)
+    }
+    let hash = archive_hash(archive)?
+    std.sys.Fs.write("$archive.sha256", std.bytes.of_str("$hash  $filename\n"))?
+    for extra in extras {
+        let file = archive_join(stage, extra)
+        let info = std.sys.Fs.lstat(file)?
+        if !(info.kind is .File) || info.len == 0 { package_error("Invalid package artifact $file.")? }
+        let digest = archive_hash(file)?
+        std.sys.Fs.write("$file.sha256", std.bytes.of_str("$digest  $extra\n"))?
+    }
+    // Developer ID covers the complete bundle. Other builds also export the
+    // loose executable. Windows must publish the Authenticode-signed bytes.
+    let loose: Vec<str> = []
+    if os == 2 {
+        loose.push(archive_join(payload, "$name.exe"))
+        if web {
+            for file in ["WebView2Loader.dll", "WebView2-LICENSE.txt", "WebView2-NOTICE.txt"] {
+                loose.push(archive_join(payload, file))
+            }
+        }
+    } else if !(os == 1 && opts.sign) {
+        loose.push(binary.clone())
+    }
+    archive_publish(dist, stage, filename, extras, loose)?
+    let output = archive_join(dist, filename)
+    std.sys.Stdio.write_out("Packaged $output\nSHA256 $hash\n")?
+    for extra in extras {
+        let file = archive_join(dist, extra)
+        std.sys.Stdio.write_out("Packaged $file\n")?
+    }
+    0
+}

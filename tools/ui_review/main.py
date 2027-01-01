@@ -162,8 +162,7 @@ def choose(items, requested):
         raise ValueError("Screen names must be distinct ignoring case")
     if not requested:
         return names
-    # PowerShell script calls can turn a comma-separated argument into a
-    # space-separated string when binding the remaining arguments.
+    # Accept either commas or whitespace between screen names.
     wanted = {name for group in requested for name in re.split(r"[,\s]+", group.strip())}
     if wanted - names:
         raise ValueError("Unknown or unavailable screen: " + ", ".join(sorted(wanted - names)))

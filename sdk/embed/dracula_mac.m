@@ -13,6 +13,17 @@ static uint32_t modifiers(NSEvent *event) {
            ((flags & NSEventModifierFlagControl) ? D_CTRL : 0);
 }
 
+// NSEventPhase is a bit mask. Blood uses a 3-bit code for each phase.
+static uint32_t wheelPhase(NSEventPhase phase) {
+    if (phase & NSEventPhaseCancelled) return 6;
+    if (phase & NSEventPhaseEnded) return 5;
+    if (phase & NSEventPhaseBegan) return 2;
+    if (phase & NSEventPhaseChanged) return 3;
+    if (phase & NSEventPhaseStationary) return 4;
+    if (phase & NSEventPhaseMayBegin) return 1;
+    return 0;
+}
+
 static uint32_t namedKey(unsigned short code) {
     switch (code) {
         case 48: return D_TAB;
@@ -161,13 +172,17 @@ static NSString *plainText(id value) {
     if (!_owner) return;
     _pointer = [self convertPoint:event.locationInWindow fromView:nil];
     float dx = 0, dy = 0;
+    uint32_t wheel = 0;
     if (kind == D_WHEEL) {
         // AppKit reports content movement. Blood expects viewport offsets.
         CGFloat factor = event.hasPreciseScrollingDeltas ? -1 : -40;
         dx = event.scrollingDeltaX * factor;
         dy = event.scrollingDeltaY * factor;
+        wheel = (event.hasPreciseScrollingDeltas ? D_WHEEL_PRECISE : D_WHEEL_NOTCH)
+              | (wheelPhase(event.phase) << D_WHEEL_PHASE_SHIFT)
+              | (wheelPhase(event.momentumPhase) << D_WHEEL_MOMENTUM_SHIFT);
     }
-    dracula_input(_owner, kind, _pointer.x, _pointer.y, dx, dy, 0, modifiers(event), NULL);
+    dracula_input(_owner, kind, _pointer.x, _pointer.y, dx, dy, wheel, modifiers(event), NULL);
 }
 
 - (void)mouseEntered:(NSEvent *)event { [self pointer:event kind:D_MOVE]; }

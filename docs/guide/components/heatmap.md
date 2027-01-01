@@ -2,7 +2,7 @@
 
 > Explore commit activity across two projects over 48 days.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#heatmap) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#heatmap) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
 
 ## Installation
 
@@ -10,8 +10,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.heatmap

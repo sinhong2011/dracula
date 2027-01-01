@@ -1,0 +1,21 @@
+/// Signing and verification use the same native authoring tool as updates.
+namespace dracula_cli
+
+fn extensions_command(home: str, args: Vec<str>) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    if args.len() < 2 || args.len() > 4 {
+        std.sys.Stdio.eprintln("Usage: dracula extensions keygen|pack|verify|embed ...")
+        return 2u8
+    }
+    let (pid, nonce) = std.sys.Fs.temp_seed(home)
+    let stage = cli_join(std.sys.temp_dir(), "dracula-extensions-$pid-$nonce")
+    std.sys.Fs.create_dir_mode(stage, 448u32)?
+    defer archive_clean(stage)
+    let author = update_author(home, stage)?
+    let words: Vec<str> = ["extensions", stage.clone()]
+    for a in args {
+        if a.is_empty() || a.starts_with("-") { return 2u8 }
+        words.push(a.clone())
+    }
+    native_exec(author, move words, std.sys.Fs.resolve(".")?, [])?
+}

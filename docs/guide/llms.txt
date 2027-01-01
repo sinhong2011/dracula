@@ -5,7 +5,7 @@
 ## Get started
 
 - [Introduction](https://sinhong2011.github.io/dracula/guide.md): Build native desktop apps for Windows and macOS in Blood.
-- [Install the CLI](https://sinhong2011.github.io/dracula/guide/installation.md): Set up Dracula v0.5.0 and Blood 0.0.26 on Windows x64 or Apple silicon.
+- [Install the CLI](https://sinhong2011.github.io/dracula/guide/installation.md): Build the native CLI with Blood 0.0.30 on Windows x64, Apple silicon or Linux x64.
 - [Build your first app](https://sinhong2011.github.io/dracula/guide/first-app.md): Run a counter, trace a button click and change the increment from one to two.
 
 ## Guides

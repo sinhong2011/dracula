@@ -1,6 +1,6 @@
 """Build and test the same C entry points as Blood, using a disposable host ID.
 
-    python tools/extension_native_tests.py  # Windows x64 Developer PowerShell with LLVM
+    python tools/extension_native_tests.py  # Windows x64 Native Tools prompt with LLVM
     python3 tools/extension_native_tests.py # macOS with Xcode command line tools
 """
 
@@ -87,7 +87,7 @@ def test_paths(lib, temp):
     assert read(path, c.create_string_buffer(3)) == 0
     assert read(str(temp).encode(), out) == 0
     hardlink = temp / "hardlink"
-    hardlink.hardlink_to(file)
+    os.link(file, hardlink)
     assert read(str(hardlink).encode(), out) == 0
     hardlink.unlink()
     if WIN:

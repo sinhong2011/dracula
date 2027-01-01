@@ -4,7 +4,7 @@
 <p align="center"><strong>English</strong> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.zh-Hans.md">简体中文</a></p>
 
 <p align="center">
-  <a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml?query=branch%3Amain"><img src="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.26 checks and native tests on Windows x64 and macOS arm64"></a>
+  <a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml?query=branch%3Amain"><img src="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.30 checks and native tests on Windows x64 and macOS arm64"></a>
 </p>
 
 <p align="center">
@@ -30,32 +30,43 @@ Download the native gallery for [Windows x64](https://github.com/sinhong2011/dra
 
 ## Install the CLI
 
-Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Git and PowerShell 7. Put `blood` on PATH or set `BLOOD_EXE` to its full path.
+Build the native CLI from `main` with [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Git on PATH. Blood handles project creation, live rebuilds, packaging and updates. You don’t need PowerShell or Go.
 
 | Platform | Native build tools |
 | --- | --- |
 | Windows x64 | Visual Studio C++ x64 Build Tools, Windows SDK, LLVM Clang and `lld-link` |
-| macOS | Xcode Command Line Tools |
-| [Linux x64 from source](docs/linux.md) | Clang 19+, wgpu-native 29, Vulkan and GTK 4 for embedding |
+| macOS (Apple silicon) | Xcode Command Line Tools |
+| [Linux x64](docs/linux.md) | Clang 19+, wgpu-native 29, Vulkan and the desktop development libraries |
 
-**Windows x64** · [install.ps1](install.ps1)
-
-```powershell
-Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
-./install.ps1
-```
-
-Open a new terminal so the command is on PATH.
-
-**macOS · Apple silicon** · [install.sh](install.sh)
+Start in the directory where you keep your projects. On Windows, use the **x64 Native Tools Command Prompt for VS**.
 
 ```sh
-curl -fL https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh -o install.sh
-sh ./install.sh
-export PATH="$HOME/.local/bin:$PATH"
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+cd cli
 ```
 
-The installer checks the toolkit archive against its SHA-256 file. Keep `~/.local/bin` on PATH in your shell profile.
+**Windows x64**
+
+```bat
+blood build dracula_cli.main --release --frozen -o ..\dracula.exe
+..\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
+cd ..\..
+```
+
+**macOS · Linux**
+
+```sh
+blood build dracula_cli.main --release --frozen -o ../dracula
+../dracula install --prefix "$HOME/.local/opt/dracula"
+export PATH="$HOME/.local/opt/dracula/bin:$PATH"
+cd ../..
+```
+
+Choose a new directory for `--prefix`. The PATH change lasts for this terminal session. To keep it, add the installed `bin` directory to your user PATH or shell profile. See the [build and upgrade guide](docs/blood-0.0.30.md).
+
+Maintaining an older app? The [v0.5.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) uses Blood 0.0.26 and has a separate installation procedure.
 
 ## Create an app
 
@@ -67,6 +78,8 @@ dracula dev
 ```
 
 Use a new directory. Edit `app/main.blood` and save to rebuild. A successful build restarts your app. If compilation fails, your last working window stays open. Use `--offline` with a warm cache to skip fetching.
+
+New projects include the [Dracula Skill](.agents/skills/dracula/SKILL.md) and `llms.txt`. In an existing Blood workspace, run `dracula skills install` to add missing files and preserve local edits. Inspect the instructions with `dracula docs --skill` or read the offline reference with `dracula docs --full`.
 
 Choose a [template](https://sinhong2011.github.io/dracula/#templates) with `--template`. The default is `starter`. Add `--run` to launch once after creation.
 
@@ -90,17 +103,17 @@ The [system font guide](docs/system-fonts.md) shows how to switch between Englis
 
 The [native update window](docs/update-client.md) in `--template updates` on `main` shows signed release notes and lets users skip a version or set a reminder. [Test an upgrade and rollback locally](docs/updates.md#try-it-without-publishing).
 
-Keep `dracula.lock` and `package.lock` in version control. The generated project also includes its own `./dracula.ps1` for independent builds. See the [integration guide](docs/adoption.en.md) for existing apps.
+Keep `dracula.lock` and `package.lock` in version control. For an app you already have, see the [integration guide](docs/adoption.en.md).
 
 <details>
 <summary>Run the starter directly from source</summary>
 
-```powershell
-git clone https://github.com/sinhong2011/dracula.git
-Set-Location dracula
-./dracula.ps1 doctor
-./dracula.ps1 fetch
-./dracula.ps1 run
+In the directory you cloned earlier, run these commands.
+
+```sh
+dracula doctor
+dracula fetch
+dracula run
 ```
 
 The starter opens in Traditional Chinese. Choose **EN** in the sidebar, type a task, then switch languages again. The labels change and your draft stays intact. Tasks last for the current session.
@@ -179,7 +192,7 @@ See how [MimoTrip](https://sinhong2011.github.io/dracula/guide/showcase/#mimotri
 | Control over event ordering or a native host loop | [Pump](pkg/dracula/pump.blood) · [Event tests](pkg/dracula/pump_tests.blood) |
 | Transitions, sliders or charts | [Motion](pkg/dracula/motion.blood) · [Controls](pkg/dracula/adjust.blood) · [Charts](pkg/dracula/charts.blood) |
 | English, Traditional Chinese and Simplified Chinese | [Locale and formatting](pkg/dracula/i18n.blood) · [Translation tests](pkg/dracula/i18n_tests.blood) |
-| Localized menus for Windows and macOS (main) | [Tray demo](examples/traydemo/main.blood) · Run `./dracula.ps1 run -Tray` in the checkout |
+| Localized menus for Windows and macOS (main) | [Tray demo](examples/traydemo/main.blood) · Run `dracula run --tray` in the checkout |
 
 ## Build and inspect
 
@@ -187,29 +200,29 @@ Use these commands from the checkout or a generated project.
 
 | Command | Result |
 | --- | --- |
-| `./dracula.ps1 build --release` | Writes an optimized executable to `dist/`. |
-| `./dracula.ps1 build --watch --profile` | Rebuilds on save and reports compiler timings and cache hits. Restart the app yourself to run the new build. |
-| `./dracula.ps1 cache stats` | Shows workspace and shared cache usage separately. |
-| `./dracula.ps1 cache clean --dry-run` | Estimates how much space this workspace could free. |
-| `./dracula.ps1 ui-review capture` | [Review desktop windows, tray menus, headless Blood, WebUI and motion offline](docs/ui-review.md) (main). |
-| `./dracula.ps1 ui-review interact` | [Check tray hide, restore and quit](docs/ui-review.md#verify-tray-interactions) on Windows and macOS (main). |
-| `./dracula.ps1 ui-review journey` | [Run native and WebUI scenarios](docs/ui-review.md#run-a-journey) with fixtures, restart checks and per-step screenshots (main). |
-| `./dracula.ps1 ui-review journey --config icons` | [Check 45 font-independent icons](docs/ui-review.md#check-for-blank-or-repeated-icons) for blank or repeated shapes in both themes (main). |
+| `dracula build --release` | Writes an optimized executable to `dist/`. |
+| `dracula build --watch --profile` | Rebuilds on save and reports compiler timings and cache hits. Restart the app yourself to run the new build. |
+| `dracula cache stats` | Shows workspace and shared cache usage separately. |
+| `dracula cache clean --dry-run` | Estimates how much space this workspace could free. |
+| `dracula ui-review capture` | [Review desktop windows, tray menus, headless Blood, WebUI and motion offline](docs/ui-review.md) (main). |
+| `dracula ui-review interact` | [Check tray hide, restore and quit](docs/ui-review.md#verify-tray-interactions) on Windows and macOS (main). |
+| `dracula ui-review journey` | [Run native and WebUI scenarios](docs/ui-review.md#run-a-journey) with fixtures, restart checks and per-step screenshots (main). |
+| `dracula ui-review journey --config icons` | [Check 45 font-independent icons](docs/ui-review.md#check-for-blank-or-repeated-icons) for blank or repeated shapes in both themes (main). |
 
-From the original checkout, run `./dracula.ps1 sync ../MyNotes` to update the framework packages. Sync checks for local edits first and leaves your app, scripts and Blood lockfile in place.
+From the original checkout, run `dracula sync ../MyNotes` to update the framework packages. Sync checks for local edits first and leaves your app, scripts and Blood lockfile in place.
 
 <details>
 <summary>Verify the framework or render a preview</summary>
 
-```powershell
-./dracula.ps1 check
-./dracula.ps1 lint
-./dracula.ps1 test
-./dracula.ps1 preview
-./tools/scaffold_tests.ps1 -Build
+```sh
+dracula check
+dracula lint
+dracula test
+dracula preview
+blood run tools/ci.blood -- --release
 ```
 
-Run these in the Dracula checkout. The preview renders the starter offscreen to `dist/starter.png`. The scaffold tests build both templates and check that syncing protects local edits.
+Run these in the Dracula checkout. The preview renders the starter offscreen to `dist/starter.png`. The local release check tests packaging, installs a temporary copy of the CLI, and verifies updates without publishing.
 
 </details>
 

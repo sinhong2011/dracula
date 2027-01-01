@@ -1,17 +1,17 @@
 # A native window with an interactive WebView
 
-Available on `main` with Blood 0.0.26. The v0.5.0 download predates this template.
+Available on `main` with Blood 0.0.30. The v0.5.0 download predates this template.
 
 The [shared counter](../examples/bridge/main.blood) keeps one value in Blood. Press **+1 from web** to invoke a native method, then press **Reset** in the native toolbar. Both counts change. **Auto +5** starts a stream. Press **Stop** before the fifth update to cancel it. An HTML chart from a model belongs in the [isolated reply preview](genui.md), which keeps scripts and messaging disabled.
 
 ## Run the example
 
-From a checkout in PowerShell 7, use a new folder.
+With the native Blood CLI, use a new folder.
 
-```powershell
-./dracula.ps1 new ../SharedCounter --template bridge
-Set-Location ../SharedCounter
-./dracula.ps1 dev
+```sh
+dracula new ../SharedCounter --template bridge
+cd ../SharedCounter
+dracula dev
 ```
 
 On Windows x64 the CLI prepares a pinned WebView2 SDK, verifies its hashes, and places the loader and notices alongside the program. Install the [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) on the target machine. Build online once before using `dev --offline`. macOS uses system WebKit.
@@ -20,7 +20,7 @@ On Linux x64, [install GTK 4 and WebKitGTK 6.0](linux.md#run-webui-in-a-gtk-wind
 
 ![Linux shared counter with Blood and WebKitGTK both showing 2](images/bridge-linux.png)
 
-From a framework checkout, use `./dracula.ps1 add web --project <directory>` to add the dependency to an existing managed project. This leaves application code alone. Use the current checkout's CLI to build older workspaces that lack the WebView2 helper. If building with Blood directly on Windows, [stage the SDK](../tools/webview2.ps1) in the developer shell before compiling. A Windows build without the SDK uses the fallback.
+From a framework checkout, use `dracula add web --project <directory>` to add the dependency to an existing managed project. This leaves application code alone. Use the current checkout's CLI to build older workspaces that lack the WebView2 helper. On Windows, `dracula build` [stages the verified SDK](../cli/webview.blood) for the compiler. A Windows build without the SDK uses the fallback.
 
 Use [signed extensions](extensions.md) to replace a tool in a running application. Only `AppPage.extensions` includes the loader. Route `call.is_extension()` to the native extension manager. The `dracula.extensions.` prefix is reserved in v2 contracts.
 
@@ -54,12 +54,12 @@ const timer = setInterval(() => {
 return () => clearInterval(timer)
 ```
 
-PowerShell 7 generates `app/dracula_assets.blood` with a `PAGE` constant. Commit the generated file for direct Blood builds. The project CLI regenerates it for `build`, `run`, `dev` and `package`. Use `assets --check` in CI for a read-only comparison. `check`, `lint` and `test` also detect stale assets.
+The Blood CLI generates `app/dracula_assets.blood` with a `PAGE` constant. Commit the generated file for direct Blood builds. The project CLI regenerates it for `build`, `run`, `dev` and `package`. Use `assets --check` in CI for a read-only comparison. `check`, `lint` and `test` also detect stale assets.
 
-```powershell
-./dracula.ps1 assets
-./dracula.ps1 assets --check
-./dracula.ps1 dev --offline
+```sh
+dracula assets
+dracula assets --check
+dracula dev --offline
 ```
 
 For [version 2](typescript.md#entry-and-imports), replace `styles` and `scripts` with a single `entry` module. Import the generated `web/dracula.ts` and styles from there. If you already run another bundler, version 1 can load its self-contained output from `web/dist/app.js`. The CLI never runs a frontend command from a manifest.
@@ -166,15 +166,15 @@ fn increment(mut model: Model, move change: Change) -> Result<Count, str> {
 
 Run these commands in the project directory. The first generates [`app/dracula_bindings.blood`](../examples/bridge/dracula_bindings.blood) and [`web/dracula.ts`](../examples/bridge/web/dracula.ts). Commit both. The second checks for drift without writing files, and the third checks the native code.
 
-```powershell
-./dracula.ps1 bindings
-./dracula.ps1 bindings --check
-./dracula.ps1 check
+```sh
+dracula bindings
+dracula bindings --check
+dracula check
 ```
 
 `dev` and `build --watch` regenerate v2 bindings on changes. One-off builds, `run`, `check`, `lint`, `test` and `package` require current bindings. If you remove the manifest or switch to v1, first migrate callers and remove the generated v2 dispatcher. A stale dispatcher could otherwise keep removed methods accessible.
 
-Generation only requires PowerShell 7. Compile the client into your inline script with your frontend toolchain. The stock example uses the same runtime directly so it can run without Node. The generated module also exports `RecordData`, `CallInput`, `CallOutput` and `EventData` for consumer code.
+The Blood CLI generates the bindings offline. Compile the client into your inline script with your frontend toolchain. The stock example uses the same runtime directly so it can run without Node. The generated module also exports `RecordData`, `CallInput`, `CallOutput` and `EventData` for consumer code.
 
 ```ts
 import { call, on } from './dracula.js'
@@ -251,7 +251,7 @@ Replacing the page or closing its view discards queued work. Hiding the view pau
 
 ### Send records to Blood
 
-Declare `source` for a page-to-native stream and `chunk` for native-to-page updates. Either or both may be present. The [packaged test](../tools/bridge_smoke.ps1) extends the template with an `items.stream` operation that echoes records, then returns the number received.
+Declare `source` for a page-to-native stream and `chunk` for native-to-page updates. Either or both may be present. Run `blood run tools/desktop_smoke.blood -- /absolute/path/to/dracula bridge` in a logged-in desktop session to exercise the [bridge example](../examples/bridge).
 
 ```json
 { "handler": "echo_items", "input": "Count", "source": "Item", "chunk": "Item", "output": "Report" }
@@ -276,36 +276,14 @@ The `streams` section is optional in v2. Without it, continue using `view.take()
 
 ## Check the integration
 
-From the framework root with a populated Blood cache, PowerShell 7, Node and the development dependencies in `web/docs` installed, run the following in a logged-in desktop session.
+First run `dracula fetch` and `dracula frontend setup` from a checkout. Use the full path to your CLI for the [native WebUI smoke test](../tools/web_smoke.blood).
 
-```powershell
-./tools/web_add_tests.ps1 -Build
-./tools/web_pack_tests.ps1
-./tools/web_assets_tests.ps1 -Package
-./tools/web_watch_tests.ps1
-./tools/web_dev_tests.ps1
-./tools/bindings_tests.ps1
-./tools/bindings_contract_tests.ps1
-./tools/bindings_client_tests.ps1
+```sh
+blood run tools/web_smoke.blood -- /absolute/path/to/dracula
 node --unhandled-rejections=strict --test tools/bridge_runtime_tests.mjs
-./tools/bindings_native_tests.ps1 -Build
-./tools/bridge_watch_tests.ps1
-./tools/bridge_smoke.ps1
 ```
 
-The native test deliberately assigns the wrong return type and checks the compiler diagnostic. The watcher test edits both inputs, verifies recovery after invalid edits and checks for extra builds. The last test compiles the generated client, packages a disposable app, verifies the archive and launches the extracted binary. It checks nested values, malformed requests, oversized replies, events, cancellation during a pending read, concurrent streams and duplex records. It then replaces a Traditional Chinese page with a Simplified Chinese page and closes the view with live jobs. It checks the document language, computed CSS font stack and native job counts across that switch.
-
-The [button test](../examples/bridge/smoke.blood) runs the actual counter page, clicks **Auto +5**, stops at one, restarts, then checks **+1 from web** reaches seven. To run it directly, use a developer shell with Blood 0.0.26 and cached dependencies.
-
-```powershell
-$null = New-Item -ItemType Directory -Path ./dist -Force
-if ($IsWindows) { ./tools/webview2.ps1 -Destination ./dist }
-$exe = if ($IsWindows) { './dist/bridge-smoke.exe' } else { './dist/bridge-smoke' }
-blood build bridge.smoke.main --dev --frozen -o $exe
-if ($LASTEXITCODE) { throw 'Build failed' }
-& $exe
-if ($LASTEXITCODE) { throw "Button check failed ($LASTEXITCODE)" }
-```
+This checks both web templates, stale assets, contract validation, deterministic regeneration and invalid imports. The [button test](../examples/bridge/smoke.blood) also exercises the native counter and its stream.
 
 The [Windows](../tools/web_win_test.c) and [macOS](../tools/web_mac_test.m) harnesses cover host isolation, startup messages, size limits, queue order and view replacement. Their build commands are at the top of each file.
 

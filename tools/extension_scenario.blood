@@ -1,4 +1,4 @@
-/// Copied into the disposable project by extensions_smoke.ps1.
+/// Exercise an embedded extension in a disposable project.
 namespace app
 
 @derive(Copy, std.Json)

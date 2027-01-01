@@ -15,18 +15,12 @@ test "pass shell characters as separate literal argument words" {
         std.sys.Env.Test.push_arg("--name")
         std.sys.Env.Test.push_arg("a & b | c")
         std.sys.Env.Test.push_arg("")
-        let cmd = command("/path/pwsh", "/Dracula CLI/dracula.ps1")
-        assert cmd.cwd == ""
-        assert cmd.argv.len() == 11
-        assert cmd.argv[0].to_str()? == "/path/pwsh"
-        assert cmd.argv[3].to_str()? == "-File"
-        assert cmd.argv[4].to_str()? == "/Dracula CLI/dracula.ps1"
-        assert cmd.argv[5].to_str()? == "-GlobalCli"
-        assert cmd.argv[6].to_str()? == "new"
-        assert cmd.argv[7].to_str()? == "Two words"
-        assert cmd.argv[8].to_str()? == "--name"
-        assert cmd.argv[9].to_str()? == "a & b | c"
-        assert cmd.argv[10].is_empty()
+        let args = collect_args(1u64)
+        assert args.len() == 4
+        assert args[0] == "Two words"
+        assert args[1] == "--name"
+        assert args[2] == "a & b | c"
+        assert args[3].is_empty()
     }
 }
 

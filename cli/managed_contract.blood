@@ -1,0 +1,185 @@
+/// The v2 contract language accepts data declarations only. Keep textual
+/// generation separate from the parser so names cannot inject Blood or JS.
+namespace dracula_cli
+
+struct ContractParser {
+    source: str
+    next: u64 = 0
+    token: str = ""
+    line: u64 = 1
+    newline: bool = false
+}
+
+struct BridgeContract {
+    ns: str
+    fields: std.BTreeMap<str, std.BTreeMap<str, str>>
+    copyable: std.BTreeMap<str, bool>
+}
+
+fn ContractParser.advance(mut p: ContractParser) fails { ManagedError } {
+    let s = p.source
+    let at = p.next
+    p.newline = false
+    while at < s.len() {
+        let c = s.byte(at)
+        if c == ' ' || c == '\t' { at += 1 }
+        else if c == '\n' { at += 1; p.newline = true; p.line += 1 }
+        else if c == '/' && at + 1 < s.len() && s.byte(at + 1) == '/' {
+            at = (try std.text.find_from(s, "\n", at)).ok() ?? s.len()
+        } else { break }
+    }
+    let start = at
+    if at < s.len() {
+        let c = s.byte(at)
+        if c >= 128 { fail ManagedError { reason: "Invalid contract token on line ${p.line}." } }
+        at += 1
+        if std.text.is_ascii_alpha(c) {
+            while at < s.len() && (std.text.is_ascii_alnum(s.byte(at)) || s.byte(at) == '_') { at += 1 }
+        }
+    }
+    p.next = at
+    p.token = s[start..at].clone()
+}
+
+fn ContractParser.expect(mut p: ContractParser, token: str) fails { ManagedError } {
+    if p.token != token { fail ManagedError { reason: "Expected '$token' on line ${p.line}, found '${p.token}'." } }
+    p.advance()?
+}
+
+fn ContractParser.name(mut p: ContractParser) -> str fails { ManagedError } {
+    let word = p.token.clone()
+    if word.is_empty() || !std.text.is_ascii_alpha(word.byte(0)) ||
+        has_flag(["priv","let","mut","move","if","else","namespace","for","continue","break","while","struct","enum",
+            "test","loop","match","fn","return","const","true","false","self","requires","ensures","region","recur"], word) {
+        fail ManagedError { reason: "Invalid identifier '$word' on line ${p.line}." }
+    }
+    p.advance()?
+    word
+}
+
+fn ContractParser.separator(mut p: ContractParser, end: str) fails { ManagedError } {
+    if p.token == "," { p.advance()? }
+    else if !p.newline && p.token != end { fail ManagedError { reason: "Expected a comma, newline or '$end' on line ${p.line}." } }
+}
+
+fn bridge_record_name(name: str) -> bool {
+    !name.is_empty() && name.byte(0) >= 'A' && name.byte(0) <= 'Z' &&
+        name != "Option" && name != "Vec" && !name.contains("_")
+}
+
+fn bridge_primitive(name: str) -> bool {
+    name == "str" || name == "bool" || name == "u64" || name == "i64" || name == "f64"
+}
+
+fn ContractParser.field_type(mut p: ContractParser) -> str fails { ManagedError } {
+    let result = ""
+    let wrappers = 0u64
+    while p.token == "Vec" || p.token == "Option" {
+        wrappers += 1
+        if wrappers > 14 { fail ManagedError { reason: "Contract type depth exceeds 16." } }
+        let optional = p.token == "Option"
+        result.push(p.token)
+        result.push("<")
+        p.advance()?
+        p.expect("<")?
+        if optional && p.token == "Option" { fail ManagedError { reason: "Direct Option<Option<T>> is ambiguous." } }
+    }
+    let leaf = p.name()?
+    if !bridge_primitive(leaf) && !bridge_record_name(leaf) {
+        fail ManagedError { reason: "Unsupported contract type '$leaf'." }
+    }
+    result.push(leaf)
+    for _ in 0u64..wrappers { p.expect(">")?; result.push(">") }
+    move result
+}
+
+fn ContractParser.record(mut p: ContractParser, mut contract: BridgeContract) fails { ManagedError } {
+    p.expect("@")?
+    p.expect("derive")?
+    p.expect("(")?
+    let json = false
+    let copyable = false
+    while p.token != ")" {
+        if !copyable && p.token == "Copy" { copyable = true; p.advance()? }
+        else if !json && p.token == "std" {
+            json = true
+            p.advance()?
+            p.expect(".")?
+            p.expect("Json")?
+        } else { fail ManagedError { reason: "Unknown or duplicate derive '${p.token}'." } }
+        p.separator(")")?
+    }
+    if !json { fail ManagedError { reason: "Missing std.Json derive." } }
+    p.advance()?
+    if p.token == "pub" { p.advance()? }
+    p.expect("struct")?
+    let record = p.name()?
+    if !bridge_record_name(record) || record == "BridgeApi" || contract.fields.contains(record) {
+        fail ManagedError { reason: "Invalid or duplicate contract record '$record'." }
+    }
+    if contract.fields.len() >= 128 { fail ManagedError { reason: "Contract exceeds 128 records." } }
+    let fields: std.BTreeMap<str, str> = std.BTreeMap.new()
+    p.expect("{")?
+    while p.token != "}" {
+        let field = p.name()?
+        if field == "pub" && p.token != ":" { field = p.name()? }
+        if fields.contains(field) { fail ManagedError { reason: "Duplicate field '$record.$field'." } }
+        if fields.len() >= 64 { fail ManagedError { reason: "Record $record exceeds 64 fields." } }
+        p.expect(":")?
+        fields.insert(field, p.field_type()?)
+        p.separator("}")?
+    }
+    p.advance()?
+    contract.copyable.insert(record.clone(), copyable)
+    contract.fields.insert(record, fields)
+}
+
+// Resolve forward references after the entire file was parsed. Every completed
+// pass must prove at least one more record. A cycle can never meet that rule.
+fn bridge_validate(contract: BridgeContract) fails { ManagedError } {
+    let heights: std.BTreeMap<str, u64> = std.BTreeMap.new()
+    let names = contract.fields.keys_cloned()
+    while heights.len() < names.len() {
+        let prior = heights.len()
+        for name in names {
+            if heights.contains(name) { continue }
+            let .Some(fields) = contract.fields.get_view(name) else { fail ManagedError { reason: "Unknown contract record." } }
+            let height = 1u64
+            let ready = for (field, shape) in fields.entries_cloned() {
+                let parts = shape.split("<")
+                let wrappers = parts.len() - 1
+                let last = parts[wrappers]
+                let leaf = last[0..last.len()-wrappers]
+                let primitive = bridge_primitive(leaf)
+                if !primitive && !contract.fields.contains(leaf) { fail ManagedError { reason: "Unknown type '$leaf' at $name.$field." } }
+                if (contract.copyable.get_cloned(name) ?? false) &&
+                    (shape.contains("Vec<") || leaf == "str" || (!primitive && !(contract.copyable.get_cloned(leaf) ?? false))) {
+                    fail ManagedError { reason: "Field $name.$field cannot derive Copy." }
+                }
+                let child = if primitive { 1u64 } else { heights.get_cloned(leaf) ?? 0u64 }
+                if child == 0 { break false }
+                let total = 1 + wrappers + child
+                if total > 16 { fail ManagedError { reason: "Contract type depth exceeds 16." } }
+                if total > height { height = total }
+            } else { true }
+            if ready { heights.insert(name.clone(), height) }
+        }
+        if heights.len() == prior { fail ManagedError { reason: "Cyclic contract type." } }
+    }
+}
+
+fn bridge_contract(source: str) -> BridgeContract fails { ManagedError } {
+    if source.len() > 65536 || source.contains("\0") { fail ManagedError { reason: "Invalid contract or exceeds 65536 bytes." } }
+    let p = ContractParser { source: source.replace("\r\n", "\n").replace("\r", "\n") }
+    p.advance()?
+    p.expect("namespace")?
+    let ns = p.name()?
+    while p.token == "." { p.advance()?; ns.push("."); ns.push(p.name()?) }
+    if p.token == ";" { p.advance()? }
+    else if !p.newline && !p.token.is_empty() { fail ManagedError { reason: "Expected newline after namespace." } }
+    let contract = BridgeContract { ns, fields: std.BTreeMap.new(), copyable: std.BTreeMap.new() }
+    while !p.token.is_empty() { p.record(mut contract)? }
+    if contract.fields.is_empty() { fail ManagedError { reason: "Missing contract records." } }
+    bridge_validate(contract)?
+    move contract
+}

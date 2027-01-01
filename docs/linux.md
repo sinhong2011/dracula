@@ -4,7 +4,7 @@ The source checkout supports Linux x86_64. Build a native Blood app, embed it in
 
 ## Prepare Ubuntu 24.04
 
-Use [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26) for Linux x86_64, PowerShell 7, Clang 19 or later with C23 `#embed`, the desktop development headers and a Vulkan driver. The [Linux workflow](../.github/workflows/linux.yml) lists the complete build and test dependencies and verifies both upstream archives. Use a dedicated development environment if you need another version of WebGPU for other projects.
+Use [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) for Linux x86_64, Clang 19 or later with C23 `#embed`, the desktop development headers and a Vulkan driver. The [Linux workflow](../.github/workflows/linux.yml) lists the complete build and test dependencies and verifies both upstream archives. Use a dedicated development environment if you need another version of WebGPU for other projects.
 
 ```sh
 sudo apt-get install build-essential git curl unzip file pkg-config clang-19 lld-19 binutils \
@@ -20,7 +20,7 @@ Make `clang` on PATH point to the selected compiler. GTK 4.14 development files 
 
 Install `libsqlite3-dev` for the [SQLite plugin](sqlite.md) and full workspace tests. An app without the plugin needs no SQLite headers.
 
-For applications with web content, install [WebKitGTK](https://webkitgtk.org/) before compiling. The CLI checks for the GTK 4 API named `webkitgtk-6.0` and WebKitGTK version 2.42 or later.
+For applications with web content, install [WebKitGTK](https://webkitgtk.org/) before compiling. Check for the GTK 4 API named `webkitgtk-6.0` and WebKitGTK version 2.42 or later.
 
 ```sh
 sudo apt-get install libwebkitgtk-6.0-dev bubblewrap xdg-dbus-proxy
@@ -45,14 +45,15 @@ Blood checks native headers against system include paths. Use the matching [wgpu
 
 ## Build the CLI from source
 
-Start in the repository. This creates a local installation and adds it to the current shell. The compiler and PowerShell remain external dependencies.
+Build the [native CLI](blood-0.0.30.md) in the checkout. Choose a new installation directory. The CLI refuses to overwrite an existing prefix. Keep Blood and Clang available on PATH.
 
 ```sh
-pwsh -NoProfile -File dracula.ps1 doctor
-pwsh -NoProfile -File dracula.ps1 fetch
-pwsh -NoProfile -File tools/bundle.ps1
-version=$(cat VERSION)
-sh install.sh --archive "dist/dracula-$version-linux-x64.tar.gz" --version "$version" --no-path
+cd cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula doctor
+./dracula fetch
+./dracula install --prefix "$HOME/.local/share/dracula"
 export PATH="$HOME/.local/share/dracula/bin:$PATH"
 dracula new "../Counter Desk" --template embed
 cd "../Counter Desk"
@@ -82,7 +83,9 @@ If the compiler cannot find the GTK or WebKitGTK headers, the [fallback](../pkg/
 
 ## Package and install
 
-From the generated project, run `dracula package` for the tarball or `dracula package --installer` for both outputs. The CLI creates adjacent SHA-256 files. By default the desktop ID is derived from the directory name. Set `DRACULA_BUNDLE_ID` to a stable ASCII reverse-DNS identifier before packaging if the title has no ASCII letters or digits, or if you need your own namespace.
+Run `dracula package` for the tarball or `dracula package --installer` for both outputs. The CLI creates adjacent SHA-256 files. By default the desktop ID is derived from the directory name. Set `DRACULA_BUNDLE_ID` to a stable ASCII reverse-DNS identifier before packaging if the title has no ASCII letters or digits, or if you need your own namespace.
+
+Both formats support native and WebUI apps. For WebUI apps, build with the WebKitGTK headers and install the matching runtime on the destination. The Debian package records detected system dependencies. Signed updates are unavailable on Linux. The following example uses the Counter Desk project.
 
 ```sh
 dracula package --installer
@@ -98,21 +101,23 @@ tar -xzf "Counter Desk-0.1.0-linux-x64.tar.gz"
 
 ## Verification and boundaries
 
-[Linux CI](../tools/linux-ci.ps1) runs the installed toolkit, tests the GTK host in a relocated directory and launches both the per-user installation and the extracted Debian payload. The [window test](../tools/linux_window_test.py) starts its own private Xvfb, finds the new process's window and sends four clicks. It checks the glyphs change and return to zero, then requests a normal close.
+The [Blood CI runner](../tools/ci.blood) builds the CLI, runs the framework and WebUI checks, verifies the tarball and Debian metadata and exercises a relocated GTK host. Install Node.js 20 or newer for the TypeScript checks. Start in the framework checkout. On software rendering, disable DMA-BUF for WebKit and leave its process sandbox enabled.
 
 ```sh
-sudo apt-get install xvfb xauth x11-xkb-utils python3-xlib libxtst6 fonts-noto-cjk
-GDK_BACKEND=x11 GSK_RENDERER=cairo xvfb-run -a pwsh -NoProfile -File tools/linux-ci.ps1
-```
-
-For the [WebKitGTK suite](../tools/linux-web_tests.ps1), install Node and the development dependencies in `web/docs`, or pass `-TypeScript /path/to/typescript/bin/tsc`. The suite packages both web templates, starts the extracted apps, tests isolation and verifies the generated client, offline assets and live refresh. On a software renderer, disable DMA-BUF for WebKit and leave the process sandbox enabled.
-
-```sh
-sudo apt-get install dbus-daemon
+sudo apt-get install xvfb xauth x11-xkb-utils python3-xlib libxtst6 fonts-noto-cjk dbus-daemon
 GDK_BACKEND=x11 GSK_RENDERER=cairo WEBKIT_DISABLE_DMABUF_RENDERER=1 \
   xvfb-run -a -s "-screen 0 1600x1100x24" dbus-run-session -- \
-  pwsh -NoProfile -File tools/linux-ci.ps1 -WebUI
+  blood run tools/ci.blood
 ```
+
+For a narrower check after building the CLI and fetching dependencies, run just the [package and SDK tests](../tools/package_smoke.blood).
+
+```sh
+GDK_BACKEND=x11 GSK_RENDERER=cairo xvfb-run -a dbus-run-session -- \
+  blood run tools/package_smoke.blood -- "$PWD/dracula" --host --web
+```
+
+The `--web` flag packages the SQLite template and checks WebKitGTK and SQLite in the extracted executable and Debian dependencies. Omit it to package the minimal native app. The separate [window test](../tools/linux_window_test.py) starts its own private Xvfb, finds the new process's window and sends four clicks. It checks that the glyphs change and return to zero, then requests a normal close.
 
 To check the WebKitGTK views from a checkout with dependencies fetched, run the [WebUI window test](../tools/linux_web_window_test.py). It starts its own Xvfb and D-Bus session. The `readelf` check confirms that the counter links WebKitGTK.
 
@@ -125,6 +130,6 @@ readelf --wide --dynamic dist/bridge | grep 'NEEDED.*libwebkitgtk-6.0'
 /usr/bin/python3 tools/linux_web_window_test.py --hybrid dist/hybrid
 ```
 
-Local verification used Ubuntu 24.04 under WSL2 and Mesa software rendering. On Xvfb, the counter test clicked both layers, checked the rendered digits and repeated the clicks after resizing. The hybrid test switched between daily and weekly replies and checked the number and relative widths of the HTML bars. Both apps closed normally. The [bridge button test](bridge.md#check-the-integration) also ran on WSLg Wayland with `bridge.smoke.main`.
+Earlier WebUI verification used Ubuntu 24.04 under WSL2 and Mesa software rendering. On Xvfb, the counter test clicked both layers, checked the rendered digits and repeated the clicks after resizing. The hybrid test switched between daily and weekly replies and checked the number and relative widths of the HTML bars. Both apps closed normally. The [bridge button test](bridge.md#check-the-integration) also ran on WSLg Wayland with `bridge.smoke.main`.
 
 Hardware acceleration on physical Linux, IME candidate placement and system-wide Debian installation remain unverified. Linux tray support, signed updates, RPM and Arch packaging remain outside this implementation.

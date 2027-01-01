@@ -1,7 +1,7 @@
 {
   "version": 1,
   "target": {"kind": "desktop"},
-  "blast_radius": ["pkg/dracula/**", "workspace.blood", "package.lock", "tools/ui_review/**", "tools/blood.ps1"],
+  "blast_radius": ["pkg/dracula/**", "workspace.blood", "package.lock", "tools/ui_review/**", "cli/**"],
   "screens": {
     "starter": {"entry": "starter.main", "surface": "window", "files": ["examples/starter/**"]},
     "tray-window": {"entry": "traydemo.main", "surface": "window", "files": ["examples/traydemo/**", "pkg/dracula_tray/**"]},

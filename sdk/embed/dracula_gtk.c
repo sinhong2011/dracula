@@ -121,8 +121,12 @@ static void cancelled(GtkGesture *gesture, GdkEventSequence *sequence, DraculaGt
 }
 
 static gboolean scroll(GtkEventControllerScroll *controller, double dx, double dy, DraculaGtkView *self) {
-    double units = gtk_event_controller_scroll_get_unit(controller) == GDK_SCROLL_UNIT_WHEEL ? 24 : 1;
-    return dracula_input(self->view, D_WHEEL, self->x, self->y, dx * units, dy * units, 0, 0, NULL);
+    gboolean wheel = gtk_event_controller_scroll_get_unit(controller) == GDK_SCROLL_UNIT_WHEEL;
+    // Blood's Linux hosts use 120 logical points per notch. Surface deltas
+    // already arrive in logical points, including fractional movement.
+    double units = wheel ? 120.0 : 1.0;
+    return dracula_input(self->view, D_WHEEL, self->x, self->y, dx * units, dy * units,
+                         wheel ? D_WHEEL_NOTCH : D_WHEEL_PRECISE, 0, NULL);
 }
 
 static void focus_in(GtkEventControllerFocus *controller, DraculaGtkView *self) {

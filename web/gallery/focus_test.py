@@ -384,9 +384,11 @@ def check_grid_details(page, url):
         # leave the tab order. The next handle remains available.
         scroll = surface.locator('[role=scrollbar][aria-orientation=vertical]')
         page.mouse.move(a["x"] + 6, a["y"] + 12)
+        page_y = page.evaluate("window.scrollY")
         page.mouse.wheel(0, 52)
         expect(grip).to_have_count(0)
         expect(second).to_be_visible()
+        assert page.evaluate("window.scrollY") == page_y
         assert heading.bounding_box() == pinned
         scroll.focus()
         page.keyboard.press("Home")
@@ -410,6 +412,39 @@ def check_grid_details(page, url):
         expect(tool).to_be_visible()
         expect(surface.locator("[aria-keyshortcuts]")).to_have_count(0)
         expect(surface.get_by_role("heading")).to_have_count(0)
+
+
+def check_grid_wheel(page, url):
+    page.goto(url + "gallery/?lang=en#advanced-grid")
+    surface = page.locator('#surface[data-component="advanced-grid"]')
+    start = surface.get_by_role("gridcell", name="Type PDF", exact=True).first
+    start.scroll_into_view_if_needed()
+    # Use the same position throughout the burst, even as the row moves.
+    # A true defaultPrevented means the page will not scroll as well.
+    for motion in ("no-preference", "reduce"):
+        page.emulate_media(reduced_motion=motion)
+        results = start.evaluate("""cell => {
+          const root = document.getElementById('surface'), rect = cell.getBoundingClientRect()
+          const rail = axis => Number(root.querySelector('[role=scrollbar][aria-orientation=' + axis + ']')
+            .getAttribute('aria-valuenow'))
+          function wheel(deltaMode, deltaY, extra = {}) {
+            const event = new WheelEvent('wheel', { clientX: rect.left + 10, clientY: rect.top + 12,
+              cancelable: true, bubbles: true, deltaMode, deltaY, ...extra })
+            root.dispatchEvent(event)
+            return [event.defaultPrevented, rail('vertical'), rail('horizontal')]
+          }
+          return [wheel(0, -12), wheel(0, 12.5), wheel(1, 1), wheel(2, 1),
+                  wheel(1, 1, {shiftKey:true}), wheel(1, 1, {ctrlKey:true}),
+                  wheel(1, 1, {cancelable:false}), wheel(2, -8, {shiftKey:true}),
+                  wheel(2, -8), wheel(2, -8)]
+        }""")
+        top, pixels, lines, page_down, across, zoom, passive, left, home, edge = results
+        assert top == edge == [False, 0, 0], results
+        assert all(r[0] for r in (pixels, lines, page_down, across, left, home)), results
+        assert 0 < pixels[1] < lines[1] < page_down[1] == across[1] == left[1], results
+        assert across[2] > 0 and left[2] == 0 and home[1] == 0, results
+        assert zoom == passive == [False, *across[1:]], results
+    page.emulate_media(reduced_motion="no-preference")
 
 
 def check_grid_edges(page, url):
@@ -613,6 +648,7 @@ def main():
                 page.close()
                 print("gallery navigation passed")
                 page = browser.new_page(viewport={"width": 1360, "height": 900})
+                check_grid_wheel(page, url)
                 check_grid_sort(page, url)
                 check_grid_edges(page, url)
                 page.close()

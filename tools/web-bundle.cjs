@@ -197,6 +197,14 @@ function diagnostic(error) {
 }
 
 async function compile() {
+  // Blood CLI one-shot mode uses a literal argument, never a shell command.
+  if (process.argv.length === 5) {
+    let reply
+    try { reply = await bundle(process.argv[4]) }
+    catch (error) { reply = {error:diagnostic(error)} }
+    process.stdout.write(JSON.stringify(reply) + '\n')
+    return
+  }
   const lines = require('node:readline').createInterface({input:process.stdin, terminal:false})
   for await (const line of lines) {
     let reply

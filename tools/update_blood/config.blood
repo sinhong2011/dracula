@@ -1,0 +1,4 @@
+namespace updater
+
+// The staging compiler replaces this file with the public settings only.
+const EMBEDDED: str = ""

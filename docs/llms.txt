@@ -1,6 +1,6 @@
 # Dracula
 
-> Dracula is an MIT-licensed toolkit for native Blood 0.0.26 desktop apps on Windows x64 and macOS Apple silicon. The CLI on `main` also supports Linux x64 and includes twelve templates.
+> Dracula is an MIT-licensed toolkit for native Blood 0.0.30 desktop apps on Windows x64 and macOS Apple silicon. The source CLI also supports Linux x64. The Blood CLI creates all 14 templates. The TypeScript template also needs Node.js 20+ and esbuild.
 
 The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main only`, use the source package from the repository.
 
@@ -23,7 +23,9 @@ The gallery tracks `main`. 16 examples ship in v0.5.0. For examples marked `main
 - [Visual replies on main](https://sinhong2011.github.io/dracula/genui.md) — `dracula new Replies --template hybrid --run` combines a script-disabled HTML chart with native OpenUI and ChatKit controls.
 - [UI review on main](https://sinhong2011.github.io/dracula/ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
-- [Install and create an app](https://sinhong2011.github.io/dracula/#install) — native toolchains and templates.
+- [Dracula Skill](https://github.com/sinhong2011/dracula/blob/main/.agents/skills/dracula/SKILL.md) — local agent instructions, also available with `dracula docs --skill`.
+- [Build the Blood CLI](https://sinhong2011.github.io/dracula/blood-0.0.30.md) — native builds, package tests and migration to Blood 0.0.30.
+- [Native CLI setup](https://sinhong2011.github.io/dracula/#install) — build from `main` with Blood 0.0.30. For older projects, see the [v0.5.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0).
 - [Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md) — package setup and UI permissions for v0.5.0.
 - [Adopt local sources](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) — add Dracula to an existing workspace.
 - [CLI commands](https://github.com/sinhong2011/dracula/blob/main/CLI-HELP.txt) — development, cache, build and packaging.

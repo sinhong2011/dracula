@@ -46,6 +46,29 @@ test "host input validates Unicode keys, modifiers and composition boundaries" {
     assert input(5, 0.0, 0.0, 0.0, 0.0, 1, 2, bytes) is .Some(.Key { key: .Tab, mods: ui.Mods { shift: true, .. } })
 }
 
+test "ABI 1 wheel events distinguish point deltas, notches and Windows page scrolling" {
+    let bytes = [0u8; 1]
+    let legacy = input(4, 8.0, 9.0, 0.0, 24.0, 0, 0, bytes)
+    assert legacy is .Some(.Wheel { precise: false, notch: false, page: false, phase: .None, momentum_phase: .None, .. })
+    let wheel = input(4, 8.0, 9.0, 120.0, 0.0, 1u32 << 23, 2, bytes)
+    assert wheel is .Some(.Wheel { notch: true, precise: false, page: false, .. })
+    let page = input(4, 8.0, 9.0, 0.0, -175.0, (1u32 << 23) | (1u32 << 24), 0, bytes)
+    assert page is .Some(.Wheel { notch: true, precise: false, page: true, .. })
+    let fraction = input(4, 8.0, 9.0, 0.0, 87.5, (1u32 << 22) | (1u32 << 24), 0, bytes)
+    assert fraction is .Some(.Wheel { notch: false, precise: true, page: true, .. })
+    assert input(4, 8.0, 9.0, 0.0, 1.0, ui.engine.WHEEL_NOTCH | ui.engine.WHEEL_PRECISE, 0, bytes) is .None
+}
+
+test "AppKit wheel flags preserve touch and momentum phases including zero-delta endings" {
+    let bytes = [0u8; 1]
+    let flags = (1u32 << 22) | (5u32 << 16) | (2u32 << 19)
+    let fling = input(4, 8.0, 9.0, -0.25, 0.5, flags, 0, bytes)
+    assert fling is .Some(.Wheel { phase: .Ended, momentum_phase: .Began, precise: true, notch: false, .. })
+    if fling is .Some(.Wheel { dx, dy, .. }) { assert dx == -0.25 && dy == 0.5 }
+    let end = input(4, 8.0, 9.0, 0.0, 0.0, (1u32 << 22) | (5u32 << 19), 0, bytes)
+    assert end is .Some(.Wheel { phase: .None, momentum_phase: .Ended, .. })
+}
+
 test "viewport checks include rounded pixel area and maximum texture side" {
     assert viewport(3840, 2160, 1000)
     assert viewport(2048, 2048, 2000)

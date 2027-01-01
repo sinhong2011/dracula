@@ -1,37 +1,49 @@
 # 安裝 CLI
 
-> 在 Windows x64 或 Apple 晶片的 Mac 上設定 Dracula v0.5.0 和 Blood 0.0.26。
+> 在 Windows x64、Apple 晶片的 Mac 或 Linux x64 上使用 Blood 0.0.30 建置原生 CLI。
 
-兩個平台都需要 [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26)、Git 和 PowerShell 7。請確認能從 `PATH` 找到 `blood`，或將環境變數 `BLOOD_EXE` 設為編譯器的完整路徑。
+安裝 Git 和 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30)，並將兩者加入 `PATH`。以下指令會從 `main` 建置 CLI，並安裝範本、套件和離線文件。請選擇新目錄，若指定的目錄已存在，安裝就會停止。
 
 ## Windows x64
 
-安裝 Visual Studio Build Tools，勾選「使用 C++ 的桌面開發」和 Windows SDK。安裝 LLVM 時，請一併安裝 Clang 和 `lld-link`。在 PowerShell 7 執行以下指令。
+安裝 Visual Studio Build Tools 的「使用 C++ 的桌面開發」工作負載、Windows SDK，以及包含 Clang 和 `lld-link` 的 LLVM。開啟 **x64 Native Tools Command Prompt for VS**。
 
-```powershell
-Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
-./install.ps1
+```text
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula\cli
+blood build dracula_cli.main --release --frozen -o ..\dracula.exe
+cd ..
+.\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
+cd ..
 ```
 
-安裝後開啟新的終端機，讓更新後的 `PATH` 生效。
+如要在新終端機使用 `dracula`，請在 Windows 設定中將 `%LOCALAPPDATA%\DraculaCLI\bin` 加入使用者的 `Path`。
 
-## macOS（Apple 晶片）
+## Apple 晶片的 Mac 與 Linux x64
 
-若尚未安裝 Xcode Command Line Tools，先執行 `xcode-select --install`。接著在終端機執行安裝程式，將 CLI 加入目前 shell 的 `PATH`。
+在 macOS 上，若尚未安裝 Xcode Command Line Tools，請執行 `xcode-select --install`。在 Linux 上，請先[準備 Clang 19 以上版本、wgpu-native 和桌面函式庫](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md)。
 
 ```sh
-curl -fL https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh -o install.sh
-sh ./install.sh
-export PATH="$HOME/.local/bin:$PATH"
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula install --prefix "$HOME/.local/opt/dracula"
+cd ..
+export PATH="$HOME/.local/opt/dracula/bin:$PATH"
 ```
 
-將最後一行加入 shell 設定檔，之後開啟終端機就能直接使用 `dracula`。
+將 `export` 那行加入 shell 設定檔，即可在新終端機使用 CLI。
 
-## 確認安裝結果
+## 驗證安裝
 
 ```sh
-dracula --version
 dracula doctor
+dracula docs --lang zh-Hant
+dracula docs --skill
 ```
 
-第一個指令應該會顯示 `Dracula 0.5.0`。第二個指令會檢查編譯器、Git 和平台工具。若看到 `[fix]`，請依照提示修正後再執行 `dracula doctor`。看到 `Ready` 後，就可以[建立第一個應用程式](https://sinhong2011.github.io/dracula/guide/zh-hant/first-app)。
+確認 `doctor` 找到 Blood 0.0.30。後兩行分別顯示本機元件索引和給 AI 程式設計助理的專案指引。接著可以[建立第一個應用程式](https://sinhong2011.github.io/dracula/guide/zh-hant/first-app)或[接入現有專案](https://sinhong2011.github.io/dracula/guide/zh-hant/adoption)。
+
+若要維護 [v0.5.0](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0) 的應用程式，請參閱該版本的說明。該版 CLI 尚未提供離線文件指令。

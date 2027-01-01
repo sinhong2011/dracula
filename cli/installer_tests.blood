@@ -1,0 +1,64 @@
+namespace dracula_cli
+
+test "installer metadata cannot inject NSIS directives or replace the uninstaller" {
+    assert windows_metadata("Dracula 範例 & Tools", "org.example.app", "1.2.65535")
+    for name in ["Uninstall", "uninstall.temp", "CON", "App $$INSTDIR", "App\n!include", "App\\folder",
+        "App \"name\"", "Bad%", "Danger;", "-wrong", "app."] {
+        assert !windows_metadata(name, "app.dracula.example", "1.0.0")
+    }
+    for id in ["app", "COM1.bad", "bad/name", "app..test", "app.\"test", "org.example.", "app.invalid$$"] {
+        assert !windows_metadata("Notes", id, "1.0.0")
+    }
+    for version in ["01.0.1", "1.2", "1.2.3.4", "1.2.65536", "1.0.0\n"] {
+        assert !windows_metadata("Notes", "app.dracula.example", version)
+    }
+    let script = nsis_template()
+    assert script.contains("RequestExecutionLevel user")
+    assert script.contains("DraculaInstallerVersion")
+    assert script.contains("ManagedFiles Restore")
+    assert script.contains("WriteUninstaller")
+    assert !script.contains("/r *")
+}
+
+test "Debian dependencies reject malformed records and include the Vulkan loader once" {
+    assert installer_dependencies("shlibs:Depends=libc6 (>= 2.34), libgcc-s1\n") ==
+        "libc6 (>= 2.34), libgcc-s1, libvulkan1"
+    assert installer_dependencies("shlibs:Depends=libvulkan1 (>= 1.1), libc6") == "libvulkan1 (>= 1.1), libc6"
+    assert installer_dependencies("shlibs:Depends=libvulkan11") == "libvulkan11, libvulkan1"
+    assert installer_dependencies("shlibs:Depends=libc6\nshlibs:Depends=libstdc++6").is_empty()
+    assert installer_dependencies("shlibs:Depends=libc6; exit 0").is_empty()
+    assert installer_dependencies("").is_empty()
+}
+
+test "distribution signing checks HTTPS timestamps and Apple notary responses" {
+    assert valid_timestamp("https://example.com:443/path?r=1")
+    for url in ["", "http://example.com", "https://user:pass@example.com", "https://example.com/#next",
+        "https://example.com:65536", "https:///empty", "https://example.com\\alternate", "https://x\n"] {
+        assert !valid_timestamp(url)
+    }
+    assert signing_label("Dracula Team (TEST)")
+    assert !signing_label("-flag")
+    assert !signing_label("Name\nBad")
+    assert notary_accepted(r#"{"status":"Accepted","id":"sample","message":"ok"}"#)
+    for reply in ["{}", r#"{"id":"a","status":"Invalid"}"#, r#"{"status":"Accepted"}"#,
+        r#"{"status":"Accepted","id":"   "}"#, r#"{"id":"a","status":"In Progress"}"#] {
+        assert !notary_accepted(reply)
+    }
+}
+
+test "installer publish restores all files when the last checksum is missing" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        std.sys.Fs.make_dir_all("dist/stage")?
+        for name in ["app.zip", "app.zip.sha256", "app.dmg", "app.dmg.sha256"] {
+            std.sys.Fs.write("dist/$name", std.bytes.of_str("old $name"))?
+            if name != "app.dmg.sha256" {
+                std.sys.Fs.write("dist/stage/$name", std.bytes.of_str("new $name"))?
+            }
+        }
+        assert !(try archive_publish("dist", "dist/stage", "app.zip", ["app.dmg"])).is_ok()
+        for name in ["app.zip", "app.zip.sha256", "app.dmg", "app.dmg.sha256"] {
+            assert std.sys.Fs.read_text("dist/$name")? == "old $name"
+        }
+        assert !std.sys.Fs.exists("dist/.dracula-package.lock")?
+    }
+}

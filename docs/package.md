@@ -4,6 +4,8 @@
 
 Use this route if you already have a Blood app and want Blood to manage updates in `package.lock`. Choose either a Git dependency or a local copy of `pkg/dracula` in a workspace. Adding both gives Blood two packages with the same name.
 
+The Git dependency below pins Dracula v0.5.0. For the source checkout and Blood 0.0.30, follow the [migration guide](blood-0.0.30.md).
+
 ## Existing desktop app
 
 With Blood 0.0.26, check that your app already declares these UI dependencies. The desktop UI calls native code, and Blood checks permissions in the consuming app.

@@ -147,6 +147,10 @@ small { font-size:13px; line-height:1.4; font-weight:500; color:var(--muted) }
 h3 { margin-top:26px; font-size:19px; font-weight:600; letter-spacing:-.03em }
 .columns { display:grid; grid-template-columns:.95fr 1.05fr; gap:32px }
 .columns>* { min-width:0 }
+@media (min-width:851px) {
+  #install .columns { grid-template-columns:2fr 3fr }
+}
+#installCode { white-space:pre; overflow-x:auto }
 .chapters p,dd,aside { color:var(--muted); font-size:14px; line-height:1.65 }
 .chapters p { margin:14px 0 }
 .columns p:first-child { margin-top:0 }

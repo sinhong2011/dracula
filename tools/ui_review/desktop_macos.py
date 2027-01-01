@@ -8,10 +8,11 @@ import stat
 import native
 
 
-_TRAY_LINK = """        macos: Link {
-            c_sources: ["desktop_macos.m"], c_flags: ["-fobjc-arc"]
-            frameworks: ["AppKit"]
-        }"""
+_TRAY_LINK = """            Link {
+                target: "macos"
+                c_sources: ["desktop_macos.m"], c_flags: ["-fobjc-arc"]
+                frameworks: ["AppKit"]
+            }"""
 
 
 def _source(path: Path) -> None:
@@ -48,11 +49,22 @@ def _menu_manifest(text: str) -> str:
         deps = "    deps: ["
         text = _replace(text, deps, "    ffi: Ffi {\n        symbols: []\n    }\n" + deps)
     symbols = re.findall(r"(?m)^        symbols: \[([^\]\n]*)\]$", text)
-    if len(symbols) != 1 or re.search(r"\bmacos\s*:", text) or "dracula_review_menu" in text:
+    if (len(symbols) != 1 or re.search(r'\b(?:macos\s*:|target\s*:\s*"macos")', text)
+            or "dracula_review_menu" in text):
         raise ValueError("Unsupported Dracula FFI layout for macOS menu review.")
     names = symbols[0].strip().rstrip(",")
     names = (names + ", " if names else "") + '"dracula_review_menu"'
-    return _replace(text, f"        symbols: [{symbols[0]}]", f"        symbols: [{names}]\n{_TRAY_LINK}")
+    marker = f"        symbols: [{symbols[0]}]"
+    replacement = f"        symbols: [{names}]"
+    if re.search(r"\blinks\s*:", text):
+        links = "        links: ["
+        text = _replace(text, links, f"{links}\n{_TRAY_LINK}")
+    elif re.search(r"\b(?:linux|windows)\s*:\s*Link\b", text):
+        # Older vendored manifests cannot mix named platform fields with links.
+        replacement += '\n        macos: Link { c_sources: ["desktop_macos.m"], c_flags: ["-fobjc-arc"], frameworks: ["AppKit"] }'
+    else:
+        replacement += f"\n        links: [\n{_TRAY_LINK}\n        ]"
+    return _replace(text, marker, replacement)
 
 
 def _workspace(project: Path, folder: Path, entry: str) -> tuple[Path, Path]:

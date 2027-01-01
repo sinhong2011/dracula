@@ -1,4 +1,4 @@
-/// Used only by tools/sqlite_smoke.ps1 in a fresh working directory.
+/// Used by tools/desktop_smoke.blood in a fresh working directory.
 namespace sqlite.smoke
 
 fn run() -> u8 needs { dracula.SystemFontHost, ui.WindowHost, dracula.sqlite.Host, dracula.web.Host, dracula.web.AppHost } {

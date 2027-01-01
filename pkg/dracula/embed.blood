@@ -85,6 +85,8 @@ priv fn translate_key(code: u32) -> Option<ui.KeyIn> {
 }
 
 /// Logical coordinates, wheel deltas positive down/right, UTF-8 text.
+/// Wheel events use the spare key field for ui.engine scroll flags, or
+/// zero for a host without input-device information.
 /// The preedit selection is a pair of UTF-8 byte offsets.
 pub fn input(kind: u32, x: f32, y: f32, dx: f32, dy: f32, key: u32, mods: u32, bytes: [u8]) -> Option<ui.Input> {
     for n in [x, y, dx, dy] { if !std.f32.is_finite(n) || n.abs() > 1048576.0 { return .None } }
@@ -93,7 +95,13 @@ pub fn input(kind: u32, x: f32, y: f32, dx: f32, dy: f32, key: u32, mods: u32, b
         1 => .Some(.Move { x, y })
         2 => .Some(.Down { x, y })
         3 => .Some(.Up { x, y })
-        4 => .Some(.Wheel { x, y, dx, dy })
+        4 => {
+            let precise = ui.engine.wheel_precise(key)
+            let notch = ui.engine.wheel_notch(key)
+            if precise && notch { return .None }
+            .Some(.Wheel { x, y, dx, dy, precise, notch, page: ui.engine.wheel_page(key),
+                phase: ui.engine.wheel_phase(key), momentum_phase: ui.engine.wheel_momentum_phase(key) })
+        }
         5 => {
             let .Some(k) = translate_key(key) else { return .None }
             .Some(.Key { key: k, mods: ui.Mods { cmd: (mods & 1) != 0, shift: (mods & 2) != 0,

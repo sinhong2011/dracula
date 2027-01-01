@@ -16,9 +16,11 @@ dracula dev
 
 按兩次 **Add one**，再將語言切換為繁體中文並變更外觀。數字應維持在 **2**，直到你按下「歸零」。
 
+14 個範本都包含 `llms.txt` 和 `.agents/skills/dracula/SKILL.md`。計數器執行期間，可以在另一個終端機執行 `dracula docs --lang zh-Hant`，查閱繁體中文元件索引。
+
 ## 追蹤按鈕訊息
 
-開啟 `app/main.blood`。以下程式碼都已包含在[範本](https://github.com/sinhong2011/dracula/blob/v0.5.0/examples/minimal/main.blood)中。`Model` 儲存數字和語言，`Msg` 列出應用程式能處理的操作。
+開啟 `app/main.blood`。以下程式碼都已包含在[範本](https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood)中。`Model` 儲存數字和語言，`Msg` 列出應用程式能處理的操作。
 
 ```blood
 @derive(Copy)

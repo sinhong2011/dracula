@@ -1,0 +1,50 @@
+namespace dracula_cli
+
+test "only bundled templates and safe desktop project names are accepted" {
+    assert scaffold_example("") == "starter"
+    assert scaffold_example("multi-window") == "multi_window"
+    assert scaffold_example("tray") == "traydemo"
+    assert scaffold_example("../starter").is_empty()
+    assert scaffold_valid_name("我的工具 2")
+    assert scaffold_valid_name("_tool-name")
+    for name in ["", "CON", "lpt1", "com3", "Nul", "../demo", "a\"b", "a\nb", " Demo", "-bad", "bad "] {
+        assert !scaffold_valid_name(name)
+    }
+}
+
+test "package selections track the features used by each template" {
+    let base = scaffold_lock("starter")
+    assert !base.web && !base.tray && !base.watch && !base.sqlite && !base.updates
+    let services = scaffold_lock("services")
+    assert services.web && services.tray && services.watch
+    assert scaffold_lock("sqlite").web && scaffold_lock("sqlite").sqlite
+    assert scaffold_lock("updates").updates && !scaffold_lock("updates").web
+    assert scaffold_lock("traydemo").tray
+    assert scaffold_lock("bridge").web
+}
+
+test "managed files preserve format 1 normalized SHA-256 digests" {
+    let lock = scaffold_lock("updates")
+    let files: Vec<ScaffoldFile> = []
+    scaffold_managed(mut files, mut lock, "pkg/dracula/LICENSE", "abc")
+    let json = std.json.encode(lock)
+    assert json.contains("\"format\":1") && json.contains("\"updates\":true")
+    assert json.contains("\"pkg/dracula/LICENSE\":\"BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD\"")
+    assert scaffold_digest("\u{feff}a\r\nb\r\n") == scaffold_digest("a\nb\n")
+}
+
+test "rename app entries without changing imported packages or shared SQLite data" {
+    let project = ScaffoldApp { name: "abc", example: "sqlite" }
+    let sample = "namespace sqlite.smoke\nfn run() needs { dracula.sqlite.Host } { sqlite.run(sqlite.PAGE) }"
+    let result = scaffold_source(sample, "smoke.blood", project)
+    assert result.contains("namespace app.smoke")
+    assert result.contains("dracula.sqlite.Host") && result.contains("app.run(app.PAGE)")
+    let source = "namespace sqlite\nconst TITLE: str = \"Notes\"\r\nconst DATA_DIR: str = \"DraculaNotes\""
+    let main = scaffold_source(source, "main.blood", project)
+    assert main.contains("const TITLE: str = \"abc\"")
+    assert main.contains("DraculaNotes-abc-ba7816bf8f01cfea")
+    assert scaffold_notes_id("測試") != scaffold_notes_id("測驗")
+    let package = scaffold_source("name: \"sqlite\"\nentry: \"sqlite.main\"\n    caps: []", "package.blood", project)
+    assert package.contains("name: \"app\"") && package.contains("\"app.main\"")
+    assert package.contains("product: \"abc\", description: \"abc\"")
+}

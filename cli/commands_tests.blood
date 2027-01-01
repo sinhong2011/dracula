@@ -1,0 +1,31 @@
+namespace dracula_cli
+
+test "native commands retain package scopes and literal project paths" {
+    let .Some(o) = parse_options("test", ["app", "--vm", "-k", "pause & resume", "--project", "a b"]) else { assert false; return }
+    assert o.scope == "app" && o.project == "a b" && o.filter == "pause & resume" && o.vm
+    assert parse_options("check", ["--project"]) is .None
+    assert parse_options("build", ["--json"]) is .None
+    assert parse_options("test", ["-k", "-x"]) is .None
+    assert parse_options("new", ["--offline","Example","--template","updates"]) is .Some(new_app) && new_app.template == "updates"
+    assert parse_options("check", ["app", "other"]) is .None
+    assert parse_options("stats", ["-p", "Local Notes", "--json"]) is .Some(stats) && stats.json
+    assert parse_options("stats", ["--linker", "clang"]) is .None
+    assert parse_options("stats", ["--release"]) is .None
+    assert parse_options("stats", ["--offline"]) is .None
+}
+
+test "portable package dispatch never downgrades signing or installer requests" {
+    assert parse_options("package",["--notarize"]) is .None
+    let .Some(o) = parse_options("package",["--installer","--sign","--updates","--notarize"]) else { assert false; return }
+    assert o.installer && o.sign && o.updates && o.notarize
+    assert parse_options("build",["--sign"]) is .None
+    assert supported("new") && supported("package") && supported("embed")
+    assert !supported("unknown")
+}
+
+test "only a manifest field provides the app entry" {
+    let src = "// entry: \"wrong.main\"\r\n  entry: \"prefix.demo.main\"\r\nversion: \"2.2.0\"\n"
+    assert manifest_value(src, "entry") == "prefix.demo.main"
+    assert manifest_value(src, "version") == "2.2.0"
+    assert manifest_value("entry: missing_quotes", "entry").is_empty()
+}

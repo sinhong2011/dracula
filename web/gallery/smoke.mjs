@@ -2,8 +2,20 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { A11Y_FLAG, EDIT_OP, EV, STRIDE } from '../../docs/live/blood/abi.js'
+import { wheelInput } from '../../docs/live/blood/host.js'
 import { openWindow } from '../../docs/live/blood/window.js'
 import { items, groups, locales, release, bloodVersion } from '../../docs/gallery/catalog.js'
+
+// UI_WHEEL_* in Blood 0.0.30. Exercise both axes, fractional points, Shift
+// and the page fraction before handing the event to the Wasm scene.
+const wheel = (deltaMode, deltaX, deltaY, shiftKey = false) =>
+  wheelInput({ deltaMode, deltaX, deltaY, shiftKey }, 640, 320, true)
+assert.deepEqual(wheel(0, -0.25, 1.5), { sx: 4, sy: -24, mods: 1 << 22 })
+assert.deepEqual(wheel(1, 0, -2), { sx: 0, sy: 768, mods: 1 << 23 })
+assert.deepEqual(wheel(2, 0, 1), { sx: 0, sy: -4480, mods: (1 << 23) | (1 << 24) })
+assert.deepEqual(wheel(2, 0, 1, true), { sx: -8960, sy: 0, mods: (1 << 23) | (1 << 24) | 2 })
+assert.equal(wheel(0, 0, 0), null)
+assert.equal(wheel(1, NaN, 1, true), null)
 
 assert.deepEqual(items.map(i => i.id), [
   'button', 'switch', 'segmented', 'slider', 'field', 'sparkline', 'bars', 'ring',

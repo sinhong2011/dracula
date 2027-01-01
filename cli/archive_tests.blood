@@ -1,0 +1,48 @@
+namespace dracula_cli
+
+test "native archive validates names, versions and bundle identifiers" {
+    for name in ["", ".", "..", "../file", "\\bad", "/bad", "file:name", "-c", "name ", "x\n", "con", "NuL.exe"] {
+        assert !archive_name_ok(name)
+    }
+    assert archive_name_ok("Gallery & Tools") && archive_name_ok("範例工具")
+    for version in ["", "1.0", "1.0.0-next", "1.2.", "1.2.3/4", "x.y.z"] {
+        assert !archive_version_ok(version)
+    }
+    assert archive_version_ok("0.1.12")
+    assert archive_identifier("My  App", "", false) == "app.dracula.my-app"
+    assert archive_identifier("範例工具", "org.Example.App", false) == "org.Example.App"
+    assert archive_identifier("範例工具", "org.Example.App", true) == "org.example.app"
+    for id in ["app", "..", ".id", "org..app", "org/app", "org.-name", "org.app.", "org.app#"] {
+        assert archive_identifier("App", id, false).is_empty()
+    }
+    let plist = archive_plist("Tools & Docs", "org.example.app", "2.0.1")
+    assert plist.contains("<string>Tools &amp; Docs</string>") && plist.contains("<string>2.0.1</string>")
+}
+
+test "native archive streams the full file into a SHA-256 sidecar" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.write("fixture", std.bytes.of_str("abc"))?
+        assert archive_hash("fixture")? == std.enc.hex_32(std.crypto.sha256(std.bytes.of_str("abc").view_of()))
+        let long = "0123456789abcdef".repeat(16384)
+        std.sys.Fs.write("fixture", std.bytes.of_str(long))?
+        assert archive_hash("fixture")? == std.enc.hex_32(std.crypto.sha256(std.bytes.of_str(long).view_of()))
+    }
+}
+
+test "native archive restores the previous pair after a failed publish" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        std.sys.Fs.make_dir_all("dist/staging")?
+        std.sys.Fs.write("dist/app.zip", std.bytes.of_str("old"))?
+        std.sys.Fs.write("dist/app.zip.sha256", std.bytes.of_str("prior hash"))?
+        std.sys.Fs.write("dist/staging/app.zip", std.bytes.of_str("new"))?
+        assert !(try archive_publish("dist", "dist/staging", "app.zip")).is_ok()
+        assert std.sys.Fs.read_text("dist/app.zip")? == "old"
+        assert std.sys.Fs.read_text("dist/app.zip.sha256")? == "prior hash"
+        assert !std.sys.Fs.exists("dist/.dracula-package.lock")?
+        std.sys.Fs.write("dist/staging/app.zip", std.bytes.of_str("new"))?
+        std.sys.Fs.write("dist/staging/app.zip.sha256", std.bytes.of_str("new hash"))?
+        archive_publish("dist", "dist/staging", "app.zip")?
+        assert std.sys.Fs.read_text("dist/app.zip")? == "new"
+        assert std.sys.Fs.read_text("dist/app.zip.sha256")? == "new hash"
+    }
+}

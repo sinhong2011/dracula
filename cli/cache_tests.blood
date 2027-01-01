@@ -1,0 +1,50 @@
+namespace dracula_cli
+
+test "cache stats distinguish pinned stores, shared usage and named slots" {
+    provide { std.sys.Env.Test, std.sys.MemFs, std.sys.Stdio.Capture } {
+        let workspace = if std.path.host_flavor() is .Windows { "C:\\app" } else { "/app" }
+        let root = if std.path.host_flavor() is .Windows { "C:\\cache" } else { "/cache" }
+        std.sys.Env.Test.set("BLOOD_CACHE_DIR", root)
+        std.sys.Env.Test.set("BLOOD_DB", "other")
+        std.sys.Env.Test.set("BLOOD_OBJ_CACHE", "off")
+        let ws = cli_join(cli_join(root, "v1"), "ws")
+        let owner = cli_join(ws, "0123456789abcdef0123456789abcdef")
+        let named = cli_join(ws, "0123456789abcdef0123456789abcdea")
+        let path = std.json.encode(workspace)
+        let origin = "{\"version\":1,\"kind\":0,\"slot\":null,\"physical_path\":$path}"
+        for dir in [owner.clone(), named.clone()] {
+            std.sys.Fs.make_dir_all(cli_join(dir, "f52"))?
+            std.sys.Fs.write(cli_join(cli_join(dir, "f52"), "store"), b"one")?
+        }
+        std.sys.Fs.make_dir_all(cli_join(owner, "f43"))?
+        std.sys.Fs.write(cli_join(cli_join(owner, "f43"), "store"), b"old")?
+        std.sys.Fs.write(cli_join(owner, "origin"), std.bytes.of_str(origin))?
+        std.sys.Fs.write(cli_join(named, "origin"), std.bytes.of_str(origin.replace("null", "\"named\"")))?
+        let library = cli_join(root, "k2-std")
+        std.sys.Fs.make_dir_all(library)?
+        std.sys.Fs.write(cli_join(library, "entry"), b"abcd")?
+        assert native_cache_stats(workspace, true)? == 0
+        let text = std.sys.Stdio.Capture.stdout_text()?
+        let result = std.json.decode<CacheStats>(text)?
+        assert result.current.stores == 1 && result.current.files == 1 && result.current.bytes == 3
+        assert result.workspaces.files == 5 && result.objects.path.is_empty()
+        assert result.standard_library.bytes == 4 && result.database_override == .Some("other")
+    }
+}
+
+test "cache stats validate override paths and exclude links" {
+    provide { std.sys.Env.Test, std.sys.MemFs } {
+        let invalid: Option<str> = try cache_path("relative", "workspace")
+        assert invalid.is_none()
+        assert !cache_slot("ABCDEF0123456789abcdef0123456789")
+        assert !cache_slot("0123456789abcdef")
+        std.sys.Fs.make_dir_all("data")?
+        std.sys.Fs.make_dir_all("other")?
+        std.sys.Fs.write("other/file", b"abc")?
+        std.sys.Fs.symlink("../other", "data/link")?
+        std.sys.Fs.symlink("../other/file", "data/file")?
+        assert cache_measure("data")?.files == 0
+        assert !(try cache_measure("data/link")).is_ok()
+        assert cache_measure("absent")?.bytes == 0
+    }
+}

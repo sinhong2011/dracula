@@ -1,4 +1,4 @@
-/// Test entry only. tools/services_smoke.ps1 changes a disposable notes.txt
+/// Test entry only. tools/desktop_smoke.blood changes a disposable notes.txt
 /// beside the unpacked application. The normal entry does not run this script.
 namespace services.smoke
 

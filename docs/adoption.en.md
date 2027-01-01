@@ -6,14 +6,14 @@
 
 ## 1. Configure the app
 
-These examples use PowerShell 7, Blood 0.0.26, and an existing app at `../MyApp` relative to the Dracula checkout. The CLI expects `package.blood` and `workspace.blood` together at the app root. If your app lives in a workspace subdirectory, copy [pkg/dracula](../pkg/dracula) into the workspace manually and manage updates there.
+These examples use the [native CLI](blood-0.0.30.md), Blood 0.0.30 and an existing app named `MyApp`. The CLI expects `package.blood` and `workspace.blood` together at the app root. If your app lives in a workspace subdirectory, copy [pkg/dracula](../pkg/dracula) into the workspace manually and manage updates there.
 
 Add `pkg/dracula` to `MyApp/workspace.blood`, keeping any existing members. For a single root package, use this layout.
 
 ```blood
 Workspace {
     members: [".", "pkg/dracula"]
-    toolchain: "0.0.26"
+    toolchain: "0.0.30"
 }
 ```
 
@@ -25,22 +25,21 @@ Dep { name: "ui.app", source: .Blood, allow_ffi: true }
 Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
 ```
 
-**Optional Windows tray and macOS menu bar support** requires the `pkg/dracula_tray` workspace member and the `dracula.tray` dependency from the [tray demo manifest](../examples/traydemo/package.blood). Append `-Tray` to the adoption command below.
+**Optional Windows tray and macOS menu bar support** requires the `pkg/dracula_tray` workspace member and the `dracula.tray` dependency from the [tray demo manifest](../examples/traydemo/package.blood). Append `--tray` to the adoption command below.
 
 ## 2. Install and verify
 
-Run this once from the **Dracula checkout**.
+Run this once from the **MyApp directory**. The dot selects the current workspace.
 
-```powershell
-./dracula.ps1 adopt ../MyApp
+```sh
+dracula adopt .
 ```
 
-The [installer](../tools/packages.ps1) adds the selected packages under `pkg/` and records their file hashes in `dracula.lock`. It stops if a target package or `dracula.lock` already exists. Your manifests and Blood lockfile stay untouched.
+The [installer](../cli/vendor.blood) adds the selected packages under `pkg/` and records their file hashes in `dracula.lock`. It stops if a target package or `dracula.lock` already exists. Your manifests and Blood lockfile stay untouched.
 
-Build any native dependencies as usual. Then switch to the **app directory**, refresh Blood dependencies, and run the checks.
+For coding agents, optionally run `dracula skills install` to add `.agents/skills/dracula/SKILL.md` and `llms.txt`. This preserves existing files. Build native dependencies as usual, then refresh Blood dependencies and run the checks in the same directory.
 
-```powershell
-Set-Location -LiteralPath ../MyApp
+```sh
 blood pkg lock
 blood pkg fetch
 blood check --frozen
@@ -57,12 +56,12 @@ Review the `package.lock` changes and run your normal release build. Commit the 
 
 ## Update Dracula later
 
-From the **Dracula checkout** at the version you want, run the following command.
+Install the CLI version you want and run the following command in **MyApp**. It uses the framework sources bundled with that CLI.
 
-```powershell
-./dracula.ps1 sync ../MyApp
+```sh
+dracula sync .
 ```
 
-On `main`, use `./dracula.ps1 add watch --project ../MyApp` or `./dracula.ps1 add web --project ../MyApp` from the framework checkout to add [service packages](services.md) after adoption. The installer updates the workspace and app manifest. When upgrading a workspace with an existing tray or WebView, sync all managed packages together so the adapters and core registry match.
+On `main`, use `dracula add watch` or `dracula add web` in the app directory to add [service packages](services.md) after adoption. The installer updates the workspace and app manifest. When upgrading a workspace with an existing tray or WebView, sync all managed packages together so the adapters and core registry match.
 
 `sync` reads the tray, web and watch choices from `dracula.lock` and updates only the managed packages and that lockfile. If it reports local edits or removed files, review the differences before retrying. When dependencies change, run `blood pkg lock` and `blood pkg fetch` in the app again. Review the lockfile and repeat the checks after each update.

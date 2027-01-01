@@ -1,0 +1,74 @@
+namespace dracula_cli
+
+test "doctor checks the Blood 0.0.30 Clang floor and Linux UI requirements" {
+    assert clang_supported("Apple clang version 17.0.0 (clang-1700)", .MacArm64)
+    assert !clang_supported("Apple clang version 16.0.0", .MacArm64)
+    assert !clang_supported("clang version 17.0.6", .MacArm64)
+    assert clang_supported("clang version 18.1.0", .MacArm64)
+    assert clang_supported("clang version 16.0.6", .Other)
+    assert !clang_supported("Ubuntu clang version 18.1.0", .Linux)
+    assert clang_supported("Debian clang version 19.1.7", .Linux)
+    assert !clang_supported("invalid banner", .Other)
+}
+
+test "toolchain Windows setup accepts only one local installation directory" {
+    assert vs_root("C:\\Program Files (x86)\\Microsoft Visual Studio")
+    assert vs_root("D:\\Dev & 工具")
+    assert !vs_root("C:relative")
+    assert !vs_root("\\\\server\\share")
+    assert !vs_root("C:\\tools\nsecond")
+    assert !vs_root("C:\\tools;C:\\second")
+    assert !vs_root("C:\\tools\"")
+}
+
+test "toolchain decodes cmd Unicode output including surrogate pairs" {
+    let data: Vec<u8> = [65, 0, 45, 78, 62, 216, 135, 221, 13, 0, 10, 0]
+    assert vs_decode(data.view_of())? == "A中🦇\r\n"
+}
+
+test "toolchain requires an x64 prompt with headers and libraries" {
+    let env = std.sys.EnvMap.empty_in(.AsciiFold)
+    assert !vs_ready(env)
+    env = std.sys.EnvMap.set(move env, "vscmd_arg_tgt_arch", "X64")?
+    env = std.sys.EnvMap.set(move env, "include", "headers")?
+    assert !vs_ready(env)
+    env = std.sys.EnvMap.set(move env, "LIB", "libs")?
+    assert vs_ready(env)
+    env = std.sys.EnvMap.set(move env, "VSCMD_ARG_TGT_ARCH", "x86")?
+    assert !vs_ready(env)
+}
+
+test "toolchain merges SDK paths while preserving caller environment" {
+    let env = std.sys.EnvMap.empty_in(.AsciiFold)
+    env = std.sys.EnvMap.set(move env, "Path", "D:\\custom=tests & more")?
+    env = std.sys.EnvMap.set(move env, "LIB", "D:\\custom")?
+    env = std.sys.EnvMap.set(move env, "TEMP", "D:\\temp")?
+    let output = "noise\r\n=C:=C:\\folder\r\nPath=C:\\VS;C:\\boot\r\ninclude=C:\\頭\r\nLIB=C:\\SDK\r\nvscmd_arg_tgt_arch=x64\r\nTEMP=C:\\other\r\n"
+    let merged = vs_merge(move env, output, "C:\\boot")?
+    assert vs_ready(merged)
+    assert merged.get("PATH") == .Some("C:\\VS;D:\\custom=tests & more")
+    assert merged.get("INCLUDE") == .Some("C:\\頭")
+    assert merged.get("LIB") == .Some("C:\\SDK;D:\\custom")
+    assert merged.get("TEMP") == .Some("D:\\temp")
+    assert toolchain_env([]) is .None
+    assert toolchain_env(["PATH=D:\\SDK"]) is .Some(_)
+}
+
+test "toolchain orders SDKs numerically and rejects malformed IDs" {
+    let old = vs_version("10.0.9999.0", 4) ?? 0
+    let recent = vs_version("10.0.10000.0", 4) ?? 0
+    assert old > 0 && recent > old
+    assert vs_version("14.44.35207", 3) is .Some(_)
+    assert vs_version("14..35207", 3) is .None
+    assert vs_version("../tool", 3) is .None
+    assert vs_version("10.0.99999.0", 4) is .None
+    assert vs_version("10.0.9999.0-preview", 4) is .None
+}
+
+test "toolchain refuses an incomplete SDK overlay even with stale caller paths" {
+    let env = std.sys.EnvMap.empty_in(.AsciiFold)
+    env = std.sys.EnvMap.set(move env, "LIB", "D:\\x86")?
+    let output = "PATH=C:\\VS\nINCLUDE=C:\\SDK\nVSCMD_ARG_TGT_ARCH=x64\n"
+    let merged = vs_merge(move env, output, "")?
+    assert !vs_ready(merged)
+}

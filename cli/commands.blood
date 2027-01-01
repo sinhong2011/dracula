@@ -1,0 +1,309 @@
+/// Desktop commands run the compiler directly. Never evaluate a caller's
+/// project scripts or interpolate its arguments into a command string.
+namespace dracula_cli
+
+const BLOOD_VERSION: str = "0.0.30"
+
+struct Options {
+    project: str = ""
+    template: str = ""
+    example: str = ""
+    release: bool = false
+    offline: bool = false
+    run: bool = false
+    profile: bool = false
+    json: bool = false
+    linker: str = ""
+    scope: str = ""
+    filter: str = ""
+    vm: bool = false
+    sign: bool = false
+    notarize: bool = false
+    installer: bool = false
+    updates: bool = false
+}
+
+fn parse_options(action: str, args: Vec<str>) -> Option<Options> {
+    let o = Options {}
+    let i = 0u64
+    while i < args.len() {
+        let a = args[i]
+        i += 1
+        if action == "stats" && a != "--project" && a != "-p" && a != "--json" { return .None }
+        if a == "--project" || a == "-p" || a == "--template" || a == "--linker" || a == "-k" || a == "--example" {
+            if i >= args.len() || args[i].is_empty() || args[i].starts_with("-") { return .None }
+            let value = args[i]
+            if a == "--template" && action == "new" && o.template.is_empty() { o.template = value.clone() }
+            else if a == "--example" && o.example.is_empty() && (action == "package" || action == "build" || action == "run") &&
+                (value == "starter" || value == "gallery" || value == "traydemo") { o.example = value.clone() }
+            else if a == "-k" && action == "test" && o.filter.is_empty() { o.filter = value.clone() }
+            else if a == "--linker" && o.linker.is_empty() && (value == "auto" || value == "clang") { o.linker = value.clone() }
+            else if (a == "--project" || a == "-p") && action != "new" && o.project.is_empty() { o.project = value.clone() }
+            else { return .None }
+            i += 1
+        } else if a == "--offline" { o.offline = true }
+        else if action == "package" && a == "--sign" { o.sign = true }
+        else if action == "package" && a == "--notarize" { o.notarize = true }
+        else if action == "package" && a == "--installer" { o.installer = true }
+        else if action == "package" && a == "--updates" { o.updates = true }
+        else if action == "new" && (a == "--tray" || a == "-Tray") && o.template.is_empty() { o.template = "tray" }
+        else if (action == "build" || action == "run" || action == "package") && (a == "--tray" || a == "-Tray") && o.example.is_empty() { o.example = "traydemo" }
+        else if a == "--release" && action != "new" { o.release = true }
+        else if a == "--profile" && action == "build" { o.profile = true }
+        else if a == "--vm" && action == "test" { o.vm = true }
+        else if (action == "test" || action == "check") && o.scope.is_empty() && !a.starts_with("-") { o.scope = a.clone() }
+        else if a == "--json" && (action == "build" || action == "stats") { o.json = true }
+        else if a == "--run" && action == "new" { o.run = true }
+        else if action == "new" && o.project.is_empty() && !a.starts_with("-") { o.project = a.clone() }
+        else { return .None }
+    }
+    if (action == "new" && o.project.is_empty()) || (action == "build" && o.json && !o.profile) ||
+        (o.notarize && !o.sign) || (!o.example.is_empty() && !o.project.is_empty()) { return .None }
+    .Some(move o)
+}
+
+fn supported(action: str) -> bool {
+    match action {
+        "new" | "package" | "build" | "embed" | "doctor" | "fetch" | "check" | "lint" | "test" | "run" | "gallery" | "preview" => true
+        _ => false
+    }
+}
+
+fn cli_join(root: str, child: str) -> str {
+    std.path.join_in(std.path.host_flavor(), root, child)
+}
+
+fn workspace_dir(project: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let dir = std.sys.Fs.resolve(if project.is_empty() { "." } else { project })?
+    while !std.sys.Fs.exists(cli_join(dir, "workspace.blood"))? {
+        if !project.is_empty() { return "" }
+        let parent = std.path.parent_in(std.path.host_flavor(), dir) ?? ""
+        if parent.is_empty() || parent == dir { return "" }
+        dir = move parent
+    }
+    move dir
+}
+
+fn manifest_value(text: str, field: str) -> str {
+    for line in text.split("\n") {
+        let .Some(pair) = (try std.text.split_once(line, ":")).ok() else { continue }
+        if pair.before.trim() != field { continue }
+        let rest = pair.after.trim()
+        if !rest.starts_with("\"") { return "" }
+        let .Some(end) = (try std.text.split_once(rest[1..rest.len()], "\"")).ok() else { return "" }
+        return end.before.clone()
+    }
+    ""
+}
+
+// Pin the child toolchain even if invoked from a checkout pinned to an
+// older compiler. A nested Blood invocation must not download a different SDK.
+fn child_settings(values: Vec<str>, linker: str) -> Vec<str>
+    needs { std.sys.Env } fails { std.Malformed } {
+    let key = if std.os.target() is .Windows { "BLOOD_WIN_DIRECT_LLD" } else { "BLOOD_DIRECT_LD" }
+    let out: Vec<str> = []
+    if values.is_empty() {
+        for item in std.sys.Env.snapshot().entries_bytes() {
+            let name = std.text.from_utf8_slice(item.key.view_of())?
+            if name == "BLOOD_TOOLCHAIN" || (linker == "clang" && name == key) { continue }
+            let value = std.text.from_utf8_slice(item.value.view_of())?
+            out.push("$name=$value")
+        }
+    } else {
+        for item in values {
+            let .Some(pair) = (try std.text.split_once(item, "=")).ok() else { continue }
+            if std.text.eq_ignore_ascii_case(pair.before, "BLOOD_TOOLCHAIN") { continue }
+            if linker == "clang" && std.text.eq_ignore_ascii_case(pair.before, key) { continue }
+            out.push(item.clone())
+        }
+    }
+    out.push("BLOOD_TOOLCHAIN=local")
+    if linker == "clang" { out.push("$key=0") }
+    move out
+}
+
+fn native_exec(exe: str, move args: Vec<str>, cwd: str, env: Vec<str>) -> u8
+    needs { std.sys.Process } fails { std.sys.IoError } {
+    let result = std.sys.Process.run_status(std.sys.Command {
+        program: exe.clone(), args: move args, cwd: cwd.clone(), env: toolchain_env(env),
+        stdout: .Inherit, stderr: .Inherit, timeout_ns: 0u64
+    })?
+    exit_status(result.status)
+}
+
+fn native_compiler() -> Option<str> needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio }
+    fails { std.sys.IoError, std.Malformed } {
+    let path = std.sys.Env.var("BLOOD_EXE") ?? ""
+    if path.is_empty() && std.os.target() is .Windows {
+        let local = std.sys.Env.var("LOCALAPPDATA") ?? ""
+        let candidate = cli_join(local, "Programs/Blood-$BLOOD_VERSION/bin/blood.exe")
+        if !local.is_empty() && std.sys.Fs.exists(candidate)? { path = move candidate }
+    }
+    if path.is_empty() { path = std.sys.which("blood", .BinaryOnly) ?? "" }
+    if !path.is_empty() {
+        let full = std.sys.Fs.resolve(path)?
+        let result = std.sys.Process.run_status(std.sys.Command {
+            program: full.clone(), args: ["--version"], cwd: "", env: .Some(child_settings([], "")?), stdout: .Capture, stderr: .Capture, timeout_ns: 15000000000u64
+        })?
+        if result.status is .Code { code: 0u8 } && result.stdout.starts_with("blood $BLOOD_VERSION ") {
+            return .Some(move full)
+        }
+    }
+    std.sys.Stdio.eprintln("Install Blood $BLOOD_VERSION or set BLOOD_EXE to its executable.")
+    .None
+}
+
+@derive(std.Json)
+struct StageMetrics {
+    stage: str
+    exclusive_ns: u64
+    calls: u64
+    hits: u64
+    misses: u64
+}
+
+@derive(std.Json)
+struct CompileMetrics {
+    wall_ns: u64
+    stages: Vec<StageMetrics>
+}
+
+fn report_profile(profile: str, report: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let metrics = std.json.decode<CompileMetrics>(profile) catch {
+        std.json.Bad { .. } => { std.sys.Stdio.write_out("Profile saved to $report\n")?; return }
+    }
+    let ms = metrics.wall_ns / 1000000
+    std.sys.Stdio.write_out("Blood ${ms} ms\n")?
+    for stage in metrics.stages {
+        if stage.calls > 0 && has_flag(["check", "emit", "clang", "lib_llvm", "link"], stage.stage) {
+            let elapsed = stage.exclusive_ns / 1000000
+            std.sys.Stdio.write_out("  ${stage.stage}  $elapsed ms  ${stage.hits} hits  ${stage.misses} misses\n")?
+        }
+    }
+    std.sys.Stdio.write_out("Profile saved to $report\n")?
+}
+
+fn native_profile(exe: str, move args: Vec<str>, cwd: str, env: Vec<str>, mut profile: str, json: bool) -> u8
+    needs { std.sys.Stdio, std.sys.Process } fails { std.sys.IoError } {
+    args.push("--self-profile-json")
+    let result = std.sys.Process.run_status(std.sys.Command {
+        program: exe.clone(), args: move args, cwd: cwd.clone(), env: toolchain_env(env),
+        stdout: .Capture, stderr: .Capture, timeout_ns: 0u64
+    })?
+    for text in [result.stdout, result.stderr] {
+        for raw in text.split("\n") {
+            let line = raw.trim()
+            if line.starts_with("{\"profile\":") { profile = line.clone() }
+            else if !line.is_empty() && !(json && line.starts_with("ok: built")) { std.sys.Stdio.eprintln(line) }
+        }
+    }
+    let code = exit_status(result.status)
+    if code != 0 { return code }
+    if profile.is_empty() { std.sys.Stdio.eprintln("Missing Blood compiler profile."); return 1u8 }
+
+    0u8
+}
+
+fn native_command(home: str, action: str, args: Vec<str>) -> u8
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let .Some(o) = parse_options(action, args) else {
+        std.sys.Stdio.eprintln("Invalid arguments for dracula $action. See dracula --help.")
+        return 2u8
+    }
+    if action == "new" {
+        let target = std.sys.Fs.resolve(o.project)?
+        if std.text.eq_ignore_ascii_case(o.template,"typescript") {
+            let setup: Vec<str> = ["setup"]
+            if o.offline { setup.push("--offline") }
+            let status = managed_command(home,"frontend",setup)?
+            if status != 0 { return status }
+        }
+        let made = native_new(home, target, o.template)?
+        if made != 0 { return made }
+        let prepared = managed_prepare(home,target,false)
+        if prepared != 0 || (o.offline && !o.run) { return prepared }
+    }
+    let .Some(blood) = native_compiler()? else { return 127u8 }
+    let root = if action == "gallery" || action == "doctor" || !o.example.is_empty() { home.clone() } else { workspace_dir(o.project)? }
+    if root.is_empty() { std.sys.Stdio.eprintln("No workspace.blood found. Run dracula new or use --project DIR."); return 1u8 }
+    if action == "fetch" || (!o.offline && (action == "new" || action == "gallery")) {
+        let code = native_exec(blood, ["pkg", "fetch"], root, child_settings([], "")?)?
+        if code != 0 || action == "fetch" || (action == "new" && !o.run) { return code }
+    }
+    let .Some(settings) = native_toolchain()? else { return 1u8 }
+    let env = child_settings(settings, o.linker)?
+    if action == "doctor" {
+        std.sys.Stdio.write_out("Blood $BLOOD_VERSION  $blood\nDracula  $home\n")?
+        if !doctor_clang(env)? { return 1u8 }
+        return 0u8
+    }
+    let check_only = action == "check" || action == "lint" || action == "test" || action == "embed"
+    if action != "new" {
+        let prepared = managed_prepare(home,root,check_only)
+        if prepared != 0 { return prepared }
+    }
+    if action == "embed" { return native_embed(home,root,blood,env,o.release)? }
+    let mode = if o.release || action == "package" { "--release" } else { "--dev" }
+    if action == "check" || action == "lint" || action == "test" {
+        let request: Vec<str> = [action.clone(), "--frozen"]
+        if !o.scope.is_empty() { request.push(o.scope.clone()) }
+        if action == "test" {
+            request.push("--engine")
+            request.push(if o.vm { "vm" } else { "native" })
+            request.push(mode)
+            if !o.filter.is_empty() { request.push("-k"); request.push(o.filter.clone()) }
+        }
+        return native_exec(blood, move request, root, env)?
+    }
+    let flavor = std.path.host_flavor()
+    let name = std.path.file_name_in(flavor, root) ?? ""
+    let src = cli_join(root,"app")
+    if !std.sys.Fs.exists(cli_join(src, "package.blood"))? {
+        if std.sys.Fs.exists(cli_join(root, "package.blood"))? { src = root.clone() }
+        else {
+            name = if action == "gallery" { "gallery" } else if !o.example.is_empty() { o.example.clone() } else { "starter" }
+            src = cli_join(root, "examples/$name")
+        }
+    }
+    let manifest = std.sys.Fs.read_text(cli_join(src, "package.blood"))?
+    let entry = manifest_value(manifest, "entry")
+    if !entry.ends_with(".main") || entry.starts_with("-") { std.sys.Stdio.eprintln("Expected an app entry ending in .main."); return 1u8 }
+    let dist = cli_join(root, "dist")
+    std.sys.Fs.make_dir_all(dist)?
+    if !(std.sys.Fs.lstat(dist)?.kind is .Dir) { std.sys.Stdio.eprintln("Invalid dist directory."); return 1u8 }
+    if action == "preview" {
+        if !std.sys.Fs.exists(cli_join(src, "preview.blood"))? { std.sys.Stdio.eprintln("No preview.blood in $src."); return 1u8 }
+        entry = entry.replace(".main", ".preview.main")
+        name = "$name-preview"
+    }
+    // A failed signer, notary or installer must leave the previous executable
+    // and its loader intact, including when the old app is still running.
+    let build_dir = if action == "package" { package_build_dir(dist, o)? } else { dist.clone() }
+    defer { if action == "package" { archive_clean(build_dir) } }
+    let web = manifest.contains("\"dracula.web\"")
+    if web && std.os.target() is .Windows {
+        let .Some(next) = native_webview(move env, build_dir, o.offline)? else { return 1u8 }
+        env = move next
+    }
+    let suffix = exe_suffix(flavor)
+    let output = cli_join(build_dir, "$name$suffix")
+    let build: Vec<str> = ["build", entry, "--frozen", mode, "-o", output.clone()]
+    let profile = ""
+    let code = if o.profile { native_profile(blood, move build, root, env, mut profile, o.json)? }
+        else { native_exec(blood, move build, root, env)? }
+    if code != 0 { return code }
+    if std.os.target() is .Windows && action != "preview" {
+        let .Some(edit) = toolchain_program(env, "editbin.exe") else { std.sys.Stdio.eprintln("Missing Visual Studio editbin.exe."); return 1u8 }
+        let status = native_exec(edit, ["/NOLOGO", "/SUBSYSTEM:WINDOWS", output.clone()], root, env)?
+        if status != 0 { return status }
+    }
+    if action == "package" { return native_package(home, root, ArchiveInput { binary: output.clone(), name: name.clone(), version: manifest_value(manifest, "version") }, web, o)? }
+    if o.profile {
+        let report = cli_join(dist, "$name.profile.json")
+        std.sys.Fs.write_atomic(report, std.bytes.of_str("$profile\n"))?
+        if o.json { std.sys.Stdio.write_out("$profile\n")? }
+        else { report_profile(profile, report)? }
+    }
+    if action == "build" { return 0u8 }
+    native_exec(output, [], dist, [])?
+}

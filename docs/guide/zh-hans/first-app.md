@@ -14,9 +14,11 @@ dracula dev
 
 点击两次 **Add one**，再将语言切换为简体中文并更换主题。数字应保持在 **2**，直到你点击「归零」。
 
+14 个模板都包含 `llms.txt` 和 `.agents/skills/dracula/SKILL.md`。计数器运行时，可以在另一个终端运行 `dracula docs --lang zh-Hans`，查阅简体中文组件索引。
+
 ## 跟踪按钮消息
 
-打开 `app/main.blood`。以下代码都已包含在[模板](https://github.com/sinhong2011/dracula/blob/v0.5.0/examples/minimal/main.blood)中。`Model` 存储数字和语言，`Msg` 列出应用可以处理的操作。
+打开 `app/main.blood`。以下代码都已包含在[模板](https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood)中。`Model` 存储数字和语言，`Msg` 列出应用可以处理的操作。
 
 ```blood
 @derive(Copy)

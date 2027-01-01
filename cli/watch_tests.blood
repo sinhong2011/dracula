@@ -1,0 +1,73 @@
+namespace dracula_cli
+
+test "exclude build and vcs directories and match watched source extensions" {
+    assert is_excluded_dir(".git")
+    assert is_excluded_dir(".blood")
+    assert is_excluded_dir("target")
+    assert is_excluded_dir("DIST")
+    assert is_excluded_dir("node_modules")
+    assert !is_excluded_dir("desktop")
+    assert !is_excluded_dir("pkg")
+
+    assert is_watched_file("main.blood")
+    assert is_watched_file("VIEW.BLOOD")
+    assert is_watched_file("package.lock")
+    assert is_watched_file("raster.h")
+    assert !is_watched_file("notes.txt")
+    assert !is_watched_file("main.blood.tmp")
+}
+
+test "parse native dev arguments" {
+    assert parse_dev_args(["--project"]).invalid
+    assert parse_dev_args(["--typo"]).invalid
+    assert !parse_dev_args(["--offline", "--watch", "--native", "--once"]).invalid
+    let cfg = parse_dev_args([
+        "--project", "desktop",
+        "--watch-dir", "desktop",
+        "--out", "dist/MimoTrip-ui.exe",
+        "--run", "dist/MimoTrip.exe",
+        "--once",
+        "--release",
+    ])
+    assert cfg.project_dir == "desktop"
+    assert cfg.watch_dir == "desktop"
+    assert cfg.out_path == "dist/MimoTrip-ui.exe"
+    assert cfg.run_path == "dist/MimoTrip.exe"
+    assert cfg.once
+    assert cfg.release
+    assert !cfg.no_run
+}
+
+test "detect source edits and ignore excluded directories in MemFs" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("app/pkg")?
+        std.sys.Fs.make_dir_all("app/target")?
+        std.sys.Fs.write("app/main.blood", std.bytes.of_str("fn main() {}"))?
+        std.sys.Fs.write("app/target/noise.blood", std.bytes.of_str("ignored"))?
+
+        let s1 = scan_snapshot(.Posix, "app")
+        assert s1.len() == 1
+        assert !snapshot_changed(s1, scan_snapshot(.Posix, "app"))
+
+        // Noise in excluded directory does not trigger a rebuild.
+        std.sys.Fs.write("app/target/noise.blood", std.bytes.of_str("still ignored"))?
+        assert !snapshot_changed(s1, scan_snapshot(.Posix, "app"))
+
+        // Editing a watched .blood file triggers a rebuild.
+        std.sys.Fs.write("app/main.blood", std.bytes.of_str("fn main() { let x = 1 }"))?
+        let s2 = scan_snapshot(.Posix, "app")
+        assert snapshot_changed(s1, s2)
+
+        // Adding a new .blood file triggers a rebuild.
+        std.sys.Fs.write("app/pkg/view.blood", std.bytes.of_str("fn view() {}"))?
+        let s3 = scan_snapshot(.Posix, "app")
+        assert s3.len() == 2
+        assert snapshot_changed(s2, s3)
+    }
+}
+
+test "format elapsed tenths cleanly" {
+    assert format_tenths(0u64) == "0.0s"
+    assert format_tenths(2_450_000_000u64) == "2.4s"
+    assert format_tenths(12_000_000_000u64) == "12.0s"
+}

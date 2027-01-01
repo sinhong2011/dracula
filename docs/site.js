@@ -4,21 +4,28 @@ import { bindTooltips } from './tooltip.js';
 bindTooltips('.more [aria-label]:not([role="menu"]), .quick button');
 const byId = id => document.getElementById(id);
 const repo = 'https://github.com/sinhong2011/dracula';
-const download = repo + '/releases/download/v0.5.0/';
-const windowsCommand = byId('installCode').textContent;
+const unixCommand = [
+  'git clone ' + repo + '.git',
+  'cd dracula/cli',
+  'blood build dracula_cli.main --release --frozen -o ../dracula',
+  '../dracula install --prefix "$HOME/.local/opt/dracula"',
+  'export PATH="$HOME/.local/opt/dracula/bin:$PATH"',
+  'cd ../..'
+].join('\n');
 const platforms = {
-  windows: ['PowerShell 7', 'install.ps1', windowsCommand, byId('native').textContent, byId('after').textContent],
-  mac: ['Terminal', 'install.sh', 'curl -fL ' + download + 'install.sh -o install.sh\nsh ./install.sh\nexport PATH="$HOME/.local/bin:$PATH"',
-    'Install Xcode Command Line Tools with xcode-select --install. Use a native arm64 shell on Apple silicon.',
-    'The installer links the command in ~/.local/bin. Add that directory to your shell profile to keep it on PATH.']
+  windows: [byId('shell').textContent, byId('installCode').textContent, byId('native').textContent],
+  mac: ['Terminal · Apple silicon', unixCommand,
+    'Install the Xcode Command Line Tools with xcode-select --install. Use a native arm64 terminal.'],
+  linux: ['Terminal · Linux x64', unixCommand,
+    'Install Clang 19 or newer, wgpu-native 29, Vulkan and the desktop development libraries. See the Linux prerequisites below.']
 };
 function chooseOS(os) {
-  const [shell, script, command, native, after] = platforms[os];
+  const [shell, command, native] = platforms[os];
   byId('shell').textContent = shell;
   byId('native').textContent = native;
-  byId('after').textContent = after;
   byId('installCode').textContent = command;
-  byId('review').href = repo + '/blob/v0.5.0/' + script;
+  byId('review').href = os === 'linux' ? repo + '/blob/main/docs/linux.md' : 'guide/installation/';
+  byId('review').textContent = os === 'linux' ? 'Linux prerequisites ↗' : 'Read the installation guide ↗';
   for (const button of document.querySelectorAll('[data-os]')) {
     button.setAttribute('aria-pressed', String(os === button.dataset.os));
   }
@@ -27,6 +34,7 @@ for (const button of document.querySelectorAll('[data-os]')) {
   button.onclick = () => chooseOS(button.dataset.os);
 }
 if (/Macintosh/.test(navigator.userAgent)) chooseOS('mac');
+else if (/Linux x86_64/.test(navigator.userAgent)) chooseOS('linux');
 
 const templates = {
   minimal: ['Counter', 'minimal', 'minimal', byId('detail').textContent],
@@ -34,7 +42,7 @@ const templates = {
   sidebar: ['Journal', 'sidebar', 'sidebar', 'A trail journal with animated navigation and a separate progress value for each trail.'],
   dashboard: ['Focus', 'dashboard', 'dashboard', 'A focus log with a weekly chart and a live progress summary.'],
   'multi-window': ['ColorDesk', 'multi_window', 'multi-window', 'A color picker with a floating panel that shares state with the main window.'],
-  tray: ['MyTimer', 'traydemo', '', 'A localized Windows tray utility. The main branch also supports the macOS menu bar. Click the icon to restore the window or right-click for the menu.']
+  tray: ['MyTimer', 'traydemo', '', 'A localized utility for the Windows tray and macOS menu bar. Click the icon to restore the window or right-click for the menu.']
 };
 const choices = document.querySelectorAll('#choices button');
 for (const button of choices) {

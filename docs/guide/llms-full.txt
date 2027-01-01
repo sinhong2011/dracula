@@ -31,41 +31,53 @@ The [v0.5.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)
 
 # Install the CLI
 
-> Set up Dracula v0.5.0 and Blood 0.0.26 on Windows x64 or Apple silicon.
+> Build the native CLI with Blood 0.0.30 on Windows x64, Apple silicon or Linux x64.
 
-Install [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Git and PowerShell 7 on either platform. Make sure `blood` is on your `PATH` or set `BLOOD_EXE` to the compiler’s full path.
+Install Git and [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30). Put both on `PATH`. The commands below build the CLI from `main` and install a copy of its templates, packages and offline documentation. Choose a new installation directory. The CLI stops if that directory already exists.
 
 ## Windows x64
 
-Install Visual Studio Build Tools with **Desktop development with C++** and the Windows SDK. Install LLVM with Clang and `lld-link`. Run the following commands in PowerShell 7.
+Install Visual Studio Build Tools with **Desktop development with C++**, the Windows SDK and LLVM with Clang and `lld-link`. Open **x64 Native Tools Command Prompt for VS**.
 
-```powershell
-Invoke-WebRequest https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.ps1 -OutFile install.ps1
-./install.ps1
+```text
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula\cli
+blood build dracula_cli.main --release --frozen -o ..\dracula.exe
+cd ..
+.\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\bin;%PATH%"
+cd ..
 ```
 
-Open a new terminal to pick up the updated `PATH`.
+To use `dracula` in new terminals, add `%LOCALAPPDATA%\DraculaCLI\bin` to your user `Path` in Windows settings.
 
-## macOS on Apple silicon
+## macOS on Apple silicon and Linux x64
 
-Install Xcode Command Line Tools with `xcode-select --install` if needed. In Terminal, run the installer and add the CLI to the current shell’s `PATH`.
+On macOS, install Xcode Command Line Tools with `xcode-select --install` if needed. On Linux, first [prepare Clang 19+, wgpu-native and desktop libraries](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md).
 
 ```sh
-curl -fL https://github.com/sinhong2011/dracula/releases/download/v0.5.0/install.sh -o install.sh
-sh ./install.sh
-export PATH="$HOME/.local/bin:$PATH"
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula install --prefix "$HOME/.local/opt/dracula"
+cd ..
+export PATH="$HOME/.local/opt/dracula/bin:$PATH"
 ```
 
-Add the final line to your shell profile to keep `dracula` available in new terminals.
+Add the `export` line to your shell profile to make the CLI available in new terminals.
 
 ## Verify the installation
 
 ```sh
-dracula --version
 dracula doctor
+dracula docs
+dracula docs --skill
 ```
 
-The first command should print `Dracula 0.5.0`. The second checks the compiler, Git and platform tools. Resolve any `[fix]` messages and run `dracula doctor` again. When it reports `Ready`, [build your first app](https://sinhong2011.github.io/dracula/guide/first-app).
+Check that `doctor` finds Blood 0.0.30. The next two commands display the local component index and project instructions for coding agents. [Build your first app](https://sinhong2011.github.io/dracula/guide/first-app) or [add Dracula to an existing app](https://sinhong2011.github.io/dracula/guide/adoption).
+
+Maintaining an app on [v0.5.0](https://github.com/sinhong2011/dracula/releases/tag/v0.5.0)? Use that release’s instructions. Its CLI predates the offline documentation commands.
 
 
 ---
@@ -86,9 +98,11 @@ dracula dev
 
 Click **Add one** twice. Change the language and theme. The number should stay at **2** until you click **Reset**.
 
+All 14 templates include `llms.txt` and `.agents/skills/dracula/SKILL.md`. From a second terminal, use `dracula docs --full` to look up APIs while the counter runs.
+
 ## Follow a click
 
-Open `app/main.blood`. These excerpts are already in the [generated app](https://github.com/sinhong2011/dracula/blob/v0.5.0/examples/minimal/main.blood). The model holds the count and language. Each variant of `Msg` names an action the app can handle.
+Open `app/main.blood`. These excerpts are already in the [generated app](https://github.com/sinhong2011/dracula/blob/main/examples/minimal/main.blood). The model holds the count and language. Each variant of `Msg` names an action the app can handle.
 
 ```blood
 @derive(Copy)
@@ -146,6 +160,8 @@ Keep `dracula.lock` and `package.lock` in version control so other developers ca
 
 > Pin Dracula v0.5.0 in a Blood desktop app and track updates in package.lock.
 
+The Git dependency below pins Dracula v0.5.0. For the source checkout and Blood 0.0.30, follow the [migration guide](https://github.com/sinhong2011/dracula/blob/main/docs/blood-0.0.30.md).
+
 Choose this route to let Blood fetch Dracula. If you prefer to keep the framework source in your workspace, [use the CLI to copy it](https://sinhong2011.github.io/dracula/guide/adoption). Combining both methods creates two packages named `dracula`.
 
 ## Check native permissions
@@ -187,18 +203,18 @@ See the [full package guide](https://github.com/sinhong2011/dracula/blob/main/do
 
 > Copy Dracula into your workspace while keeping your build scripts and event loop.
 
-Use `adopt` to keep the framework source alongside your app. If you prefer Blood to fetch it, [add a Git dependency](https://sinhong2011.github.io/dracula/guide/package) instead.
+Use [the native CLI](https://sinhong2011.github.io/dracula/guide/installation) with Blood 0.0.30 to copy Dracula into your workspace. For apps pinned to the older v0.5.0 release, see the [Git dependency guide](https://sinhong2011.github.io/dracula/guide/package).
 
 ## Prepare the workspace
 
-This example uses PowerShell 7 and Blood 0.0.26. Place your `MyApp` folder beside the Dracula checkout. Check that `workspace.blood` and `package.blood` are both at the root of `MyApp`.
+Open a terminal in the app directory containing both `workspace.blood` and `package.blood`. The commands below use `.` to select that directory.
 
 Add `pkg/dracula` to `workspace.blood`, keeping all existing members. A workspace with one app at the root looks like this.
 
 ```blood
 Workspace {
     members: [".", "pkg/dracula"]
-    toolchain: "0.0.26"
+    toolchain: "0.0.30"
 }
 ```
 
@@ -212,16 +228,15 @@ Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_l
 
 ## Copy and verify
 
-From the **Dracula checkout**, run this once.
+Run `adopt` once in the app directory.
 
-```powershell
-./dracula.ps1 adopt ../MyApp
+```sh
+dracula adopt .
 ```
 
-The CLI copies the source into `pkg/dracula` and records file hashes in `dracula.lock`. It stops if either already exists. Build any native dependencies as usual, then switch to your app and run the checks.
+The CLI copies the source into `pkg/dracula` and records file hashes in `dracula.lock`. It stops if either already exists. Build native dependencies as usual, then run the checks in the same directory.
 
-```powershell
-Set-Location -LiteralPath ../MyApp
+```sh
 blood pkg lock
 blood pkg fetch
 blood check --frozen
@@ -230,12 +245,20 @@ blood test --engine native --frozen
 
 Run your usual release build. Review and commit both manifests, the copied source, `package.lock` and `dracula.lock`.
 
+## Add project instructions for coding agents
+
+Optionally add `.agents/skills/dracula/SKILL.md` and `llms.txt` to the app. This command preserves existing files. Read the full offline reference with `dracula docs --full`.
+
+```sh
+dracula skills install
+```
+
 ## Update the local copy
 
-From the Dracula checkout at the version you want, run the following command.
+Install the desired version of the CLI, then run this command in the app directory. `sync` uses the sources bundled with that CLI.
 
-```powershell
-./dracula.ps1 sync ../MyApp
+```sh
+dracula sync .
 ```
 
 If `sync` reports local changes, review them before retrying. Repeat the app checks above. The [full adoption guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) covers tray menus, keyboard focus and custom event loops.
@@ -279,31 +302,31 @@ See the [hybrid app](https://github.com/sinhong2011/dracula/blob/main/examples/h
 
 > Test a dismissal with and without motion, then compare two screenshots in an offline report.
 
-Run these commands from a trusted checkout of [main](https://github.com/sinhong2011/dracula/tree/main) in PowerShell 7 on Windows or macOS. The v0.5.0 CLI predates UI review. Follow the [one-time setup](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#try-it-in-this-checkout) to install Python 3.10 or later, Pillow, Playwright and Chromium.
+Run these commands from a trusted checkout of [main](https://github.com/sinhong2011/dracula/tree/main) with the [native Dracula CLI](https://sinhong2011.github.io/dracula/guide/installation) on Windows or macOS. The v0.5.0 CLI predates UI review. Follow the [one-time setup](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md#try-it-in-this-checkout) to install Python 3.10 or later, Pillow, Playwright and Chromium.
 
 ## Check the exit animation
 
 These [two scenarios](https://github.com/sinhong2011/dracula/blob/main/.ui-review/config.json) stop a [streaming reply](https://sinhong2011.github.io/dracula/guide/genui) while its chart is loading.
 
-```powershell
-./dracula.ps1 ui-review motion --screen 'sse-stop,sse-stop-reduced'
+```sh
+dracula ui-review motion --screen "sse-stop,sse-stop-reduced"
 ```
 
 Open the printed `index.html` file. In `sse-stop`, the reply should shrink and fade together, with its controls disabled during dismissal. In `sse-stop-reduced`, the reply should disappear immediately. Check both traces even if the final screenshots look identical.
 
 ## Compare a change
 
-Capture the conversation after the user closes the comparison card. Keep this PowerShell session open so you can reuse the run ID.
+Capture the conversation after the user closes the comparison card. Copy the top-level `id` from the JSON result.
 
-```powershell
-$before = ./dracula.ps1 ui-review capture --screen mixed-return --json | ConvertFrom-Json
+```sh
+dracula ui-review capture --screen mixed-return --json
 ```
 
-Edit the UI and rebuild any generated web assets. Use the same browser, fonts and machine for the second capture.
+Edit the UI and rebuild any generated web assets. Use the same browser, fonts and machine for the second capture. Replace `BEFORE_ID` with the ID you copied. The comparison uses the latest capture as the new image.
 
-```powershell
-$after = ./dracula.ps1 ui-review capture --screen mixed-return --json | ConvertFrom-Json
-./dracula.ps1 ui-review compare --run-id $after.id --baseline $before.id
+```sh
+dracula ui-review capture --screen mixed-return
+dracula ui-review compare --baseline BEFORE_ID
 ```
 
 Open the second report to inspect the highlighted pixels. The comparison leaves approved baselines unchanged. Review screenshots for private data before sharing. The [full UI review guide](https://github.com/sinhong2011/dracula/blob/main/docs/ui-review.md) covers native windows, tray menus and multi-step tests.
@@ -344,7 +367,7 @@ AshlarDisplay lets you arrange monitors and adjust brightness and volume. Starti
 
 > Try Save, Cancel and Delete to compare button styles.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L114)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L114)
 
 ## Installation
 
@@ -386,7 +409,7 @@ dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))
 
 > Zoom out, reset the scale or zoom in with three connected buttons.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#button-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5)
 
 ## Installation
 
@@ -394,8 +417,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.button_group
@@ -433,7 +458,7 @@ dracula.button_group(mut v, p, "zoom", ["Zoom out", "Reset", "Zoom in"]) {
 
 > Turn automatic saving on or off.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#switch) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#switch) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39)
 
 ## Installation
 
@@ -478,7 +503,7 @@ dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
 
 > Choose email updates, push notifications or both.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#checkbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#checkbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
 
 ## Installation
 
@@ -486,8 +511,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.checkbox
@@ -527,7 +554,7 @@ v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
 
 > Pick a delivery frequency with a click or the arrow keys.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#radio-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#radio-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
 
 ## Installation
 
@@ -535,8 +562,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.radio_group
@@ -574,7 +603,7 @@ dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
 
 > Switch between day, week and month.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#segmented) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L126)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#segmented) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L126)
 
 ## Installation
 
@@ -618,7 +647,7 @@ dracula.segmented(mut v, "range", ["Day", "Week", "Month"], [0i32, 1i32, 2i32],
 
 > Drag the thumb or use the arrow keys to adjust the percentage.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#slider) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#slider) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44)
 
 ## Installation
 
@@ -663,7 +692,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 > Type a message and press Enter to submit it.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159)
 
 ## Installation
 
@@ -709,7 +738,7 @@ dracula.field(mut v, p, "text", "Type a message", s.draft, Msg.Submit) { move ch
 
 > Choose a language for this preview. The documentation stays in your current language.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#menu) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#menu) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47)
 
 ## Installation
 
@@ -717,8 +746,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.menu
@@ -762,7 +793,7 @@ v.stack("picker", ui.Box.fixed(220.0, 166.0)) { mut v =>
 
 > Adjust the quantity from 1 to 9. Each end disables its own button.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#stepper) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#stepper) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22)
 
 ## Installation
 
@@ -770,8 +801,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.stepper
@@ -815,7 +848,7 @@ dracula.stepper(mut v, p, "quantity", s.quantity, 1, 9, s.lang) { value =>
 
 > Choose a star rating with the pointer or arrow keys.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#rating) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#rating) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74)
 
 ## Installation
 
@@ -823,8 +856,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.rating
@@ -863,7 +898,7 @@ dracula.rating(mut v, p, "stars", s.stars, s.lang) { choice =>
 
 > Filter files as you type. Enter chooses the first match and Escape clears the query.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#search-field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#search-field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106)
 
 ## Installation
 
@@ -871,8 +906,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.search_field
@@ -918,7 +955,7 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 
 > Combine several tags or turn each one off independently.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156)
 
 ## Installation
 
@@ -926,8 +963,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.tag_group
@@ -965,7 +1004,7 @@ dracula.tag_group(mut v, p, "tags", ["Design", "Code", "Docs"],
 
 > Pick a color with a click or the arrow keys and read its hex value.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#swatch-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#swatch-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7)
 
 ## Installation
 
@@ -973,8 +1012,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.swatch_picker
@@ -1015,7 +1056,7 @@ dracula.swatch_picker(mut v, p, "colors",
 
 > Choose a text size with a click, the arrow keys, Home or End.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#listbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L31)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#listbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L31)
 
 ## Installation
 
@@ -1023,8 +1064,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.listbox
@@ -1062,7 +1105,7 @@ dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
 
 > Adjust the hour and minute of a daily reminder independently.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#time-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L91)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#time-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L91)
 
 ## Installation
 
@@ -1070,8 +1113,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.time_picker
@@ -1110,7 +1155,7 @@ dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes =>
 
 > Move a draft through review to publication and watch its status change.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#badge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#badge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102)
 
 ## Installation
 
@@ -1118,8 +1163,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.badge
@@ -1157,7 +1204,7 @@ dracula.badge(mut v, p, "published", "Published", .Success)
 
 > Switch people to see their initials in a circular avatar.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#avatar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#avatar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119)
 
 ## Installation
 
@@ -1165,8 +1212,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.avatar
@@ -1204,7 +1253,7 @@ dracula.label(mut v, p, "name", "Ada Chen", .Body)
 
 > Expand a group of initials to reveal the remaining members.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#avatar-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L137)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#avatar-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L137)
 
 ## Installation
 
@@ -1212,8 +1261,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.avatar_group
@@ -1250,7 +1301,7 @@ dracula.avatar_group(mut v, p, "team",
 
 > Open a question to read its answer. Select it again to collapse it.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L195)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L195)
 
 ## Installation
 
@@ -1258,8 +1309,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.accordion
@@ -1302,7 +1355,7 @@ dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
 
 > Expand or hide file details under one heading.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L204)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#collapsible) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L204)
 
 ## Installation
 
@@ -1310,8 +1363,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.collapsible
@@ -1350,7 +1405,7 @@ dracula.collapsible(mut v, p, "file", "File details", "Notes.txt · 24 KB",
 
 > Switch between Windows and macOS shortcut labels.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#kbd) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#kbd) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42)
 
 ## Installation
 
@@ -1358,8 +1413,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.kbd
@@ -1394,7 +1451,7 @@ dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])
 
 > Compare active users and weekly changes across two weeks.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#stat-card) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L78)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#stat-card) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L78)
 
 ## Installation
 
@@ -1402,8 +1459,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.stat_card
@@ -1440,7 +1499,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 > Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
 
 ## Installation
 
@@ -1448,8 +1507,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.data_grid
@@ -1496,7 +1557,7 @@ dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(
 
 > Search 1,000 files, edit names and sizes, or select a range. Choose Details for custom cells and pinned groups. Drag a row by its grip before sorting.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#advanced-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353)
 
 ## Installation
 
@@ -1504,8 +1565,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.advanced_grid
@@ -1557,7 +1620,7 @@ dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
 
 > Add a sample file and remove it to return to the empty view.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#empty-state) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L93)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#empty-state) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L93)
 
 ## Installation
 
@@ -1565,8 +1628,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.empty_state
@@ -1602,7 +1667,7 @@ dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get starte
 
 > Go back to a parent folder, then reset the path to Photos.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#breadcrumb) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L168)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#breadcrumb) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L168)
 
 ## Installation
 
@@ -1610,8 +1675,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.breadcrumb
@@ -1649,7 +1716,7 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
 
 > Jump to a page or move one page at a time with the arrows.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197)
 
 ## Installation
 
@@ -1657,8 +1724,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.pagination
@@ -1698,7 +1767,7 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 
 > Switch mailboxes with a click or the arrow keys.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229)
 
 ## Installation
 
@@ -1706,8 +1775,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.tabs
@@ -1749,7 +1820,7 @@ v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
 
 > Switch time ranges to compare peaks across 17 samples.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#sparkline) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#sparkline) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37)
 
 ## Installation
 
@@ -1791,7 +1862,7 @@ dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
 
 > Compare incoming and outgoing traffic on one axis.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#bars) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#bars) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73)
 
 ## Installation
 
@@ -1840,7 +1911,7 @@ dracula.mirrored_bars(mut v, "traffic", ui.Size { w: 280.0, h: 96.0 },
 
 > Press +10 to extend the arc clockwise or −10 to shorten it.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#ring) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#ring) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4)
 
 ## Installation
 
@@ -1887,7 +1958,7 @@ dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },
 
 > Adjust the percentage with −10 and +10 to see the bar fill.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#progress) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#progress) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14)
 
 ## Installation
 
@@ -1932,7 +2003,7 @@ dracula.progress(mut v, "bar", "filled", ui.Size { w: 280.0, h: 8.0 },
 
 > Compare seven daily task counts across two weeks.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#bar-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#bar-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55)
 
 ## Installation
 
@@ -1940,8 +2011,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.bar_chart
@@ -1978,7 +2051,7 @@ dracula.bar_chart(mut v, p, "tasks", ui.Size { w: 240.0, h: 92.0 },
 
 > Compare monthly user counts this year and last year.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#area-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#area-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106)
 
 ## Installation
 
@@ -1986,8 +2059,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.area_chart
@@ -2024,7 +2099,7 @@ dracula.area_chart(mut v, p, "users", ui.Size { w: 240.0, h: 92.0 },
 
 > Compare file types in personal and team storage.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#donut-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#donut-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170)
 
 ## Installation
 
@@ -2032,8 +2107,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.donut_chart
@@ -2070,7 +2147,7 @@ dracula.donut_chart(mut v, p, "files", ui.Size { w: 92.0, h: 92.0 },
 
 > Explore commit activity across two projects over 48 days.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#heatmap) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#heatmap) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188)
 
 ## Installation
 
@@ -2078,8 +2155,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.heatmap
@@ -2120,7 +2199,7 @@ dracula.heatmap(mut v, p, "activity", ui.Size { w: 240.0, h: 92.0 },
 
 > Change storage usage to move the semicircular meter.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#gauge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#gauge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210)
 
 ## Installation
 
@@ -2128,8 +2207,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.gauge
@@ -2167,7 +2248,7 @@ dracula.gauge(mut v, p, "storage", ui.Size { w: 152.0, h: 92.0 },
 
 > Compare time spent on focus work, meetings and admin.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#breakdown-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#breakdown-chart) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179)
 
 ## Installation
 
@@ -2175,8 +2256,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.breakdown_chart
@@ -2213,7 +2296,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 > Compare information, success and error messages in place.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L193)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L193)
 
 ## Installation
 
@@ -2254,7 +2337,7 @@ dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
 
 > Dismiss an update announcement and show it again.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#banner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L164)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#banner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L164)
 
 ## Installation
 
@@ -2262,8 +2345,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.banner
@@ -2303,7 +2388,7 @@ if s.banner {
 
 > Show a save confirmation that clears after 2.4 seconds.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#toast) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L41)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#toast) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L41)
 
 ## Installation
 
@@ -2341,7 +2426,7 @@ app.flash("Your changes are saved")
 
 > Open the dialog and confirm or cancel the action.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#dialog) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#dialog) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90)
 
 ## Installation
 
@@ -2390,7 +2475,7 @@ dracula.floating_panel(mut v, "layer", "panel",
 
 > Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tooltip) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tooltip) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
 
 ## Installation
 
@@ -2398,8 +2483,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.tooltip
@@ -2443,7 +2530,7 @@ dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
 
 > Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#loading-button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L43)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#loading-button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L43)
 
 ## Installation
 
@@ -2451,8 +2538,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.loading_button
@@ -2503,7 +2592,7 @@ for id in 0u64..files.len() {
 
 > Pause and resume a simulated sync. With reduced motion, the indicator stays still and the text shows what’s happening.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#spinner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L29)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#spinner) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L29)
 
 ## Installation
 
@@ -2511,8 +2600,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.spinner
@@ -2553,7 +2644,7 @@ dracula.action(mut v, p, "toggle", if s.paused { "Resume" } else { "Pause" },
 
 > Switch between a loading placeholder and the finished profile.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#skeleton) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L119)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#skeleton) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L119)
 
 ## Installation
 
@@ -2561,8 +2652,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.skeleton
@@ -2597,7 +2690,7 @@ dracula.skeleton(mut v, p, "placeholder", 3u64)
 
 > Follow account setup from the first step to completion, then reset it.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#progress-tracker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L140)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#progress-tracker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L140)
 
 ## Installation
 
@@ -2605,8 +2698,10 @@ Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) f
 
 ```sh
 git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 gallery
+cd dracula/cli
+blood build dracula_cli.main --release --frozen -o ../dracula
+cd ..
+./dracula gallery
 ```
 
 ## dracula.progress_tracker
@@ -2643,7 +2738,7 @@ dracula.progress_tracker(mut v, p, "setup",
 
 > Replay the short entrance for a navigation item.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#navigation) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#navigation) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 ## Installation
 
@@ -2682,7 +2777,7 @@ v.rect("navigation", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 > Replay a content pane sliding up and fading in.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#pane) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#pane) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 ## Installation
 
@@ -2721,7 +2816,7 @@ v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 > Replay a popup settling into place from above.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#popup) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#popup) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 ## Installation
 
@@ -2760,7 +2855,7 @@ v.rect("popup", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 
 > Toggle the color and corner radius of one control.
 
-Blood 0.0.26 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#control) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#control) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31)
 
 ## Installation
 

@@ -845,7 +845,7 @@ def reference(item, lang=0, standalone=True):
                 f"Use the [source package]({adopt}) for this example. The {RELEASE} downloads do not include it.",
                 f"此範例需使用[原始碼套件]({adopt})，{RELEASE} 下載版尚未收錄。",
                 f"此示例需要使用[源码包]({adopt})，{RELEASE} 下载版尚未收录。")
-            install += f"\n\n```sh\ngit clone {REPO}.git\ncd dracula\npwsh -NoProfile -File ./dracula.ps1 gallery\n```"
+            install += f"\n\n```sh\ngit clone {REPO}.git\ncd dracula/cli\nblood build dracula_cli.main --release --frozen -o ../dracula\ncd ..\n./dracula gallery\n```"
         else:
             package = f"{REPO}/blob/main/docs/package.md"
             install = tr(
@@ -915,6 +915,8 @@ def chinese_index(by_id, lang):
     lines = [f"# Dracula · {title}", "", f"> {intro}", "",
              f"[{guide}]({SITE}guide/{LOCALES[lang].lower()}/llms.txt) · [JSON]({SITE}gallery/catalog.json) · "
              f"[English]({SITE}llms.txt) · [Full guide (EN)]({SITE}llms-full.txt)", "",
+             f"[Dracula Skill]({REPO}/blob/main/.agents/skills/dracula/SKILL.md) · "
+             f"`dracula docs --lang {LOCALES[lang]}` · `dracula skills install`", "",
              f"[{replies} (main)]({SITE}genui.md) · [HTML / OpenUI / ChatKit]({SITE}replies/?lang={LOCALES[lang]})", "",
              f"[{services} (main, EN)]({SITE}services.md) · [WebView (main, EN)]({SITE}bridge.md)", "",
              f"[{extensions} (main, EN)]({SITE}extensions.md)", "",
@@ -946,7 +948,8 @@ def outputs():
     yield "gallery/catalog.json", json.dumps(data, ensure_ascii=False, indent=2) + "\n"
 
     intro = (f"Dracula is an MIT-licensed toolkit for native Blood {BLOOD} desktop apps on Windows x64 "
-             "and macOS Apple silicon. The CLI on `main` also supports Linux x64 and includes twelve templates.")
+             "and macOS Apple silicon. The source CLI also supports Linux x64. The Blood CLI creates all 14 templates. "
+             "The TypeScript template also needs Node.js 20+ and esbuild.")
     availability = (f"The gallery tracks `main`. {len(items) - len(MAIN_ONLY)} examples ship in {RELEASE}. "
                     "For examples marked `main only`, use the source package from the repository.")
     index = [f"""# Dracula
@@ -974,7 +977,9 @@ def outputs():
 - [Visual replies on main]({SITE}genui.md) — `dracula new Replies --template hybrid --run` combines a script-disabled HTML chart with native OpenUI and ChatKit controls.
 - [UI review on main]({SITE}ui-review.md) — windows, tray menus, headless Blood, WebUI, journeys, motion and pixel comparisons.
 - [Component catalog]({SITE}gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
-- [Install and create an app]({SITE}#install) — native toolchains and templates.
+- [Dracula Skill]({REPO}/blob/main/.agents/skills/dracula/SKILL.md) — local agent instructions, also available with `dracula docs --skill`.
+- [Build the Blood CLI]({SITE}blood-0.0.30.md) — native builds, package tests and migration to Blood {BLOOD}.
+- [Native CLI setup]({SITE}#install) — build from `main` with Blood {BLOOD}. For older projects, see the [{RELEASE} release]({REPO}/releases/tag/{RELEASE}).
 - [Git dependency]({REPO}/blob/main/docs/package.md) — package setup and UI permissions for {RELEASE}.
 - [Adopt local sources]({REPO}/blob/main/docs/adoption.en.md) — add Dracula to an existing workspace.
 - [CLI commands]({REPO}/blob/main/CLI-HELP.txt) — development, cache, build and packaging.
@@ -998,18 +1003,6 @@ def outputs():
 {availability}
 
 {setup}
-
-## Use components from main
-
-For examples marked `main only`, create a project from a checkout. The local script copies the framework sources into the new project.
-
-```sh
-git clone {REPO}.git
-cd dracula
-pwsh -NoProfile -File ./dracula.ps1 new ../MyApp --template minimal
-cd ../MyApp
-pwsh -NoProfile -File ./dracula.ps1 dev
-```
 
 For an existing workspace, follow the [source adoption guide]({REPO}/blob/main/docs/adoption.en.md).
 Choose either a vendored package or a Git dependency for the same package name.
@@ -1042,7 +1035,7 @@ Use `--template updates` for a [native update window]({SITE}update-client.md) an
 
 ## Linux and system fonts on main
 
-Build the [Linux x64 toolkit]({SITE}linux.md) from source with Blood 0.0.26, PowerShell 7, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts]({SITE}system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing. Share that locale with `Html.parse(fragment, dark, lang)` for generated previews or `AppPage.trusted(fragment, dark, lang)` for bundled application pages.
+Build the [Linux x64 toolkit]({SITE}linux.md) from source with Blood {BLOOD}, Clang 19+ and wgpu-native 29. Linux packaging produces a relocatable tarball and an optional Debian package. Use [system fonts]({SITE}system-fonts.md) with `dracula.system_fonts()` under `dracula.SystemFontHost` at startup and pass the locale to `dracula.palette` during drawing. Share that locale with `Html.parse(fragment, dark, lang)` for generated previews or `AppPage.trusted(fragment, dark, lang)` for bundled application pages.
 
 ## Native embedding on main
 
@@ -1054,7 +1047,7 @@ Use `--template extensions` to try a [signed word counter]({SITE}extensions.md).
 
 ## Native services on main
 
-Use `./dracula.ps1 new ../FileMonitor --template services` in a checkout. The [monitor]({SITE}services.md) grants a [trusted WebView]({SITE}bridge.md) access to file change notifications. The native app supplies the path and owns the tray. Use the script-disabled preview for AI content.
+Use `dracula new ../FileMonitor --template services` in a checkout. The [monitor]({SITE}services.md) grants a [trusted WebView]({SITE}bridge.md) access to file change notifications. The native app supplies the path and owns the tray. Use the script-disabled preview for AI content.
 
 ## UI review on main
 

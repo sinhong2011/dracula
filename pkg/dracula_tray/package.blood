@@ -5,11 +5,15 @@ Package {
     deps: [Dep { name: "dracula", allow_ffi: true }]
     ffi: Ffi {
         symbols: ["dracula_tray_*"]
-        common: Link { c_sources: ["tray.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"] }
-        windows: Link { libs: ["user32", "shell32"] }
-        macos: Link {
-            c_sources: ["tray_mac.m"], c_flags: ["-fobjc-arc"]
-            frameworks: ["AppKit"]
-        }
+        links: [
+            Link { c_sources: ["tray.c"], c_flags: ["-std=c11", "-Wall", "-Wextra"] }
+            Link {
+                target: "macos"
+                c_sources: ["tray_mac.m"]
+                c_flags: ["-fobjc-arc"]
+                frameworks: ["AppKit"]
+            }
+            Link { target: "windows", libs: ["user32", "shell32"] }
+        ]
     }
 }

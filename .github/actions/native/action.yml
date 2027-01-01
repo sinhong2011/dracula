@@ -1,0 +1,79 @@
+name: Dracula desktop verification
+description: Verify the pinned compiler, build the Blood CLI, run tests and optionally stage distribution archives.
+inputs:
+  release:
+    description: Build the distributable artifacts
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Verify Blood 0.0.30
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP"
+        mkdir compiler
+        base=https://github.com/anomalyco/blood/releases/download/v0.0.30
+        if [[ "$RUNNER_OS" == Windows ]]; then
+          asset=blood-0.0.30-windows-x86_64.zip
+          sha=cd2afe5aeeb4a63d72cf7800b27bb349a99b069ddbae7592852778dbf9fddbec
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "$base/$asset" -o "$asset"
+          echo "$sha  $asset" | sha256sum -c -
+          unzip -q "$asset" -d compiler
+          echo "$RUNNER_TEMP\compiler\bin" >> "$GITHUB_PATH"
+          echo "BLOOD_EXE=$RUNNER_TEMP\compiler\bin\blood.exe" >> "$GITHUB_ENV"
+        else
+          asset=blood-0.0.30-macos-arm64.tar.gz
+          sha=302e8fa1c7cdf15822870f8c4577eb7fd1f4796f06beedba6f545f2ac55007ed
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 "$base/$asset" -o "$asset"
+          echo "$sha  $asset" | shasum -a 256 -c -
+          tar -xzf "$asset" -C compiler
+          echo "$RUNNER_TEMP/compiler" >> "$GITHUB_PATH"
+          echo "BLOOD_EXE=$RUNNER_TEMP/compiler/blood" >> "$GITHUB_ENV"
+        fi
+        echo 'BLOOD_TOOLCHAIN=local' >> "$GITHUB_ENV"
+    - name: Windows native tests
+      if: runner.os == 'Windows'
+      shell: cmd
+      env:
+        MAKE_RELEASE: ${{ inputs.release }}
+      run: |
+        @echo off
+        for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_DIR=%%i"
+        if not defined VS_DIR exit /b 1
+        call "%VS_DIR%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 -no_logo || exit /b 1
+        set "PATH=%ProgramFiles%\LLVM\bin;%PATH%"
+        if not exist "%ProgramFiles(x86)%\NSIS\makensis.exe" (
+          choco install nsis --no-progress -y || exit /b 1
+        )
+        set "FLAGS="
+        if "%MAKE_RELEASE%"=="true" set "FLAGS=--release"
+        blood run tools/ci.blood -- %FLAGS%
+        exit /b %errorlevel%
+    - name: Apple silicon native tests
+      if: runner.os == 'macOS'
+      shell: bash
+      env:
+        MAKE_RELEASE: ${{ inputs.release }}
+      run: |
+        set -euo pipefail
+        if [[ "$MAKE_RELEASE" == true ]]; then
+          blood run tools/ci.blood -- --release
+        else
+          blood run tools/ci.blood
+        fi
+    - name: Stage verified archives
+      if: inputs.release == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir "$RUNNER_TEMP/release"
+        cd dist
+        shopt -s nullglob
+        assets=(dracula-*.zip dracula-*.tar.gz starter-*.zip gallery-*.zip)
+        [[ ${#assets[@]} -eq 3 ]]
+        for asset in "${assets[@]}"; do
+          if [[ "$RUNNER_OS" == Windows ]]; then sha256sum -c "$asset.sha256"; else shasum -a 256 -c "$asset.sha256"; fi
+          cp "$asset" "$asset.sha256" "$RUNNER_TEMP/release/"
+        done

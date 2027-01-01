@@ -115,13 +115,14 @@ def build(project: Path, entry: str, exe: Path) -> None:
     project = project.resolve()
     if not (project / "workspace.blood").is_file():
         raise ValueError("Native capture requires a Blood workspace with workspace.blood")
-    shell = os.environ.get("DRACULA_PWSH") or shutil.which("pwsh")
-    if not shell:
-        raise RuntimeError("Native capture requires PowerShell 7 (pwsh)")
-    worker = Path(__file__).resolve().parents[1] / "blood.ps1"
-    _run([shell, "-NoProfile", "-NonInteractive", "-File", worker, "-Command", "ui-review",
-          "-Workspace", project, "-Entry", entry, "-PreviewBinary", exe],
-         exe.parent, "Blood preview build", 300)
+    launcher = os.environ.get("DRACULA_EXECUTABLE")
+    if launcher:
+        _run([launcher, "__review-build", project, entry, exe], exe.parent, "Blood preview build", 300)
+        return
+    compiler = os.environ.get("BLOOD_EXE") or shutil.which("blood")
+    if not compiler:
+        raise RuntimeError("Set BLOOD_EXE or run dracula ui-review")
+    _run([compiler, "build", entry, "--frozen", "--dev", "-o", exe], project, "Blood preview build", 300)
 
 
 def capture(project: Path, config: dict, screen: dict, dest: Path) -> dict:

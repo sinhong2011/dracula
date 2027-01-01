@@ -1,0 +1,169 @@
+/// A package-specific helper, built from the same code as the authoring tool.
+/// EMBEDDED is compiled into a helper in a separate, private workspace.
+namespace updater
+
+@derive(std.Json)
+struct Config {
+    id: str
+    name: str
+    version: str
+    channel: str
+    feed: str
+    key: str
+    web: bool
+    signed: bool
+    platform: str
+}
+
+@derive(std.Json)
+struct Settings {
+    config: Config
+    changelog: str
+}
+
+fn require(ok: bool, message: str) fails { std.sys.IoError } {
+    if !ok { fail std.sys.IoError { path: message.clone(), kind: .Invalid } }
+}
+
+fn join(dir: str, leaf: str) -> str {
+    std.path.join_in(std.path.host_flavor(), dir, leaf)
+}
+
+fn read_bytes(path: str, limit: u64) -> std.bytes.Bytes needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open(path, .ReadNonBlockNoFollow)?
+    defer std.sys.Fs.close_quiet(move fd)
+    let meta = std.sys.Fs.stat_fd(fd)?
+    require(meta.kind is .File && meta.nlink == 1 && meta.len > 0 && meta.len <= limit, "Expected a regular file within size limit")?
+    let data = std.bytes.Bytes.with_capacity(meta.len + 1)
+    let n = std.sys.Fs.read_at(fd, 0, meta.len + 1, mut data)?
+    require(n == meta.len && std.sys.Fs.stat_fd(fd)? == meta, "File changed while reading")?
+    move data
+}
+
+fn read(path: str, limit: u64) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    read_bytes(path, limit)?.to_str()?
+}
+
+fn create(path: str, data: [u8]) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let fd = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(path), .CreateNew, 384u32)?
+    let result = try std.sys.Fs.write_all(fd, data)
+    let closed = try std.sys.Fs.close(move fd)
+    if !result.is_ok() || !closed.is_ok() {
+        require((try std.sys.Fs.remove(path)).is_ok(), "Could not remove incomplete output")?
+        require(false, "Failed to write new file")?
+    }
+}
+
+fn decode<T: std.Json>(s: str) -> T fails { std.sys.IoError } {
+    let .Some(value) = (try std.json.decode<T>(s)).ok() else {
+        fail std.sys.IoError { kind: .Invalid, path: "Invalid JSON" }
+    }
+    move value
+}
+
+fn field(obj: std.json.Value, key: str) -> str fails { std.sys.IoError } {
+    let .Some(value) = (try obj.get(key)).ok() else { fail std.sys.IoError { kind: .Invalid, path: "Missing $key" } }
+    let .Some(text) = value.as_str() else { fail std.sys.IoError { kind: .Invalid, path: "Invalid $key" } }
+    require(!text.is_empty(), "Empty $key")?
+    text
+}
+
+fn number(s: str, max: u64) -> Option<u64> {
+    let .Some(n) = (try std.num.parse_u64(s)).ok() else { return .None }
+    if n > max || s != "$n" { return .None }
+    .Some(n)
+}
+
+fn version(text: str) -> u64 fails { std.sys.IoError } {
+    let parts = text.split(".")
+    require(parts.len() == 3, "Expected numeric x.y.z version")?
+    let rank = 0u64
+    for p in parts {
+        let .Some(n) = number(p, 65535) else { fail std.sys.IoError { kind: .Invalid, path: "Invalid version" } }
+        rank = rank * 65536 + n
+    }
+    rank
+}
+
+fn feed_ok(url: str) -> bool {
+    let .Some(split) = (try std.text.split_once(url, "://")).ok() else { return false }
+    let .Some(addr) = (try std.text.split_once(split.after, "/")).ok() else { return false }
+    let authority = addr.before
+    if addr.after.is_empty() || authority.is_empty() || authority.contains("@") { return false }
+    let ipv6 = authority.starts_with("[::1]")
+    let hostport = if ipv6 { authority.replace("[::1]", "127.0.0.1") } else { authority.clone() }
+    let host = hostport.split(":")
+    if host.len() > 2 || host[0].is_empty() || (ipv6 && host[0] != "127.0.0.1") { return false }
+    if host.len() == 2 && (number(host[1], 65535) ?? 0) == 0 { return false }
+    if split.before != "https" && !(split.before == "http" && host[0] == "127.0.0.1") { return false }
+    for b in std.bytes.of_str(host[0]) { if !std.text.is_ascii_alnum(b) && b != '-' && b != '.' { return false } }
+    for segment in addr.after.split("/") {
+        if segment.is_empty() || segment == "." || segment == ".." { return false }
+        for b in std.bytes.of_str(segment) {
+            if b < 33 || b == 127 || b == '%' || b == '\\' || b == '?' || b == '#' { return false }
+        }
+    }
+    true
+}
+
+fn public_key(s: str) -> [u8; 32] fails { std.sys.IoError, std.Malformed } {
+    let key = std.enc.base64_decode_vec(s, .Standard)?
+    require(key.len() == 32 && std.enc.base64_str(key.view_of(), .Standard) == s, "Invalid Ed25519 public key")?
+    let bytes = [0u8; 32]
+    for i in 0u64..32u64 { bytes[i] = key[i] }
+    require(std.crypto.ed25519_public_key_valid(bytes), "Invalid Ed25519 public key")?
+    bytes
+}
+
+fn validate(c: Config) fails { std.sys.IoError, std.Malformed } {
+    require(c.id.contains(".") && c.id.len() <= 96, "Expected dotted bundle id")?
+    for label in c.id.split(".") {
+        require(!label.is_empty(), "Empty id label")?
+        for b in std.bytes.of_str(label) { require(std.text.is_ascii_alnum(b) || b == '-', "Invalid id")? }
+    }
+    require(!c.channel.is_empty() && c.channel.len() <= 40 && std.text.is_ascii_alnum(c.channel.byte(0)), "Invalid channel")?
+    for b in std.bytes.of_str(c.channel) { require(std.text.is_ascii_alnum(b) || b == '-' || b == '_', "Invalid channel")? }
+    require(!c.name.is_empty() && c.name.char_count() <= 80 && !c.name.ends_with(".") && !c.name.ends_with(" ") &&
+        !std.text.eq_ignore_ascii_case(c.name, "DraculaUpdater") && !std.text.eq_ignore_ascii_case(c.name, "Uninstall"), "Invalid app name")?
+    for (i, ch) in c.name.char_indices() {
+        require(std.text.is_alphanumeric(ch) || (i != 0 && (ch == 32 || ch == 45 || ch == 46 || ch == 95)), "Unsafe app name")?
+    }
+    let _ = version(c.version)?
+    require(feed_ok(c.feed), "Expected an HTTPS feed or local loopback HTTP URL")?
+    let _ = public_key(c.key)?
+    let expected = if std.os.target() is .Windows { "windows-x64" } else { "macos-arm64" }
+    require(std.os.target_os() != 0 && c.platform == expected, "Updater target mismatch")?
+}
+
+fn launch() needs { Native, std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Random, std.sys.Clock, std.sys.Process }
+    fails { std.sys.IoError, std.Malformed } {
+    let args: Vec<str> = []
+    loop (i: u64 = 0) {
+        let .Some(word) = std.sys.Env.arg(i) else { break }
+        args.push(move word)
+        continue(i + 1)
+    }
+    if EMBEDDED.is_empty() { author(args)?; return }
+    let data = std.enc.base64_decode_vec(EMBEDDED, .Standard)?
+    let config = decode<Config>(std.text.from_utf8(data)?)?
+    validate(config)?
+    run(config, args)?
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Random, std.sys.Clock, std.sys.Process } {
+    try {
+        provide { Native } { launch()? }
+        0u8
+    } catch {
+        std.sys.IoError { kind, path } => {
+            std.sys.Stdio.eprintln("Update failed ($kind) $path")
+            if !EMBEDDED.is_empty() && !(try std.sys.Stdio.write_out("error update\n")).is_ok() { std.sys.Stdio.eprintln("Update pipe closed") }
+            1u8
+        }
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("Invalid UTF-8 or base64")
+            if !EMBEDDED.is_empty() && !(try std.sys.Stdio.write_out("error update\n")).is_ok() { std.sys.Stdio.eprintln("Update pipe closed") }
+            1u8
+        }
+    }
+}

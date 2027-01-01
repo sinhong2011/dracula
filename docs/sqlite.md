@@ -6,21 +6,21 @@ Save a note in a native editor, archive it in a WebView and reopen the app to re
 
 ## Try the app
 
-From a checkout of `main` with [Blood and PowerShell](../README.md#install-the-cli), run the following command. The published v0.5.0 kit predates the template.
+Install the [native CLI with Blood 0.0.30](blood-0.0.30.md) and run this command in a directory where `Notes` does not yet exist. The published v0.5.0 kit predates the template.
 
-```powershell
-./dracula.ps1 new ../Notes --template sqlite --run
+```sh
+dracula new Notes --template sqlite --run
 ```
 
 1. Enter a note and press **Save** or Enter. Use the language selector to change the labels without losing a draft.
 2. Choose **Archive**, then **View archive** at the bottom. Close the app.
-3. Run `../Notes/dracula.ps1 run` and open the archive again. Choose **Restore**, then **Back to notes**.
+3. Run `dracula run --project Notes` and open the archive again. Choose **Restore**, then **Back to notes**.
 
 The [native model](../examples/sqlite/notes.blood) reads at most 13 rows at once, displays 12 and uses the extra row to decide whether to offer **Next**. Notes contain a single line of up to 512 UTF-8 bytes. The UI keeps a failed draft. The [WebView](../examples/sqlite/page.blood) inserts note bodies as text, including strings that look like HTML.
 
 ## Add native storage
 
-For an existing managed project, use `./dracula.ps1 add sqlite --project ../MyApp` from the framework checkout. This adds the database package independently of WebUI. Provide `dracula.sqlite.Host` at the native entry point. The following function can also run headlessly.
+For an existing managed project, run `dracula add sqlite` in the app directory. This adds the database package independently of WebUI. Provide `dracula.sqlite.Host` at the native entry point. The following function can also run headlessly.
 
 ```blood
 fn save(title: str) -> bool needs { dracula.sqlite.Host } {
@@ -76,7 +76,8 @@ Choose your own methods in `dracula.sqlite.plugin(methods, events)` and grant on
 
 ## Run the checks
 
-- Run `./dracula.ps1 test` for the [database](../pkg/dracula_sqlite/sqlite_tests.blood), [plugin](../pkg/dracula_sqlite/plugin_tests.blood) and [notes model](../examples/sqlite/notes_tests.blood) tests.
-- Run `./tools/sqlite_add_tests.ps1 -Build` to verify project upgrades, repeated adoption and preservation of application files.
-- Run `./tools/sqlite_smoke.ps1` in a desktop session to create a disposable project, package it and launch the extracted app twice. Its [test entry](../examples/sqlite/smoke.blood) uses a private database and checks eight rejected operations on each launch.
+Start at the root of the Dracula checkout with dependencies cached. Use the absolute path of your native CLI in the desktop check.
+
+- Run `dracula test` for the [database](../pkg/dracula_sqlite/sqlite_tests.blood), [plugin](../pkg/dracula_sqlite/plugin_tests.blood) and [notes model](../examples/sqlite/notes_tests.blood) tests.
+- Run `blood run tools/desktop_smoke.blood -- /absolute/path/to/dracula sqlite` in a desktop session to create a disposable project, package it and launch the extracted app twice. Its [test entry](../examples/sqlite/smoke.blood) uses a private database and checks eight rejected operations on each launch.
 - The [Linux window test](../tools/linux_web_window_test.py) uses the unmodified executable under Xvfb. It types a note, clicks the native and web controls and checks the database through an independent connection.

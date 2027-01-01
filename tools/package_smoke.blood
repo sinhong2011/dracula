@@ -1,0 +1,249 @@
+/// From the checkout, run:
+/// blood run tools/package_smoke.blood -- /absolute/path/to/dracula [--host] [--skip-installer] [--updates] [--web]
+/// On Windows use the x64 native tools prompt. The host check requires a desktop.
+/// All generated files are scoped to a fresh directory. No installer is run.
+namespace package_smoke
+
+struct Checks {
+    gui: bool = false
+    installer: bool = true
+    updates: bool = false
+    web: bool = false
+}
+
+fn join(root: str, child: str) -> str {
+    std.path.join_in(std.path.host_flavor(), root, child)
+}
+
+fn check(ok: bool, label: str) fails { std.sys.IoError } {
+    if !ok { fail std.sys.IoError { kind: .Invalid, path: label.clone() } }
+}
+
+fn run(cwd: str, program: str, move args: Vec<str>, move env: Option<Vec<str>> = .None) -> str
+    needs { std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let result = std.sys.Process.run_status(std.sys.Command {
+        program: program.clone(), args: move args, cwd: cwd.clone(), env: move env,
+        stdout: .Capture, stderr: .Inherit, timeout_ns: 300000000000u64
+    })?
+    if !(result.status is .Code { code: 0u8 }) || result.timed_out {
+        std.sys.Stdio.eprintln(result.stdout)
+        fail std.sys.IoError { kind: .Invalid, path: program.clone() }
+    }
+    result.stdout
+}
+
+fn digest(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError } {
+    let info = std.sys.Fs.lstat(path)?
+    check(info.kind is .File && info.len > 0 && info.len < 268435456, path)?
+    let data = std.sys.Fs.read(path)?
+    std.enc.hex_32(std.crypto.sha256(data.view_of()))
+}
+
+fn verify_artifact(dir: str, name: str)
+    needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let path = join(dir, name)
+    let hash = digest(path)?
+    check(std.sys.Fs.read_text("$path.sha256")? == "$hash  $name\n", path)?
+}
+
+// Only the disposable project receives this temporary key. The loopback
+// feed is a metadata fixture, no server or network connection is needed.
+fn updates_env(cli: str, work: str, project: str) -> Vec<str>
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let key = join(work, "sample.key")
+    let public = run(work, cli, ["updates", "keygen", key.clone()])?.trim()
+    let feed = "http://127.0.0.1:18885/latest-{platform}.json"
+    let settings = "{\"id\":\"org.example.notes\",\"channel\":\"local\",\"feed\":\"$feed\",\"publicKey\":\"$public\"}"
+    std.sys.Fs.write(join(project, "dracula.updates.json"), std.bytes.of_str(settings))?
+    let env: Vec<str> = []
+    for pair in std.sys.Env.snapshot().entries_bytes() {
+        let name = std.text.from_utf8_slice(pair.key.view_of())?
+        if std.text.eq_ignore_ascii_case(name, "DRACULA_UPDATE_KEY_FILE") ||
+            std.text.eq_ignore_ascii_case(name, "DRACULA_BUNDLE_ID") { continue }
+        let value = std.text.from_utf8_slice(pair.value.view_of())?
+        env.push("$name=$value")
+    }
+    env.push("DRACULA_UPDATE_KEY_FILE=$key")
+    move env
+}
+
+fn package(cli: str, work: str, platform: str, opts: Checks)
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let project = join(work, "Sample Notes")
+    let dist = join(project, "dist")
+    let template = if opts.web { "sqlite" } else { "minimal" }
+    let _ = run(work, cli, ["new", project.clone(), "--template", template, "--offline"])?
+    let args: Vec<str> = ["package", "--project", project.clone()]
+    if opts.installer { args.push("--installer") }
+    let env: Option<Vec<str>> = .None
+    if opts.updates {
+        args.push("--updates")
+        env = .Some(updates_env(cli, work, project)?)
+    }
+    let _ = run(work, cli, move args, move env)?
+    let os = std.os.target_os()
+    let stem = "Sample Notes-0.1.0-$platform"
+    let archive = if os == 0 { "$stem.tar.gz" } else { "$stem.zip" }
+    verify_artifact(dist, archive)?
+    if opts.updates {
+        verify_artifact(dist, "latest-$platform.json")?
+        let tool = if os == 2 { "tar.exe" } else { "/usr/bin/tar" }
+        let list = run(dist, tool, ["-tf", archive.clone()])?
+        check(list.contains("DraculaUpdater") && !list.contains(".go") && !list.contains(".ps1") &&
+            !list.contains("sample.key") && !list.contains("dracula.updates.json"), "Unexpected update payload")?
+    }
+    if opts.web && os == 2 {
+        for item in ["WebView2Loader.dll", "WebView2-LICENSE.txt", "WebView2-NOTICE.txt"] {
+            let _ = digest(join(dist, item))?
+        }
+    }
+    if opts.web && os == 0 {
+        let _ = run(work, "/usr/bin/tar", ["-xzf", join(dist, archive)])?
+        let bin = "app.dracula.sample-notes/bin/app.dracula.sample-notes"
+        let elf = run(work, "readelf", ["--wide", "--dynamic", bin])?
+        check(elf.contains("[libwebkitgtk-6.0.so.") && elf.contains("[libsqlite3.so."),
+            "Expected the archive to link WebKitGTK and SQLite")?
+    }
+    if opts.installer {
+        let name = if os == 0 { "$stem.deb" } else if os == 1 { "$stem.dmg" } else { "$stem-setup.exe" }
+        verify_artifact(dist, name)?
+        let path = join(dist, name)
+        if os == 2 {
+            let file = std.sys.Fs.open(path, .ReadNonBlockNoFollow)?
+            defer std.sys.Fs.close_quiet(move file)
+            let b = std.bytes.Bytes.with_capacity(64)
+            check(std.sys.Fs.read_at(file, 0, 64, mut b)? == 64 && b.byte(0) == 'M' && b.byte(1) == 'Z', path)?
+            if std.sys.which("7z.exe", .BinaryOnly) is .Some(tool) {
+                let _ = run(work, tool, ["x", "-ounpacked", path.clone()])?
+                let payload = join(work, "unpacked/$$PLUGINSDIR/payload/Sample Notes.exe")
+                check(digest(payload)? == digest(join(dist, "Sample Notes.exe"))?, payload)?
+                if opts.updates { let _ = digest(join(work, "unpacked/$$PLUGINSDIR/payload/DraculaUpdater.exe"))? }
+                if opts.web { let _ = digest(join(work, "unpacked/$$PLUGINSDIR/payload/WebView2Loader.dll"))? }
+            }
+        } else if os == 1 {
+            let _ = run(work, "/usr/bin/hdiutil", ["verify", "-quiet", path.clone()])?
+            let _ = run(work, "/usr/bin/ditto", ["-x", "-k", join(dist, archive), "portable"])?
+            check(!std.sys.Fs.exists(join(work, "portable/Applications"))?, "Unexpected Applications link in ZIP")?
+            let _ = run(work, "/usr/bin/codesign", ["--verify", "--strict", "portable/Sample Notes.app"])?
+        } else {
+            let depends = run(work, "/usr/bin/dpkg-deb", ["--field", path.clone(), "Depends"])?
+            check(depends.contains("libvulkan1"), "Missing Vulkan runtime dependency")?
+            if opts.web {
+                check(depends.contains("libwebkitgtk-6.0-") && depends.contains("libsqlite3-0"),
+                    "Missing WebKitGTK or SQLite runtime dependency")?
+            }
+        }
+    }
+    // Trigger a late publish failure in our own scratch project. A failed
+    // package must preserve the currently installed executable and archive.
+    let loose = join(dist, if os == 2 { "Sample Notes.exe" } else { "Sample Notes" })
+    std.sys.Fs.write_atomic(loose, std.bytes.of_str("previous executable"))?
+    let lock = join(dist, ".dracula-package.lock")
+    std.sys.Fs.write(lock, std.bytes.of_str("busy"))?
+    let busy = std.sys.Process.run_status(std.sys.Command {
+        program: cli.clone(), args: ["package", "--project", project.clone()], cwd: work.clone(),
+        stdout: .Capture, stderr: .Capture, timeout_ns: 300000000000u64
+    })?
+    check(!(busy.status is .Code { code: 0u8 }) && !busy.timed_out && busy.stderr.contains(".dracula-package.lock"),
+        "Missing expected package lock failure")?
+    check(std.sys.Fs.read_text(loose)? == "previous executable" && std.sys.Fs.read_text(lock)? == "busy", loose)?
+    verify_artifact(dist, archive)?
+    std.sys.Stdio.write_out("Verified $platform application artifacts and failed publish protection.\n")?
+}
+
+fn compile_host(kit: str, library: str, gui: bool)
+    needs { std.sys.Env, std.sys.Process, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    let os = std.os.target_os()
+    let clang = std.sys.Env.var("BLOOD_CC") ?? "clang"
+    let exe = if os == 2 { if gui { "host.exe" } else { "probe.exe" } }
+        else if gui { "host" } else { "probe" }
+    let flags: Vec<str> = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", "-I.", "dracula_host.c", "-o", exe.clone()]
+    if !gui {
+        flags.push(std.sys.Fs.resolve("tools/embed_core_tests.c")?)
+    } else if os == 2 {
+        for f in ["dracula_win.c", "examples/windows.c", "-luser32", "-lgdi32", "-limm32"] { flags.push(f.clone()) }
+    } else if os == 1 {
+        for f in ["-fobjc-arc", "dracula_mac.m", "examples/macos.m", "-framework", "AppKit", "-framework", "CoreGraphics"] {
+            flags.push(f.clone())
+        }
+    } else {
+        flags.push("dracula_gtk.c")
+        flags.push("examples/linux.c")
+        let gtk = run(kit, "pkg-config", ["--cflags", "--libs", "gtk4"])?
+        for word in gtk.trim().split(" ") { if !word.is_empty() { flags.push(word.clone()) } }
+    }
+    if os == 2 { flags.push("-lshell32") }
+    if os == 0 {
+        for f in ["-D_POSIX_C_SOURCE=200809L", "-pthread", "-ldl", "-lm"] { flags.push(f.clone()) }
+    }
+    let _ = run(kit, clang, move flags)?
+    let args: Vec<str> = [join(kit, library)]
+    if gui { args.push("--test") }
+    let _ = run(kit, join(kit, exe), move args)?
+}
+
+fn embed(cli: str, work: str, platform: str, gui: bool)
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    let project = join(work, "Hosted Counter")
+    let sdk = join(project, "dist/embed/$platform")
+    let _ = run(work, cli, ["new", project.clone(), "--template", "embed", "--offline"])?
+    let _ = run(work, cli, ["embed", "--project", project.clone()])?
+    let local = join(sdk, "local-host.txt")
+    std.sys.Fs.write(local, std.bytes.of_str("preserve"))?
+    let _ = run(work, cli, ["embed", "--release", "--project", project.clone()])?
+    check(std.sys.Fs.read_text(local)? == "preserve", local)?
+    let os = std.os.target_os()
+    let (binary, adapter, example) = if os == 2 { ("dracula_view.dll", "dracula_win.c", "examples/windows.c") }
+        else if os == 1 { ("libdracula_view.dylib", "dracula_mac.m", "examples/macos.m") }
+        else { ("libdracula_view.so", "dracula_gtk.c", "examples/linux.c") }
+    let files: Vec<str> = ["dracula.h", "dracula_internal.h", "dracula_host.c", adapter, example]
+    if os == 0 { files.push("libwgpu_native.so"); files.push("wgpu-LICENSE.txt") }
+    files.push("LICENSE")
+    files.push("dracula_abi.h")
+    files.push(binary.clone())
+    let kit = join(work, "Relocated SDK 字")
+    std.sys.Fs.make_dir_all(join(kit, "examples"))?
+    let manifest = ""
+    for file in files {
+        let _ = std.sys.Fs.copy_file_with(join(sdk, file), join(kit, file), std.sys.CopyOptions { overwrite: .FailIfExists })?
+        let hash = digest(join(kit, file))?
+        manifest.push("$hash  $file\n")
+    }
+    check(std.sys.Fs.read_text(join(sdk, ".dracula-embed.sha256"))? == manifest, "SDK checksum manifest")?
+    compile_host(kit, binary, false)?
+    if gui { compile_host(kit, binary, true)? }
+    std.sys.Stdio.write_out("Verified $platform embedded library, generated headers and relocated native host.\n")?
+}
+
+fn smoke() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process }
+    fails { std.sys.IoError, std.Malformed } {
+    let cli = std.sys.Env.arg(0) ?? ""
+    check(std.path.is_abs_in(std.path.host_flavor(), cli), "Expected absolute path to dracula")?
+    let opts = Checks {}
+    loop (i: u64 = 1) {
+        let .Some(arg) = std.sys.Env.arg(i) else { break }
+        if arg == "--host" { opts.gui = true }
+        else if arg == "--skip-installer" { opts.installer = false }
+        else if arg == "--web" { opts.web = true }
+        else if arg == "--updates" { opts.updates = true }
+        else { check(false, "Unknown argument $arg")? }
+        continue(i + 1)
+    }
+    let tmp = std.sys.temp_dir()
+    let (pid, nonce) = std.sys.Fs.temp_seed(tmp)
+    let work = join(tmp, "dracula-smoke-$pid-$nonce")
+    std.sys.Fs.create_dir_mode(work, 448u32)?
+    defer std.sys.Fs.remove_tree(work)?
+    let os = std.os.target_os()
+    let platform = if os == 2 { "windows-x64" } else if os == 1 { "macos-arm64" } else { "linux-x64" }
+    if os == 0 { check(!opts.updates, "--updates is for Windows and macOS")? }
+    package(cli, work, platform, opts)?
+    embed(cli, work, platform, opts.gui)?
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } {
+    try { smoke()?; 0u8 } catch {
+        std.sys.IoError { path, kind } => { std.sys.Stdio.eprintln("Package smoke failed at $path ($kind)."); 1u8 }
+        std.Malformed { .. } => { std.sys.Stdio.eprintln("Expected UTF-8 output."); 1u8 }
+    }
+}

@@ -2,18 +2,18 @@
 
 > Copy Dracula into your workspace while keeping your build scripts and event loop.
 
-Use `adopt` to keep the framework source alongside your app. If you prefer Blood to fetch it, [add a Git dependency](https://sinhong2011.github.io/dracula/guide/package) instead.
+Use [the native CLI](https://sinhong2011.github.io/dracula/guide/installation) with Blood 0.0.30 to copy Dracula into your workspace. For apps pinned to the older v0.5.0 release, see the [Git dependency guide](https://sinhong2011.github.io/dracula/guide/package).
 
 ## Prepare the workspace
 
-This example uses PowerShell 7 and Blood 0.0.26. Place your `MyApp` folder beside the Dracula checkout. Check that `workspace.blood` and `package.blood` are both at the root of `MyApp`.
+Open a terminal in the app directory containing both `workspace.blood` and `package.blood`. The commands below use `.` to select that directory.
 
 Add `pkg/dracula` to `workspace.blood`, keeping all existing members. A workspace with one app at the root looks like this.
 
 ```blood
 Workspace {
     members: [".", "pkg/dracula"]
-    toolchain: "0.0.26"
+    toolchain: "0.0.30"
 }
 ```
 
@@ -27,16 +27,15 @@ Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_l
 
 ## Copy and verify
 
-From the **Dracula checkout**, run this once.
+Run `adopt` once in the app directory.
 
-```powershell
-./dracula.ps1 adopt ../MyApp
+```sh
+dracula adopt .
 ```
 
-The CLI copies the source into `pkg/dracula` and records file hashes in `dracula.lock`. It stops if either already exists. Build any native dependencies as usual, then switch to your app and run the checks.
+The CLI copies the source into `pkg/dracula` and records file hashes in `dracula.lock`. It stops if either already exists. Build native dependencies as usual, then run the checks in the same directory.
 
-```powershell
-Set-Location -LiteralPath ../MyApp
+```sh
 blood pkg lock
 blood pkg fetch
 blood check --frozen
@@ -45,12 +44,20 @@ blood test --engine native --frozen
 
 Run your usual release build. Review and commit both manifests, the copied source, `package.lock` and `dracula.lock`.
 
+## Add project instructions for coding agents
+
+Optionally add `.agents/skills/dracula/SKILL.md` and `llms.txt` to the app. This command preserves existing files. Read the full offline reference with `dracula docs --full`.
+
+```sh
+dracula skills install
+```
+
 ## Update the local copy
 
-From the Dracula checkout at the version you want, run the following command.
+Install the desired version of the CLI, then run this command in the app directory. `sync` uses the sources bundled with that CLI.
 
-```powershell
-./dracula.ps1 sync ../MyApp
+```sh
+dracula sync .
 ```
 
 If `sync` reports local changes, review them before retrying. Repeat the app checks above. The [full adoption guide](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) covers tray menus, keyboard focus and custom event loops.

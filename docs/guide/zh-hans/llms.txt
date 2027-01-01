@@ -5,7 +5,7 @@
 ## 快速开始
 
 - [认识 Dracula](https://sinhong2011.github.io/dracula/guide/zh-hans.md): 用 Blood 开发 Windows 和 macOS 原生桌面应用。
-- [安装 CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation.md): 在 Windows x64 或搭载 Apple 芯片的 Mac 上设置 Dracula v0.5.0 和 Blood 0.0.26。
+- [安装 CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation.md): 在 Windows x64、搭载 Apple 芯片的 Mac 或 Linux x64 上用 Blood 0.0.30 构建原生 CLI。
 - [创建第一个应用](https://sinhong2011.github.io/dracula/guide/zh-hans/first-app.md): 运行计数器，跟踪按钮发出的消息，再让每次点击从加一改为加二。
 
 ## 使用指南

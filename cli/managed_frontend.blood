@@ -1,0 +1,180 @@
+/// Provision exactly the official esbuild artifacts. Never execute a project's setup scripts.
+namespace dracula_cli
+
+struct ManagedFrontend { node: str, binary: str, api: str }
+
+fn managed_tool_env(binary: str) -> Vec<str> needs { std.sys.Env } fails { std.Malformed } {
+    let env: Vec<str> = []
+    for item in std.sys.Env.snapshot().entries_bytes() {
+        let key = std.text.from_utf8_slice(item.key.view_of())?
+        match std.text.ascii_upper_str(key) {
+            "NODE_OPTIONS" | "NODE_PATH" | "NODE_COMPILE_CACHE" | "NODE_V8_COVERAGE" | "ESBUILD_BINARY_PATH" | "TAR_OPTIONS" => continue
+            _ => {}
+        }
+        let value = std.text.from_utf8_slice(item.value.view_of())?
+        env.push("$key=$value")
+    }
+    if !binary.is_empty() { env.push("ESBUILD_BINARY_PATH=$binary") }
+    move env
+}
+
+fn managed_tool(tool: str, move args: Vec<str>, dir: str, binary: str) -> str
+    needs { std.sys.Env, std.sys.Fs, std.sys.Process } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let .Some(exe) = std.sys.which(tool, .BinaryOnly) else { fail ManagedError { reason: "Install $tool and add it to PATH." } }
+    let downloading = has_flag(args, "--eval")
+    let child = std.sys.Process.run_status(std.sys.Command {
+        program: exe, args: move args, cwd: dir.clone(), env: .Some(managed_tool_env(binary)?)
+        stdout: .Capture, stderr: .Capture, timeout_ns: if downloading { 100000000000u64 } else { 30000000000u64 }
+    })?
+    if !(child.status is .Code { code: 0u8 }) { fail ManagedError { reason: "$tool failed. ${child.stderr.trim()}" } }
+    child.stdout
+}
+
+fn managed_cache_path() -> str needs { std.sys.Env, std.sys.Fs } fails { ManagedError, std.sys.IoError } {
+    let path = std.sys.Env.var("DRACULA_FRONTEND_CACHE") ?? ""
+    let windows = std.os.target() is .Windows
+    let mac = std.os.target_os() == 1
+    if path.is_empty() {
+        let home = std.sys.Env.var(if windows { "LOCALAPPDATA" } else { "HOME" }) ?? ""
+        let xdg = std.sys.Env.var("XDG_CACHE_HOME") ?? ""
+        if windows { path = cli_join(home, "Dracula/sdk/frontend") }
+        else if mac { path = cli_join(home, "Library/Caches/Dracula/frontend") }
+        else if std.path.is_abs_in(.Posix, xdg) { path = cli_join(xdg, "dracula/frontend") }
+        else { path = cli_join(home, ".cache/dracula/frontend") }
+    }
+    let flavor = std.path.host_flavor()
+    if !std.path.is_abs_in(flavor, path) || (windows && !vs_root(path)) {
+        fail ManagedError { reason: "Set DRACULA_FRONTEND_CACHE to an absolute local directory." }
+    }
+    for part in path.replace("\\", "/").split("/") {
+        if part == "." || part == ".." { fail ManagedError { reason: "Unsafe cache path: $path" } }
+    }
+    if mac && (path.starts_with("/tmp/") || path.starts_with("/var/")) { path = "/private$path" }
+    let cache = cli_join(path, "0.28.2")
+    let dir = cache.clone()
+    while !dir.is_empty() && !std.path.is_root_in(flavor, dir) {
+        let _ = managed_dir(dir)?
+        dir = std.path.parent_in(flavor, dir) ?? ""
+    }
+    move cache
+}
+
+fn managed_pins(target: str) -> (str, str) fails { ManagedError } {
+    match target {
+        "win32-x64" => ("5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g==", "c7bee37877d0aa6a046e52783fa0a2cf1a9ce5579d68bb3083bda99d4bff18ef")
+        "win32-arm64" => ("PIhhEkE9uPBleRBrQEJpUn7MBnibZzbGzYWPmY3x+YoVg/95zbjB4CxPPOQ8l5tYYM4mMaCthF8/1DIfBQQyWQ==", "530fb3933af14eefe85dfd06502f826e6ef60fdf4e75228ea67c696db312ecb1")
+        "darwin-arm64" => ("n4KqkOQrraxHJcgjM1RvwbigfQKIKJVpM7xp+KsxiyUSrRdIXnt73VhrPAx0fV44hgfmIVKjxMN9J1t5jySVkw==", "10b6243df618d374bb2d5c9cfbe7052e1405f6aa4e53a6164f11a91b9f2e1384")
+        "darwin-x64" => ("uq6suIWYP37qzGddBKPw5QEQPi6HiLGsO7UmkpfyaYNQ3D+rN6w6WfwH+nuqcGXWvawGwxOEroO4YGnFh95azw==", "7fe5c9c905fff0a05d92db98929434ab4d3b6dd92d7a7688922db74380c75df3")
+        "linux-x64" => ("4xTZr1FUmSoQW4XIWmit3tzQrUTZM+N3P0XV8xROKYF50XfI7xeO90+1bZvNwxIufQ9hDQVRJH5YhgPVF8A/HQ==", "e1698a3d5c6c0798fee4fd3b5cc816651f460c63d390a7a26ea4beb0b1884100")
+        "linux-arm64" => ("pW4AC0P3it8c7do9MVM4p51FzHzdM/TZrerurgRcHJ2WTa1VQ1CIq18xncfpBJw4ojkiZZrKW2yIBWBP92j6Ug==", "90bd269553d258e80b19e3ccab4f98f0831f87442a2f056510ce24fd1b425fc2")
+        _ => fail ManagedError { reason: "Unsupported frontend target $target." }
+    }
+}
+
+fn managed_verify(folder: str, binary: str, digest: str) needs { std.sys.Fs } fails { ManagedError, std.sys.IoError } {
+    let _ = managed_dir(folder)?
+    let _ = managed_dir(cli_join(folder, "lib"))?
+    if binary.starts_with("bin/") { let _ = managed_dir(cli_join(folder, "bin"))? }
+    for (name, hash) in [
+        ("lib/main.js", "61ec0ba144ff93f4bf0e96ad6fab6f430ede0aa13e27ace8063ed63ba416b3cd"),
+        ("package.json", "9d0bc453f4e791553c4cc2298ba023b409241fd9801e494741666eb0f6051490"),
+        ("LICENSE.md", "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681"),
+        (binary.clone(), digest.clone())
+    ] {
+        let path = cli_join(folder, name)
+        let data = managed_bytes(path, 16777216)?
+        if std.enc.hex_32(std.crypto.sha256(data.view_of())) != hash {
+            fail ManagedError { reason: "Invalid esbuild file $path. Move the cache aside and run dracula frontend setup." }
+        }
+        if name == binary && !(std.os.target() is .Windows) && (std.sys.Fs.lstat(path)?.mode & 73u16) == 0 {
+            fail ManagedError { reason: "Missing execute permission on $path." }
+        }
+    }
+}
+
+struct ManagedPackage { target: str, archive: str, binary: str }
+
+fn managed_download(stage: str, pkg: ManagedPackage)
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let ManagedPackage { target, archive: hash, binary } = pkg
+    let package = if target == "esbuild" { target.clone() } else { "@esbuild/$target" }
+    let url = "https://registry.npmjs.org/$package/-/$target-0.28.2.tgz"
+    let file = cli_join(stage, "$target.tgz")
+    // The required Node runtime provides HTTPS on all hosts without shell
+    // commands or npm's project-local configuration and lifecycle hooks.
+    let fetch = r#"import fs from "node:fs";
+const r = await fetch(process.argv[1], {redirect: "error", signal: AbortSignal.timeout(90000)});
+if (!r.ok) throw Error("Registry returned HTTP " + r.status);
+const fd = fs.openSync(process.argv[2], "wx");
+let n = 0;
+for await (const chunk of r.body) {
+  if ((n += chunk.length) > 16777216) throw Error("Archive too large");
+  fs.writeFileSync(fd, chunk);
+}
+fs.closeSync(fd);"#
+    let _ = managed_tool("node", ["--input-type=module", "--eval", fetch, url, file.clone()], stage, "")?
+    let bytes = managed_bytes(file, 16777216)?
+    if std.enc.base64_str(std.crypto.sha512(bytes.view_of()), .Standard) != hash {
+        fail ManagedError { reason: "Unexpected SHA-512 for $package 0.28.2." }
+    }
+    let args: Vec<str> = ["-xzf", "$target.tgz"]
+    if target == "esbuild" {
+        for part in ["package/lib/main.js", "package/LICENSE.md", "package/package.json"] { args.push(part.clone()) }
+    } else { args.push("package/$binary") }
+    let _ = managed_tool("tar", move args, stage, "")?
+}
+
+fn managed_install(cache: str, pkg: ManagedPackage, hash: str)
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let target = pkg.target
+    let binary = pkg.binary
+    std.sys.Fs.make_dir_all(cache)?
+    let (pid, seed) = std.sys.Fs.temp_seed("esbuild")
+    let stage = cli_join(cache, ".install-$pid-$seed")
+    std.sys.Fs.create_dir_mode(stage, 448u32)?
+    let folder = cli_join(cache, target)
+    let source = cli_join(stage, "package")
+    try {
+        managed_download(stage, ManagedPackage { target: "esbuild", archive: "HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA==", binary: "" })?
+        managed_download(stage, pkg)?
+        managed_verify(source, binary, hash)?
+        if (try std.sys.Fs.rename(source, folder)) is .Err(e) && !managed_dir(folder)? { fail e }
+    } catch {
+        e => {
+            let _ = (try std.sys.Fs.remove_tree(stage)).ok()
+            fail e
+        }
+    }
+    std.sys.Fs.remove_tree(stage)?
+}
+
+fn managed_frontend(home: str, install: bool) -> ManagedFrontend
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let probe = managed_tool("node", ["-p", "JSON.stringify([process.execPath,process.versions.node,process.platform+'-'+process.arch])"], home, "")?
+    let .Some(parts) = (try std.json.decode<Vec<str>>(probe)).ok() else { fail ManagedError { reason: "Cannot query Node.js." } }
+    if parts.len() != 3 || !std.path.is_abs_in(std.path.host_flavor(), parts[0]) ||
+        ((try std.num.parse_u64(parts[1].split(".")[0])).ok() ?? 0) < 20 {
+        fail ManagedError { reason: "Install Node.js 20+ to build the TypeScript frontend." }
+    }
+    let target = parts[2]
+    let (archive, hash) = managed_pins(target)?
+    let binary = if std.os.target() is .Windows { "esbuild.exe" } else { "bin/esbuild" }
+    let cache = managed_cache_path()?
+    let folder = cli_join(cache, target)
+    if !managed_dir(folder)? {
+        if !install { fail ManagedError { reason: "esbuild 0.28.2 is not cached for $target. Run dracula frontend setup." } }
+        managed_install(cache, ManagedPackage { target: target.clone(), binary: binary.clone(), archive }, hash)?
+    }
+    managed_verify(folder, binary, hash)?
+    ManagedFrontend { node: parts[0].clone(), binary: cli_join(folder, binary), api: cli_join(folder, "lib/main.js") }
+}
+
+fn managed_modules(home: str, root: str, entry: str) -> (str, str)
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let tools = managed_frontend(home, false)?
+    let kit = cli_join(home, "tools")
+    let args: Vec<str> = [cli_join(kit, "web-bundle.cjs"), tools.api, root.clone(), entry.clone()]
+    let result = managed_json(managed_tool(tools.node, move args, kit, tools.binary)?)?
+    if result.get_view("error") is .Some(_) { fail ManagedError { reason: managed_str(result, "error")? } }
+    (managed_str(result, "css")?, managed_str(result, "js")?)
+}

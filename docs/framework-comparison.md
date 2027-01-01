@@ -1,6 +1,6 @@
 # Dracula desktop and embedding capabilities
 
-This comparison covers the source checkout. Check the [release notes](https://github.com/sinhong2011/dracula/releases) before relying on an installed CLI. These are developer tasks and the evidence available in this repository. They do not measure execution speed across frameworks.
+This comparison covers the source checkout on [Blood 0.0.30](blood-0.0.30.md). Check the [release notes](https://github.com/sinhong2011/dracula/releases) before relying on an installed CLI. The tables record the original runs, including measurements from earlier toolchains and test drivers. The [Blood CLI checks](#blood-0030-cli-verification) describe the current test entry points. Timings here cover Dracula alone.
 
 | Developer task | Dracula today | What remains to match the reference |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ This comparison covers the source checkout. Check the [release notes](https://gi
 | Browse and edit records | The [advanced grid](advanced-grid.md) virtualizes both axes. It supports custom cells, variable heights, pinned groups, range and column selection, editing, multi-column sorting, header resizing, saved layouts and moving rows with the mouse or keyboard. [Desktop and browser checks](#advanced-grid-verification) cover the file example. | [MyGo Table](https://github.com/egoist/mygo/blob/main/docs/ui/table.md) measures rendered content automatically and supplies menus and drag-out support. In Dracula the application provides heights or a measurement callback and handles menu requests. Row moves stay on one unsorted page. |
 | Share system integrations | [Service plugins](services.md) register in Blood with startup, cleanup and separate grants for WebView methods and events. [SQLite notes](sqlite.md) adds native storage alongside the watcher and tray. | [MyGo plugins](https://github.com/egoist/mygo/blob/main/docs/plugins.md) also include HTTP, WebSockets, terminal and other services. Dracula samples a single path per watcher and lets the app validate plugin payloads. |
 | Save local records | [Native SQLite](sqlite.md#query-execute-and-batch) supports files, in-memory databases, read-only handles, bound parameters, all five storage classes and atomic batches. The [sample](../examples/sqlite/notes.blood) exposes named operations to a trusted page. | [MyGo SQLite](https://github.com/egoist/mygo/blob/main/docs/plugins/sqlite.md) includes a general TypeScript SQL client and ships its own engine. Dracula uses the OS library, synchronous operations and bounded result sets. Page code supplies no SQL in the template. |
-| Iterate on a running application | [Live refresh](bridge.md#refresh-a-running-page) keeps the process and native model alive on web edits. CSS preserves DOM identity. HTML and script remounts restore keyed inputs, focus, selection and scroll. Failed edits leave the last page running. | [NSH development](https://nsh.dev/docs/dev-server-and-debugging/) also covers other host platforms and debugging. Dracula restarts for native or contract changes. JavaScript module state and unkeyed fields can be lost on remount. |
+| Iterate on a running application | The [native CLI](blood-0.0.30.md) restarts an app after a successful edit with `dracula dev`. Use `dracula build --watch` to rebuild without launching. For managed web pages, [live refresh](bridge.md#refresh-a-running-page) preserves the native model, restores keyed fields, focus and scroll, and keeps the last working page after an error. | [NSH development](https://nsh.dev/docs/dev-server-and-debugging/) also covers other host platforms and debugging. Native or contract changes trigger restarts. Web remounts may lose module state and unkeyed fields. |
 | Deliver an app | [Packaging and signing](signing.md) creates ZIPs, per-user Windows installers and macOS disk images. [Linux packaging](linux.md#package-and-install) produces a portable archive, desktop launcher and Debian package. Distribution signing and Apple notarization are opt-in. | [MyGo distribution](https://github.com/egoist/mygo/blob/main/docs/distribution.md) also covers RPM, Arch PKGBUILDs, universal Mac apps, file associations, URL schemes and more extensive app metadata. Production credentials and clean-machine installation still need verification. |
 | Update an installed app | The [updater](updates.md) signs feeds and optional notes. The [native window](update-client.md) shows intervening releases, checks daily while open, saves reminders and skips, and asks before installation. Failed startup triggers [rollback](#application-update-verification). | [MyGo updates](https://github.com/egoist/mygo/blob/main/docs/updates.md) also cover delta downloads and hosted publishing. Dracula uses direct feeds, full ZIPs and one pinned key. Automatic download options, release dates in the UI, key rotation and recovery after interrupted replacement remain open. |
 | Embed a view in an existing app | The [embed template](embedding.md) builds a C SDK and shared library. Win32, AppKit and GTK 4 hosts mount multiple independent Blood scenes, resize them and exchange messages. See [desktop](#desktop-embedding-verification) and [Linux](#linux-verification) checks. | [NSH embedding](https://nsh.dev/docs/embedding/) also documents a GPUI host. Dracula copies BGRA frames, lacks per-control native accessibility in the child and keeps the Windows DLL mapped until exit. A GTK embedding client still owns the layout of any browser widgets outside a Blood view. |
@@ -33,11 +33,19 @@ For a chat window that streams generated UI, the first limits to test are the si
 
 Use a small consumer project to exercise the public API. Check failure paths alongside successful calls. For Windows x64 and Apple silicon, test both development builds and the extracted shipping artifact where packaging matters. Keep screenshots, event traces or functional assertions appropriate to the change. A browser preview alone cannot establish native host behaviour.
 
-The [bridge test guide](bridge.md#check-the-integration) covers the first three rows. UI behaviour is exercised in the [native gallery](../examples/gallery/gallery_tests.blood) and [browser interactions](../web/gallery/focus_test.py). [Source adoption tests](../tools/web_add_tests.ps1) cover existing applications and preservation of local edits.
+The [bridge test guide](bridge.md#check-the-integration) covers the first three rows. UI behaviour is exercised in the [native gallery](../examples/gallery/gallery_tests.blood) and [browser interactions](../web/gallery/focus_test.py). Earlier adoption tests covered existing applications and preservation of local edits.
+
+### Blood 0.0.30 CLI verification
+
+The [native CLI](../cli/main.blood) supports `build --profile` with or without `--watch`, package-scoped tests and read-only `cache stats --json`. Use `cache clean --dry-run` to preview cleanup. Windows x64, M1 Pro and Linux x64 under WSL passed `dracula test app --vm -k "update suppression"` in the updates template. The [cache tests](../cli/cache_tests.blood) passed on all three, including a mixed-format fixture. The current workspace counts its default `f52` store, while `standard_library` reports the separate `k2-std` cache.
+
+The [portable packager](../cli/archive.blood) produced a Windows ZIP with UTF-8 filenames, a Mac ZIP whose extracted app passed strict ad hoc signature verification, and a Linux tarball that installed under a temporary prefix. The [Blood packager checks](../tools/package_smoke.blood) also passed on Windows x64, Apple silicon and Linux x64 under WSL. Windows and Mac runs included installers, the relocated desktop host, WebUI and signed update metadata. Linux runs checked native and WebUI tarballs, Debian packages and a relocated C host.
+
+Run `blood run tools/ci.blood` in the checkout to build and test the CLI, framework, managed web assets, platform packages and SDK. Add `-- --release` to verify an extracted toolkit and exercise its installed launcher. The CLI, watcher, cache commands, installer builders and [updater](../tools/update_blood/main.blood) run in Blood. See [signing](signing.md), [updates](updates.md) and [extensions](extensions.md) for platform requirements.
 
 ### TypeScript frontend verification
 
-The [extracted package test](../tools/typescript_smoke.ps1) runs the counter from `new --template typescript` with a nested entry, decoded SVG, CSS, generated bindings and a native stream. The [edit test](../tools/typescript_dev_tests.ps1) changes a running project and waits for the view to acknowledge each save. Times include the watcher delay. These are single observations on the test machines.
+The [current WebUI test](../tools/web_smoke.blood) checks offline template creation, bindings, generation and rejection of stale assets. Earlier desktop tests ran a packaged TypeScript counter with a nested entry, decoded SVG, CSS, generated bindings and a native stream. The edit test changed a running project and waited for the view to acknowledge each save. Times include the watcher delay. These are single observations on the test machines.
 
 | Check | Windows x64 | macOS on M1 Pro | Linux x64 in WSL Ubuntu |
 | --- | --- | --- | --- |
@@ -47,7 +55,7 @@ The [extracted package test](../tools/typescript_smoke.ps1) runs the counter fro
 | Reject invalid syntax and a missing import | 204 and 189 ms | 167 and 141 ms | 153 and 177 ms |
 | Roll back a failed mount, then recover a draft and selection without duplicate events | 198 and 207 ms | 194 and 197 ms | 218 and 214 ms |
 
-On both Windows and macOS the installed toolkit produced the same 12,599-byte page. The [compiler tests](../tools/web_modules_tests.ps1) exercise imports, package links, limits and restart after a worker exits. [Toolchain tests](../tools/frontend_tests.ps1) cover offline setup and corrupted archives. A separate Windows browser check exercised the [Preact example](typescript.md#local-packages-and-jsx) with pnpm. There is no built-in semantic type check or framework state transfer on script edits.
+On both Windows and macOS the installed toolkit produced the same 12,599-byte page. Earlier compiler tests exercised imports, package links, limits and restart after a worker exited. Toolchain tests covered offline setup and corrupted archives. A separate Windows browser check exercised the [Preact example](typescript.md#local-packages-and-jsx) with pnpm. There is no built-in semantic type check or framework state transfer on script edits.
 
 ### Bridge v2 verification
 
@@ -55,13 +63,13 @@ On both Windows and macOS the installed toolkit produced the same 12,599-byte pa
 | --- | --- | --- |
 | Install a local toolkit archive, create an offline bridge project, verify bindings and run Blood check and lint | Passed | Passed |
 | Change a native return type and require a compiler error at the generated call site | Passed | Passed |
-| Run the [extracted sample](../tools/bridge_smoke.ps1) with a compiled TypeScript client, Unicode, lists of records, nullable fields, invalid inputs, oversized replies and native events | Passed with WebView2 | Passed with WebKit and strict verification of the ad hoc signature |
-| [Watch](../tools/bridge_watch_tests.ps1) the contract, manifest and stylesheet, then recover from malformed edits | Four builds, no duplicates | Four builds, no duplicates |
-| [Refresh the running page](../tools/web_dev_tests.ps1) after CSS, HTML and JavaScript saves | Same PID and binary. 186, 135 and 138 ms | Same PID and binary. 150, 136 and 149 ms |
+| Run the extracted sample with a compiled TypeScript client, Unicode, lists of records, nullable fields, invalid inputs, oversized replies and native events | Passed with WebView2 | Passed with WebKit and strict verification of the ad hoc signature |
+| Watch the contract, manifest and stylesheet, then recover from malformed edits | Four builds, no duplicates | Four builds, no duplicates |
+| Refresh the running page after CSS, HTML and JavaScript saves | Same PID and binary. 186, 135 and 138 ms | Same PID and binary. 150, 136 and 149 ms |
 | Reject broken JavaScript and recover with a script containing 180 KB of Unicode comments | Recovered in 204 ms | Recovered in 175 ms |
-| [Launch an extracted app](../tools/web_assets_tests.ps1) after moving the original web directory | CSS, scripts, SVG, native calls and production bootstrap verified | Same checks and strict signature verification passed |
-| Load daily, weekly and daily HTML in one [generated hybrid app](../tools/hybrid_smoke.ps1) | All three documents became visible | All three documents became visible |
-| Switch the [packaged bridge](../tools/bridge_smoke.ps1) from Traditional to Simplified Chinese | Both language tags and computed font stacks passed. [Chromium glyphs](system-fonts.md#webui) confirmed both Windows UI families | Both language tags and computed font stacks passed |
+| Launch an extracted app after moving the original web directory | CSS, scripts, SVG, native calls and production bootstrap verified | Same checks and strict signature verification passed |
+| Load daily, weekly and daily HTML in one generated hybrid app | All three documents became visible | All three documents became visible |
+| Switch the packaged bridge from Traditional to Simplified Chinese | Both language tags and computed font stacks passed. [Chromium glyphs](system-fonts.md#webui) confirmed both Windows UI families | Both language tags and computed font stacks passed |
 | Start the [counter page](../examples/bridge/smoke.blood), stop at one, restart and increment once more | Finished at seven | Finished at seven |
 | Cancel one of two streams, abort a pending read, echo typed records and reject malformed input or output | Passed | Passed |
 | Replace a document and close a live view with one unacknowledged chunk each | Zero jobs after both transitions | Zero jobs after both transitions |
@@ -71,7 +79,9 @@ Refresh times are one local sample per edit, measured from file write through re
 
 ## Linux verification
 
-The local [Linux suite](../tools/linux-ci.ps1) ran on Ubuntu 24.04 x86_64 under WSL2. The machine used a private mount for compiler headers and wgpu-native. Mesa software rendering and GTK's Cairo renderer were used for the test. The workflow has not been executed on GitHub.
+The [current Linux package test](linux.md#verification-and-boundaries) passed with `--web` on Ubuntu 24.04 under WSL2, Blood 0.0.30 and Clang 19. It checked WebKitGTK and SQLite dependencies in the extracted executable and Debian metadata. The test environment mounted GTK and WebKitGTK libraries and their dependency information from staged Ubuntu packages.
+
+The following table records earlier Ubuntu 24.04 x86_64 runs under WSL2. The machine used a private mount for compiler headers and wgpu-native. Mesa software rendering and GTK's Cairo renderer were used for the test.
 
 | Scenario | Evidence |
 | --- | --- |
@@ -81,14 +91,14 @@ The local [Linux suite](../tools/linux-ci.ps1) ran on Ubuntu 24.04 x86_64 under 
 | Launch the archive and Debian app without the developer's library search path | Validated the desktop files and private library resolution. Installed the archive to a per-user prefix containing spaces and Chinese. Extracted the Debian package. [X11 input](../tools/linux_window_test.py) verified two increments, two decrements, pixel changes and clean close on each. |
 | Run the [packaged WebUI apps](../tools/linux_web_window_test.py) on Xvfb | Both rows in the [shared counter](images/bridge-linux.png) reached two and reset together, including after resize. The [hybrid reply](images/hybrid-linux.png) switched between five daily bars and two weekly bars using native buttons. |
 | Exercise [WebKitGTK isolation](../tools/linux_web_tests.c) | With no page CSP, a preview had scripts disabled and the loopback server received no connection. Verified hidden startup, showing and hiding a populated window, changes in minimum size, clipping, page replacement and ordered delivery of 32 messages followed by 32 cancellations. |
-| Start the [typed client](../tools/bridge_smoke.ps1) from an extracted tarball | Xvfb and WSLg Wayland passed calls, events, concurrent streams, duplex records, cancellation, replacement and close. A separate packaged run verified the change from Traditional to Simplified Chinese and both computed CSS font stacks. |
-| Verify [offline assets](../tools/web_assets_tests.ps1) and [live refresh](../tools/web_dev_tests.ps1) | CSS, scripts, Unicode, a data image and native calls worked after extraction. CSS, HTML and JavaScript edits took 270, 241 and 191 ms in one local run. Focus, keyed inputs and the native model survived. A broken script recovered on the next valid save. |
+| Start the typed client from an extracted tarball | Xvfb and WSLg Wayland passed calls, events, concurrent streams, duplex records, cancellation, replacement and close. A separate packaged run verified the change from Traditional to Simplified Chinese and both computed CSS font stacks. |
+| Verify offline assets and live refresh | CSS, scripts, Unicode, a data image and native calls worked after extraction. CSS, HTML and JavaScript edits took 270, 241 and 191 ms in one local run. Focus, keyed inputs and the native model survived. A broken script recovered on the next valid save. |
 
 Standalone native apps use Blood's Wayland/X11 shell. For mixed windows the [WebUI runner](../pkg/dracula_web/desktop.blood) uses GTK 4 and [WebKitGTK](https://webkitgtk.org/), also documented by [NSH on Linux](https://nsh.dev/docs/linux/). The local tests used WebKitGTK 2.52.6 with its process sandbox enabled. Linux currently lacks [tray integration](../pkg/dracula_tray/tray.c) and [signed app updates](../pkg/dracula_updates/updates.c). Hardware acceleration and a system-wide Debian installation remain unverified.
 
 ## Desktop embedding verification
 
-The [host smoke test](../tools/embed_smoke.ps1) starts with the CLI from a local archive. It generates an app, builds the SDK through the local script and installed CLI, then copies the release SDK into a separate directory containing spaces and a Chinese character. The native examples compile there with Clang and warnings treated as errors. The [core test](../tools/embed_core_tests.c) uses the same shared library with synchronous test parents to check frame counts and error handling independently of platform scheduling.
+The [package test](../tools/package_smoke.blood) generates an app, builds the embedded SDK in development and release modes and copies the release SDK into a directory containing spaces and a Chinese character. With `--host`, the native examples compile there with Clang and warnings treated as errors. The [core test](../tools/embed_core_tests.c) uses the same shared library with synchronous test parents to check frame counts and error handling independently of platform scheduling.
 
 | Scenario | Windows x64 | Mac M1 Pro |
 | --- | --- | --- |
@@ -99,13 +109,13 @@ The [host smoke test](../tools/embed_smoke.ps1) starts with the CLI from a local
 | Change the title from Traditional to Simplified Chinese and back, passing through a 1× surface before restoring 2× | [Windows sample](images/system-fonts-windows.png). Original pixels restored | Original pixels restored |
 | Read idle state and request another draw without advancing the frame count | Passed | Passed |
 | Reject malformed launches and calls, protect another view's queue and refuse closing a busy module | Passed | Passed |
-| [CLI tests](../tools/embed_tests.ps1) for ABI mismatch, edited outputs, linked paths and license selection | Passed, including rollback with a locked DLL | Passed |
+| CLI tests for ABI mismatch, edited outputs, linked paths and license selection | Passed, including rollback with a locked DLL | Passed |
 
 These tests use native event handlers and real rendered pixels. They do not cover physical IME candidate placement, a screen reader, a production signature, or sustained animation throughput. The [integration guide](embedding.md#limits-and-verification) describes the native trust boundary and resource limits.
 
 ## Extension verification
 
-From an interactive desktop run `./tools/extensions_smoke.ps1`. To test a local toolkit archive, supply `-Cli` with the path to its extracted native launcher. The [scenario](../tools/extension_scenario.blood) uses a disposable host ID and signs subsequent builds after packaging the host. The stored record and UI are checked independently. The build that fails during activation never replaces the running counter.
+The original [scenario](../tools/extension_scenario.blood) used a disposable host ID and signed subsequent builds after packaging the host. It checked the stored record and UI independently. A failed activation left the running counter in place.
 
 | Exercise | Windows x64 | Mac M1 Pro |
 | --- | --- | --- |
@@ -115,17 +125,16 @@ From an interactive desktop run `./tools/extensions_smoke.ps1`. To test a local 
 | Install build 3 with over 36 KB of UTF-8 text in the same process, check draft retention and one listener, refuse build 1 | Passed | Passed |
 | Relaunch with build 3, remove it, confirm no listener remains and refuse an older install despite removal | Passed | Passed |
 | Verify the [native primitives](../tools/extension_native_tests.py) with eight competing writers and reject stale writes | Passed | Passed |
-| Compare every byte of an [embedded package](../tools/extensions_tests.ps1) after CRLF source conversion | Blood VM passed | Blood VM passed |
+| Compare every byte of an embedded package after CRLF source conversion | Blood VM passed | Blood VM passed |
 
 The macOS WebView logged a sandbox extension warning for the temporary extraction path on both launches. The acknowledgements, on-disk comparisons and exit statuses passed. Separate [Chromium and WebKit tests](../tools/extension_runtime_tests.mjs) on Windows cover multiple simultaneous tools, async cancellation, malformed scripts, cleanup deadlines and page teardown. The [native tests](../pkg/dracula_web/extensions_tests.blood) also check that the loader stays out of previews. A trusted script runs in the page's JavaScript realm. It can access the same global APIs as the page. The tests do not establish isolation between independently authored tools. A local user who can rewrite the store can remove its minimum-build record.
 
-Run the following from a checkout in PowerShell 7.3 or newer with Blood 0.0.26. The file and storage tests need Python 3.10+ and Clang with the platform SDK. On Windows run them in a Visual Studio x64 developer shell. The JavaScript tests use an existing Playwright installation with Chromium and WebKit. Set `NODE_PATH` to its `node_modules` directory if necessary. The final command opens two short-lived windows and requires an interactive desktop.
+The recorded extension checks used Blood 0.0.26. For the current checkout, follow [extension authoring](extensions.md#sign-your-own-tool) with Blood 0.0.30 and OpenSSL. The [Blood test](../tools/extensions_smoke.blood) checks compatibility with the signed example, creates a temporary key, packs and verifies a tool and compares the embedded bytes in the VM. The file and storage tests need Python 3.10+ and Clang with the platform SDK. On Windows use an x64 developer prompt, `"%CD%\dracula.exe"` as the launcher path and `python` in place of `python3`. The JavaScript tests use an existing Playwright installation with Chromium and WebKit. Set `NODE_PATH` to its `node_modules` directory if necessary.
 
-```powershell
-./tools/extensions_tests.ps1 -Build
-if ($IsWindows) { python tools/extension_native_tests.py } else { python3 tools/extension_native_tests.py }
+```sh
+blood run tools/extensions_smoke.blood -- "$PWD/dracula"
+python3 tools/extension_native_tests.py
 node --test tools/extension_runtime_tests.mjs
-./tools/extensions_smoke.ps1
 ```
 
 ## Application update verification
@@ -143,22 +152,22 @@ Run the [local update exercise](updates.md#try-it-without-publishing) on an inte
 | Fail before opening 0.3.0, restore the exact 0.2.0 executable and helper, retain user files and block 0.3.0 even after a preference reset | Passed | Passed |
 | Show only 0.3.0 in history, accept and start 0.4.0 | Passed | Passed |
 
-The [desktop test](../tools/updates_smoke.py) exercises a portable installation. The [Windows setup tests](../tools/installer_win_tests.ps1) use an INI substitute for HKCU, including the changed display version after an app update. The [changelog tests](../tools/updater/notes_test.go) exercise section parsing, ordering, size limits and compatibility. [Preference tests](../tools/updater/preferences_test.go) cover persistence, expiry and reset. The [update feed tests](../tools/updater/feed_test.go) cover signature, target and expiry checks, redirect refusal and short downloads. [Replacement tests](../tools/updater/apply_test.go) cover rejected ZIP entries, user data, incomplete recovery and rollback. Run `go vet ./...` and `go test -count=1 ./...` in `tools/updater` on each desktop.
+The [desktop test](../tools/updates_smoke.py) exercises a portable installation. The [Blood helper tests](../tools/update_blood/updater_tests.blood) cover canonical versions, feed validation, release notes, signatures, ZIP extraction, partial restoration and reminders. From `tools/update_blood`, run `blood test --engine native --dev --frozen`. The helper uses the system `curl` executable for transfers. Earlier Windows setup tests used an INI substitute for HKCU, including the changed display version after an app update.
 
 Production HTTPS hosting, real registry integration, trusted platform signing and a power failure mid-replacement remain unverified. The test's cryptographic feed signatures are real and independent of the [platform signing tests](#distribution-verification). Update controls are native and do not add any authority to AI content.
 
 ## Distribution verification
 
-The [desktop commands](signing.md) were run with Blood 0.0.26. On both hosts the archived CLI created a new services project and packaged the application using `--installer`. The [monitor smoke test](../tools/services_smoke.ps1) ran the consumer's project-local CLI and compared the executable in the installer against the portable ZIP before exercising the application.
+The [desktop commands](signing.md) were run with Blood 0.0.26. On both hosts the archived CLI created a new services project and packaged the application using `--installer`. The monitor smoke test ran the consumer's project-local CLI and compared the executable in the installer against the portable ZIP before exercising the application.
 
 | Exercise | Windows x64 | Mac M1 Pro |
 | --- | --- | --- |
-| [Package failure and retry](../tools/package_tests.ps1) | Preserved the previous ZIP after a checksum path conflict and replaced it on retry | Same, including the locally signed app |
-| [Windows setup](../tools/installer_win_tests.ps1) and [Mac disk image](../tools/installer_mac_tests.ps1) | NSIS 3.11 built a per-user installer. A temporary folder and INI file stood in for the Start menu and HKCU. Installed, rolled back a locked-file failure, rejected a directory at a managed filename, upgraded, refused a downgrade and uninstalled without deleting user data. | Mounted a read-only compressed image, checked the Applications link and license, copied the app, verified its signature and ejected the image. |
-| [Signing](../tools/signing_tests.ps1) | SignTool verified a signed SDK binary. A temporary untrusted certificate signed the test setup and its embedded uninstaller. | Ad hoc signing succeeded. Changing a signed resource caused verification to fail. |
+| Package failure and retry | Preserved the previous ZIP after a checksum path conflict and replaced it on retry | Same, including the locally signed app |
+| Windows setup and Mac disk image | NSIS 3.11 built a per-user installer. A temporary folder and INI file stood in for the Start menu and HKCU. Installed, rolled back a locked-file failure, rejected a directory at a managed filename, upgraded, refused a downgrade and uninstalled without deleting user data. | Mounted a read-only compressed image, checked the Applications link and license, copied the app, verified its signature and ejected the image. |
+| Signing | SignTool verified a signed SDK binary. A temporary untrusted certificate signed the test setup and its embedded uninstaller. | Ad hoc signing succeeded. Changing a signed resource caused verification to fail. |
 | [Run the packaged services example](services.md#verify-a-packaged-app) | Extracted the NSIS payload using 7-Zip, compared its five files to the ZIP and ran the extracted app with WebView2 | Launched the copied app after ejecting the DMG. WebKit logged the temporary-path warning described below. |
 
-The installer tests used disposable directories. Windows registry integration, the real Start menu, Developer ID, trusted Authenticode timestamps, Apple acceptance and Gatekeeper on a downloaded distribution remain unverified. Tests simulate the production signing and notary command responses. No signed release was published.
+Those installer tests used disposable directories. Windows registry integration, the real Start menu, Developer ID, trusted Authenticode timestamps, Apple acceptance and Gatekeeper on a downloaded distribution remain unverified. The earlier tests simulated production signing and notary command responses. See [local verification](signing.md#verify-locally) for the checks in the current Blood test driver. No signed release was published.
 
 ## Service plugin verification
 
@@ -167,11 +176,11 @@ Run [the monitor](services.md#run-the-monitor) to see native and HTML labels upd
 | Exercise | Evidence |
 | --- | --- |
 | Reject duplicates, extra grants and missing capabilities, start in order and unwind partial setup | [Registry tests](../pkg/dracula/plugins_tests.blood) |
-| Deny forged channels and disallowed methods, reject path arguments, isolate subscriptions and reserve the namespace in generated bindings | [Native routing](../pkg/dracula_web/plugins_tests.blood), [runtime](../tools/bridge_runtime_tests.mjs) and [generator](../tools/bindings_native_tests.ps1) |
-| Install the watcher in existing projects, repeat updates and create a fresh monitor | [Package tests](../tools/watch_add_tests.ps1) and [scaffold tests](../tools/scaffold_tests.ps1) |
-| Observe create, same-size replacement and removal through a real WebView, query status and check denied operations | [Packaged desktop test](../tools/services_smoke.ps1) and [page assertions](../examples/services/smoke.blood) |
+| Deny forged channels and disallowed methods, reject path arguments, isolate subscriptions and reserve the namespace in generated bindings | [Native routing](../pkg/dracula_web/plugins_tests.blood), [runtime](../tools/bridge_runtime_tests.mjs) and generator |
+| Install the watcher in existing projects, repeat updates and create a fresh monitor | Package tests and scaffold tests |
+| Observe create, same-size replacement and removal through a real WebView, query status and check denied operations | Packaged desktop test and [page assertions](../examples/services/smoke.blood) |
 
-Windows x64 with WebView2 and macOS on M1 Pro with WebKit both passed native tests, CLI checks and the extracted [bridge](../tools/bridge_smoke.ps1) and monitor smoke tests. Both registered a tray icon. The macOS test verified the ad hoc signature. WebKit logged `sandbox_extension_issue_file_to_process failed` for the temporary unpacked path while the assertions passed. The test does not exercise a notarized download or automate clicking the tray menu.
+Windows x64 with WebView2 and macOS on M1 Pro with WebKit both passed native tests, CLI checks and the extracted bridge and monitor smoke tests. Both registered a tray icon. The macOS test verified the ad hoc signature. WebKit logged `sandbox_extension_issue_file_to_process failed` for the temporary unpacked path while the assertions passed. The test does not exercise a notarized download or automate clicking the tray menu.
 
 An upgrade test on both systems created a tray application with WebView support from commit `1664a4d`. After `update`, the application source, app manifest and `package.lock` retained their original hashes. `check` passed. Adding `watch` and building the updated consumer succeeded.
 
@@ -181,10 +190,10 @@ The compiled service registry does not load independent [NSH-style extensions](h
 
 | Check | Evidence |
 | --- | --- |
-| Add native storage to an existing project and create a hybrid app | [Adoption](../tools/sqlite_add_tests.ps1) and [scaffolding](../tools/scaffold_tests.ps1) tests, then local kit installs on Windows x64 and Mac M1 Pro. The installed launchers built the SQLite template. |
+| Add native storage to an existing project and create a hybrid app | Adoption and scaffolding tests, then local kit installs on Windows x64 and Mac M1 Pro. The installed launchers built the SQLite template. |
 | Bind text, blobs and 64-bit values, check statement limits, recover after a failed commit and reject cross-thread access | [Host tests](../tools/sqlite_tests.c) and [Blood tests](../pkg/dracula_sqlite/sqlite_tests.blood) with system SQLite 3.53.4 on Windows, 3.54.0 on M1 Pro and 3.45.1 on Ubuntu 24.04. |
-| Save a mixed-language note containing markup, archive it in the page, relaunch, restore and reject eight invalid requests per launch | [Extracted application](../tools/sqlite_smoke.ps1) with a [test entry](../examples/sqlite/smoke.blood) passed on all three hosts. Mac ad hoc verification passed with the same WebKit log message as the file monitor. |
-| Check the normal Linux executable and Debian dependencies | [WebKitGTK tests](../tools/linux-web_tests.ps1) checked the archive and Debian metadata under WSL with GTK and WebKitGTK staged from Ubuntu packages. The [window test](../tools/linux_web_window_test.py) typed a note in a private Xvfb session and read the SQLite file after each UI change. |
+| Save a mixed-language note containing markup, archive it in the page, relaunch, restore and reject eight invalid requests per launch | Extracted application with a [test entry](../examples/sqlite/smoke.blood) passed on all three hosts. Mac ad hoc verification passed with the same WebKit log message as the file monitor. |
+| Check the normal Linux executable and Debian dependencies | WebKitGTK tests checked the archive and Debian metadata under WSL with GTK and WebKitGTK staged from Ubuntu packages. The [window test](../tools/linux_web_window_test.py) typed a note in a private Xvfb session and read the SQLite file after each UI change. |
 | Check page visibility separately from message delivery | A [Windows comparison](bridge.md#when-a-webview-works-but-looks-empty) shows why a successful call can still leave a blank page. The [probe](../pkg/dracula_web/surface_probe.blood) detected the original background on both the monitor and editor. All five mixed window examples now check their surface. |
 
 These tests use local builds. They do not verify a store install, encrypted storage or identical SQL syntax across older operating systems.

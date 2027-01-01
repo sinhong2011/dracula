@@ -1,0 +1,159 @@
+/// Install the pinned WebView2 SDK on first use and verify every input on reuse.
+namespace dracula_cli
+
+const WEBVIEW_VERSION: str = "1.0.4402.50"
+
+priv fn web_checked(path: str, size: u64, expected: str) -> Option<Vec<u8>>
+    needs { std.sys.Fs } fails { std.sys.IoError } {
+    let info = std.sys.Fs.lstat(path)?
+    if !(info.kind is .File) || info.nlink > 1 || info.len != size { return .None }
+    let data: Option<Vec<u8>> = try managed_bytes(path, size)
+    let .Some(bytes) = move data else { return .None }
+    let hash = std.enc.hex_32(std.crypto.sha256(bytes.view_of()))
+    if !std.text.eq_ignore_ascii_case(hash, expected) { return .None }
+    .Some(move bytes)
+}
+
+priv fn web_stage(path: str, bytes: Vec<u8>) needs { std.sys.Fs } fails { std.sys.IoError } {
+    if managed_info(path)? is .Some(info) {
+        if !(info.kind is .File) || info.nlink > 1 {
+            fail std.sys.IoError { kind: .Invalid, path: path.clone() }
+        }
+        // A running dev preview may still have the same DLL open.
+        if info.len == bytes.len() && std.sys.Fs.read(path)? == bytes { return }
+    }
+    std.sys.Fs.write_atomic(path, bytes.view_of())?
+}
+
+priv fn web_environment(values: Vec<str>, sdk: str) -> Vec<str> {
+    let result: Vec<str> = []
+    let include = "$sdk\\build\\native\\include"
+    for line in values {
+        let .Some(pair) = (try std.text.split_once(line, "=")).ok() else { continue }
+        if std.text.eq_ignore_ascii_case(pair.before, "INCLUDE") {
+            let first = (try std.text.split_once(pair.after, ";")).ok()
+            let dir = if first is .Some(item) { item.before } else { pair.after }
+            if std.text.eq_ignore_ascii_case(include, dir) { include = pair.after.clone() }
+            else if !pair.after.is_empty() { include.push(";"); include.push(pair.after) }
+        } else if !std.text.eq_ignore_ascii_case(pair.before, "DRACULA_WEBVIEW2_SDK") &&
+            !std.text.eq_ignore_ascii_case(pair.before, "DRACULA_WEBVIEW2_LOADER") {
+            result.push(line.clone())
+        }
+    }
+    result.push("INCLUDE=$include")
+    result.push("DRACULA_WEBVIEW2_SDK=$sdk")
+    result.push("DRACULA_WEBVIEW2_LOADER=$sdk\\build\\native\\x64\\WebView2Loader.dll")
+    move result
+}
+
+const WEBVIEW_ZIP_HASH: str = "CE932A5FC2E49A050839434EEC3D31F8FF0B7CB8E2FFCC79CB541B256F4B1F2B"
+
+priv fn web_verify(sdk: str) -> Vec<Vec<u8>> needs { std.sys.Fs } fails { std.sys.IoError, ManagedError } {
+    for name in ["build", "build/native", "build/native/include", "build/native/x64"] {
+        if !managed_dir(cli_join(sdk, name))? {
+            fail ManagedError { reason: "Missing WebView2 directory $sdk/$name." }
+        }
+    }
+    let native = "$sdk\\build\\native"
+    // Verify every input before staging any outputs. Keep these exact verified bytes.
+    let assets: Vec<Vec<u8>> = []
+    for (path, size, hash) in [
+        ("$native\\include\\WebView2.h", 2951377u64, "048394849ECBB20F1C60F1F6ADFE08D0B78BF9AB17D22193F8876D911DB2B17D"),
+        ("$native\\x64\\WebView2Loader.dll", 195424u64, "AAB9CEDC175F7C4173A864E4D8B5708CCDE7A2BD5FD07EA7365E85944E6AAFF3"),
+        ("$sdk\\LICENSE.txt", 1487u64, "0AF8F1B807512AAE39C2AC1AA4D0CAE65CABECB6FD554B8439A5162A0D6ECA55"),
+        ("$sdk\\NOTICE.txt", 3894u64, "106423785C5B7EBA0A8E61D1837F2132E9C828E20AD530F565D981C1DF60DD90"),
+    ] {
+        let .Some(bytes) = ((try web_checked(path, size, hash)).ok() ?? .None) else {
+            fail ManagedError { reason: "Missing or invalid WebView2 file $path." }
+        }
+        assets.push(move bytes)
+    }
+    move assets
+}
+
+priv fn web_sdk_tool(system: str, work: str, move args: Vec<str>, download: bool)
+    needs { std.sys.Env, std.sys.Process } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let name = if download { "curl.exe" } else { "tar.exe" }
+    let child = std.sys.Process.run_status(std.sys.Command {
+        program: cli_join(system, name), args: move args, cwd: work.clone(), env: .Some(managed_tool_env("")?),
+        stdout: .Capture, stderr: .Capture, timeout_ns: 100000000000u64
+    })?
+    if !(child.status is .Code { code: 0u8 }) {
+        fail ManagedError { reason: "WebView2 setup failed via $name. ${child.stderr.trim()}" }
+    }
+}
+
+priv fn web_sdk_install(cache: str, sdk: str, offline: bool)
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let archive = cli_join(cache, "$WEBVIEW_VERSION.zip")
+    let cached = managed_info(archive)? is .Some(_)
+    if !cached && offline {
+        fail ManagedError { reason: "WebView2 SDK $WEBVIEW_VERSION is not cached. Build once online before using --offline." }
+    }
+    let windows = std.sys.Env.var("SystemRoot") ?? ""
+    if !vs_root(windows) { fail ManagedError { reason: "Expected an absolute Windows system root." } }
+    let system = cli_join(windows, "System32")
+    std.sys.Fs.make_dir_all(cache)?
+    let (pid, seed) = std.sys.Fs.temp_seed("webview2")
+    let stage = cli_join(cache, ".install-$pid-$seed")
+    std.sys.Fs.create_dir_mode(stage, 448u32)?
+    defer std.sys.Fs.remove_tree(stage)?
+    let download = cli_join(stage, "sdk.zip")
+    let dist = cli_join(stage, "sdk")
+    if !cached {
+        let url = "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$WEBVIEW_VERSION/microsoft.web.webview2.$WEBVIEW_VERSION.nupkg"
+        web_sdk_tool(system, stage, ["-q", "--fail", "--silent", "--show-error", "--max-time", "90",
+            "--max-filesize", "9837338", "--output", "sdk.zip", url], true)?
+    }
+    // Accept an older kit's ZIP offline only after verifying the same archive
+    // digest. Feed tar a private snapshot and request the four SDK inputs.
+    let input = if cached { archive.clone() } else { download.clone() }
+    let .Some(bytes) = web_checked(input, 9837338, WEBVIEW_ZIP_HASH)? else {
+        fail ManagedError { reason: "Unexpected WebView2 SDK archive hash at $input." }
+    }
+    if cached { std.sys.Fs.write(download, bytes)? }
+    std.sys.Fs.create_dir_mode(dist, 448u32)?
+    web_sdk_tool(system, stage, ["-xf","sdk.zip","-C","sdk","build/native/include/WebView2.h",
+        "build/native/x64/WebView2Loader.dll","LICENSE.txt","NOTICE.txt"], false)?
+    let _ = web_verify(dist)?
+    // Another process may win publication. Verify its complete tree below.
+    if (try std.sys.Fs.rename(dist, sdk)) is .Err(e) && !managed_dir(sdk)? { fail e }
+}
+
+priv fn web_sdk_ready(cache: str, sdk: str, offline: bool) -> Vec<Vec<u8>>
+    needs { std.sys.Fs, std.sys.Env, std.sys.Process } fails { ManagedError, std.sys.IoError, std.Malformed } {
+    let dir = cache.clone()
+    while !dir.is_empty() && !std.path.is_root_in(.Windows, dir) {
+        let _ = managed_dir(dir)?
+        dir = std.path.parent_in(.Windows, dir) ?? ""
+    }
+    if !managed_dir(sdk)? { web_sdk_install(cache, sdk, offline)? }
+    if !managed_dir(sdk)? { fail ManagedError { reason: "Missing WebView2 SDK $sdk." } }
+    web_verify(sdk)?
+}
+
+fn native_webview(move values: Vec<str>, dist: str, offline: bool = false) -> Option<Vec<str>>
+    needs { std.sys.Env, std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.Malformed } {
+    if !(std.os.target() is .Windows) { return .Some(move values) }
+    let local = std.sys.Env.var("LOCALAPPDATA") ?? ""
+    if !vs_root(local) || local.replace("\\", "/").split("/").contains("..") {
+        std.sys.Stdio.eprintln("Set LOCALAPPDATA to the local Windows application data directory.")
+        return .None
+    }
+    let cache = "$local\\Dracula\\sdk\\webview2"
+    let sdk = cli_join(cache, WEBVIEW_VERSION)
+    let assets = web_sdk_ready(cache, sdk, offline) catch {
+        ManagedError { reason } => { std.sys.Stdio.eprintln(reason); return .None }
+        _ => ?
+    }
+    if !dist.is_empty() {
+        if managed_info(dist)? is .Some(info) && !(info.kind is .Dir) {
+            fail std.sys.IoError { kind: .Invalid, path: dist.clone() }
+        }
+        std.sys.Fs.make_dir_all(dist)?
+        web_stage(std.path.join_in(.Windows, dist, "WebView2Loader.dll"), assets[1])?
+        web_stage(std.path.join_in(.Windows, dist, "WebView2-LICENSE.txt"), assets[2])?
+        web_stage(std.path.join_in(.Windows, dist, "WebView2-NOTICE.txt"), assets[3])?
+    }
+    .Some(web_environment(values, sdk))
+}

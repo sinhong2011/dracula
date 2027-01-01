@@ -1,12 +1,12 @@
-// Run from the repository root in an x64 Developer PowerShell with LLVM.
-// The signed SDK loader is staged next to the test executable.
-//   $out = Join-Path $env:TEMP 'dracula-web-test'
-//   ./tools/webview2.ps1 -Destination $out
-//   clang -std=c11 -Wall -Wextra -Werror tools/web_win_test.c -o "$out/web-test.exe" -lole32 -luser32 -lshell32 -luuid -lgdi32 -lcrypt32
-//   & "$out/web-test.exe"
-// The host HWND stays hidden. No Blood or application build is required.
+// In an x64 developer prompt, stage the verified SDK with a bridge build.
+//   dracula new "%TEMP%\WebTest" --template bridge
+//   dracula build --project "%TEMP%\WebTest"
+//   set "SDK=%LOCALAPPDATA%\Dracula\sdk\webview2\1.0.4402.50\build\native"
+//   clang -std=c11 -Wall -Wextra -Werror -I"%SDK%\include" tools/web_win_test.c -o "%TEMP%\WebTest\dist\web-test.exe" -lole32 -luser32 -lshell32 -luuid -lgdi32 -lcrypt32
+//   "%TEMP%\WebTest\dist\web-test.exe"
+// The host HWND stays hidden. The SDK loader must be adjacent to the executable.
 #if !defined(_WIN32) || !__has_include(<WebView2.h>)
-#error Run tools/webview2.ps1 from an x64 developer shell before compiling this test.
+#error Include the WebView2 SDK headers in the x64 developer environment.
 #endif
 #ifdef NDEBUG
 #error This test requires assertions.

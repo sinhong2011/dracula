@@ -1,71 +1,35 @@
-name: Blood 0.0.26
+name: Blood 0.0.30
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
+      - 'cli/**'
       - 'pkg/**'
       - 'examples/**'
+      - 'sdk/**'
+      - 'tools/**'
       - 'workspace.blood'
       - 'package.lock'
-      - 'tools/blood.ps1'
-      - 'tools/package*.ps1'
-      - 'tools/installer*.ps1'
-      - 'tools/signing*.ps1'
-      - 'tools/updater/**'
-      - 'tools/updates*'
-      - 'tools/extension*'
-      - 'tools/embed*'
-      - 'sdk/embed/**'
-      - 'tools/bindings*'
-      - 'tools/bridge_runtime_tests.mjs'
-      - 'tools/assets.ps1'
-      - 'tools/web-pack.ps1'
-      - 'tools/web-bundle.cjs'
-      - 'tools/frontend*.ps1'
-      - 'tools/typescript*.ps1'
-      - 'tools/bridge-copy.ps1'
-      - 'tools/scaffold_tests.ps1'
-      - 'tools/bundle.ps1'
       - 'CLI-HELP.txt'
-      - 'tools/web-runtime.js'
-      - 'tools/web_*tests.ps1'
-      - 'tools/watch.ps1'
-      - 'tools/ci.ps1'
-      - 'dracula.ps1'
+      - 'docs/llms*.txt'
+      - '.agents/skills/dracula/**'
+      - '.github/actions/native/**'
       - '.github/workflows/blood.yml'
   pull_request:
     paths:
+      - 'cli/**'
       - 'pkg/**'
       - 'examples/**'
+      - 'sdk/**'
+      - 'tools/**'
       - 'workspace.blood'
       - 'package.lock'
-      - 'tools/blood.ps1'
-      - 'tools/package*.ps1'
-      - 'tools/installer*.ps1'
-      - 'tools/signing*.ps1'
-      - 'tools/updater/**'
-      - 'tools/updates*'
-      - 'tools/extension*'
-      - 'tools/embed*'
-      - 'sdk/embed/**'
-      - 'tools/bindings*'
-      - 'tools/bridge_runtime_tests.mjs'
-      - 'tools/assets.ps1'
-      - 'tools/web-pack.ps1'
-      - 'tools/web-bundle.cjs'
-      - 'tools/frontend*.ps1'
-      - 'tools/typescript*.ps1'
-      - 'tools/bridge-copy.ps1'
-      - 'tools/scaffold_tests.ps1'
-      - 'tools/bundle.ps1'
       - 'CLI-HELP.txt'
-      - 'tools/web-runtime.js'
-      - 'tools/web_*tests.ps1'
-      - 'tools/watch.ps1'
-      - 'tools/ci.ps1'
-      - 'dracula.ps1'
+      - 'docs/llms*.txt'
+      - '.agents/skills/dracula/**'
+      - '.github/actions/native/**'
       - '.github/workflows/blood.yml'
 
 permissions:
@@ -83,31 +47,9 @@ jobs:
           - runner: macos-15
             platform: macOS arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify the pinned compiler and run frozen checks and native tests
-        shell: pwsh
-        run: ./tools/ci.ps1 -TestOnly
-      - name: Verify the optional TypeScript toolchain and offline templates
-        shell: pwsh
-        run: |
-          ./dracula.ps1 frontend setup
-          ./tools/frontend_tests.ps1
-          ./tools/web_modules_tests.ps1
-          ./tools/scaffold_tests.ps1 -TypeScript
-      - name: Verify extension signatures and concurrent storage
-        shell: pwsh
-        run: |
-          if ($IsWindows) {
-            $vs = & "${env:ProgramFiles(x86)}/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-            & "$vs/Common7/Tools/Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation | Out-Null
-          }
-          if ($IsWindows) { python tools/extension_native_tests.py } else { python3 tools/extension_native_tests.py }
-      - name: Check desktop updater and signed feed
-        working-directory: tools/updater
-        run: go test -count=1 ./...
-      - name: Check WebView message ordering, flow control and cancellation
-        run: node --unhandled-rejections=strict --test tools/bridge_runtime_tests.mjs
+      - uses: ./.github/actions/native

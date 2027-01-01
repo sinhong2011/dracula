@@ -1,0 +1,136 @@
+namespace updater
+
+test "feed rejects credentials redirects traversal and insecure remote transport" {
+    assert feed_ok("https://example.org/feed/latest.json")
+    assert feed_ok("http://127.0.0.1:8080/updates.json")
+    assert feed_ok("http://[::1]:8080/updates.json")
+    for url in ["https://example.org", "https://example.org/../latest", "http://example.org/file",
+        "https://u:p@site/file", "https://site/file?foo", "https://site/a#b", "https://site:0/app",
+        "https://site:65536/file", "https://site/a%2Fb", "https://example.org//file", "https://host/a\\b"] {
+        assert !feed_ok(url)
+    }
+}
+
+test "versions are canonical three part unsigned 16 bit numbers" {
+    assert version("1.10.0")? > version("1.2.0")?
+    assert version("65535.65535.65535")? == 281474976710655
+    for bad in ["", "1.0", "01.2.3", "1.-2.3", "1.2.65536", "1.2.3.4", "v1.2.3"] {
+        assert !(try version(bad)).is_ok()
+    }
+}
+
+test "release notes skip unpublished changes and respect fenced examples" {
+    let text = "## Unreleased\nDraft\n## 0.1.1\nEarlier\n## [0.3.0] - 2026-01-05\nLater\n## 0.2.0\n多語\n~~~\n## 0.1.0\n~~~\n## 0.1.5\nPrior"
+    let notes = changelog(text, "0.2.0")?
+    assert notes.len() == 3
+    assert notes[0].notes == "多語\n~~~\n## 0.1.0\n~~~"
+    assert notes[1].version == "0.1.5" && notes[2].version == "0.1.1"
+    assert !(try changelog("## 0.2.0\nA\n## 0.2.0\nB", "0.2.0")).is_ok()
+    assert !(try changelog("## 0.2.0\nA\u{202e}B", "0.2.0")).is_ok()
+    assert !(try changelog("## 0.2.0\n~~~", "0.2.0")).is_ok()
+}
+
+fn verify_rejected(c: Config, line: str, wall: i64) -> bool {
+    let value: Option<Release> = try verify(c, line, wall)
+    value is .None
+}
+
+test "v1 canonical signatures bind metadata and release notes" {
+    // Public, deterministic test seed. Never consult a developer's signing keys.
+    let seed = [24u8; 32]
+    let c = Config {
+        id: "org.example.test", name: "Test", version: "1.0.0", channel: "stable",
+        feed: "https://example.org/latest.json", platform: "windows-x64", web: false, signed: false,
+        key: std.enc.base64_str(std.crypto.ed25519_public(seed), .Standard)
+    }
+    let r = Release {
+        format: "dracula.update.v1", id: "org.example.test", name: "Test", channel: "stable", version: "2.0.0",
+        os: "windows", arch: "amd64", signed: true, web_view: false, file: "app.zip", size: 100, expires: 150,
+        sha256: std.enc.hex_32(std.crypto.sha256("fixture"))
+    }
+    let payload = body(r)
+    assert !payload.contains("notes") && !payload.contains("history") && payload.contains("\"webView\":false")
+    let line = envelope(payload, std.enc.base64_str(std.crypto.ed25519_sign_bytes(seed,payload),.Standard))
+    assert verify(c, line, 100)?.version == "2.0.0"
+    assert verify_rejected(c, line, 150)
+    assert verify_rejected(c, line.replace("\"size\":100", "\"size\":101"), 100)
+    assert verify_rejected(c, line.replace("\"size\":100", "\"size\":100,\"size\":100"), 100)
+    r.notes = "<New> & 更新"
+    r.history.push(Note { version: "1.4.0", notes: "Previous" })
+    let with_notes = body(r)
+    assert with_notes.contains("\\u003cNew\\u003e \\u0026")
+    let signed = envelope(with_notes, std.enc.base64_str(std.crypto.ed25519_sign_bytes(seed,with_notes),.Standard))
+    assert verify(c, signed, 100)?.notes == r.notes
+    assert verify_rejected(c, signed.replace("Previous", "Fake"), 100)
+    assert !offer(r, "1.4.0")?.contains("Previous")
+    assert offer(r, "1.0.0")?.contains("Previous")
+}
+
+test "ZIP extraction accepts raw deflate and validates CRC" {
+    // A ZIP member stores RFC 1951 bytes without a zlib envelope.
+    let data = [0u8; 84]
+    data[0] = 80; data[1] = 75; data[2] = 3; data[3] = 4
+    data[8] = 8; data[26] = 1; data[30] = 'a'
+    data[31] = 203; data[32] = 200; data[33] = 4
+    let p = 35u64
+    data[p+10] = 8; data[p+20] = 4
+    data[p+16] = 0xac; data[p+17] = 0x2a; data[p+18] = 0x93; data[p+19] = 0xd8
+    provide { std.sys.MemFs } {
+        extract_member(data, 35, p, "a", ".", 2)?
+        assert std.sys.Fs.read_text("a")? == "hi"
+        data[p+16] = 0
+        let bad = try { extract_member(data, 35, p, "a", ".", 2)?; false } catch {
+            std.sys.IoError { .. } => true
+            std.Malformed { .. } => false
+        }
+        assert bad
+    }
+}
+
+test "extension DER conversion preserves sign padding and leading zeros" {
+    assert extension_literal("$$value") == "$$$$value"
+    let raw = [0u8; 64]
+    raw[0] = 0x9f
+    raw[62] = 0x34
+    let text = std.enc.hex_str(raw)
+    let der = p256_der(text)?
+    assert p256_compact(der.view_of())? == text
+    assert !(try p256_compact([0u8; 15])).is_ok()
+}
+
+test "extension manifests reject duplicate grants and malformed id" {
+    let m = Manifest { host: "org.example", id: "org.example.tool", api: "1.0", build: 1, entry: "tool.js", capabilities: ["notes.read"] }
+    assert check_manifest(m)? == "notes.read"
+    m.id = "bad..id"
+    assert !(try check_manifest(m)).is_ok()
+    m.id = "org.example.tool"
+    m.capabilities.push("notes.read")
+    assert !(try check_manifest(m)).is_ok()
+}
+
+test "transaction restores a partial installation without changing neighbors" {
+    provide { std.sys.MemFs } {
+        for folder in ["dest", "stage", "previous"] { std.sys.Fs.create_dir(folder)? }
+        let tx = Swap { dir: "dest", staged: "stage", previous: "previous", names: ["app", "helper"] }
+        std.sys.Fs.write("dest/app", std.bytes.of_str("old"))?
+        std.sys.Fs.write("dest/helper", std.bytes.of_str("previous helper"))?
+        std.sys.Fs.write("dest/data", std.bytes.of_str("mine"))?
+        std.sys.Fs.write("stage/app", std.bytes.of_str("candidate"))?
+        assert !(try apply(mut tx)).is_ok()
+        restore(mut tx)?
+        assert std.sys.Fs.read_text("dest/app")? == "old"
+        assert std.sys.Fs.read_text("dest/helper")? == "previous helper"
+        assert std.sys.Fs.read_text("dest/data")? == "mine"
+    }
+}
+
+test "reminders keep subsecond precision across a wall-clock second boundary" {
+    provide { std.sys.MemFs } {
+        let pref = Preference { version: "1.0.1", saved: "2026-01-01T00:00:00.999Z", seconds: 3 }
+        let base = std.time.parse_rfc3339(pref.saved)?.ns
+        std.sys.Fs.write("pref", std.bytes.of_str(std.json.encode(pref)))?
+        assert suppressed("pref","1.0.1",std.time.Timestamp { ns: base+10000000 })? == "deferred 1.0.1 3"
+        assert suppressed("pref","1.0.1",std.time.Timestamp { ns: base+2900000000 })? == "deferred 1.0.1 1"
+        assert suppressed("pref","1.0.1",std.time.Timestamp { ns: base+3000000000 })? == ""
+    }
+}

@@ -4,39 +4,48 @@ Run the same interaction twice, check what changed and open a single HTML file t
 
 ## Try it in this checkout
 
-Use PowerShell 7 and a checkout of [main](https://github.com/sinhong2011/dracula). The published 0.5.0 CLI predates these commands. Use `dracula` in place of `./dracula.ps1` if you built and installed a kit from main.
+Use the [native CLI](blood-0.0.30.md) built from [main](https://github.com/sinhong2011/dracula). The published 0.5.0 CLI predates these commands.
 
-UI review needs Python 3.10 or later. The CLI checks `DRACULA_PYTHON`, then the virtual environment at `~/.dracula-review`, then Python on PATH. Run this setup once from PowerShell on Windows or macOS.
+UI review needs Python 3.10 or later. The CLI checks `DRACULA_PYTHON`, then the virtual environment at `~/.dracula-review`, then Python on PATH. Run the setup for your platform once.
 
-```powershell
-$venv = Join-Path $HOME ".dracula-review"
-if ($IsWindows) {
-    python -m venv $venv
-    $env:DRACULA_PYTHON = "$venv/Scripts/python.exe"
-} else {
-    python3 -m venv $venv
-    $env:DRACULA_PYTHON = "$venv/bin/python"
-}
-& $env:DRACULA_PYTHON -m pip install Pillow "playwright>=1.48" PyYAML
-& $env:DRACULA_PYTHON -m playwright install chromium
+**Windows Command Prompt**
+
+```text
+python -m venv "%USERPROFILE%\.dracula-review"
+"%USERPROFILE%\.dracula-review\Scripts\python.exe" -m pip install Pillow "playwright>=1.48" PyYAML
+"%USERPROFILE%\.dracula-review\Scripts\python.exe" -m playwright install chromium
+```
+
+**macOS Terminal**
+
+```sh
+python3 -m venv "$HOME/.dracula-review"
+"$HOME/.dracula-review/bin/python" -m pip install Pillow "playwright>=1.48" PyYAML
+"$HOME/.dracula-review/bin/python" -m playwright install chromium
 ```
 
 Pillow is needed for pixel comparison, visual region checks and Windows desktop capture. Web capture uses Playwright with installed Chrome first and Playwright Chromium as a fallback. Headless capture uses the project's Blood toolchain and the Python standard library. Only YAML scenarios require PyYAML. Normal app builds have no new Python requirements.
 
-```powershell
-# Capture the local WASM gallery, interactive replies and streaming states.
-./dracula.ps1 ui-review capture
-# Inspect the motion samples from that run without launching a browser.
-./dracula.ps1 ui-review motion --run-id latest
-# Capture fresh traces for one interaction with and without reduced motion.
-./dracula.ps1 ui-review motion --screen 'sse-stop,sse-stop-reduced'
-# Run Blood's headless previews after setting up the native toolchain.
-./dracula.ps1 fetch
-./dracula.ps1 ui-review capture --config native
-# In a logged-in desktop session, launch the Starter and Tray examples.
-./dracula.ps1 ui-review capture --config desktop
-# Exercise the Tray app and inspect the outcome of each action.
-./dracula.ps1 ui-review interact
+Run these commands from the Dracula checkout. The first capture uses the local WASM gallery, interactive replies and streaming states. The motion commands inspect that run and then capture fresh traces with and without reduced motion.
+
+```sh
+dracula ui-review capture
+dracula ui-review motion --run-id latest
+dracula ui-review motion --screen "sse-stop,sse-stop-reduced"
+```
+
+For headless Blood previews, prepare the native toolchain first.
+
+```sh
+dracula fetch
+dracula ui-review capture --config native
+```
+
+In a logged-in desktop session, launch the Starter and Tray examples and exercise the Tray app.
+
+```sh
+dracula ui-review capture --config desktop
+dracula ui-review interact
 ```
 
 Open the printed `index.html` in a browser. Its screenshots and graphs work offline. The report can contain private UI content or diagnostic messages. Inspect it before sharing. Run only trusted projects, as capture runs page code or compiles and executes the selected Blood entry.
@@ -45,13 +54,17 @@ Open the printed `index.html` in a browser. Its screenshots and graphs work offl
 
 A journey tests a sequence of actions against a known starting state. Use the same [create-task scenario](https://github.com/sinhong2011/dracula/blob/main/.ui-review/scenarios/create-task.yaml) with a headless Blood app or a local WebUI. Both need to show the new task again after a restart.
 
-```powershell
-./dracula.ps1 ui-review journey
-./dracula.ps1 ui-review journey --config web-journeys
-./dracula.ps1 ui-review journey --config reply-journeys
-# Limit the native run to one case and save its ID.
-$run = ./dracula.ps1 ui-review journey --scenario create-task --json | ConvertFrom-Json
-./dracula.ps1 ui-review report --run-id $run.id
+```sh
+dracula ui-review journey
+dracula ui-review journey --config web-journeys
+dracula ui-review journey --config reply-journeys
+```
+
+To run only the native `create-task` scenario and rebuild its report, use the following commands. Save the `id` from the JSON result to find the run later.
+
+```sh
+dracula ui-review journey --scenario create-task --json
+dracula ui-review report --run-id latest
 ```
 
 ```yaml
@@ -113,7 +126,7 @@ The default assertion timeout is 3 seconds. Text matches trimmed text content. A
 
 ### Check for blank or repeated icons
 
-The [native icon gallery](https://github.com/sinhong2011/dracula/tree/main/examples/icon_demo) displays 45 outline icons drawn by Blood. No icon font or bundled image is needed. From the checkout, run `./dracula.ps1 ui-review journey --config icons` to check each symbol at 16 and 28 points in light and dark modes. See the [complete configuration](https://github.com/sinhong2011/dracula/blob/main/.ui-review/icons.json).
+The [native icon gallery](https://github.com/sinhong2011/dracula/tree/main/examples/icon_demo) displays 45 outline icons drawn by Blood. No icon font or bundled image is needed. From the checkout, run `dracula ui-review journey --config icons` to check each symbol at 16 and 28 points in light and dark modes. See the [complete configuration](https://github.com/sinhong2011/dracula/blob/main/.ui-review/icons.json).
 
 ![Native outline icons with the size and theme selectors](images/icons.png)
 
@@ -153,19 +166,24 @@ A visual failure sets the run's exit code to 1. Later actions still run, so you 
 
 Run from your project or add `--project PATH`. Keep the run IDs when switching between targets. `latest` always means the newest run in the project, including partial captures.
 
-```powershell
-$before = ./dracula.ps1 ui-review capture --screen mixed-return --json | ConvertFrom-Json
-# Edit the app and rebuild any generated web assets here.
-$after = ./dracula.ps1 ui-review capture --screen mixed-return --json | ConvertFrom-Json
-./dracula.ps1 ui-review compare --run-id $after.id --baseline $before.id
+Run the following capture twice, once before your edit and again after rebuilding the affected assets. Copy each top-level `id` from the JSON output.
+
+```sh
+dracula ui-review capture --screen mixed-return --json
 ```
 
-For an ongoing regression check, inspect a good capture first. Approve only the intended run and screens.
+Replace `BEFORE_ID` and `AFTER_ID` with the two IDs. Compare the screenshots without changing approved baselines.
 
-```powershell
-./dracula.ps1 ui-review compare --accept --run-id $before.id --screen mixed-return
-./dracula.ps1 ui-review compare --run-id $after.id
-./dracula.ps1 ui-review report --run-id $after.id
+```sh
+dracula ui-review compare --run-id AFTER_ID --baseline BEFORE_ID
+```
+
+For ongoing regression checks, inspect the first capture before approving it. The following commands approve the first screenshot and compare the second against it.
+
+```sh
+dracula ui-review compare --accept --run-id BEFORE_ID --screen mixed-return
+dracula ui-review compare --run-id AFTER_ID
+dracula ui-review report --run-id AFTER_ID
 ```
 
 - `capture` creates `dist/ui-review/<id>/` with PNGs, `manifest.json` and `index.html`. `motion` without a run ID captures only screens with traces.
@@ -176,10 +194,10 @@ For an ongoing regression check, inspect a good capture first. Approve only the 
 
 ## Set up a project
 
-```powershell
-./dracula.ps1 ui-review init --native
-./dracula.ps1 ui-review init --web --config web
-./dracula.ps1 ui-review capture --config web
+```sh
+dracula ui-review init --native
+dracula ui-review init --web --config web
+dracula ui-review capture --config web
 ```
 
 `init` preserves an existing configuration. The default path is `.ui-review/config.json`. `--config web` selects `.ui-review/web.json`. Use distinct ASCII screen names with letters, numbers, underscores or hyphens, starting with a letter or number.
@@ -237,11 +255,15 @@ Use a signed-in desktop session with the Blood toolchain. This mode launches eac
 
 The checkout includes [three desktop scenarios](https://github.com/sinhong2011/dracula/blob/main/.ui-review/desktop.json). In a generated project, create a separate configuration once.
 
-```powershell
-./dracula.ps1 ui-review init --desktop --config desktop
-./dracula.ps1 ui-review capture --config desktop
-# In a Tray template, recheck just the popup.
-./dracula.ps1 ui-review capture --config desktop --screen tray-menu
+```sh
+dracula ui-review init --desktop --config desktop
+dracula ui-review capture --config desktop
+```
+
+In a Tray template, recheck just the popup.
+
+```sh
+dracula ui-review capture --config desktop --screen tray-menu
 ```
 
 Use `target.kind` of `desktop`, an application `entry` such as `app.main` and a `surface` of `window` or `tray-menu`. Each screen can also declare `files`. Both adapters limit capture to the app that the CLI builds and starts. Keep baselines separate by platform, configuration and display settings.
@@ -259,13 +281,10 @@ The [Tray template](https://github.com/sinhong2011/dracula/blob/main/examples/tr
 
 Run `interact` from the checkout or a configured Tray project in an active desktop session. It launches a fresh copy of each selected app and exercises the window and tray controls. Use a trusted test project with disposable data. Keep the mouse and keyboard away from the test window and popup until it exits.
 
-```powershell
-# In a new Tray app, configure the screens once.
-./dracula.ps1 ui-review init --desktop --config desktop
-# Check the lifecycle and save an offline timeline.
-./dracula.ps1 ui-review interact --screen tray-menu
-# Reopen the evidence without launching the app again.
-./dracula.ps1 ui-review report --run-id latest
+```sh
+dracula ui-review init --desktop --config desktop
+dracula ui-review interact --screen tray-menu
+dracula ui-review report --run-id latest
 ```
 
 The default configuration is `.ui-review/desktop.json` when present, otherwise `.ui-review/config.json`. Only desktop screens with `"surface": "tray-menu"` participate. Existing desktop scenarios need no new fields. Use `--config NAME`, `--project DIR`, `--screen NAME`, `--changed` or `--since REV` to narrow the run.

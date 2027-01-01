@@ -2,18 +2,18 @@
 
 > 将 Dracula 源码加入工作区，保留原有的构建脚本和事件循环。
 
-用 `adopt` 将框架源码和应用放在一起。如果希望由 Blood 下载框架，请改用 [Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
+使用[原生 CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation) 和 Blood 0.0.30，将 Dracula 源码复制到工作区。如果项目仍固定使用旧版 v0.5.0，请参阅 [Git 依赖指南](https://sinhong2011.github.io/dracula/guide/zh-hans/package)。
 
 ## 准备工作区
 
-以下示例使用 PowerShell 7 和 Blood 0.0.26。将 `MyApp` 和 Dracula 源码目录放在同一级，确认 `MyApp` 根目录下有 `workspace.blood` 和 `package.blood`。
+在应用根目录打开终端，确认该目录下有 `workspace.blood` 和 `package.blood`。以下命令中的 `.` 代表当前目录。
 
 在 `workspace.blood` 中保留已有成员，加入 `pkg/dracula`。如果原来只有根包，配置如下。
 
 ```blood
 Workspace {
     members: [".", "pkg/dracula"]
-    toolchain: "0.0.26"
+    toolchain: "0.0.30"
 }
 ```
 
@@ -27,16 +27,15 @@ Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_l
 
 ## 复制与验证
 
-在 **Dracula 根目录** 运行一次以下命令。
+在应用根目录运行一次 `adopt`。
 
-```powershell
-./dracula.ps1 adopt ../MyApp
+```sh
+dracula adopt .
 ```
 
-CLI 会将源码复制到 `pkg/dracula`，并把文件哈希值记录在 `dracula.lock` 中。如果其中任何一项已存在，命令就会停止。先按原有流程构建原生依赖，再切换到应用目录运行检查。
+CLI 会将源码复制到 `pkg/dracula`，并把文件哈希值记录在 `dracula.lock` 中。如果其中任何一项已存在，命令就会停止。按原有流程构建原生依赖，再在同一目录运行检查。
 
-```powershell
-Set-Location -LiteralPath ../MyApp
+```sh
 blood pkg lock
 blood pkg fetch
 blood check --frozen
@@ -45,12 +44,20 @@ blood test --engine native --frozen
 
 执行原有的发布构建。检查并一起提交工作区配置、包清单、复制的源码、`package.lock` 和 `dracula.lock`。
 
+## 添加 AI 编程助手指南
+
+如需 `.agents/skills/dracula/SKILL.md` 和 `llms.txt`，可运行以下命令。已有同名文件时会保留原内容。运行 `dracula docs --full` 可查看完整离线参考。
+
+```sh
+dracula skills install
+```
+
 ## 更新本地副本
 
-将 Dracula 切换到目标版本，再从 Dracula 根目录运行以下命令。
+安装目标版本的 CLI，再在应用根目录运行以下命令。`sync` 会使用该版 CLI 随附的源码。
 
-```powershell
-./dracula.ps1 sync ../MyApp
+```sh
+dracula sync .
 ```
 
 如果 `sync` 检测到本地修改，请先比对差异再重试。更新后重新运行上述检查。[完整接入指南（繁体中文）](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)还介绍了系统托盘菜单、键盘焦点和自定义事件循环的集成方式。

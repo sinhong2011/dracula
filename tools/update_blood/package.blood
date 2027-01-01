@@ -1,0 +1,13 @@
+Package {
+    name: "updater"
+    entry: "updater.main"
+    version: "0.5.0"
+    ffi: Ffi {
+        symbols: ["dr_update_*"]
+        links: [
+            Link { c_sources: ["process.c"], c_flags: ["-std=c11"] }
+            Link { target: "windows", libs: ["advapi32", "wintrust"] }
+        ]
+    }
+    caps: [.Env, .Fs, .Stdio, .Process, .Clock, .Random]
+}
