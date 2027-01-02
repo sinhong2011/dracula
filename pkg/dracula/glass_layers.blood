@@ -1,0 +1,113 @@
+/// Composited AppKit surfaces. Layout, input, text and accessibility stay
+/// in Blood. Only glass markers use the 0xd6 prefix in the hosted slot space.
+namespace dracula
+
+@derive(Copy, Eq)
+pub enum GlassKind { Sidebar, Calendar, Card, Button, SelectedButton }
+
+priv const GLASS_PREFIX: u32 = 0xd6000000u32
+priv const GLASS_SLOT: u32 = 0x000fffffu32
+
+priv fn GlassKind.code(kind: GlassKind) -> u32 {
+    match kind { .Sidebar => 1, .Calendar => 2, .Card => 3, .Button => 4, .SelectedButton => 5 }
+}
+
+/// Place before the content of a stack. Give each surface a stable slot in
+/// 1..=1048575. Zero is reserved for the portable, no-surface path.
+pub fn glass_layer<Msg>(mut v: ui.View<Msg>, slot: u32, kind: GlassKind, radius: f32) {
+    if slot == 0 || slot > GLASS_SLOT || !std.f32.is_finite(radius) || radius < 0.0 { return }
+    let id = GLASS_PREFIX | (kind.code() << 20) | slot
+    let style = v.style(ui.Style { radius })
+    v.surface_styled("glass", id, .Fill, .Fill, style)
+    v.decorative()
+}
+
+/// A column over a native surface. Width and height belong to the stack,
+/// padding and gap to the foreground. Slot zero draws the theme's solid fill.
+pub fn glass_panel<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, slot: u32,
+    kind: GlassKind, box: ui.Box, body: |mut ui.View<Msg>| -> ()) {
+    let t = p.tokens()
+    let radius = if kind == .Sidebar || kind == .Card { t.shell_radius } else { t.card_radius }
+    if slot == 0 || slot > GLASS_SLOT {
+        let color = if kind == .Sidebar { t.sidebar } else { p.surface }
+        let bg = v.style(ui.Style { bg: .Some(color), radius: if kind == .Sidebar { 0.0 } else { radius } })
+        v.col(key, ui.Box { style: if box.style.is_none() { bg } else { box.style }, ..box }, body)
+        return
+    }
+    v.stack(key, ui.Box { w: box.w, h: box.h, min_w: box.min_w, min_h: box.min_h,
+        max_w: box.max_w, max_h: box.max_h }) { mut v =>
+        glass_layer(mut v, slot, kind, radius)
+        v.col("content", ui.Box { w: .Fill, h: if box.h is .Hug { .Hug } else { .Fill }, ..box }, body)
+    }
+}
+
+priv fn glass_rgb(c: ui.Color) -> u32 {
+    (ui.linear_to_srgb_u8(c.r).to_u32() << 16) | (ui.linear_to_srgb_u8(c.g).to_u32() << 8)
+        | ui.linear_to_srgb_u8(c.b).to_u32()
+}
+
+/// One group per window. Opt into a themed backdrop when the Blood canvas
+/// is transparent. Leave it off to use the existing host background.
+@derive(Copy)
+pub struct GlassLayers {
+    pub wash: bool = false
+}
+
+pub fn GlassLayers.clear(group: GlassLayers, host: u64) needs { GlassHost } {
+    match std.os.target_os() {
+        1 => if host != 0 { GlassHost.layers_clear(host) }
+        _ => {}
+    }
+}
+
+/// For standalone Scene owners. Scale is Window.ui_scale(), not display backing scale.
+pub fn GlassLayers.sync_scene<Msg>(group: GlassLayers, host: u64, scene: ui.Scene<Msg>,
+    scale: f32, p: Palette) -> GlassMaterial needs { GlassHost } {
+    match std.os.target_os() {
+        1 => group.sync_mac(host, scene, scale, p)
+        _ => .Unavailable
+    }
+}
+
+priv fn GlassLayers.sync_mac<Msg>(group: GlassLayers, host: u64, scene: ui.Scene<Msg>,
+    scale: f32, p: Palette) -> GlassMaterial needs { GlassHost } {
+    if host == 0 { return .Unavailable }
+    if !std.f32.is_finite(scale) || scale <= 0.0 {
+        group.clear(host)
+        return .Unavailable
+    }
+    let available = GlassHost.layers_begin(host, if p.theme.dark() { 1 } else { 0 },
+        glass_rgb(p.canvas), glass_rgb(p.accent), if group.wash { 1 } else { 0 })
+    if available == 0 { return .Unavailable }
+    let vp = scene.vp()
+    for item in scene.surfaces() {
+        let tag = item.slot_id
+        if (tag & 0xff000000u32) != GLASS_PREFIX || !item.visible || item.overlay { continue }
+        let kind = (tag >> 20) & 15u32
+        let slot = tag & GLASS_SLOT
+        if slot == 0 || kind == 0 || kind > 5 { continue }
+        let r = item.rect
+        let c = ui.engine.clip_to(ui.Rect.new(0.0, 0.0, vp.w, vp.h), ui.engine.clip_to(item.clip, r))
+        if c.w <= 0.0 || c.h <= 0.0 { continue }
+        if GlassHost.layer(host, slot, kind, r.x * scale, r.y * scale, r.w * scale, r.h * scale,
+            c.x * scale, c.y * scale, c.w * scale, c.h * scale, item.radii.tl * scale) == 0 {
+            group.clear(host)
+            return .Unavailable
+        }
+    }
+    glass_material(GlassHost.layers_end(host))
+}
+
+/// Synchronize the committed placements after dracula.next or next_multi.
+/// Absent and fully clipped slots are removed at the end of the frame.
+pub fn GlassLayers.sync<WinId: std.Eq, Msg: std.Storable>(group: GlassLayers,
+    mut runner: ui.app.Runner<WinId, Msg>, id: WinId, p: Palette) -> GlassMaterial
+    needs { ui.WindowHost, GlassHost } {
+    let .Some(ix) = runner.find_slot(id) else { return .Unavailable }
+    let leased = runner.take_slot(ix)
+    if move leased is .Some(window) {
+        defer runner.restore_slot(ix, move window)
+        return group.sync_scene(window.sh.host_handle(), window.session.scene, window.sh.ui_scale(), p)
+    }
+    .Unavailable
+}

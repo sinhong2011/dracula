@@ -18,7 +18,7 @@ Dracula handles windows, input, transitions and clipboard feedback. You keep you
 
 [Documentation](https://sinhong2011.github.io/dracula/guide/) · [App showcase](https://sinhong2011.github.io/dracula/guide/showcase/) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Releases](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) · [Git dependency](docs/package.md) · [CLI commands](CLI-HELP.txt)
 
-**[Try 52 WebAssembly examples](https://sinhong2011.github.io/dracula/gallery/)** in English, Traditional Chinese or Simplified Chinese. [Sort a data grid](https://sinhong2011.github.io/dracula/gallery/#data-grid), [set a reminder](https://sinhong2011.github.io/dracula/gallery/#time-picker) or [switch tabs](https://sinhong2011.github.io/dracula/gallery/#tabs) with the keyboard. Each example includes a Blood snippet to copy, API parameters and a source link. The v0.6.0 desktop gallery includes all 52 examples.
+**[Try 65 WebAssembly examples](https://sinhong2011.github.io/dracula/gallery/)** in English, Traditional Chinese or Simplified Chinese. [Sort a data grid](https://sinhong2011.github.io/dracula/gallery/#data-grid), [set a reminder](https://sinhong2011.github.io/dracula/gallery/#time-picker) or [switch tabs](https://sinhong2011.github.io/dracula/gallery/#tabs) with the keyboard. Each example includes a Blood snippet to copy, API parameters and a source link.
 
 Share the [documentation index](https://sinhong2011.github.io/dracula/llms.txt) or [full guide](https://sinhong2011.github.io/dracula/llms-full.txt) with a coding assistant. Choose **Copy for AI** on any component page for the example and API in your language. The [JSON catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) includes signatures, release availability and direct Markdown links in [English](https://sinhong2011.github.io/dracula/reference/tabs.md), [繁體中文](https://sinhong2011.github.io/dracula/reference/zh-Hant/tabs.md) and [简体中文](https://sinhong2011.github.io/dracula/reference/zh-Hans/tabs.md).
 
@@ -27,6 +27,21 @@ Download the native gallery for [Windows x64](https://github.com/sinhong2011/dra
 [Try visual replies](https://sinhong2011.github.io/dracula/replies/) · Mix a local HTML chart with native controls from OpenUI Lang or ChatKit widget JSON in one conversation. See the [integration guide](docs/genui.md) and [desktop example](examples/hybrid).
 
 [Replay OpenAI events](https://sinhong2011.github.io/dracula/replies/#sse) from a local SSE file or [connect a live stream](docs/genui.md#stream-openai-events). Desktop and WebAssembly share the same decoder for Responses and Chat Completions.
+
+## Mix Blood UI with native controls
+
+[Daybook](examples/daybook/main.blood) keeps the calendar, task list and overlays in one Blood model. Open the filter menu, then click another date. The menu closes and the selected date stays put.
+
+| Windows 11 · WinUI 3 | macOS · Liquid Glass on M1 Pro |
+| --- | --- |
+| [![Blood filter menu over the WinUI sidebar and calendar](docs/images/daybook-winui-menu.png)](docs/images/daybook-winui-menu.png) | [![Blood agenda summary over the glass sidebar, with the AppKit toolbar dimmed](docs/images/daybook-mac-popover.png)](docs/images/daybook-mac-popover.png) |
+
+Run `blood run daybook.main` from a checkout of `main` with Blood 0.0.30. Daybook and the 13 new gallery examples are available from source. The v0.6.0 packages include the original 52 examples.
+
+- **Windows 11 x64** · Install Windows App Runtime 1.8 and [build the adapter and app together](sdk/winui/BUILD.md). Enable **WinUI 3** for native navigation, calendar, buttons and agenda rows. Without the adapter, the app uses Blood controls.
+- **macOS** · Toggle the [AppKit toolbar and glass surfaces](docs/native-glass.md) separately. macOS 26 uses Liquid Glass. Earlier versions use Vibrancy.
+
+[Follow the Daybook walkthrough](https://sinhong2011.github.io/dracula/guide/daybook/) · [WinUI events](docs/native-winui.md) · [Themes](docs/themes.md) · [Five text styles](docs/typography.md) · [Planner](docs/planner.md) · [Chat and approvals](docs/conversation.md)
 
 ## Install the CLI
 

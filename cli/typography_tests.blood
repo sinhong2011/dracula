@@ -1,0 +1,51 @@
+namespace dracula_cli
+
+test "typography reports multiline calls, face constants and literal metrics at their source lines" {
+    let src = "ui . Font // sizes\r\n . sized (14, ui.FACE_REGULAR)\nui.Font.aligned (value, face, .Left)\n"
+    let issues = typography_issues("examples/gallery/title.blood", src)
+    assert issues.len() == 3
+    assert issues[0].starts_with("examples/gallery/title.blood:1:") && issues[0].contains("TextRole.font")
+    assert issues[1].contains(":2:") && issues[1].contains("weighted")
+    assert issues[2].contains(":3:") && issues[2].contains("align")
+    let metrics = typography_issues("app.blood", "ui.Font { size_pt : 12.5,\n line_height: /* pitch */ 18 }")
+    assert metrics.len() == 2 && metrics[0].contains("size_pt") && metrics[1].contains("line_height")
+}
+
+test "typography ignores documentation, quoted snippets and runtime text animation" {
+    let good = r##"// ui.Font.sized(5, ui.FACE_REGULAR)
+/* size_pt: 22
+  ui.Font.aligned(14,...) */
+let name = "hi \"ui.FACE_MEDIUM\""
+let snippet = r#" "demo" ui.Font.aligned(14, ui.FACE_BOLD, .Right) "#
+let letter = '"'
+let label = ui.Style { font: ui.Font { align: .Right, ..TextRole.Label.font() },
+    color: .Some(p.ink.scale_alpha(amount)), bg: .Some(p.ink.scale_alpha(0.14)) }
+let f = ui.Font { line_height: base.line_height * amount, size_pt: base.size_pt * amount, ..base }
+"##
+    assert typography_issues("app.blood", good).is_empty()
+    let ink = typography_issues("app.blood", "color : .Some (\n p.ink . scale_alpha ( 0.5 ))\ncolor: .Some(p.muted.with_alpha(1))")
+    assert ink.len() == 2 && ink[0].contains(":1:") && ink[1].contains(":3:")
+    assert ink[1].contains("text_ink")
+}
+
+test "typography applies only to framework source checkouts and production targets" {
+    provide { std.sys.MemFs, std.sys.Stdio.Capture } {
+        let bad = "let font = ui.Font.sized(value, face)"
+        for dir in ["pkg/dracula", "examples/daybook", "examples/gallery", "web/app", "web/gallery/app", "tools"] {
+            std.sys.Fs.make_dir_all("tree/$dir")?
+        }
+        std.sys.Fs.write("tree/pkg/dracula/typography.blood", std.bytes.of_str(bad))?
+        std.sys.Fs.write("tree/pkg/dracula/fonts.blood", std.bytes.of_str("ui.FACE_REGULAR"))?
+        std.sys.Fs.write("tree/examples/daybook/package.blood", std.bytes.of_str("Package {}"))?
+        std.sys.Fs.write("tree/pkg/dracula/menu_tests.blood", std.bytes.of_str(bad))?
+        std.sys.Fs.write("tree/examples/gallery/sample.blood", std.bytes.of_str(bad))?
+        assert lint_typography("tree")? == 0
+        std.sys.Fs.write("tree/tools/ci.blood", std.bytes.of_str(""))?
+        assert lint_typography("tree")? == 1
+        assert std.sys.Stdio.Capture.stderr_text()?.contains("examples/gallery/sample.blood:1:")
+        std.sys.Fs.write("tree/examples/gallery/sample.blood", std.bytes.of_str("TextRole.Body.font()"))?
+        assert lint_typography("tree")? == 0
+        std.sys.Fs.write("tree/web/gallery/app/cell.blood", std.bytes.of_str(bad))?
+        assert lint_typography("tree")? == 1
+    }
+}

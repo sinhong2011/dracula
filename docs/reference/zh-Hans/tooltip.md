@@ -2,7 +2,7 @@
 
 将鼠标移到“存储空间”、按 Tab 聚焦或轻触按钮，即可查看用量。按 Esc 关闭提示。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tooltip) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tooltip) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L37)
 
 通过 [CLI](https://sinhong2011.github.io/dracula/#install) 运行 `dracula gallery`，或[添加 Git 依赖](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 

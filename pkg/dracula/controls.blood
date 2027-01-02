@@ -93,16 +93,20 @@ pub fn floating_panel<Msg>(
 ) {
     let blocks = !(backdrop is .Passive)
     let modal = backdrop is .Dialog
-    let shell = v.style(transition(ui.Style {
-        overlay: true, blocks_input: blocks, bg: if modal { .Some(spec.scrim) } else { .None }
-    }, .Popup, blocks))
-    v.stack(layer, ui.Box { h: .Fill, style: shell }) { mut v =>
+    // Keep the backdrop stationary. Sliding it with the panel would leave
+    // a strip of the underlying Blood and native controls exposed on entry.
+    let base = v.lookup_style(box.style)
+    if blocks {
+        let scrim: Option<ui.Color> = if modal { .Some(winui_scrim(v, base, spec.scrim)) } else { .None }
+        let shield = v.style(ui.Style { overlay: true, blocks_input: true, bg: scrim })
+        v.rect("${layer}-backdrop", ui.Box { h: .Fill, style: shield })
         if backdrop is .Dismiss(msg) {
-            v.rect("outside", ui.Box { h: .Fill })
             v.on_click(move msg)
-            v.decorative()
         }
-        let base = v.lookup_style(box.style)
+        v.decorative()
+    }
+    let shell = animated(mut v, .Popup, ui.Style { overlay: true, blocks_input: false }, blocks)
+    v.stack(layer, ui.Box { h: .Fill, style: shell }) { mut v =>
         let style = v.style(ui.Style {
             overlay: true, blocks_input: blocks
             shadow_blur: if blocks { spec.shadow } else { 0.0 }

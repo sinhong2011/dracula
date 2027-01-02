@@ -1,0 +1,189 @@
+/// A local planner and a simulated assistant. No files or network services are used.
+namespace daybook
+
+@derive(Copy, Eq)
+enum Page { Planner, Chat, Review, Search }
+
+@derive(Copy, Eq)
+enum DayPanel { Summary, Reset }
+
+struct Model {
+    page: Page = .Planner
+    lang: dracula.Locale = .En
+    date: dracula.PlanDate = dracula.PlanDate { year: 2026, month: 10, day: 14 }
+    minutes: i32 = 30
+    done: Vec<bool> = [true, false, false, false, false]
+    filter: dracula.MenuState = dracula.MenuState {}
+    panel: Option<DayPanel> = .None
+    draft: ui.TextField = ui.TextField {}
+    messages: Vec<str> = []
+    details: bool = false
+    choice: Option<u64> = .None
+    decision: Option<dracula.Approval> = .None
+    commands: dracula.CommandBar = dracula.CommandBar {}
+    glass: bool = false
+    prefer_native: bool = true
+    layers: bool = false
+    prefer_layers: bool = true
+    winui_available: bool = false
+    winui: bool = false
+}
+
+enum Msg {
+    Page(Page), Theme(dracula.Theme), Language, Native, Layers, ToggleWinUI, Cycle
+    Date(dracula.DatePick), Duration(i32), Task(u64)
+    Filter(dracula.MenuChange), Show(DayPanel), CloseDay, ResetDay
+    Details, Compose(dracula.ComposerEvent), Choose(dracula.RadioPick)
+    Decide(dracula.Approval), Reset, Command(dracula.CommandEvent)
+}
+
+fn initial() -> dracula.App<Model> {
+    let a = dracula.App.new(Model {})
+    a.use_theme(.Light)
+    a
+}
+
+fn next_theme(t: dracula.Theme) -> dracula.Theme {
+    match t { .Light => .Dark, .Dark => .Darcula, .Darcula | .DarculaLight => .Light }
+}
+
+fn next_language(lang: dracula.Locale) -> dracula.Locale {
+    match lang { .En => .ZhHant, .ZhHant => .ZhHans, .ZhHans => .En }
+}
+
+fn open(mut a: dracula.App<Model>, page: Page) {
+    a.state.page = page
+    if page == .Search { a.state.commands = dracula.CommandBar {} }
+}
+
+fn command(mut a: dracula.App<Model>, id: u64) {
+    match id {
+        1 => open(mut a, .Planner)
+        2 => open(mut a, .Chat)
+        3 => open(mut a, .Review)
+        4 => { let theme = next_theme(a.theme()); a.use_theme(theme) }
+        5 => a.state.lang = next_language(a.state.lang)
+        _ => {}
+    }
+}
+
+fn update(mut a: dracula.App<Model>, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    match msg {
+        .Filter(change) => dracula.update_menu(mut a.state.filter, mut cmds, change)
+        .Show(panel) => {
+            a.state.panel = .Some(panel)
+            let position = ui.key("daybook").child(panel_key(panel)).child("position").child("panel")
+            cmds.focus(position.child("actions").child(if panel == .Summary { "done" } else { "cancel" }))
+        }
+        .CloseDay => close_panel(mut a.state, mut cmds)
+        .ResetDay => {
+            for i in 0..a.state.done.len() { a.state.done[i] = false }
+            a.state.minutes = 30
+            a.state.filter = dracula.MenuState {}
+            close_panel(mut a.state, mut cmds)
+        }
+        .Page(page) => {
+            open(mut a, page)
+            if page == .Search {
+                let group = ui.key("daybook").child("page").child("search").child("scroll").child("center").child("column")
+                cmds.focus(group.child("commands").child("search").child("input"))
+            }
+        }
+        .Cycle => command(mut a, 4)
+        .Language => command(mut a, 5)
+        .Native => a.state.prefer_native = !a.state.prefer_native
+        .Layers => a.state.prefer_layers = !a.state.prefer_layers
+        .ToggleWinUI => a.state.winui = a.state.winui_available && !a.state.winui
+        .Theme(t) => a.use_theme(t)
+        .Date(pick) => { a.state.date = pick.date; pick.focus(mut cmds) }
+        .Duration(n) => a.state.minutes = n
+        .Task(i) => if i < a.state.done.len() { a.state.done[i] = !a.state.done[i] }
+        .Details => a.state.details = !a.state.details
+        .Choose(pick) => { a.state.choice = .Some(pick.index); pick.focus(mut cmds) }
+        .Compose(event) => match event {
+            .Edit(change) => { let _ = a.state.draft.apply_change(change) }
+            .Send => {
+                if a.state.draft.value.trim() == "" || a.state.draft.marked_line != "" { return }
+                a.state.messages.push(a.state.draft.value.clone())
+                a.state.draft.set("")
+            }
+        }
+        .Decide(answer) => a.state.decision = .Some(answer)
+        .Reset => { a.state.decision = .None; a.state.choice = .None }
+        .Command(event) => match event {
+            .Run(id) => command(mut a, id)
+            .Dismiss => open(mut a, .Planner)
+            _ => a.state.commands.apply(move event)
+        }
+    }
+}
+
+fn native_bar(a: dracula.App<Model>) -> dracula.GlassBar {
+    let l = a.state.lang
+    dracula.GlassBar { id: 1, align: .Trailing, inset: 13.0, margin: 24.0, dark: a.dark, actions: [
+        dracula.GlassAction { id: 1, label: dracula.tr(l, "Search", "搜尋", "搜索"), symbol: "magnifyingglass" }
+        dracula.GlassAction { id: 2, label: dracula.tr(l, "Language", "語言", "语言"), symbol: "globe" }
+        dracula.GlassAction { id: 3, label: dracula.tr(l, "Theme", "主題", "主题"), symbol: "circle.lefthalf.filled" }
+    ] }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost, dracula.GlassHost, dracula.WinUIHost } {
+        let a = initial()
+        let options = dracula.Window {
+            title: "Daybook", width: 1080.0, height: 792.0
+            min_width: 782.0, min_height: 560.0, capacity: 1536, idle_ms: 160
+        }
+        let runner = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer runner.close()
+        let panels = dracula.GlassLayers { wash: true }
+        let windows = dracula.WinUI.new()
+        defer windows.clear()
+        let mounted = false
+        while dracula.next(mut runner, options, mut a, { _, mut _sh => }, draw, update) {
+            let bar = native_bar(a)
+            let host = runner.window_handle(ui.app.MAIN)
+            let mixed = false
+            if a.state.prefer_layers && std.os.target_os() == 1u8 {
+                mixed = panels.sync(mut runner, ui.app.MAIN, a.theme().palette(a.state.lang)) != .Unavailable
+            } else if a.state.layers { panels.clear(host) }
+            let visible = false
+            if a.state.prefer_native {
+                visible = bar.sync_window(mut runner, ui.app.MAIN) != .Unavailable
+            } else if a.state.glass { bar.remove(host) }
+            let changed = visible != a.state.glass || mixed != a.state.layers
+            a.state.glass = visible
+            a.state.layers = mixed
+            if std.os.target_os() == 2u8 {
+                let available = windows.available(host)
+                if available != a.state.winui_available {
+                    a.state.winui_available = available
+                    a.state.winui = available
+                    changed = true
+                } else if a.state.winui {
+                    let items = winui_items(a)
+                    mounted = windows.sync(mut runner, ui.app.MAIN, a.theme().palette(a.state.lang), items.view_of())
+                    if !mounted {
+                        // A failed batch is cleared. Keep the same model and
+                        // redraw its portable controls on the next frame.
+                        a.state.winui = false
+                        changed = true
+                    } else if windows.pop() is .Some(event) && winui_message(event) is .Some(msg) {
+                        let _ = runner.send(mut a, ui.app.MAIN, move msg, update)
+                        changed = true
+                    }
+                } else if mounted {
+                    windows.clear()
+                    mounted = false
+                }
+            }
+            if visible && bar.pop(host) is .Some(id) && !covered(a.state) {
+                let msg = match id { 1 => Msg.Page(.Search), 2 => Msg.Language, _ => Msg.Cycle }
+                let _ = runner.send(mut a, ui.app.MAIN, move msg, update)
+                changed = true
+            }
+            if changed { runner.invalidate_all(); runner.wake_now() }
+        }
+        if runner.open_error_count() == 0 { 0u8 } else { 2u8 }
+    }
+}

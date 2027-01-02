@@ -1,0 +1,51 @@
+/// The Dracula framework mark from docs/mark.svg, in its original 36-point grid.
+namespace dracula
+
+/// Draw the bat next to a visible name. The fixed brand colors stay the same
+/// across themes, including when the host overrides its own accent.
+pub fn logo<Msg>(mut v: ui.View<Msg>, key: str, size: f32 = 36.0) {
+    if !std.f32.is_finite(size) || size <= 0.0 { return }
+    let tile = v.style(ui.Style { bg: .Some(opaque(0xbba4ff)), radius: size * (10.0 / 36.0) })
+    v.row(key, ui.Box { style: tile, w: .Fixed(size), h: .Fixed(size) }) { mut v =>
+        v.canvas_static("bat", ui.Size { w: size, h: size }) { mut c =>
+            paint_bat(mut c, size)
+        }
+        v.decorative()
+    }
+}
+
+fn paint_bat(mut c: ui.canvas.Ctx, size: f32) {
+    let k = size / 36.0
+    // The wings pull the silhouette's centroid up to y=15.76 on the 36 pt grid.
+    // Keep the eyes and outline together, matching the offset in docs/mark.svg.
+    let y = 2.25 * k
+    let ink = opaque(0x191324)
+    let eye = opaque(0xf6edff)
+    // Only antialias the outline. Shared edges need exact coverage at 1×.
+    let ca = ui.engine.TRI_SHARP_CA
+    let ab_ca = ui.engine.TRI_SHARP_AB | ca
+    let all = ab_ca | ui.engine.TRI_SHARP_BC
+    // Mirror the wing, ear, cheek, tail and eye around the center line.
+    for side in [1.0f32, -1.0f32] {
+        let x = 18.0 * k
+        let dx = side * k
+        let tip = ui.canvas.Pt.new(x + 15.0 * dx, y + 9.0 * k)
+        let fold = ui.canvas.Pt.new(x + 6.0 * dx, y + 13.0 * k)
+        let edge = ui.canvas.Pt.new(x + 12.0 * dx, y + 18.0 * k)
+        let joint = ui.canvas.Pt.new(x + 7.0 * dx, y + 19.0 * k)
+        let ear = ui.canvas.Pt.new(x + 4.0 * dx, y + 7.0 * k)
+        let crown = ui.canvas.Pt.new(x, y + 11.0 * k)
+        let cheek = ui.canvas.Pt.new(x + 6.0 * dx, y + 23.0 * k)
+        let chin = ui.canvas.Pt.new(x + 2.0 * dx, y + 22.0 * k)
+        let tail = ui.canvas.Pt.new(x, y + 29.0 * k)
+        c.tri(fold, tip, edge, ink, ink, ink, ca)
+        c.tri(fold, edge, joint, ink, ink, ink, ab_ca)
+        c.tri(crown, ear, fold, ink, ink, ink, ca)
+        c.tri(crown, fold, joint, ink, ink, ink, all)
+        c.tri(crown, joint, chin, ink, ink, ink, all)
+        c.tri(joint, cheek, chin, ink, ink, ink, ca)
+        c.tri(crown, chin, tail, ink, ink, ink, ab_ca)
+        c.tri(ui.canvas.Pt.new(x + 6.0 * dx, y + 15.0 * k), ui.canvas.Pt.new(x + 2.0 * dx, y + 16.0 * k),
+            ui.canvas.Pt.new(x + 3.0 * dx, y + 18.0 * k), eye, eye, eye, 0u32)
+    }
+}

@@ -136,6 +136,14 @@ priv fn grid_keys<Msg>(mut v: ui.View<Msg>, root: ui.Id, columns: [GridColumn], 
     }
 }
 
+// Keep the cell, editor and auto-fit passes on the same type scale.
+priv fn grid_font(head: bool, compact: bool = false, numeric: bool = false) -> ui.Font {
+    let base = if head { TextRole.Caption.weighted(.Medium) }
+        else if compact { TextRole.Caption.font() }
+        else { TextRole.Label.weighted(.Regular) }
+    ui.Font { align: if numeric { .Right } else { .Left }, ..base }
+}
+
 // The static, sortable and virtual tables share the same frame and row
 // treatment. Pointer feedback belongs to the row, keyboard focus to a cell.
 priv fn grid_frame_style<Msg>(mut v: ui.View<Msg>, p: Palette) -> ui.StyleId {
@@ -221,16 +229,14 @@ priv fn grid_view<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, columns: [Grid
                             }
                         }
                         let ink = if head && !sorted { p.muted } else { p.ink }
-                        let face = if head { ui.FACE_MEDIUM } else { ui.FACE_REGULAR }
-                        let base = ui.Font.aligned(if head { 12.0 } else { 13.0 }, face, if right { .Right } else { .Left })
-                        let font = p.text_font(base, value)
+                        let font = p.text_font(grid_font(head, false, right), value)
                         let text = v.style(ui.Style { font, color: .Some(ink) })
                         let room = std.f32.max(0.0, width - pad * 2.0 - (if sorted { 14.0 } else { 0.0 }))
                         let short = grid_caption(mut v, value, font, room)
                         // Keep the caret beside the heading, reserving full
                         // advances for the CJK fallback face on canvas hosts.
                         let span: ui.Sizing = if sorted {
-                            .Fixed(std.f32.min(room, widget_width(mut v, short, font, 13.0) + 2.0))
+                            .Fixed(std.f32.min(room, widget_width(mut v, short, font) + 2.0))
                         } else { .Fill }
                         if sorted && right { grid_sort_mark(mut v, ink, state.descending) }
                         v.text_box("text", short, span, .Hug, text)

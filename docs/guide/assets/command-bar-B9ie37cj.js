@@ -1,0 +1,1 @@
+var e={description:`Filter commands and run a local action.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculacommandbar`,text:`dracula.command_bar`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

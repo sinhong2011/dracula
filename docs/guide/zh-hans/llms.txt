@@ -15,6 +15,7 @@
 - [流式渲染生成式界面](https://sinhong2011.github.io/dracula/guide/zh-hans/genui.md): 在同一条回复中，依次显示文字、HTML 图表和原生按钮。
 - [检查界面变更](https://sinhong2011.github.io/dracula/guide/zh-hans/ui-review.md): 检查常规模式和减少动态效果模式下的退场动画，再用离线报告对比修改前后的画面。
 - [应用案例](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase.md): 看看两款桌面应用如何将 Dracula 接入现有的原生程序。
+- [Daybook 的原生界面](https://sinhong2011.github.io/dracula/guide/zh-hans/daybook.md): 在 Blood 日程表中混用 WinUI 3 控件或 macOS Liquid Glass，测试菜单盖住原生按钮时如何处理点击和焦点。
 
 ## 控件
 
@@ -88,3 +89,22 @@
 - [面板](https://sinhong2011.github.io/dracula/guide/zh-hans/components/pane.md): 重播内容面板向上滑动并淡入的效果。
 - [弹出窗口](https://sinhong2011.github.io/dracula/guide/zh-hans/components/popup.md): 重播弹出窗口从上方滑入的效果。
 - [控件](https://sinhong2011.github.io/dracula/guide/zh-hans/components/control.md): 切换同一控件的颜色与圆角半径。
+
+## 对话
+
+- [对话气泡](https://sinhong2011.github.io/dracula/guide/zh-hans/components/chat-bubble.md): 比较发出的消息和回复。
+- [活动记录](https://sinhong2011.github.io/dracula/guide/zh-hans/components/activity-log.md): 展开摘要查看读取过的文件。
+- [任务列表](https://sinhong2011.github.io/dracula/guide/zh-hans/components/task-list.md): 推进流程并查看完成数量。
+- [审批卡](https://sinhong2011.github.io/dracula/guide/zh-hans/components/approval-card.md): 查看逐行差异，决定是否允许修改。
+- [提问卡](https://sinhong2011.github.io/dracula/guide/zh-hans/components/question-card.md): 使用鼠标或方向键选择答案。
+- [消息输入栏](https://sinhong2011.github.io/dracula/guide/zh-hans/components/composer.md): 撰写回复并在预览中发送。
+- [命令栏](https://sinhong2011.github.io/dracula/guide/zh-hans/components/command-bar.md): 筛选命令并执行本地操作。
+
+## 日程规划
+
+- [周进度栏](https://sinhong2011.github.io/dracula/guide/zh-hans/components/week-strip.md): 选择日期并比较一周的进度环。
+- [月历](https://sinhong2011.github.io/dracula/guide/zh-hans/components/calendar.md): 切换月份并比较每日工作量。
+- [任务行](https://sinhong2011.github.io/dracula/guide/zh-hans/components/task-row.md): 将任务标为完成或重新打开。
+- [日程行](https://sinhong2011.github.io/dracula/guide/zh-hans/components/agenda-row.md): 查看日程并标为完成。
+- [时长选择器](https://sinhong2011.github.io/dracula/guide/zh-hans/components/duration-picker.md): 选择任务所需时间。
+- [用量环](https://sinhong2011.github.io/dracula/guide/zh-hans/components/usage-ring.md): 比较两项资源的用量变化。

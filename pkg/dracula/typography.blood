@@ -1,0 +1,97 @@
+/// Shared by desktop controls, WebUI and the opt-in WinUI resource dictionary.
+/// Sizes and baseline spacing are logical units, before host DPI scaling.
+namespace dracula
+
+@derive(Copy, Eq)
+pub enum TextRole { Title, Heading, Body, Label, Caption, Muted }
+
+@derive(Copy, Eq)
+pub enum TextWeight { Regular, Medium, Semibold }
+
+@derive(Copy, Eq)
+pub enum TextTone { Primary, Secondary, Tertiary, Disabled }
+
+@derive(Copy)
+pub struct TypeToken {
+    pub size: f32
+    pub line_height: f32
+    pub weight: TextWeight
+}
+
+/// Muted is the original shorthand for Body with secondary ink.
+pub fn TextRole.token(role: TextRole) -> TypeToken {
+    match role {
+        .Title => TypeToken { size: 26.0, line_height: 32.0, weight: .Semibold }
+        .Heading => TypeToken { size: 17.0, line_height: 24.0, weight: .Semibold }
+        .Body | .Muted => TypeToken { size: 14.0, line_height: 21.0, weight: .Regular }
+        .Label => TypeToken { size: 13.0, line_height: 18.0, weight: .Medium }
+        .Caption => TypeToken { size: 12.0, line_height: 16.0, weight: .Regular }
+    }
+}
+
+priv fn TextWeight.face(weight: TextWeight) -> u8 {
+    match weight {
+        .Regular => ui.FACE_REGULAR
+        .Medium => ui.FACE_MEDIUM
+        .Semibold => ui.FACE_SEMIBOLD
+    }
+}
+
+pub fn TextWeight.value(weight: TextWeight) -> u32 {
+    match weight {
+        .Regular => 400
+        .Medium => 500
+        .Semibold => 600
+    }
+}
+
+pub fn TextRole.font(role: TextRole) -> ui.Font {
+    role.weighted(role.token().weight)
+}
+
+pub fn TextRole.weighted(role: TextRole, weight: TextWeight) -> ui.Font {
+    let token = role.token()
+    ui.Font { line_height: token.line_height, trim_line_height: false,
+        ..ui.Font.sized(token.size, weight.face()) }
+}
+
+pub fn TextRole.mono(role: TextRole) -> ui.Font {
+    ui.Font { face: ui.FACE_MONO, ..role.font() }
+}
+
+/// Content zoom preserves the ratio between type size and baseline pitch.
+pub fn TextRole.scaled(role: TextRole, factor: f32) -> ui.Font {
+    let f = role.font()
+    if !std.f32.is_finite(factor) || factor <= 0.0 { return f }
+    ui.Font { size_pt: f.size_pt * factor, scale: f.scale * factor,
+        line_height: f.line_height * factor, ..f }
+}
+
+/// These are the defaults for monochrome ink. Secondary text uses the
+/// palette's calibrated muted color on both solid and translucent controls.
+pub fn TextTone.opacity(tone: TextTone) -> f32 {
+    match tone {
+        .Primary => 1.0
+        .Secondary => 0.72
+        .Tertiary => 0.55
+        .Disabled => 0.38
+    }
+}
+
+pub fn Palette.text_ink(p: Palette, tone: TextTone) -> ui.Color {
+    match tone {
+        .Primary => p.ink
+        .Secondary => p.muted
+        .Tertiary | .Disabled => p.ink.scale_alpha(tone.opacity())
+    }
+}
+
+/// A wrapping text block with independent size and color. Existing label
+/// and paragraph calls retain their original Caption and Muted treatment.
+pub fn text<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, value: str, role: TextRole,
+    tone: TextTone = .Primary) {
+    let ink = p.text_ink(if role == .Muted && tone == .Primary { .Secondary } else { tone })
+    let style = v.style(ui.Style { font: p.text_font(role.font(), value), color: .Some(ink) })
+    v.text_box(key, value, .Fill, .Hug, style)
+    if role == .Title || role == .Heading { v.describe_heading() }
+}

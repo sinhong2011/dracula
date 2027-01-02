@@ -1,0 +1,175 @@
+/// A searchable set of actions. IDs belong to the application and must be
+/// unique. Input, keyboard navigation and clicks all use the same filtered list.
+namespace dracula
+
+pub struct CommandItem {
+    pub id: u64
+    pub title: str
+    pub detail: str = ""
+    pub shortcut: str = ""
+    pub icon: Icon = .Document
+}
+
+pub struct CommandBar {
+    pub query: ui.TextField = ui.TextField {}
+    pub active: Option<u64> = .None
+}
+
+pub enum CommandEvent {
+    Edit(ui.FieldChange)
+    Highlight(u64)
+    Run(u64)
+    Dismiss
+}
+
+/// Dispatch Run and Dismiss in the caller. The bar never invokes a command.
+pub fn CommandBar.apply(mut bar: CommandBar, move event: CommandEvent) {
+    match event {
+        .Edit(change) => {
+            let _ = bar.query.apply_change(change)
+            bar.active = .None
+        }
+        .Highlight(id) => bar.active = .Some(id)
+        .Run(_) | .Dismiss => {}
+    }
+}
+
+/// Indices in the original array. Preserve caller order inside each rank.
+pub fn CommandBar.matches(bar: CommandBar, items: [CommandItem]) -> Vec<u64> {
+    let needle = std.text.ascii_lower_str(bar.query.value.trim())
+    let found: Vec<u64> = []
+    let rest: Vec<u64> = []
+    for i in 0u64..items.len {
+        let title = std.text.ascii_lower_str(items[i].title)
+        if needle == "" || title.starts_with(needle) { found.push(i) }
+        else if title.contains(needle) || std.text.ascii_lower_str(items[i].detail).contains(needle) {
+            rest.push(i)
+        }
+    }
+    for i in rest { found.push(i) }
+    found
+}
+
+pub fn command_bar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, hint: str, bar: CommandBar,
+    items: [CommandItem], send: |move CommandEvent| -> Msg) {
+    let indices = bar.matches(items)
+    let count = indices.len()
+    let current = 0u64
+    if bar.active is .Some(id) {
+        for i in 0u64..count { if items[indices[i]].id == id { current = i; break } }
+    }
+    let t = p.tokens()
+    let shell = animated(mut v, .Popup, ui.Style {
+        bg: .Some(p.surface), radius: t.shell_radius, border: .Some(p.line), border_w: 1.0
+    }, true)
+    v.col(key, ui.Box { style: shell, gap: 5.0, pad: ui.Insets.all(9.0) }) { mut v =>
+        v.row("search", ui.Box { h: .Fixed(44.0), align: .Center, gap: 10.0, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+            search_symbol(mut v, p)
+            let q = bar.query
+            let style = v.style(ui.Style {
+                bg: .Some(p.surface), caret_ink: .Some(p.accent), pad: ui.Insets.xy(1.0, 7.0)
+                color: .Some(if q.value == "" { p.text_ink(.Tertiary) } else { p.ink })
+                font: field_font(p, TextRole.Heading.weighted(.Regular), q, hint)
+            })
+            v.text_field("input", hint, q, ui.FieldSpec { style, h: .Fixed(36.0) }) { move change =>
+                send(.Edit(move change))
+            }
+            if q.marked_line == "" {
+                v.on_key(.Escape, ui.Mods {}, send(.Dismiss))
+                if count > 0 {
+                    let prev = if current == 0 { count - 1 } else { current - 1 }
+                    let next = if current + 1 == count { 0u64 } else { current + 1 }
+                    v.on_key(.Down, ui.Mods {}, send(.Highlight(items[indices[next]].id)))
+                    v.on_key(.Up, ui.Mods {}, send(.Highlight(items[indices[prev]].id)))
+                    v.on_key(.Enter, ui.Mods {}, send(.Run(items[indices[current]].id)))
+                }
+            }
+        }
+        let rule = v.style(ui.Style { bg: .Some(p.line) })
+        v.row("rule", ui.Box { style: rule, h: .Fixed(1.0) }) { mut _v => }
+        if count == 0 {
+            v.row("empty", ui.Box { h: .Fixed(54.0), align: .Center, justify: .Center }) { mut v =>
+                label(mut v, p, "hint", tr(p.lang, "No matches", "沒有相符的項目", "没有匹配的项目"), .Muted)
+                v.describe_live_polite()
+            }
+        }
+        // Keep the active command on screen even while the input owns focus.
+        let first = (current / 6) * 6
+        let stop = std.num.min(count, first + 6)
+        for i in first..stop {
+            let item = items[indices[i]]
+            let row = "command-${item.id}"
+            let on = i == current
+            let style = hover_style(mut v, row, ui.Style {
+                bg: .Some(if on { t.selection } else { ui.Color.clear() })
+                hover_bg: .Some(if on { t.selection } else { t.hover })
+                focus_for: v.scope_id().child(row), radius: t.control_radius
+            })
+            v.row(row, ui.Box { style, align: .Center, gap: 12.0, pad: ui.Insets.xy(12.0, 9.0) }) { mut v =>
+                activate(mut v, item.title, send(.Run(item.id)))
+                v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                v.on_key(.Escape, ui.Mods {}, send(.Dismiss))
+                icon(mut v, "icon", item.icon, 18.0, if on { p.ink } else { p.muted })
+                v.col("main", ui.Box { w: .Fill, gap: 2.0 }) { mut v =>
+                    paragraph(mut v, p, "name", item.title, .Body)
+                    if item.detail != "" { paragraph(mut v, p, "detail", item.detail, .Caption) }
+                }
+                if item.shortcut != "" { label(mut v, p, "key", item.shortcut, .Caption) }
+            }
+        }
+        if count > 6 {
+            v.row("pages", ui.Box { align: .Center, gap: t.related, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+                paragraph(mut v, p, "status", "${first + 1}–$stop / $count", .Caption)
+                if first > 0 {
+                    action(mut v, p, "prev", tr(p.lang,"Previous","上一頁","上一页"), .Quiet,
+                        send(.Highlight(items[indices[first - 6]].id)))
+                }
+                if stop < count {
+                    action(mut v, p, "next", tr(p.lang,"Next","下一頁","下一页"), .Quiet,
+                        send(.Highlight(items[indices[stop]].id)))
+                }
+            }
+        }
+    }
+}
+
+pub enum ComposerEvent { Edit(ui.FieldChange), Send }
+
+/// A single-line message field. Keep the draft until the application accepts
+/// the send. An empty, marked or read-only draft cannot be submitted.
+pub fn composer<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, hint: str,
+    draft: ui.TextField, send: |move ComposerEvent| -> Msg) {
+    let ready = !draft.read_only && draft.marked_line == "" && draft.value.trim() != ""
+    let t = p.tokens()
+    let shell = v.style(ui.Style { bg: .Some(p.surface), radius: 25.0, border_w: 1.0, border: .Some(p.line) })
+    v.row(key, ui.Box { style: shell, h: .Fixed(50.0), pad: ui.Insets { left: 18.0, right: 7.0 }, align: .Center, gap: 8.0 }) { mut v =>
+        let style = v.style(ui.Style {
+            bg: .Some(p.surface), caret_ink: .Some(p.accent), pad: ui.Insets.xy(0.0, 8.0)
+            font: field_font(p, TextRole.Body.font(), draft, hint)
+            color: .Some(if draft.value == "" { p.text_ink(.Tertiary) } else { p.ink })
+        })
+        v.text_field("input", hint, draft, ui.FieldSpec { style, h: .Fixed(36.0) }) { move change =>
+            send(.Edit(move change))
+        }
+        if ready { v.on_key(.Enter, ui.Mods {}, send(.Send)) }
+        let ink = if ready { t.on_primary } else { p.muted }
+        let fill = if ready { t.primary } else { t.hover }
+        let btn = hover_style(mut v, "send", ui.Style {
+            bg: .Some(fill), corners: .Circle
+            hover_bg: .Some(if ready { ui.Color.over_srgb(fill, ink, 0.15) } else { fill })
+            focus_for: v.scope_id().child("send")
+        })
+        v.row("send", ui.Box { style: btn, w: .Fixed(36.0), h: .Fixed(36.0), align: .Center, justify: .Center }) { mut v =>
+            let name = tr(p.lang, "Send message", "傳送訊息", "发送消息")
+            if ready { activate(mut v, name, send(.Send)) } else { v.describe(ui.DISABLED, name) }
+            v.canvas_static("arrow", ui.Size { w: 18.0, h: 18.0 }) { mut c =>
+                let pen = ui.canvas.StrokeStyle { ink, width: 1.9, caps: ui.CAP_ROUND }
+                let top = ui.canvas.Pt.new(9.0, 2.5)
+                c.line(top, ui.canvas.Pt.new(9.0, 15.5), pen)
+                c.line(top, ui.canvas.Pt.new(3.5, 8.0), pen)
+                c.line(top, ui.canvas.Pt.new(14.5, 8.0), pen)
+            }
+            v.decorative()
+        }
+    }
+}

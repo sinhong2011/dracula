@@ -1,0 +1,1 @@
+var e={description:`查看逐行差异，决定是否允许修改。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculaapprovalcard`,text:`dracula.approval_card`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

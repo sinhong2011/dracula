@@ -1,0 +1,1 @@
+var e={description:`Compare two resources as their usage changes.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculausagering`,text:`dracula.usage_ring`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

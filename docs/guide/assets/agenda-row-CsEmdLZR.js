@@ -1,0 +1,1 @@
+var e={description:`Review an appointment and mark it complete.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaagendarow`,text:`dracula.agenda_row`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

@@ -1,0 +1,1 @@
+var e={description:`撰寫回覆並在預覽內送出。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculacomposer`,text:`dracula.composer`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

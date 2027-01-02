@@ -2,7 +2,7 @@
 
 Dracula is an MIT-licensed toolkit for native Blood 0.0.30 desktop apps on Windows x64 and macOS Apple silicon. The source CLI also supports Linux x64. The Blood CLI creates all 14 templates. The TypeScript template also needs Node.js 20+ and esbuild.
 
-52 gallery examples ship in v0.6.0.
+52 gallery examples ship in v0.6.0. Run `blood run daybook.main` in the repository to try the 13 unreleased examples marked `main only`.
 
 ## Install the CLI
 
@@ -341,8 +341,9 @@ playback or Off to jump directly to the final state.
 
 ## Component reference
 
-Each signature comes from the Blood package on `main`. The snippets are excerpts from the
-[desktop gallery](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood). In `draw`, `v` is the view,
+Each signature comes from the Blood package on `main`. The snippets use the
+[desktop gallery](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) or the unreleased
+[Daybook example](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood). In `draw`, `v` is the view,
 `p = dracula.palette(app.dark)` supplies the colors and `s` is your model. Adapt the fields
 and `Msg` variants below to your app. Handle each message in `update`. The gallery uses
 `Item` to select the example in the inspector.
@@ -416,13 +417,70 @@ enum Msg {
 }
 ```
 
+The Conversation and Planner groups use the Daybook model below. Supply the localized
+palette with `a.theme().palette(s.lang)`. Choose `.Light` or `.Dark` for neutral surfaces
+and `.Darcula` or `.DarculaLight` for the original palette. Use [theme tokens](https://sinhong2011.github.io/dracula/themes.md)
+to match WebUI and Blood colors. See [native glass](https://sinhong2011.github.io/dracula/native-glass.md)
+for GlassLayers, glass_panel and glass_button. With the optional [AppKit toolbar](https://sinhong2011.github.io/dracula/native-glass.md#blood-overlays-and-the-appkit-toolbar),
+sync the glass layers first, then call `bar.sync_window(mut runner, ui.app.MAIN)` and
+`bar.pop(host)`. Keep a full-window stack unpadded so menu and dialog backdrops reach the edges.
+The bar stays between the page and overlay views. Only overlay hits intercept clicks.
+Fully blocked buttons release focus and ignore direct AppKit actions.
+On Windows 11 x64, [WinUI 3 islands](https://sinhong2011.github.io/dracula/native-winui.md) pair `winui_slot` with `WinUIItem`.
+Build the Blood app and [ABI 2 adapter](https://github.com/sinhong2011/dracula/blob/main/sdk/winui/BUILD.md) together. Use Blood
+controls if the adapter is missing, incompatible or fails to sync. Keep `WinUI.sync` running
+after layout while [overlays](https://sinhong2011.github.io/dracula/native-winui.md#overlay-input-and-focus) are open. The stack
+sets the scope of a menu or dialog. Partial overlaps intercept only covered points. Fully
+blocked islands give focus back to Blood. Passive tooltips pass input through. Route `pop()`
+events to the model and restore the Blood trigger's focus when closing an overlay.
+Choose Title, Heading, Body, Label or Caption for text. See [typography](https://sinhong2011.github.io/dracula/typography.md)
+for TextTone, the matching WebUI variables and the WinUI 3 resource dictionary.
+
+```blood
+@derive(Copy, Eq)
+enum Page { Planner, Chat, Review, Search }
+
+@derive(Copy, Eq)
+enum DayPanel { Summary, Reset }
+
+struct Model {
+    page: Page = .Planner
+    lang: dracula.Locale = .En
+    date: dracula.PlanDate = dracula.PlanDate { year: 2026, month: 10, day: 14 }
+    minutes: i32 = 30
+    done: Vec<bool> = [true, false, false, false, false]
+    filter: dracula.MenuState = dracula.MenuState {}
+    panel: Option<DayPanel> = .None
+    draft: ui.TextField = ui.TextField {}
+    messages: Vec<str> = []
+    details: bool = false
+    choice: Option<u64> = .None
+    decision: Option<dracula.Approval> = .None
+    commands: dracula.CommandBar = dracula.CommandBar {}
+    glass: bool = false
+    prefer_native: bool = true
+    layers: bool = false
+    prefer_layers: bool = true
+    winui_available: bool = false
+    winui: bool = false
+}
+
+enum Msg {
+    Page(Page), Theme(dracula.Theme), Language, Native, Layers, ToggleWinUI, Cycle
+    Date(dracula.DatePick), Duration(i32), Task(u64)
+    Filter(dracula.MenuChange), Show(DayPanel), CloseDay, ResetDay
+    Details, Compose(dracula.ComposerEvent), Choose(dracula.RadioPick)
+    Decide(dracula.Approval), Reset, Command(dracula.CommandEvent)
+}
+```
+
 See the [JSON catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) for localized names, hints and parameter descriptions.
 
 ### Buttons · 按鈕 · 按钮 · v0.6.0 and `main`
 
 Try Save, Cancel and Delete to compare button styles.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L114)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#button) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L103)
 
 #### dracula.action
 
@@ -511,7 +569,7 @@ dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
 
 Choose email updates, push notifications or both.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#checkbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#checkbox) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L53)
 
 #### dracula.checkbox
 
@@ -541,7 +599,7 @@ v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
 
 Pick a delivery frequency with a click or the arrow keys.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#radio-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#radio-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L91)
 
 #### dracula.radio_group
 
@@ -569,7 +627,7 @@ dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
 
 Switch between day, week and month.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#segmented) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L126)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#segmented) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L128)
 
 #### dracula.segmented
 
@@ -632,7 +690,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 Type a message and press Enter to submit it.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L150)
 
 #### dracula.field
 
@@ -798,7 +856,7 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 
 Combine several tags or turn each one off independently.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L151)
 
 #### dracula.tag_group
 
@@ -914,7 +972,7 @@ dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes =>
 
 Move a draft through review to publication and watch its status change.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#badge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#badge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L104)
 
 #### dracula.badge
 
@@ -942,7 +1000,7 @@ dracula.badge(mut v, p, "published", "Published", .Success)
 
 Switch people to see their initials in a circular avatar.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#avatar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#avatar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L121)
 
 #### dracula.avatar
 
@@ -997,7 +1055,7 @@ dracula.avatar_group(mut v, p, "team",
 
 Open a question to read its answer. Select it again to collapse it.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L195)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#accordion) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L190)
 
 #### dracula.accordion
 
@@ -1111,7 +1169,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L265)
 
 #### dracula.data_grid
 
@@ -1216,7 +1274,7 @@ dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get starte
 
 Go back to a parent folder, then reset the path to Photos.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#breadcrumb) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L168)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#breadcrumb) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L173)
 
 #### dracula.breadcrumb
 
@@ -1244,7 +1302,7 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
 
 Jump to a page or move one page at a time with the arrows.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L202)
 
 #### dracula.pagination
 
@@ -1274,7 +1332,7 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 
 Switch mailboxes with a click or the arrow keys.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tabs) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L224)
 
 #### dracula.tabs
 
@@ -1604,7 +1662,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 Compare information, success and error messages in place.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L193)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#notice) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L184)
 
 #### dracula.notice
 
@@ -1662,7 +1720,7 @@ if s.banner {
 
 Show a save confirmation that clears after 2.4 seconds.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#toast) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L41)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#toast) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L42)
 
 #### dracula.App.flash
 
@@ -1725,7 +1783,7 @@ dracula.floating_panel(mut v, "layer", "panel",
 
 Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.
 
-[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tooltip) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#tooltip) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L37)
 
 #### dracula.tooltip
 
@@ -1984,4 +2042,403 @@ let style = dracula.animated(mut v, .Control, ui.Style {
     bg: .Some(ink), radius: if s.rounded { 26.0 } else { 10.0 }
 })
 v.rect("control", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
+```
+
+### Chat bubble · 對話氣泡 · 对话气泡 · `main only`
+
+Compare a sent message with the reply.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#chat-bubble) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L9)
+
+#### dracula.chat_bubble
+
+```blood
+pub fn chat_bubble<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, side: ChatSide, width: f32)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `text` (`str`) Message text.
+- `side` (`ChatSide`) Use .User or .Assistant.
+- `width` (`f32`) Available column width in points.
+
+#### Usage
+
+Use one stable key per message, including while text streams in.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.chat_bubble(mut v, p, "ask", "When are we free?", .User, width)
+dracula.chat_bubble(mut v, p, "reply", "Thursday after lunch.", .Assistant, width)
+```
+
+### Activity log · 活動記錄 · 活动记录 · `main only`
+
+Open the summary to see which files were read.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#activity-log) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L36)
+
+#### dracula.activity_log
+
+```blood
+pub fn activity_log<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, summary: str, steps: [str],
+    open: bool, move toggle: Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `summary` (`str`) Disclosure label.
+- `steps` (`[str]`) Steps in display order.
+- `open` (`bool`) Whether details are visible.
+- `toggle` (`Msg`) Message sent on activation.
+
+#### Usage
+
+Toggle s.details on .Details. Keep each turn’s disclosure state separate.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.activity_log(mut v, p, "log", "Read 2 files",
+    ["src/calendar.ts", "src/calendar.test.ts"], s.details, .Details)
+```
+
+### Task list · 任務清單 · 任务列表 · `main only`
+
+Advance the workflow and watch the completed count.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#task-list) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L102)
+
+#### dracula.task_list
+
+```blood
+pub fn task_list<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, tasks: [ChatTask])
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `tasks` (`[ChatTask]`) Tasks with .Pending, .Running, .Done or .Failed state.
+
+#### Usage
+
+Update each ChatTask as work progresses. Only .Done counts toward completion.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.task_list(mut v, p, "tasks", [
+    dracula.ChatTask { label: "Read the brief", state: .Done },
+    dracula.ChatTask { label: "Draft the notes", state: .Running },
+    dracula.ChatTask { label: "Check the dates" }
+])
+```
+
+### Approval card · 核准卡 · 审批卡 · `main only`
+
+Review a line change and decide whether to allow it.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#approval-card) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L160)
+
+#### dracula.approval_card
+
+```blood
+pub fn approval_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, file: str,
+    lines: [DiffLine], decide: |Approval| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `title` (`str`) Prompt to review.
+- `file` (`str`) Display path.
+- `lines` (`[DiffLine]`) Context, added and removed lines.
+- `decide` (`|Approval| -> Msg`) Map .Reject or .AllowOnce to a message.
+
+#### Usage
+
+The preview only records a decision. Validate the pending change in your app before applying it.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.approval_card(mut v, p, "edit", "Apply this edit?", "src/theme.ts", [
+    dracula.DiffLine { kind: .Removed, number: 9, text: "radius = 8" },
+    dracula.DiffLine { kind: .Added, number: 9, text: "radius = 12" }
+]) { answer => .Decide(answer) }
+```
+
+### Question card · 提問卡 · 提问卡 · `main only`
+
+Pick one answer with the mouse or arrow keys.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#question-card) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L209)
+
+#### dracula.question_card
+
+```blood
+pub fn question_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, question: str, answers: [str],
+    selected: Option<u64>, pick: |RadioPick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `question` (`str`) Question above the answers.
+- `answers` (`[str]`) Options in display order.
+- `selected` (`Option<u64>`) Zero-based index or .None.
+- `pick` (`|RadioPick| -> Msg`) Map RadioPick to a message.
+
+#### Usage
+
+Store .Some(pick.index) and call pick.focus(mut cmds) in update.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.question_card(mut v, p, "where", "Where should I save it?",
+    ["This device", "Shared folder"], s.choice) { pick => .Choose(pick) }
+```
+
+### Message composer · 訊息輸入列 · 消息输入栏 · `main only`
+
+Write a reply and send it within this preview.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#composer) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/command_bar.blood#L140)
+
+#### dracula.composer
+
+```blood
+pub fn composer<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, hint: str,
+    draft: ui.TextField, send: |move ComposerEvent| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `hint` (`str`) Placeholder and accessible name.
+- `draft` (`ui.TextField`) Editable text state.
+- `send` (`|move ComposerEvent| -> Msg`) Map ComposerEvent to a message.
+
+#### Usage
+
+Apply .Edit to the draft. On .Send, copy the text before clearing it.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.composer(mut v, p, "reply", "Write a reply", s.draft) { move e => .Compose(move e) }
+```
+
+### Command bar · 指令列 · 命令栏 · `main only`
+
+Filter commands and run a local action.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#command-bar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/command_bar.blood#L53)
+
+#### dracula.command_bar
+
+```blood
+pub fn command_bar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, hint: str, bar: CommandBar,
+    items: [CommandItem], send: |move CommandEvent| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `hint` (`str`) Placeholder and accessible name.
+- `bar` (`CommandBar`) Query and active result.
+- `items` (`[CommandItem]`) Commands with stable IDs.
+- `send` (`|move CommandEvent| -> Msg`) Map CommandEvent to a message.
+
+#### Usage
+
+Handle .Run and .Dismiss in update. Pass other events to CommandBar.apply.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.command_bar(mut v, p, "search", "Find a command", s.commands, [
+    dracula.CommandItem { id: 1, title: "Files", icon: .Document },
+    dracula.CommandItem { id: 2, title: "Settings", icon: .Gear }
+]) { move e => .Command(move e) }
+```
+
+### Week strip · 週進度列 · 周进度栏 · `main only`
+
+Choose a day and compare seven progress rings.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#week-strip) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner.blood#L138)
+
+#### dracula.week_strip
+
+```blood
+pub fn week_strip<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, selected: PlanDate, progress: [f32], pick: |DatePick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `selected` (`PlanDate`) Date to select and display.
+- `progress` (`[f32]`) Monday to Sunday, each from 0 to 1.
+- `pick` (`|DatePick| -> Msg`) Store pick.date and call pick.focus(mut cmds) in update.
+
+#### Usage
+
+Supply new progress values when the selected week changes.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.week_strip(mut v, p, "week", s.date,
+    [0.9, 1.0, 0.35, 0.5, 0.2, 0.0, 0.0]) { pick => .Date(pick) }
+```
+
+### Calendar · 月曆 · 月历 · `main only`
+
+Browse months and compare the workload by day.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#calendar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner.blood#L190)
+
+#### dracula.calendar
+
+```blood
+pub fn calendar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, selected: PlanDate, levels: [f32], pick: |DatePick| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `selected` (`PlanDate`) Date to select and display.
+- `levels` (`[f32]`) Load from 0 to 1 starting at day one.
+- `pick` (`|DatePick| -> Msg`) Store pick.date and call pick.focus(mut cmds) in update.
+
+#### Usage
+
+Use dracula.calendar_compact with the same arguments in a short pane.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.calendar(mut v, p, "month", s.date, [0.2, 0.8, 0.4]) { pick => .Date(pick) }
+```
+
+### Task row · 任務列 · 任务行 · `main only`
+
+Check off a task or reopen it.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#task-row) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L138)
+
+#### dracula.task_row
+
+```blood
+pub fn task_row<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, done: bool, move msg: Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `title` (`str`) Task description.
+- `done` (`bool`) Current completion state.
+- `msg` (`Msg`) Message for toggling completion.
+
+#### Usage
+
+Use a distinct key and message for each task.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.task_row(mut v, p, "draft", "Draft the intro", s.done[0], .Task(0))
+```
+
+### Agenda row · 行程列 · 日程行 · `main only`
+
+Review an appointment and mark it complete.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#agenda-row) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L160)
+
+#### dracula.agenda_row
+
+```blood
+pub fn agenda_row<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, item: AgendaItem, move msg: Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `item` (`AgendaItem`) Time, title, detail and completion.
+- `msg` (`Msg`) Message for toggling completion.
+
+#### Usage
+
+Format time and detail for the user’s locale.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.agenda_row(mut v, p, "review", dracula.AgendaItem {
+    time: "13:00", title: "Design review", detail: "30 min", done: s.done[1]
+}, .Task(1))
+```
+
+### Duration picker · 時長選擇器 · 时长选择器 · `main only`
+
+Choose how long to reserve for a task.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#duration-picker) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L52)
+
+#### dracula.duration_picker
+
+```blood
+pub fn duration_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: [i32], selected: i32, pick: |i32| -> Msg)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `minutes` (`[i32]`) Positive minute values.
+- `selected` (`i32`) Selected duration in minutes.
+- `pick` (`|i32| -> Msg`) Map minutes to a message.
+
+#### Usage
+
+Store the selected minutes in update.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.duration_picker(mut v, p, "length", [15, 30, 60], s.minutes) { n => .Duration(n) }
+```
+
+### Usage ring · 用量環 · 用量环 · `main only`
+
+Compare two resources as their usage changes.
+
+[Interactive example](https://sinhong2011.github.io/dracula/gallery/#usage-ring) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L212)
+
+#### dracula.usage_ring
+
+```blood
+pub fn usage_ring<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str, ratio: f32, ink: ui.Color)
+```
+
+- `v` (`ui.View<Msg>`) Current view passed to draw.
+- `p` (`Palette`) Theme palette from a.theme().palette(lang).
+- `key` (`str`) Stable ID within the parent.
+- `label` (`str`) Resource name.
+- `ratio` (`f32`) Usage from 0 to 1.
+- `ink` (`ui.Color`) Ring color.
+
+#### Usage
+
+Use a short resource name in the center of the ring.
+
+In `draw`, `s` is the Daybook model. Handle each message in `update`.
+
+```blood
+dracula.usage_ring(mut v, p, "cpu", "CPU", 0.62, p.warning)
 ```

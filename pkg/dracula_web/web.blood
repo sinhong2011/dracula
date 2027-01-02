@@ -19,14 +19,24 @@ pub enum Status { Unavailable, Loading, Visible, Hidden }
 /// with a weaker one. Native adapters independently disable script and links.
 pub struct Html { priv document: str }
 
+/// Only the four built-in keys can enter the opening tag. Keep legacy
+/// documents byte-identical apart from the shared stylesheet.
+priv fn theme_attributes(dark: bool, theme: Option<dracula.Theme>) -> str {
+    if theme is .Some(t) {
+        let mode = if t.dark() { "dark" } else { "light" }
+        return "class=\"$mode\" data-dracula-theme=\"${t.key()}\""
+    }
+    if dark { "class=\"dark\"" } else { "class=\"light\"" }
+}
+
 const POLICY: str = "<meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; connect-src 'none'\"><meta name=\"referrer\" content=\"no-referrer\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
 
 /// Pass the native palette’s locale to use the same regional font stack.
-pub fn Html.parse(fragment: str, dark: bool = false, lang: dracula.Locale = .En) -> Option<Html> {
+pub fn Html.parse(fragment: str, dark: bool = false, lang: dracula.Locale = .En, theme: Option<dracula.Theme> = .None) -> Option<Html> {
     if fragment.len() == 0 || fragment.len() > 524288 { return .None }
     for b in std.bytes.of_str(fragment) { if b == 0 { return .None } }
-    let mode = if dark { "dark" } else { "light" }
-    .Some(Html { document: "<!doctype html><html lang=\"${dracula.locale_tag(lang)}\" class=\"$mode\" data-dracula-reply>${POLICY}<style>${THEME}</style>${fragment}" })
+    let appearance = theme_attributes(dark, theme)
+    .Some(Html { document: "<!doctype html><html lang=\"${dracula.locale_tag(lang)}\" $appearance data-dracula-reply>${POLICY}<style>${THEME}</style>${fragment}" })
 }
 
 /// After the frame commits, follow the intersection with any scroll container

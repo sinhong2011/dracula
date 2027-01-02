@@ -56,7 +56,7 @@ pub fn split<Msg>(
     sidebar: |mut ui.View<Msg>| -> (), content: |mut ui.View<Msg>| -> (),
 ) {
     let canvas = v.style(ui.Style { bg: .Some(p.canvas) })
-    let surface = v.style(ui.Style { bg: .Some(p.surface), clip_children: true })
+    let surface = v.style(ui.Style { bg: .Some(p.tokens().sidebar), clip_children: true })
     v.row(key, ui.Box { h: .Fill, style: canvas }) { mut v =>
         v.col("sidebar", ui.Box {
             w: .Fixed { pt: width }, h: .Fill, style: surface

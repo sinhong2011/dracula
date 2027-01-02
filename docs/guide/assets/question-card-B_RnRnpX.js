@@ -1,0 +1,1 @@
+var e={description:`Pick one answer with the mouse or arrow keys.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaquestioncard`,text:`dracula.question_card`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

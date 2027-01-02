@@ -28,7 +28,7 @@ fn yearly_users(mut v: ui.View<Msg>, s: Model, p: dracula.Palette, width: f32) {
 fn legend(mut v: ui.View<Msg>, p: dracula.Palette, labels: [str], values: [u64], width: f32) {
     let colors = [p.accent, p.success, p.warning]
     let style = v.style(ui.Style { font: dracula.TextRole.Body.font(), color: .Some(p.ink) })
-    let amount = v.style(ui.Style { font: ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Right), color: .Some(p.ink) })
+    let amount = v.style(ui.Style { font: ui.Font { align: .Right, ..dracula.TextRole.Label.font() }, color: .Some(p.ink) })
     v.col("legend", ui.Box { w: .Fixed(width), gap: 7.0 }) { mut v =>
         for i in 0u64..3u64 {
             let dot = v.style(ui.Style { corners: .Circle, bg: .Some(colors[i]) })

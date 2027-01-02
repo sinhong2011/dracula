@@ -1,0 +1,191 @@
+namespace dracula
+
+priv fn winui_gpu_view(active: bool, mut v: ui.View<u32>) {
+    let base = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0x202027, 1.0)) })
+    let overlay = v.style(ui.Style { overlay: true, blocks_input: false, bg: .Some(ui.Color.from_rgb(0xffffff, 1.0)) })
+    v.stack("root", ui.Box { h: .Fill, style: base }) { mut v =>
+        v.col("page", ui.Box { h: .Fill, pad: ui.Insets.xy(12.0, 8.0), gap: 4.0 }) { mut v =>
+            winui_slot(mut v, "off", 0, .Fill, .Fixed(36.0))
+            winui_slot(mut v, "invalid", 0x01000000u32, .Fill, .Fixed(36.0))
+            if active {
+                winui_slot(mut v, "theme", 7, .Fill, .Fixed(36.0))
+            } else {
+                v.rect("theme", ui.Box { style: base, h: .Fixed(36.0) })
+            }
+            v.surface("browser", 7, .Fill, .Fixed(40.0))
+        }
+        v.rect("menu", ui.Box { style: overlay, w: .Fixed(64.0), h: .Fixed(32.0) })
+    }
+}
+
+// SurfacePlacement alone cannot prove the child HWND is visible. Blood
+// skips GPU paint for Surface leaves, so inspect the actual encoded quads.
+test "WinUI clears only its hosted rectangle beneath Blood overlays and restores portable paint" {
+    let scene = ui.Scene.open<u32>(32, 240.0, 120.0)
+    let sh = ui.Window.headless(.Dark)
+    scene.prefer(.Instant)
+    let key = ui.key("root").child("page").child("theme")
+    for active in [true, false, true] {
+        scene.invalidate()
+        let _ = scene.step_with(active, mut sh, ui.OutlineText {}, winui_gpu_view)
+        let r = scene.rect_of(key) ?? ui.Rect.zero()
+        assert ui.engine.same_rect_bits(r, ui.Rect.new(12.0, 8.0, 216.0, 36.0))
+        assert scene.surface(7) is .Some(web) && web.rect.y == 48.0
+        if active {
+            let .Some(item) = scene.surface(0xd7000007u32) else { assert false; return }
+            assert scene.surfaces().len == 2 && item.visible && !item.overlay
+            assert ui.engine.same_rect_bits(r, item.rect)
+        } else {
+            assert scene.surfaces().len == 1 && scene.surface(0xd7000007u32) is .None
+        }
+        let holes = 0u64
+        let menus = 0u64
+        for q in sh.core.fb.quads {
+            if q.kind == ui.engine.QUAD_VIBRANCY {
+                let box = std.simd.f32x4.to_array(q.rect)
+                assert box[0] == r.x && box[1] == r.y && box[2] == r.w && box[3] == r.h
+                assert (q.flags & ui.engine.QUAD_OVERLAY) == 0
+                holes += 1
+            }
+            if (q.flags & ui.engine.QUAD_OVERLAY) != 0 {
+                assert q.kind == ui.engine.QUAD_RECT
+                menus += 1
+            }
+        }
+        assert menus == 1
+        assert holes == (if active { 1u64 } else { 0u64 })
+    }
+}
+
+test "WinUI validates state, localized rows, optional glyph counts and calendar bounds" {
+    let side = WinUIItem { slot: 1, kind: .Sidebar, state: 1, text: "行程\nReview", note: "\u{e823}\u{e8a5}" }
+    assert side.valid()
+    side.slot = 0
+    assert !side.valid()
+    side.slot = 1
+    side.state = 2
+    assert !side.valid()
+    side.state = 0
+    side.note = "\u{e823}"
+    assert !side.valid()
+    side.note = ""
+    side.detail = "extra"
+    assert !side.valid()
+    side.detail = ""
+    side.text = "Chat\n "
+    assert !side.valid()
+    assert !(WinUIItem { text: "a\0b", kind: .Button, slot: 1 }).valid()
+    assert !(WinUIItem { text: "Plan", kind: .Button, slot: 1, state: 3 }).valid()
+    assert !(WinUIItem { text: "Plan", kind: .Agenda, slot: 1, state: 2 }).valid()
+    assert winui_date(20240229) is .Some(d) && d.month == 2 && d.day == 29
+    assert winui_date(20230229) is .None && winui_date(20241301) is .None
+    assert winui_date(16010101) is .Some(_) && winui_date(99991231) is .Some(_)
+    assert winui_date(16001231) is .None && winui_date(100000101) is .None
+}
+
+test "WinUI serializes one badge per sidebar row and one workload digit per day" {
+    let side = WinUIItem { slot: 1, kind: .Sidebar, text: "Schedule\n對話\nReview\nSearch" }
+    assert side.valid() && winui_detail(side) == ""
+    side.badges = [0, 23, 1]
+    assert !side.valid()
+    side.badges.push(0xffffffffu32)
+    assert side.valid() && winui_detail(side) == "0\n23\n1\n4294967295"
+    side.badges.push(0)
+    assert !side.valid()
+    side.badges = []
+    side.levels = [0.5]
+    assert !side.valid()
+
+    let month = WinUIItem { slot: 2, kind: .Calendar, text: "Calendar", state: 20261014 }
+    assert month.valid() && winui_detail(month) == ""
+    month.levels = [0.0, 0.1, 0.25, 0.9, 1.0]
+    assert month.valid() && winui_detail(month) == "01289"
+    for _ in 5..31 { month.levels.push(0.0) }
+    assert month.valid() && winui_detail(month).len() == 31
+    month.levels.push(0.0)
+    assert !month.valid()
+    for bad in [std.f32.NAN, -0.1, 1.01] {
+        month.levels = [bad]
+        assert !month.valid()
+    }
+    month.levels = []
+    month.badges = [1]
+    assert !month.valid()
+
+    let agenda = WinUIItem { slot: 3, kind: .Agenda, text: "Lunch", detail: "30 min, Personal" }
+    assert agenda.valid() && winui_detail(agenda) == agenda.detail
+    agenda.levels = [0.0]
+    assert !agenda.valid()
+    assert !(WinUIItem { slot: 4, kind: .Button, text: "Light", badges: [0] }).valid()
+}
+
+priv fn island(slot: u32) -> ui.engine.SurfacePlacement {
+    ui.engine.SurfacePlacement { slot_id: WINUI_TAG | slot, rect: ui.Rect.new(4.0, -20.0, 100.0, 80.0),
+        clip: ui.Rect.new(0.0, 8.0, 110.0, 42.0), radii: ui.CornerRadii {}, visible: true, overlay: false }
+}
+
+test "WinUI preserves the scroll offset, clips before scaling and retires hidden slots" {
+    let live: Vec<WinUIPlacement> = []
+    let vp = ui.Size.new(90.0, 80.0)
+    let items: Vec<WinUIItem> = [WinUIItem { slot: 3, kind: .Button, text: "Dark" }]
+    let s = island(3)
+    let webview = ui.engine.SurfacePlacement { slot_id: 3, ..s }
+    assert winui_layout(mut live, [webview, s], vp, 1.5, items.view_of())
+    assert live.len() == 1 && live[0].slot == 3
+    assert ui.engine.same_rect_bits(live[0].rect, ui.Rect.new(6.0, -30.0, 150.0, 120.0))
+    assert ui.engine.same_rect_bits(live[0].clip, ui.Rect.new(6.0, 12.0, 129.0, 63.0))
+    assert winui_event(live, (3u64 << 32) | 1) == .Some(WinUIEvent { slot: 3, value: 1 })
+    assert winui_event(live, (3u64 << 32) | 2) is .None
+    assert winui_layout(mut live, [s], ui.Size.new(0.0, 0.0), 1.0, items.view_of()) && live.is_empty()
+    let hidden = ui.engine.SurfacePlacement { visible: false, ..s }
+    assert winui_layout(mut live, [hidden], vp, 1.0, items.view_of()) && live.is_empty()
+    assert winui_event(live, (3u64 << 32) | 1) is .None
+    assert !winui_layout(mut live, [s, s], vp, 1.0, items.view_of())
+    assert !winui_layout(mut live, [s], vp, 1.0, [])
+    assert !winui_layout(mut live, [s], vp, 0.0, items.view_of())
+    items.push(WinUIItem { slot: 3, kind: .Agenda, text: "Lunch" })
+    assert !winui_layout(mut live, [s], vp, 1.0, items.view_of())
+}
+
+test "WinUI caps visible islands without counting offscreen controls" {
+    let live: Vec<WinUIPlacement> = []
+    let items: Vec<WinUIItem> = []
+    let slots: Vec<ui.engine.SurfacePlacement> = []
+    for slot in 1u32..66u32 {
+        items.push(WinUIItem { slot, kind: .Button, text: "Button" })
+        slots.push(island(slot))
+    }
+    let vp = ui.Size.new(90.0, 80.0)
+    assert !winui_layout(mut live, slots.view_of(), vp, 1.0, items.view_of())
+    slots[64].rect = ui.Rect.new(0.0, 100.0, 80.0, 30.0)
+    assert winui_layout(mut live, slots.view_of(), vp, 1.0, items.view_of()) && live.len() == 64
+}
+
+test "WinUI accepts sidebar index zero but refuses invalid dates and disabled events" {
+    let live: Vec<WinUIPlacement> = []
+    let items: Vec<WinUIItem> = [
+        WinUIItem { slot: 1, kind: .Sidebar, text: "A\nB" }
+        WinUIItem { slot: 2, kind: .Calendar, state: 20261014, text: "Calendar" }
+        WinUIItem { slot: 3, kind: .Button, state: 2, text: "Wait" }
+        WinUIItem { slot: 4, kind: .Agenda, state: 1, text: "Lunch" }
+    ]
+    assert winui_layout(mut live, [island(1), island(2), island(3), island(4)], ui.Size.new(90.0,80.0), 1.0, items.view_of())
+    assert winui_event(live, 1u64 << 32) is .Some(e) && e.value == 0
+    assert winui_event(live, (1u64 << 32) | 2) is .None
+    assert winui_event(live, (2u64 << 32) | 20260229) is .None
+    assert winui_event(live, (2u64 << 32) | 20261016) is .Some(_)
+    assert winui_event(live, (3u64 << 32) | 1) is .None
+    assert winui_event(live, (4u64 << 32) | 1) is .Some(_)
+}
+
+test "WinUI headless adapters are inert and optional" {
+    provide { ui.WindowHost, WinUIHost } {
+        let adapter = WinUI.new()
+        let win = ui.Window.open(400.0, 240.0, "Preview", .Light, .Headless {})
+        defer win.close()
+        assert !adapter.available(0) && !adapter.available(win.host_handle())
+        assert adapter.pop() is .None
+        adapter.clear()
+        adapter.clear()
+    }
+}

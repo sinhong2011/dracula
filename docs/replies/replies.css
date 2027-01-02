@@ -1,54 +1,53 @@
 @import "../live/blood/tokens.css";
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-body { margin: 0; font-size: .875rem; -webkit-font-smoothing: antialiased }
+body { margin: 0; -webkit-font-smoothing: antialiased }
 header { border-bottom: 1px solid var(--border) }
 nav,main { width: min(1120px, 92%); margin: auto }
 nav, .brand, #locale, .bar, .author, #modes { display: flex; align-items: center; gap: var(--spacing-related) }
 nav { height: 64px; gap: 24px }
-a,button { font: inherit; font-weight: 500; color: var(--muted-foreground); text-decoration: none }
-.brand { color: var(--foreground); font-weight: 680; font-size: 1.05rem; letter-spacing: -.03em; margin-right: auto }
+a,button { font: var(--type-label); color: var(--ink-secondary); text-decoration: none }
+.brand { color: var(--ink-primary); font: var(--type-heading); margin-right: auto }
 button { cursor: pointer; border: none; border-radius: var(--radius-control-sm); background: none; transition: background var(--duration-instant), color var(--duration-instant), transform var(--duration-instant) var(--ease-ash); padding: 6px 11px }
 button:active { transform: scale(.98) }
-a:hover,button:hover,#locale [aria-current] { color: var(--foreground) }
+a:hover,button:hover,#locale [aria-current] { color: var(--ink-primary) }
 #locale { gap: .25rem }
-#locale a { padding: 4px 6px; border-radius: var(--radius-sm); font-size: .8125rem }
+#locale a { padding: 4px 6px; border-radius: var(--radius-sm) }
 #locale [aria-current],#locale a:hover,#reset:hover,#theme:hover { background: var(--fill-hover) }
 #theme { padding: 5px; display: grid; place-items: center }
 #theme svg { height: 20px; width: 20px; stroke: currentColor; stroke-width: 1.6; fill: none; stroke-linecap: round }
 :root:not(.dark) #moon, :root.dark #sun { display: none }
 main { padding-block: var(--spacing-page) }
-h1 { font-size: clamp(1.9rem, 3.3vw, 2.6rem); line-height: 1.15; font-weight: 660; letter-spacing: -.045em; margin: 0 }
-#intro { color: var(--muted-foreground); font-size: 1rem; margin: 12px 0 var(--spacing-section) }
+h1 { margin: 0 }
+#intro { color: var(--ink-secondary); margin: 12px 0 var(--spacing-section) }
 #modes { gap: 2px; width: fit-content; background: var(--secondary); border-radius: var(--radius-control); padding: 4px; margin-bottom: var(--spacing-group) }
-#modes [aria-pressed=true] { background: var(--card); color: var(--foreground); box-shadow: var(--shadow-default), 0 0 0 1px var(--border) }
+#modes [aria-pressed=true] { background: var(--card); color: var(--ink-primary); box-shadow: var(--shadow-default), 0 0 0 1px var(--border) }
 .panels { display: grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); gap: var(--spacing-group) }
 section { border: 1px solid var(--border); border-radius: var(--radius-shell); overflow: hidden; box-shadow: var(--shadow-default) }
 .editor { display: flex; flex-direction: column; background: var(--card) }
-.bar { justify-content: space-between; padding: 10px var(--spacing-group); font-size: .8125rem }
-label { font-weight: 600 }
+.bar { justify-content: space-between; padding: 10px var(--spacing-group); font: var(--type-label) }
 #input-label { margin-right: auto }
 #open-stream { display: inline-flex; align-items: center; gap: .4rem }
 #copy-prompt:hover, #open-stream:hover { background: var(--fill-hover) }
-#instructions { min-height: 120px; border: 0; font: 13px/1.5 var(--font-mono); background: var(--card); color: var(--muted-foreground); padding: var(--spacing-group) }
-#source { resize: vertical; font: .8125rem/1.72 var(--font-mono); display: block; tab-size: 2; border: 0; border-block: 1px solid var(--border); padding: var(--spacing-group); width: 100%; flex: auto; min-height: 320px; color: var(--foreground); background: var(--surface-sunken); outline-offset: -2px }
-#shortcut { color: var(--muted-foreground); font-size: .75rem }
+#instructions { min-height: 120px; border: 0; font: var(--type-code); background: var(--card); color: var(--ink-secondary); padding: var(--spacing-group) }
+#source { resize: vertical; font: var(--type-code); display: block; tab-size: 2; border: 0; border-block: 1px solid var(--border); padding: var(--spacing-group); width: 100%; flex: auto; min-height: 320px; color: var(--ink-primary); background: var(--surface-sunken); outline-offset: -2px }
+#shortcut { color: var(--ink-secondary); font: var(--type-caption) }
 #apply { color: var(--primary-foreground); background: var(--primary); padding: 8px var(--spacing-group) }
 #apply:hover { background: var(--primary-hover) }
 .thread { padding: clamp(16px, 2.45vw, 32px); display: flex; flex-direction: column; gap: var(--spacing-group) }
 .question { background: var(--secondary); padding: 10px 15px; align-self: flex-end; border-radius: var(--radius-shell) var(--radius-shell) var(--radius-sm) var(--radius-shell); max-width: 92% }
-.author { margin-top: var(--spacing-related); font-weight: 620 }
+.author { margin-top: var(--spacing-related); font: var(--type-label) }
 #visual iframe, #surface { display: block; width: 100%; border: 1px solid var(--border); height: 306px; border-radius: var(--radius-xl); background: var(--background); overflow: hidden; animation: rise var(--duration-standard) var(--ease-ash) }
 #surface { touch-action: none; user-select: none }
 #surface[data-exit] #access { visibility: hidden }
 #surface.pointer-focus #access :focus-visible { outline: none }
 #example-output { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
-.feedback { display: grid; margin-top: auto; font-size: .8125rem; color: var(--muted-foreground) }
+.feedback { display: grid; margin-top: auto; font: var(--type-caption); color: var(--ink-secondary) }
 .feedback > * { grid-area: 1 / 1; margin: 0 }
 #note { align-self: center; transition: opacity var(--duration-instant) }
 #reading[hidden] + #note { transition-delay: var(--duration-instant) }
 #reading:not([hidden]) + #note { visibility: hidden; opacity: 0 }
-#error { color: var(--foreground); border-left: 3px solid var(--chart-1); padding: 0 var(--spacing-group) }
+#error { color: var(--ink-primary); border-left: 3px solid var(--chart-1); padding: 0 var(--spacing-group) }
 @keyframes rise { from { opacity: .25 } }
 @media(max-width: 810px) {
   main { padding-block: var(--spacing-section) }
@@ -60,22 +59,20 @@ label { font-weight: 600 }
 }
 @media(max-width: 430px) {
   nav { gap: .25rem; height: 56px }
-  #guide { font-size: .8125rem }
-  #modes { font-size: .8125rem }
   #modes button { padding-inline: 8px }
-  .brand { font-size: .9375rem; gap: 4px }
+  .brand { gap: 4px }
   #locale a { padding-inline: 4px }
   #visual iframe { height: 340px }
 }
 
 .controls { justify-content: flex-end }
 #shortcut { margin-right: auto }
-#stream { color: var(--foreground); background: var(--fill-hover); padding: 8px 12px }
+#stream { color: var(--ink-primary); background: var(--fill-hover); padding: 8px 12px }
 #stream:hover { background: var(--fill-active) }
 #stream[aria-pressed=true] { color: var(--chart-1) }
 #conversation, .message { display: flex; flex-direction: column; gap: var(--spacing-group); min-width: 0 }
 .message .block { margin: 0; min-width: 0; position: relative }
-.message .text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px }
+.message .text { white-space: pre-wrap; overflow-wrap: anywhere; font: var(--type-body) }
 .message .text:empty { display: none }
 @media (prefers-reduced-motion: no-preference) {
   .message .text > span { animation: ink var(--duration-standard) ease-out backwards }
@@ -134,16 +131,16 @@ label { font-weight: 600 }
     to { height: 0; margin-top: var(--exit-gap, 0px); padding-block: 0; border-width: 0 }
   }
 }
-.message pre { padding: var(--spacing-group); border-radius: var(--radius-control); background: var(--surface-sunken); white-space: pre-wrap; margin: 0; max-height: 230px; overflow: auto }
+.message pre { font: var(--type-code); padding: var(--spacing-group); border-radius: var(--radius-control); background: var(--surface-sunken); white-space: pre-wrap; margin: 0; max-height: 230px; overflow: auto }
 #conversation { max-height: min(650px, 75vh); overflow: auto; padding: 2px; scrollbar-width: thin }
 #conversation .follow { padding-top: var(--spacing-related); border-top: 1px solid var(--border) }
 #reading {
   display: grid; grid-template-columns: 1fr auto; gap: 7px 12px;
-  align-content: center; align-items: baseline; font-size: .8125rem;
+  align-content: center; align-items: baseline; font: var(--type-label);
   transition: opacity var(--duration-quick), visibility var(--duration-quick)
 }
 .mixed #reading[hidden] { display: grid !important; visibility: hidden; opacity: 0 }
-#percentage { font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--progress-ink); font-weight: 600 }
+#percentage { font: var(--type-label); font-variant-numeric: tabular-nums; color: var(--progress-ink) }
 #progress { grid-column: 1 / -1; height: 6px; border-radius: 1rem; background: var(--progress-track); overflow: hidden }
 #progress::before {
   content: ""; display: block; width: var(--filled, 0%); height: 100%; border-radius: inherit;
@@ -163,7 +160,7 @@ label { font-weight: 600 }
 }
 @media(max-width: 565px) {
   #modes { width: 100%; display: grid; grid-template-columns: repeat(6, 1fr) }
-  #modes button { padding: 8px 2px; grid-column: span 2; font-size: .8125rem }
+  #modes button { padding: 8px 2px; grid-column: span 2 }
   #modes button:nth-last-child(-n+2) { grid-column: span 3 }
 }
 @media(max-width: 470px) {
@@ -173,5 +170,5 @@ label { font-weight: 600 }
 @media(max-width: 370px) {
   .editor .bar:first-child { flex-wrap: wrap; gap: 2px 6px; padding-inline: 10px }
   .editor .bar:first-child button { padding-inline: 4px }
-  #modes button { font-size: .75rem }
+  #modes button { font: var(--type-caption) }
 }

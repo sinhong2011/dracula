@@ -7,7 +7,7 @@ fn patterns(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
             let less = dracula.tr(lang, "Zoom out", "縮小", "缩小")
             let reset = dracula.tr(lang, "Reset", "重設", "重置")
             let more = dracula.tr(lang, "Zoom in", "放大", "放大")
-            let font = ui.Font.aligned(20.0 * s.zoom.to_f32() / 100.0, ui.FACE_SEMIBOLD, .Center)
+            let font = ui.Font { align: .Center, ..dracula.TextRole.Heading.scaled(s.zoom.to_f32() / 100.0) }
             let style = dracula.animated(mut v, .Control, ui.Style { font, color: .Some(p.ink) })
             v.col("preview", ui.Box { gap: 12.0 }) { mut v =>
                 v.row("readout", ui.Box { h: .Fixed(54.0), align: .Center }) { mut v =>
@@ -22,7 +22,7 @@ fn patterns(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
             let medium = dracula.tr(lang, "Medium", "中", "中")
             let large = dracula.tr(lang, "Large", "大", "大")
             let sample = dracula.tr(lang, "Text size", "文字大小", "文字大小")
-            let font = p.text_font(ui.Font.sized(12.0 + 3.0 * s.size_index.to_f32(), ui.FACE_MEDIUM), sample)
+            let font = p.text_font(match s.size_index { 0 => dracula.TextRole.Caption.font(), 1 => dracula.TextRole.Body.font(), _ => dracula.TextRole.Heading.font() }, sample)
             let preview = dracula.animated(mut v, .Control, ui.Style { font, color: .Some(p.ink) })
             v.text_box("size", sample, .Fixed(90.0), .Hug, preview)
             dracula.listbox(mut v, p, "sizes", [small, medium, large], s.size_index) { choice => .Size(choice) }

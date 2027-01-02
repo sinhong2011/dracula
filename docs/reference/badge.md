@@ -2,7 +2,7 @@
 
 Move a draft through review to publication and watch its status change.
 
-Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#badge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#badge) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L104)
 
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 

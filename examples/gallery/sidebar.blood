@@ -41,27 +41,6 @@ fn colors(dark: bool, choice: i32, lang: dracula.Locale = .En) -> dracula.Palett
     dracula.Palette { accent, ..base }
 }
 
-fn brand(mut v: ui.View<Msg>, p: dracula.Palette) {
-    v.canvas_static("mark", ui.Size { w: 36.0, h: 32.0 }) { mut c =>
-        // Folded wings and a tapered body, using the current theme colors.
-        let a = p.accent
-        let b = ui.Color.mix_srgb(a, p.surface, 0.32)
-        for d in [-1.0f32, 1.0f32] {
-            let tip = ui.canvas.Pt.new(18.0 + 18.0 * d, 5.0)
-            let fold = ui.canvas.Pt.new(18.0 + 12.0 * d, 20.0)
-            let shoulder = ui.canvas.Pt.new(18.0 + 5.0 * d, 12.0)
-            let ear = ui.canvas.Pt.new(18.0 + 5.0 * d, 4.0)
-            let chin = ui.canvas.Pt.new(18.0, 29.0)
-            let middle = ui.canvas.Pt.new(18.0, 11.0)
-            c.tri(tip, fold, shoulder, a, b, a, 0u32)
-            c.tri(fold, chin, shoulder, b, a, b, 0u32)
-            c.tri(chin, shoulder, middle, b, a, a, 0u32)
-            c.tri(middle, ear, shoulder, a, a, a, 0u32)
-        }
-    }
-    v.decorative()
-}
-
 fn stroke(mut c: ui.canvas.Ctx, ink: ui.Color, x: f32, y: f32, end_x: f32, end_y: f32) {
     c.line(ui.canvas.Pt.new(x, y), ui.canvas.Pt.new(end_x, end_y),
         ui.canvas.StrokeStyle { ink, width: 1.7, caps: ui.CAP_ROUND })
@@ -144,7 +123,7 @@ fn page_icon(mut v: ui.View<Msg>, page: Section, ink: ui.Color) {
 fn sidebar(mut v: ui.View<Msg>, app: dracula.App<Model>, p: dracula.Palette) {
     let lang = app.state.lang
     v.row("brand", ui.Box { gap: 10.0, align: .Center, pad: ui.Insets.xy(10.0, 6.0) }) { mut v =>
-        brand(mut v, p)
+        dracula.logo(mut v, "mark", 32.0)
         v.col("text", ui.Box { gap: 1.0 }) { mut v =>
             dracula.label(mut v, p, "name", "Dracula", .Heading)
             dracula.label(mut v, p, "sub", dracula.tr(lang, "Component gallery", "元件展示", "组件展示"), .Caption)
@@ -171,7 +150,7 @@ fn sidebar(mut v: ui.View<Msg>, app: dracula.App<Model>, p: dracula.Palette) {
             v.row(key, ui.Box { style, h: .Fixed(row_height),
                 gap: 12.0, pad: ui.Insets.xy(12.0, 0.0), align: .Center }) { mut v =>
                 page_icon(mut v, page, ink)
-                let fg = v.style(ui.Style { color: .Some(ink), font: p.text_font(ui.Font.sized(14.0, ui.FACE_MEDIUM), name) })
+                let fg = v.style(ui.Style { color: .Some(ink), font: p.text_font(dracula.TextRole.Label.font(), name) })
                 v.text("name", name, fg)
             }
             dracula.activate(mut v, name, .Inspect(first), .Radio(selected))

@@ -111,6 +111,7 @@ fn effects(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
 fn draw(s: Model, mut v: ui.View<Msg>) {
     let p = dracula.palette(s.dark)
     let width = if s.item == .AdvancedGrid { std.f32.clamp(v.width() - 20.0, 120.0, 620.0) }
+        else if s.item == .Calendar || s.item == .WeekStrip { std.f32.clamp(v.width() - 16.0, 120.0, 350.0) }
         else { std.f32.clamp(v.width() - 32.0, 120.0, if s.item == .DataGrid { 500.0 } else { 340.0 }) }
     let lang = s.lang
     v.stack("root", ui.Box.fill()) { mut v =>
@@ -124,6 +125,9 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
             if s.dialog { v.describe(ui.DISABLED, "") }
             v.col("body", ui.Box { w: .Fixed(width), gap: 16.0, align: .Center, justify: .Center }) { mut v =>
                 match s.item {
+                    .ChatBubble | .ActivityLog | .TaskList | .ApprovalCard | .QuestionCard | .Composer |
+                    .CommandBar | .WeekStrip | .Calendar | .TaskRow | .AgendaRow | .DurationPicker | .UsageRing =>
+                        daybook(mut v, s, width)
                     .Buttons => buttons(mut v, lang, p)
                     .Switch => toggle(mut v, s, p)
                     .Checkbox => checkboxes(mut v, s, p)

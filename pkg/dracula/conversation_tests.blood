@@ -1,0 +1,162 @@
+namespace dracula
+
+@derive(Copy)
+priv struct ThreadFixture {
+    lang: Locale = .En
+    theme: Theme = .Light
+    open: bool = false
+    answer: Option<u64> = .None
+    decision: Option<Approval> = .None
+    clicks: u64 = 0
+}
+
+@derive(Copy)
+priv enum ThreadMsg { Toggle, Choose(RadioPick), Decide(Approval) }
+
+priv fn thread_update(mut s: ThreadFixture, move msg: ThreadMsg, move cmds: ui.Cmds<ThreadMsg>) -> ui.Cmds<ThreadMsg> {
+    match msg {
+        .Toggle => s.open = !s.open
+        .Choose(choice) => { s.answer = .Some(choice.index); choice.focus(mut cmds) }
+        .Decide(decision) => { s.decision = .Some(decision); s.clicks += 1 }
+    }
+    cmds
+}
+
+priv fn thread_draw(s: ThreadFixture, mut v: ui.View<ThreadMsg>) {
+    let p = s.theme.palette(s.lang)
+    v.col("thread", ui.Box { gap: 10.0 }) { mut v =>
+        chat_bubble(mut v, p, "sent", "Review", .User, 300.0)
+        chat_bubble(mut v, p, "reply", "First line\nSecond line", .Assistant, 300.0)
+        activity_log(mut v, p, "history", "Read 2 files", ["Read app.ts", "Read test.ts"], s.open, .Toggle)
+        task_list(mut v, p, "jobs", [
+            ChatTask { label: "Read", state: .Done }, ChatTask { label: "Edit", state: .Running },
+            ChatTask { label: "Test", state: .Failed }, ChatTask { label: "Publish" }
+        ])
+        approval_card(mut v, p, "review", "Apply this change?", "src/app.ts", [
+            DiffLine { text: "let i = 1", number: 8 },
+            DiffLine { text: "return i", number: 9, kind: .Removed },
+            DiffLine { text: "return i + 1", number: 9, kind: .Added }
+        ]) { decision => .Decide(decision) }
+        question_card(mut v, p, "prompt", "Where?", ["Desktop", "Cloud"], s.answer) { choice => .Choose(choice) }
+    }
+}
+
+priv fn thread_frame(mut scene: ui.Scene<ThreadMsg>, mut s: ThreadFixture, ms: u64) {
+    let sh = ui.FakeShell {}
+    scene.input_with(mut s, .Tick { now_ns: ms * 1000000 }, thread_draw, thread_update)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, thread_draw)
+}
+
+test "conversation bubbles anchor to opposite edges and name their speakers" {
+    for theme in [Theme.Light, Theme.Dark, Theme.Darcula, Theme.DarculaLight] {
+        let scene = ui.Scene.open<ThreadMsg>(200, 300.0, 1100.0)
+        let s = ThreadFixture { theme }
+        thread_frame(mut scene, mut s, 1)
+        let sent = ui.key("thread").child("sent").child("bubble")
+        let reply = ui.key("thread").child("reply").child("bubble")
+        assert scene.rect_of(sent) is .Some(r) && r.x > 0.0 && r.x + r.w == 300.0
+        assert scene.rect_of(reply) is .Some(r) && r.x == 0.0 && r.h > 48.0
+        assert scene.a11y.speak(sent.child("text")).contains("You, Review")
+        assert scene.a11y.speak(reply.child("text")).contains("Assistant, First line")
+    }
+}
+
+priv fn thread_empty(_s: ThreadFixture, mut v: ui.View<ThreadMsg>) {
+    let p = Theme.Dark.palette()
+    v.col("thread", ui.Box {}) { mut v =>
+        chat_bubble(mut v, p, "sent", "", .User, 300.0)
+        chat_bubble(mut v, p, "reply", "No space", .Assistant, 0.0)
+        activity_log(mut v, p, "activity", "Reading", [], true, .Toggle)
+        task_list(mut v, p, "jobs", [])
+        question_card(mut v, p, "prompt", "Where?", [], .None) { choice => .Choose(choice) }
+    }
+}
+
+test "conversation empty sections leave one status line with no interactive targets" {
+    let scene = ui.Scene.open<ThreadMsg>(60, 240.0, 120.0)
+    let s = ThreadFixture {}
+    let sh = ui.FakeShell {}
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, thread_empty)
+    let root = ui.key("thread")
+    for key in ["sent", "reply", "jobs", "prompt"] { assert scene.rect_of(root.child(key)) is .None }
+    assert scene.a11y.speak(root.child("activity").child("summary")) == "Reading, text"
+    assert scene.rect_of(root.child("activity").child("toggle")) is .None
+}
+
+test "conversation history closes smoothly and hiding rows leave the accessibility tree immediately" {
+    let scene = ui.Scene.open<ThreadMsg>(200, 300.0, 1100.0)
+    let s = ThreadFixture { open: true }
+    scene.prefer(.Full)
+    let log = ui.key("thread").child("history")
+    let trigger = log.child("toggle")
+    let first = log.child("steps").child("log").child("step-0").child("detail")
+    thread_frame(mut scene, mut s, 1)
+    assert scene.a11y.speak(trigger) == "Read 2 files, button, expanded"
+    assert scene.a11y.speak(first) == "Read app.ts, text"
+    let .Some(before) = scene.rect_of(log) else { assert false; return }
+    assert testing.click(mut scene, mut s, trigger, thread_draw, thread_update)
+    thread_frame(mut scene, mut s, 1)
+    thread_frame(mut scene, mut s, 41)
+    assert !s.open && scene.a11y.node(first) is .None
+    let .Some(during) = scene.rect_of(log) else { assert false; return }
+    thread_frame(mut scene, mut s, 1000)
+    assert scene.rect_of(log) is .Some(after) && after.h < during.h && during.h < before.h
+    assert scene.rect_of(log.child("steps")) is .None
+}
+
+test "conversation tasks count only completed work and announce every state" {
+    for lang in [Locale.En, Locale.ZhHant, Locale.ZhHans] {
+        let scene = ui.Scene.open<ThreadMsg>(200, 300.0, 1100.0)
+        scene.prefer(.Reduced)
+        let s = ThreadFixture { lang }
+        thread_frame(mut scene, mut s, 1)
+        let jobs = ui.key("thread").child("jobs")
+        assert scene.a11y.speak(jobs.child("header").child("count")).contains("1 / 4")
+        let tasks = jobs.child("tasks")
+        assert scene.a11y.speak(tasks.child("task-0").child("label")).contains(tr(lang, "Completed", "已完成", "已完成"))
+        assert scene.a11y.speak(tasks.child("task-1").child("label")).contains(tr(lang, "Running", "進行中", "进行中"))
+        assert scene.a11y.speak(tasks.child("task-2").child("label")).contains(tr(lang, "Failed", "失敗", "失败"))
+        assert scene.a11y.speak(tasks.child("task-3").child("label")).contains(tr(lang, "Pending", "待處理", "待处理"))
+        ui.dispatch_with(mut scene, mut s, .Toggle, thread_draw, thread_update)
+        thread_frame(mut scene, mut s, 1)
+        assert scene.a11y.node(ui.key("thread").child("history").child("steps").child("log").child("step-0").child("detail")) is .Some(_)
+        assert !scene.wants_frame_now()
+    }
+}
+
+test "conversation diff actions dispatch exactly one decision and preserve the file preview" {
+    let scene = ui.Scene.open<ThreadMsg>(200, 300.0, 1100.0)
+    let s = ThreadFixture { lang: .ZhHant }
+    let review = ui.key("thread").child("review")
+    let actions = review.child("actions")
+    thread_frame(mut scene, mut s, 1)
+    assert s.decision is .None && s.clicks == 0
+    assert scene.a11y.speak(review.child("diff").child("line-1").child("code")).contains("刪除 9, return i")
+    assert scene.a11y.speak(review.child("diff").child("line-2").child("code")).contains("新增 9, return i + 1")
+    assert scene.a11y.speak(actions.child("reject")) == "拒絕, button"
+    assert scene.a11y.speak(actions.child("allow")) == "允許一次, button"
+    assert testing.click(mut scene, mut s, actions.child("reject"), thread_draw, thread_update)
+    assert s.decision is .Some(.Reject) && s.clicks == 1
+    scene.input_with(mut s, .Focus { id: actions.child("allow") }, thread_draw, thread_update)
+    scene.input_with(mut s, .Key { key: .Enter }, thread_draw, thread_update)
+    assert s.decision is .Some(.AllowOnce) && s.clicks == 2
+    assert s.answer is .None
+}
+
+test "conversation question starts unselected and follows arrow focus independently of approvals" {
+    let scene = ui.Scene.open<ThreadMsg>(200, 300.0, 1100.0)
+    let s = ThreadFixture {}
+    let prompt = ui.key("thread").child("prompt")
+    let first = prompt.child("option-0")
+    let last = prompt.child("option-1")
+    thread_frame(mut scene, mut s, 1)
+    assert s.answer is .None
+    assert testing.click(mut scene, mut s, last, thread_draw, thread_update)
+    thread_frame(mut scene, mut s, 2)
+    assert s.answer is .Some(1) && scene.a11y.speak(last) == "Cloud, radio button, checked"
+    scene.input_with(mut s, .Key { key: .Down }, thread_draw, thread_update)
+    thread_frame(mut scene, mut s, 3)
+    assert s.answer is .Some(0) && scene.focused() == first
+    scene.input_with(mut s, .Key { key: .End }, thread_draw, thread_update)
+    assert s.answer is .Some(1) && s.decision is .None && s.clicks == 0
+}

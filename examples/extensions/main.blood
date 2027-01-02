@@ -10,11 +10,11 @@ fn policy() -> dracula.web.ExtensionPolicy {
 }
 
 const PAGE: str = r#"<style>
-body{margin:0;background:var(--background);color:var(--foreground);font:14px var(--font-sans);
+body{margin:0;background:var(--background);color:var(--foreground);font:var(--type-body);
      border-block:1px solid var(--border);padding:16px 24px}
 textarea{display:block;color:inherit;background:transparent;resize:none;height:112px;
-         width:100%;border:0;padding:0;font:17px/1.65 var(--font-sans)}
-#tools{display:flex;align-items:center;min-height:28px;font-size:13px;font-variant-numeric:tabular-nums;
+         width:100%;border:0;padding:0;font:var(--type-body)}
+#tools{display:flex;align-items:center;min-height:28px;font:var(--type-label);font-variant-numeric:tabular-nums;
        color:var(--muted-foreground);gap:var(--spacing-group)}
 #tools>div{animation:enter var(--duration-standard) var(--ease-ash)}
 @keyframes enter{from{opacity:0;transform:translateY(3px)}}

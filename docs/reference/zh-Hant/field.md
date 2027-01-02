@@ -2,7 +2,7 @@
 
 輸入訊息後按 Enter 送出。
 
-Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159)
+Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#field) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L150)
 
 透過 [CLI](https://sinhong2011.github.io/dracula/#install) 執行 `dracula gallery`，或[加入 Git 相依套件](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 

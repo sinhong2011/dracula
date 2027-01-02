@@ -1,0 +1,207 @@
+/// A native window material and AppKit controls can be used independently.
+/// Keep a Blood alternative for platforms without native action bars.
+namespace dracula
+
+pub extern service GlassHost {
+    fn material() -> u32 = "dracula_glass_material"
+    fn begin_bar(host: u64, slot: u32, title: [u8], layout: u32, inset: f32, margin: f32,
+        size: f32, pitch: f32, weight: u32) -> u32 = "dracula_glass_begin"
+    fn action(host: u64, slot: u32, index: u32, id: u32, label: [u8], symbol: [u8], flags: u32) -> u32 = "dracula_glass_action"
+    fn block(host: u64, slot: u32, x: f32, y: f32, w: f32, h: f32) -> u32 = "dracula_glass_block"
+    fn finish(host: u64, slot: u32, count: u32) -> u32 = "dracula_glass_finish"
+    fn pop(host: u64, slot: u32) -> u32 = "dracula_glass_pop"
+    fn remove(host: u64, slot: u32) = "dracula_glass_remove"
+    fn layers_begin(host: u64, dark: u32, canvas: u32, accent: u32, wash: u32) -> u32 = "dracula_glass_layers_begin"
+    fn layer(host: u64, slot: u32, kind: u32, x: f32, y: f32, w: f32, h: f32,
+        cx: f32, cy: f32, cw: f32, ch: f32, radius: f32) -> u32 = "dracula_glass_layer"
+    fn layers_end(host: u64) -> u32 = "dracula_glass_layers_end"
+    fn layers_clear(host: u64) = "dracula_glass_layers_clear"
+}
+
+@derive(Copy, Eq)
+pub enum GlassMaterial { Unavailable, Liquid, Vibrancy, Opaque }
+
+@derive(Copy, Eq)
+pub enum GlassEdge { Top, Bottom }
+
+@derive(Copy, Eq)
+pub enum GlassAlign { Leading, Center, Trailing }
+
+pub struct GlassAction {
+    pub id: u32
+    /// Localized button title. Also used by VoiceOver and as the tooltip.
+    pub label: str
+    /// Optional SF Symbol. If absent on this version of macOS the label is drawn.
+    pub symbol: str = ""
+    pub enabled: bool = true
+}
+
+/// A 40 pt native capsule. IDs are scoped to the host, actions to the bar.
+pub struct GlassBar {
+    pub id: u32
+    pub title: str = ""
+    pub actions: Vec<GlassAction> = []
+    pub edge: GlassEdge = .Top
+    pub align: GlassAlign = .Center
+    pub dark: bool = false
+    /// Points from the top or bottom of the content view.
+    pub inset: f32 = 12.0
+    /// Minimum horizontal clearance, in AppKit points.
+    pub margin: f32 = 16.0
+}
+
+priv const GLASS_MAC: u8 = 1u8
+
+priv fn glass_material(code: u32) -> GlassMaterial {
+    match code { 1 => .Liquid, 2 => .Vibrancy, 3 => .Opaque, _ => .Unavailable }
+}
+
+/// Application-level capability. sync() also checks for a real window and room.
+pub fn GlassMaterial.current() -> GlassMaterial needs { GlassHost } {
+    match std.os.target_os() {
+        1 => glass_material(GlassHost.material())
+        _ => .Unavailable
+    }
+}
+
+/// Validate before mutating an existing toolbar. Zero is reserved for no event.
+pub fn GlassBar.valid(bar: GlassBar) -> bool {
+    if bar.id == 0 || bar.title.len() > 4096 || bar.actions.len() > 8 { return false }
+    if bar.title.is_empty() && bar.actions.is_empty() { return false }
+    for n in [bar.inset, bar.margin] { if !std.f32.is_finite(n) || n < 0.0 { return false } }
+    for i in 0u64..bar.actions.len() {
+        let a = bar.actions[i]
+        if a.id == 0 || a.label.is_empty() || a.label.len() > 1024 || a.symbol.len() > 256 { return false }
+        for j in 0u64..i { if a.id == bar.actions[j].id { return false } }
+    }
+    true
+}
+
+priv fn glass_layout(bar: GlassBar) -> u32 {
+    let align = match bar.align { .Leading => 0u32, .Center => 1u32, .Trailing => 2u32 }
+    align + (if bar.edge == .Bottom { 4u32 } else { 0u32 }) + (if bar.dark { 8u32 } else { 0u32 })
+}
+
+/// Remove one bar and its queued clicks. Closing the window releases all bars.
+pub fn GlassBar.remove(bar: GlassBar, host: u64) needs { GlassHost } {
+    match std.os.target_os() {
+        1 => if host != 0 { GlassHost.remove(host, bar.id) }
+        _ => {}
+    }
+}
+
+/// For hosts without Blood overlays. Use sync_window or sync_scene for
+/// menus, popovers and modal dialogs. A failed update removes the old bar.
+pub fn GlassBar.sync(bar: GlassBar, host: u64) -> GlassMaterial needs { GlassHost } {
+    match std.os.target_os() {
+        1 => bar.sync_mac(host, [])
+        _ => .Unavailable
+    }
+}
+
+/// Sync interactive AppKit controls with the committed Blood input regions.
+/// The scale is Window.ui_scale(), independent of the Retina backing scale.
+pub fn GlassBar.sync_scene<Msg>(bar: GlassBar, host: u64, scene: ui.Scene<Msg>,
+    scale: f32) -> GlassMaterial needs { GlassHost } {
+    match std.os.target_os() {
+        1 => {
+            if host == 0 { return .Unavailable }
+            let covers: Vec<ui.Rect> = []
+            if !native_overlays(scene, scale, mut covers) {
+                bar.remove(host)
+                return .Unavailable
+            }
+            bar.sync_mac(host, covers.view_of())
+        }
+        _ => .Unavailable
+    }
+}
+
+/// Call after dracula.next or next_multi, before draining toolbar actions.
+pub fn GlassBar.sync_window<WinId: std.Eq, Msg: std.Storable>(bar: GlassBar,
+    mut runner: ui.app.Runner<WinId, Msg>, id: WinId) -> GlassMaterial
+    needs { ui.WindowHost, GlassHost } {
+    if std.os.target_os() != GLASS_MAC { return .Unavailable }
+    let .Some(ix) = runner.find_slot(id) else { return .Unavailable }
+    let leased = runner.take_slot(ix)
+    if move leased is .Some(window) {
+        defer runner.restore_slot(ix, move window)
+        return bar.sync_scene(window.sh.host_handle(), window.session.scene, window.sh.ui_scale())
+    }
+    .Unavailable
+}
+
+priv fn GlassBar.sync_mac(bar: GlassBar, host: u64, covers: [ui.Rect]) -> GlassMaterial needs { GlassHost } {
+    if host == 0 { return .Unavailable }
+    let label = TextRole.Label.token()
+    if !bar.valid() || GlassHost.begin_bar(host, bar.id, std.bytes.of_str(bar.title),
+        glass_layout(bar), bar.inset, bar.margin, label.size, label.line_height, label.weight.value()) == 0 {
+        bar.remove(host)
+        return .Unavailable
+    }
+    for i in 0u64..bar.actions.len() {
+        let a = bar.actions[i]
+        if GlassHost.action(host, bar.id, i.to_u32(), a.id, std.bytes.of_str(a.label),
+                std.bytes.of_str(a.symbol), if a.enabled { 1u32 } else { 0u32 }) == 0 {
+            bar.remove(host)
+            return .Unavailable
+        }
+    }
+    for r in covers {
+        if GlassHost.block(host, bar.id, r.x, r.y, r.w, r.h) == 0 {
+            bar.remove(host)
+            return .Unavailable
+        }
+    }
+    let result = glass_material(GlassHost.finish(host, bar.id, bar.actions.len().to_u32()))
+    if result == .Unavailable { bar.remove(host) }
+    result
+}
+
+/// Drain after sync. Drop clicks for actions removed or disabled since the last frame.
+pub fn GlassBar.pop(bar: GlassBar, host: u64) -> Option<u32> needs { GlassHost } {
+    match std.os.target_os() {
+        1 => bar.pop_mac(host)
+        _ => .None
+    }
+}
+
+priv fn GlassBar.pop_mac(bar: GlassBar, host: u64) -> Option<u32> needs { GlassHost } {
+    if host == 0 || !bar.valid() { return .None }
+    loop {
+        let id = GlassHost.pop(host, bar.id)
+        if id == 0 { return .None }
+        for action in bar.actions { if action.id == id && action.enabled { return .Some(id) } }
+    }
+}
+
+/// Apply independently of GlassBar. Draw translucent or transparent Blood
+/// regions over the backdrop. Leave document surfaces opaque for contrast.
+@derive(Copy)
+pub struct GlassBackdrop {
+    pub dark: bool = false
+    pub style: ui.GlassStyle = .Regular
+    pub opacity: f32 = 1.0
+    pub frost: f32 = 0.0
+    pub radius: f32 = 0.0
+    pub tint_rgb: u32 = 0
+    pub tint_alpha: f32 = 0.0
+}
+
+pub fn GlassBackdrop.knobs(bg: GlassBackdrop) -> ui.GlassKnobs {
+    ui.GlassKnobs {
+        style: bg.style, appearance: if bg.dark { .Dark } else { .Light }
+        glass_opacity: ui.clamp01(bg.opacity), frost_opacity: ui.clamp01(bg.frost)
+        corner_radius: if bg.radius > 0.0 && std.f32.is_finite(bg.radius) { bg.radius } else { 0.0 }
+        tint_alpha: ui.clamp01(bg.tint_alpha), tint_rgb: bg.tint_rgb & 0xffffffu32
+    }
+}
+
+/// A false result tells the caller to paint a solid background.
+pub fn GlassBackdrop.apply(bg: GlassBackdrop, mut win: ui.Window) -> bool needs { ui.WindowHost, GlassHost } {
+    if GlassMaterial.current() == .Opaque {
+        let _ = win.set_glass(ui.GlassKnobs.off())
+        return false
+    }
+    win.set_glass(bg.knobs())
+}

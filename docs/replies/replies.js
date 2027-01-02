@@ -32,18 +32,18 @@ const examples = {
   html: `<style>
 body { margin: 20px }
 header, li { display: flex; align-items: center; gap: var(--spacing-related) }
-strong { font-size: 28px; letter-spacing: -.04em }
+strong { font: var(--type-title) }
 small { margin-left: auto; color: var(--success) }
 ul { padding: 0; margin: 14px 0 }
-li { margin: 7px 0; min-height: 21px; font-size: 13px }
-span { width: 32px; color: var(--muted-foreground) }
+li { margin: 7px 0; min-height: var(--type-body-line-height); font: var(--type-label) }
+span { width: 32px; color: var(--ink-secondary) }
 i { flex: 1; background: var(--fill-active); border-radius: 10px }
 b { display: block; height: 8px; border-radius: inherit; background: var(--chart-2) }
 li:not(.peak) b { opacity: .68 }
-.peak { font-weight: 600; color: var(--foreground) }
+.peak { font-weight: var(--type-heading-weight); color: var(--ink-primary) }
 .peak span, .peak em { color: inherit; font-weight: inherit }
-em { width: 22px; text-align: right; font: 13px var(--font-mono) }
-details { color: var(--muted-foreground); font-size: 13px }
+em { width: 22px; text-align: right; font: var(--type-code) }
+details { color: var(--ink-secondary); font: var(--type-label) }
 </style>
 <header><strong>48</strong>${tasks}<small>↑ 20%</small></header>
 <ul>

@@ -1,0 +1,1 @@
+var e={description:`Advance the workflow and watch the completed count.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculatasklist`,text:`dracula.task_list`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

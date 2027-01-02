@@ -1,0 +1,1 @@
+var e={description:`Choose how long to reserve for a task.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculadurationpicker`,text:`dracula.duration_picker`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

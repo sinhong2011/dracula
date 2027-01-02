@@ -2,7 +2,7 @@
 
 > Combine several tags or turn each one off independently.
 
-Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#tag-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L151)
 
 ## Installation
 

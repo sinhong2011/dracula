@@ -1,0 +1,129 @@
+namespace dracula
+
+priv struct BarExample {
+    bar: CommandBar = CommandBar {}
+    draft: ui.TextField = ui.TextField {}
+    result: u64 = 0
+    sent: u64 = 0
+    closed: bool = false
+}
+
+priv enum BarMsg { Action(CommandEvent), Compose(ComposerEvent) }
+
+priv fn bar_draw(s: BarExample, mut v: ui.View<BarMsg>) {
+    let p = Theme.Light.palette()
+    v.col("root", ui.Box { gap: 12.0 }) { mut v =>
+        command_bar(mut v, p, "bar", "Search", s.bar, [
+            CommandItem { id: 18, title: "Open notes" }
+            CommandItem { id: 42, title: "Notes", detail: "Today" }
+            CommandItem { id: 7, title: "會議" }
+        ]) { move event => .Action(move event) }
+        composer(mut v, p, "reply", "Write", s.draft) { move event => .Compose(move event) }
+    }
+}
+
+priv fn bar_update(mut s: BarExample, move msg: BarMsg, move cmds: ui.Cmds<BarMsg>) -> ui.Cmds<BarMsg> {
+    match msg {
+        .Action(event) => match event {
+            .Run(id) => s.result = id
+            .Dismiss => s.closed = true
+            _ => s.bar.apply(move event)
+        }
+        .Compose(event) => match event {
+            .Edit(change) => { let _ = s.draft.apply_change(change) }
+            .Send => s.sent += 1
+        }
+    }
+    cmds
+}
+
+test "command bar filters, preserves result IDs and supports keyboard selection" {
+    let s = BarExample {}
+    let w = ui.Scene.open<BarMsg>(128, 406.0, 480.0)
+    let sh = ui.FakeShell {}
+    let key = ui.key("root").child("bar")
+    let input = key.child("search").child("input")
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, bar_draw)
+    w.input_with(mut s, .Focus { id: input }, bar_draw, bar_update)
+    w.input_with(mut s, .Commit { text: "NOTES" }, bar_draw, bar_update)
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, bar_draw)
+    assert w.rect_of(key.child("command-7")) is .None
+    w.input_with(mut s, .Key { key: .Enter }, bar_draw, bar_update)
+    assert s.result == 42
+    w.input_with(mut s, .Key { key: .Down }, bar_draw, bar_update)
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, bar_draw)
+    assert s.bar.active is .Some(id) && id == 18
+    w.input_with(mut s, .Key { key: .Enter }, bar_draw, bar_update)
+    assert s.result == 18
+    w.input_with(mut s, .Key { key: .Escape }, bar_draw, bar_update)
+    assert s.closed
+    s.bar.query.set("會")
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, bar_draw)
+    assert dracula.testing.click(mut w, mut s, key.child("command-7"), bar_draw, bar_update)
+    assert s.result == 7
+    s.bar.query.set("not found")
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, bar_draw)
+    assert w.rect_of(key.child("empty")) is .Some(_)
+}
+
+priv fn paged_draw(s: BarExample, mut v: ui.View<BarMsg>) {
+    command_bar(mut v, Theme.Dark.palette(), "many", "Search", s.bar, [
+        CommandItem { id: 60, title: "Notes" }
+        CommandItem { id: 42, title: "Plan" }
+        CommandItem { id: 18, title: "Today" }
+        CommandItem { id: 27, title: "Review" }
+        CommandItem { id: 89, title: "Search" }
+        CommandItem { id: 91, title: "Settings" }
+        CommandItem { id: 14, title: "Help" }
+    ]) { move event => .Action(move event) }
+}
+
+test "command pages expose every item by mouse and wrap with the keyboard" {
+    let s = BarExample {}
+    let w = ui.Scene.open<BarMsg>(192, 440.0, 600.0)
+    let sh = ui.FakeShell {}
+    let key = ui.key("many")
+    let pages = key.child("pages")
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, paged_draw)
+    assert w.rect_of(key.child("command-14")) is .None
+    assert dracula.testing.click(mut w, mut s, pages.child("next"), paged_draw, bar_update)
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, paged_draw)
+    assert s.bar.active == .Some(14)
+    assert dracula.testing.click(mut w, mut s, key.child("command-14"), paged_draw, bar_update)
+    assert s.result == 14
+    assert dracula.testing.click(mut w, mut s, pages.child("prev"), paged_draw, bar_update)
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, paged_draw)
+    assert s.bar.active == .Some(60)
+    w.input_with(mut s, .Focus { id: key.child("search").child("input") }, paged_draw, bar_update)
+    w.input_with(mut s, .Key { key: .Up }, paged_draw, bar_update)
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, paged_draw)
+    assert s.bar.active == .Some(14)
+    w.input_with(mut s, .Key { key: .Down }, paged_draw, bar_update)
+    assert s.bar.active == .Some(60)
+}
+
+test "composer guards empty and marked drafts and sends once on Enter or click" {
+    let s = BarExample {}
+    let w = ui.Scene.open<BarMsg>(128, 356.0, 480.0)
+    let sh = ui.FakeShell {}
+    let key = ui.key("root").child("reply")
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, bar_draw)
+    w.input_with(mut s, .Focus { id: key.child("input") }, bar_draw, bar_update)
+    w.input_with(mut s, .Key { key: .Enter }, bar_draw, bar_update)
+    assert s.sent == 0
+    s.draft.set("Draft")
+    s.draft.preedit("文", 0, 3)
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, bar_draw)
+    w.input_with(mut s, .Key { key: .Enter }, bar_draw, bar_update)
+    assert s.sent == 0
+    s.draft.set("完成")
+    w.invalidate()
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, bar_draw)
+    w.input_with(mut s, .Key { key: .Enter }, bar_draw, bar_update)
+    assert s.sent == 1
+    assert dracula.testing.click(mut w, mut s, key.child("send"), bar_draw, bar_update)
+    assert s.sent == 2 && s.draft.value == "完成"
+}

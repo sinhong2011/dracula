@@ -26,6 +26,14 @@ dracula run
 
 Windows 需安裝 LLVM、Visual Studio C++ x64 Build Tools 和 Windows SDK。CLI 先讀取 `BLOOD_EXE`，再查找 `%LOCALAPPDATA%\Programs\Blood-0.0.30\bin\blood.exe` 與 PATH。macOS 需安裝 Xcode Command Line Tools。若套件尚未下載，在專案目錄執行 `dracula fetch`。
 
+## 混用原生與 Blood 元件
+
+在原始碼根目錄執行 `blood run daybook.main`，開啟 Daybook 的「行程」頁。試試「全部項目」選單和「行程摘要」，點擊外側只會關閉浮層。「重設行程」則會擋住外側點擊，按 Escape 可取消。
+
+**macOS** 可分別啟用 [AppKit 玻璃材質與原生工具列](native-glass.md)。每幀先同步 `GlassLayers`，再呼叫 `bar.sync_window(mut runner, ui.app.MAIN)`，最後用 `bar.pop(host)` 讀取操作。工具列位於 Blood 主畫面與[浮層](native-glass.md#blood-overlays-and-the-appkit-toolbar)之間。完全被遮住的按鈕會讓出焦點，也無法透過 AppKit 直接觸發。局部浮層只攔截互動範圍內的點擊。要連視窗邊緣一起擋住，將內距放在內容區，讓最外層的 stack 貼齊視窗。
+
+**Windows 11 x64** 安裝 Windows App Runtime 1.8 後，依照[建置說明](../sdk/winui/BUILD.md)加入 [WinUI 3 導覽列、月曆、按鈕與行程列](native-winui.md)，用 F6 切換焦點。請用同一版原始碼重建 Blood 應用程式和 ABI 2 的 DLL。缺少轉接器或版本不符時，Daybook 會沿用 Blood 元件。浮層開啟時維持每幀呼叫 `WinUI.sync`，框架會依照[浮層的互動範圍](native-winui.md#overlay-input-and-focus)自動分派點擊。部分遮住的原生元件仍可在可見區操作，完全遮住的元件會讓出焦點。純提示文字不會攔截點擊。
+
 ## 一個畫面的寫法
 
 在產生的專案中，每個 app 自訂 `Model` 與 `Msg`。以下是完整的單頁入口。替換範本時，記得同步改寫原本驗證待辦清單的 `app/main_tests.blood`。

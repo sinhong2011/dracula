@@ -323,19 +323,16 @@ for (const b of all('[data-size]')) b.onclick = () => {
 
 function install() {
   const fromSource = items[current].mainOnly
+  $('#desktop-example').href = 'https://github.com/sinhong2011/dracula/tree/main/examples/' + (fromSource ? 'daybook' : 'gallery')
   $('#methods').hidden = fromSource
   $('#install-note').hidden = !fromSource
   const setup = $('#setup')
   if (fromSource) {
     $('#install-label').textContent = 'Git · main'
-    const win = /Windows/.test(navigator.userAgent)
-    const exe = win ? '..\\dracula.exe' : '../dracula'
     $('#commands').textContent = [
       'git clone https://github.com/sinhong2011/dracula.git',
       'cd dracula',
-      'cd cli',
-      'blood build dracula_cli.main --release --frozen -o ' + exe,
-      exe + ' gallery'
+      'blood run daybook.main'
     ].join('\n')
     setup.replaceChildren(icon('external'), t('prerequisites'))
     setup.href = guideBase() + 'installation/'

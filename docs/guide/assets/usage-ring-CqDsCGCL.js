@@ -1,0 +1,1 @@
+var e={description:`比较两项资源的用量变化。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculausagering`,text:`dracula.usage_ring`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

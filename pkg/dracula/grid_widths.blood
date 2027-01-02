@@ -145,17 +145,17 @@ fn grid_adjust_width(mut m: GridModel, col: u64, room: f32, dx: f32, kind: ui.Dr
 // all pages, using the same locale, weight, padding and sort mark as the cells.
 fn grid_measure_column<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, col: u64) -> f32 {
     let c = m.columns[col]
-    let head = p.text_font(ui.Font.sized(12.0, ui.FACE_MEDIUM), c.label)
+    let head = p.text_font(grid_font(true), c.label)
     let mark = if !c.row_header && c.sortable { m.sort_max_span() } else { 0.0f32 }
-    let width = widget_width(mut v, c.label, head, 13.0) + mark + 10.0
+    let width = widget_width(mut v, c.label, head) + mark + 10.0
     let limit = grid_upper(c)
     for row in m.rows.view_of() {
         if width >= limit { break }
         let at = row * m.columns.len() + col
         if at >= m.cells.len() { continue }
         let value = m.cells[at]
-        let font = p.text_font(ui.Font.sized(13.0, ui.FACE_REGULAR), value)
-        width = std.f32.max(width, widget_width(mut v, value, font, 13.0) + 10.0)
+        let font = p.text_font(grid_font(false), value)
+        width = std.f32.max(width, widget_width(mut v, value, font, font.size_pt) + 10.0)
     }
     grid_bounded(c, width)
 }

@@ -87,7 +87,7 @@ priv fn grid_editor<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, lang: Lo
     let ink = if m.edit_invalid { p.danger } else { p.accent }
     let hint = if m.edit_invalid { tr(lang, "Enter a number", "請輸入數字", "请输入数字") }
         else { m.columns[col].label.clone() }
-    let base = ui.Font.sized(if width < 90.0 { 12.0 } else { 13.0 }, ui.FACE_REGULAR)
+    let base = grid_font(false, width < 90.0)
     let style = v.style(ui.Style {
         font: field_font(p, base, m.editor, hint)
         color: .Some(p.ink), caret_ink: .Some(p.ink), bg: .Some(p.surface)
@@ -104,9 +104,9 @@ priv fn grid_editor<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, lang: Lo
     if m.edit_invalid {
         v.describe_live_polite()
         if width >= 48.0 && m.editor.value != "" {
-            let mark = ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center)
+            let mark = ui.Font { align: .Center, ..TextRole.Caption.weighted(.Medium) }
             let hint_font = p.text_font(mark, hint)
-            let span = widget_width(mut v, hint, hint_font, 12.0) + 8.0
+            let span = widget_width(mut v, hint, hint_font, hint_font.size_pt) + 8.0
             let full = width > span + 76.0
             let label = if full { hint.clone() } else { "!" }
             let font = if full { hint_font } else { mark }

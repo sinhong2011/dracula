@@ -1,0 +1,1 @@
+var e={description:`Check off a task or reopen it.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculataskrow`,text:`dracula.task_row`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

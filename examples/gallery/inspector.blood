@@ -197,7 +197,7 @@ fn inspector(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
             v.spacer("space", .Fill, .Hug)
             dracula.action(mut v, p, "copy", dracula.tr(lang, "Copy code", "複製程式碼", "复制代码"), .Primary, .Copy)
         }
-        let mono = v.style(ui.Style { font: ui.Font.sized(13.0, ui.FACE_MONO), color: .Some(p.accent) })
+        let mono = v.style(ui.Style { font: dracula.TextRole.Label.mono(), color: .Some(p.accent) })
         v.text_box("source", snippet(s.selected), .Fill, .Hug, mono)
         dracula.paragraph(mut v, p, "usage", hint(s.selected, lang), .Caption)
     }

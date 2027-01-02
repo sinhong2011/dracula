@@ -17,12 +17,12 @@ fn action(mut v: ui.View<Msg>, p: dracula.Palette, lang: dracula.Locale, key: st
         radius: 8.0, border_w: if tone == .Plain { 1.0 } else { 0.0 }
         border: .Some(p.line), pad: ui.Insets.zero()
         color: .Some(fg), bg: .Some(bg), hover_bg: .Some(ui.Color.over_srgb(bg, fg, 0.08))
-        font: ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
+        font: ui.Font { align: .Center, ..dracula.TextRole.Label.font() }
         focus_for: v.scope_id().child(key)
     })
     // A platform name can share a label with CJK text. Count glyph advances,
     // since each Latin letter uses a single byte and each Han character uses three.
-    let font = ui.Font.sized(14.0, ui.FACE_MEDIUM)
+    let font = dracula.TextRole.Label.font()
     let width = 30.0f32
     let at = 0u64
     while at < label.len() {

@@ -2,7 +2,7 @@
 
 > Switch people to see their initials in a circular avatar.
 
-Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#avatar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#avatar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L121)
 
 ## Installation
 

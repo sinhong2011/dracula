@@ -1,0 +1,1 @@
+var e={description:`將任務標為完成或重新開啟。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculataskrow`,text:`dracula.task_row`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

@@ -22,6 +22,18 @@ priv fn kit_files(home: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.Io
     let paths: Vec<str> = [
         "VERSION","LICENSE","CLI-HELP.txt","workspace.blood","package.lock","blood-lint.json",".gitignore",
         ".agents/skills/dracula/SKILL.md","docs/llms.txt","docs/llms-full.txt","docs/llms.zh-Hant.txt","docs/llms.zh-Hans.txt",
+        "docs/themes.md","docs/native-glass.md","docs/planner.md","docs/conversation.md",
+        "docs/typography.md","sdk/winui/Dracula.Typography.xaml",
+        "docs/native-winui.md","sdk/winui/adapter.cpp","sdk/winui/BUILD.md",
+        "tools/build_winui.blood","tools/winui_test.cpp",
+        "docs/images/daybook-winui-menu.png","docs/images/daybook-winui-popover.png","docs/images/daybook-winui-dialog.png",
+        "docs/images/daybook-mac-menu.png","docs/images/daybook-mac-popover.png","docs/images/daybook-mac-dialog.png",
+        "docs/images/daybook-winui.png","docs/images/daybook-winui-dark.png",
+        "docs/images/daybook-light.png","docs/images/daybook-dark.png","docs/images/daybook-mac.png",
+        "docs/images/daybook-mac-dark.png","tools/mac_glass_test.m","tools/mac_surfaces_test.m",
+        "docs/images/daybook-darcula.png","docs/images/daybook-search.png",
+        "docs/images/daybook-toolbar-mac.png","docs/images/daybook-toolbar-blood.png",
+        "examples/daybook/Daybook.ico","examples/daybook/Daybook.icns",
         "tools/linux-install.sh","tools/wgpu-LICENSE.txt","tools/web-runtime.js","tools/web-bundle.cjs","tools/bindings-client.ts",
         "examples/bridge/dracula.bridge.json","examples/bridge/dracula.web.json","examples/bridge/web/index.html",
         "examples/bridge/web/style.css","examples/bridge/web/counter.js","examples/bridge/web/dracula.ts",
@@ -41,7 +53,7 @@ priv fn kit_files(home: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.Io
         kit_sources(home,dir,mut paths)?
     }
     for example in ["starter","minimal","sidebar","traydemo","dashboard","multi_window","hybrid","bridge",
-                    "services","sqlite","updates","extensions","embed","gallery"] {
+                    "services","sqlite","updates","extensions","embed","gallery","daybook"] {
         kit_sources(home,"examples/$example",mut paths)?
     }
     paths.push("web/workspace.blood")

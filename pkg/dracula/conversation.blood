@@ -1,0 +1,248 @@
+/// Read-only message content and host-owned decisions for a conversation.
+namespace dracula
+
+@derive(Copy, Eq)
+pub enum ChatSide { User, Assistant }
+
+/// Width is the conversation column's available width in points. Keep the
+/// key stable while a reply streams. Never treat the message as markup.
+pub fn chat_bubble<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, side: ChatSide, width: f32) {
+    if text == "" || !(width > 0.0) || !std.f32.is_finite(width) { return }
+    let sent = side == .User
+    let font = p.text_font(TextRole.Body.font(), text)
+    let cap = if sent { width * 0.84 } else { width }
+    let inset = std.f32.min(14.0, cap * 0.12)
+    let span = if text.contains("\n") { cap } else {
+        std.f32.min(cap, std.f32.ceil(v.measure_text(text, font)) + inset * 2.0 + 1.0)
+    }
+    let tokens = p.tokens()
+    let quiet = sent && p.theme == .Dark
+    let bg = if quiet { tokens.raised } else if sent { p.accent } else { p.surface }
+    let bubble = animated(mut v, .Pane, ui.Style {
+        bg: .Some(bg), radius: tokens.shell_radius, border: .Some(p.line), border_w: if quiet { 1.0 } else { 0.0 }
+    })
+    let ink = v.style(ui.Style { font, color: .Some(if sent && !quiet { p.on_accent } else { p.ink }) })
+    let speaker = if sent { tr(p.lang, "You", "你", "你") } else { tr(p.lang, "Assistant", "助理", "助手") }
+    v.row(key, ui.Box { justify: if sent { .End } else { .Start } }) { mut v =>
+        v.col("bubble", ui.Box { style: bubble, w: .Fixed(span), pad: ui.Insets.xy(inset, 9.0) }) { mut v =>
+            v.text_box("text", text, .Fill, .Hug, ink)
+            v.describe_label("$speaker, $text")
+        }
+    }
+}
+
+/// Inline disclosure for a turn's individual operations. The summary remains
+/// a plain label until there are steps that can be revealed.
+pub fn activity_log<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, summary: str, steps: [str],
+    open: bool, move toggle: Msg) {
+    v.col(key, ui.Box {}) { mut v =>
+        if steps.len == 0 {
+            paragraph(mut v, p, "summary", summary, .Muted)
+        } else {
+            let amount = disclosure_amount(mut v, "toggle", open)
+            let ink = ui.Color.mix_srgb(p.muted, p.ink, amount)
+            let style = hover_style(mut v, "toggle", ui.Style {
+                bg: .Some(ui.Color.clear()), hover_bg: .Some(p.ink.scale_alpha(0.06))
+                radius: p.tokens().control_radius, focus_for: v.scope_id().child("toggle")
+            })
+            v.row("toggle", ui.Box { style, min_h: 32.0, align: .Center, gap: 8.0, pad: ui.Insets.xy(6.0, 6.0) }) { mut v =>
+                activate(mut v, summary, move toggle)
+                if open { v.describe(ui.EXPANDED, "") }
+                disclosure_arrow(mut v, ink, amount)
+                paragraph(mut v, Palette { ink, ..p }, "summary", summary, .Body)
+                v.decorative()
+            }
+            if open || amount > 0.0 {
+                let rule = v.style(ui.Style { bg: .Some(p.line.scale_alpha(amount)) })
+                v.row("steps", ui.Box { pad: ui.Insets { left: 13.0 } }) { mut v =>
+                    if !open { v.decorative() }
+                    v.rect("rule", ui.Box { style: rule, w: .Fixed(1.0), h: .Fill })
+                    v.col("log", ui.Box {}) { mut v =>
+                        for i in 0u64..steps.len {
+                            disclosure_body(mut v, p, "step-$i", "detail", steps[i], open, amount,
+                                ui.Insets.xy(15.0, 4.0))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+priv fn turn_panel<Msg>(mut v: ui.View<Msg>, p: Palette) -> ui.StyleId {
+    animated(mut v, .Popup, ui.Style {
+        bg: .Some(p.surface), radius: p.tokens().card_radius, border: .Some(p.line), border_w: 1.0
+    }, true)
+}
+
+priv fn turn_rule<Msg>(mut v: ui.View<Msg>, p: Palette) {
+    v.rect("rule", ui.Box { style: v.style(ui.Style { bg: .Some(p.line) }), h: .Fixed(1.0) })
+    v.decorative()
+}
+
+@derive(Copy, Eq)
+pub enum TaskState { Pending, Running, Done, Failed }
+
+pub struct ChatTask {
+    pub label: str
+    pub state: TaskState = .Pending
+}
+
+priv fn task_name(lang: Locale, state: TaskState) -> str {
+    match state {
+        .Pending => tr(lang, "Pending", "待處理", "待处理")
+        .Running => tr(lang, "Running", "進行中", "进行中")
+        .Done => tr(lang, "Completed", "已完成", "已完成")
+        .Failed => tr(lang, "Failed", "失敗", "失败")
+    }
+}
+
+/// A passive checklist. Running tasks can overlap. Failed tasks do not count
+/// towards completion and remain visible until the host changes their state.
+pub fn task_list<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, tasks: [ChatTask]) {
+    if tasks.len == 0 { return }
+    let done = 0u64
+    for item in tasks { if item.state == .Done { done += 1 } }
+    let shell = turn_panel(mut v, p)
+    v.col(key, ui.Box { style: shell }) { mut v =>
+        v.row("header", ui.Box { align: .Center, gap: 9.0, pad: ui.Insets.xy(14.0, 10.0) }) { mut v =>
+            progress_ring(mut v, "meter", ui.Size { w: 18.0, h: 18.0 }, p.line, p.success,
+                done.to_f32(), tasks.len.to_f32(), 2.0)
+            v.decorative()
+            paragraph(mut v, p, "title", tr(p.lang, "Tasks", "任務", "任务"), .Body)
+            label(mut v, p, "count", "$done / ${tasks.len}", .Caption)
+            v.describe_live_polite()
+        }
+        turn_rule(mut v, p)
+        v.col("tasks", ui.Box { pad: ui.Insets.xy(14.0, 12.0), gap: 12.0 }) { mut v =>
+            for i in 0u64..tasks.len {
+                let task = tasks[i]
+                let state = task.state
+                let name = task_name(p.lang, state)
+                v.row("task-$i", ui.Box { align: .Center, gap: 10.0 }) { mut v =>
+                    match state {
+                        .Done => icon(mut v, "done", .Check, 16.0, p.success)
+                        .Running => loading_arc(mut v, p.accent, 16.0)
+                        .Pending => icon(mut v, "pending", .Clock, 16.0, p.muted)
+                        .Failed => {
+                            let alert = v.style(ui.Style { bg: .Some(p.danger), corners: .Circle })
+                            v.row("failed", ui.Box { style: alert, w: .Fixed(16.0), h: .Fixed(16.0), align: .Center, justify: .Center }) { mut v =>
+                                v.decorative()
+                                label(mut v, Palette { muted: p.surface, ..p }, "mark", "!", .Caption)
+                            }
+                        }
+                    }
+                    let color = match state { .Failed => p.danger, .Done => p.muted, _ => p.ink }
+                    paragraph(mut v, Palette { ink: color, ..p }, "label", task.label, .Body)
+                    v.describe_label("$name, ${task.label}")
+                }
+            }
+        }
+    }
+}
+
+@derive(Copy, Eq)
+pub enum DiffKind { Context, Added, Removed }
+
+pub struct DiffLine {
+    pub kind: DiffKind = .Context
+    pub text: str
+    /// The old or new line number supplied by the caller. Zero omits it.
+    pub number: u64 = 0
+}
+
+@derive(Copy, Eq)
+pub enum Approval { Reject, AllowOnce }
+
+/// Render the supplied lines as inert text, preserving the order of hunks.
+/// The two buttons only send messages. Permission checks, request identity
+/// and the actual edit belong to the application.
+pub fn approval_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, file: str,
+    lines: [DiffLine], decide: |Approval| -> Msg) {
+    let shell = turn_panel(mut v, p)
+    v.col(key, ui.Box { style: shell, pad: ui.Insets.all(12.0), gap: 10.0 }) { mut v =>
+        paragraph(mut v, p, "title", title, .Heading)
+        if file != "" {
+            v.row("file", ui.Box { gap: 6.0, align: .Center }) { mut v =>
+                icon(mut v, "icon", .Document, 15.0, p.muted)
+                paragraph(mut v, p, "path", file, .Muted)
+            }
+        }
+        if lines.len > 0 {
+            let tokens = p.tokens()
+            let base = v.style(ui.Style { bg: .Some(tokens.sunken), radius: tokens.control_radius })
+            v.col("diff", ui.Box { style: base, pad: ui.Insets.xy(0.0, 7.0) }) { mut v =>
+                for i in 0u64..lines.len {
+                    let line = lines[i]
+                    let (sign, color, name) = match line.kind {
+                        .Added => ("+", p.success, tr(p.lang, "Added", "新增", "新增"))
+                        .Removed => ("−", p.danger, tr(p.lang, "Removed", "刪除", "删除"))
+                        .Context => ("", p.muted, tr(p.lang, "Context", "上下文", "上下文"))
+                    }
+                    let number = if line.number > 0 { "${line.number}" } else { "" }
+                    let shade = if line.kind == .Context { tokens.sunken } else { ui.Color.over_srgb(tokens.sunken, color, 0.11) }
+                    let style = v.style(ui.Style { bg: .Some(shade) })
+                    let mono = TextRole.Label.mono()
+                    let mark = v.style(ui.Style { font: ui.Font { align: .Center, ..mono }, color: .Some(color) })
+                    let source = v.style(ui.Style { font: mono, color: .Some(p.ink) })
+                    v.row("line-$i", ui.Box { style, pad: ui.Insets.xy(6.0, 2.0), gap: 4.0 }) { mut v =>
+                        v.text_box("number", number, .Fixed(35.0), .Hug, mark)
+                        v.decorative()
+                        v.text_box("sign", sign, .Fixed(12.0), .Hug, mark)
+                        v.decorative()
+                        v.text_box("code", line.text, .Fill, .Hug, source)
+                        v.describe_label("$name $number, ${line.text}")
+                    }
+                }
+            }
+        }
+        v.row("actions", ui.Box { gap: 8.0, justify: .End }) { mut v =>
+            action(mut v, p, "reject", tr(p.lang, "Reject", "拒絕", "拒绝"), .Danger, decide(.Reject))
+            action(mut v, p, "allow", tr(p.lang, "Allow once", "允許一次", "允许一次"), .Primary, decide(.AllowOnce))
+        }
+    }
+}
+
+/// Pick an answer with one click or standard radio-group navigation. Call
+/// choice.focus(mut cmds) and store choice.index in update. Selection alone
+/// should never submit an answer or approve an operation.
+pub fn question_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, question: str, answers: [str],
+    selected: Option<u64>, pick: |RadioPick| -> Msg) {
+    if answers.len == 0 { return }
+    let shell = turn_panel(mut v, p)
+    let tokens = p.tokens()
+    v.col(key, ui.Box { style: shell, pad: ui.Insets.all(tokens.related), gap: 3.0 }) { mut v =>
+        let group = v.scope_id()
+        v.col("header", ui.Box { pad: ui.Insets.all(8.0) }) { mut v =>
+            paragraph(mut v, p, "question", question, .Heading)
+        }
+        for i in 0u64..answers.len {
+            let id = "option-$i"
+            let on = selected is .Some(index) && i == index
+            let amount = ui.clamp01(animated_value(mut v, "selected-$i", if on { 1.0 } else { 0.0 }))
+            let shade = ui.Color.mix_srgb(p.surface, tokens.tint, amount)
+            let choice = hover_style(mut v, id, ui.Style {
+                bg: .Some(shade), hover_bg: .Some(ui.Color.over_srgb(shade, p.ink, 0.06))
+                pressed_bg: .Some(ui.Color.over_srgb(shade, p.ink, 0.12))
+                radius: tokens.control_radius, focus_for: group.child(id)
+            })
+            let marker = v.style(ui.Style {
+                bg: .Some(ui.Color.mix_srgb(ui.Color.over_srgb(p.surface, p.ink, 0.08), p.accent, amount))
+                corners: .Capsule
+            })
+            v.row(id, ui.Box { style: choice, gap: 9.0, align: .Center, pad: ui.Insets.xy(8.0, 7.0) }) { mut v =>
+                activate(mut v, answers[i], pick(group_pick(group, "option", i)), .Radio(on))
+                v.row("marker", ui.Box { style: marker, min_w: 23.0, h: .Fixed(23.0), w: .Hug,
+                    pad: ui.Insets.xy(5.0, 0.0), justify: .Center, align: .Center }) { mut v =>
+                    v.decorative()
+                    let number = ui.Color.mix_srgb(p.muted, p.on_accent, amount)
+                    label(mut v, Palette { muted: number, ..p }, "index", "${i + 1}", .Caption)
+                }
+                paragraph(mut v, p, "label", answers[i], .Body)
+                v.decorative()
+                if on { menu_mark(mut v, p.accent, true, false) }
+            }
+            choice_keys(mut v, group, "option", i, 0, answers.len - 1) { next => pick(next) }
+        }
+    }
+}

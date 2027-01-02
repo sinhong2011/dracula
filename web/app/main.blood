@@ -69,7 +69,7 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
                 let reset = dracula.hover_style(mut v, "reset", ui.Style {
                     radius: 8.0, border_w: 1.0, border: .Some(p.line), pad: ui.Insets.zero()
                     color: .Some(p.ink), bg: .Some(p.surface), hover_bg: .Some(p.line)
-                    font: ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
+                    font: ui.Font { align: .Center, ..dracula.TextRole.Label.font() }
                 })
                 v.button_box("reset", dracula.tr(lang, "Reset", "重設", "重置"),
                     .Fixed(70.0), .Fixed(36.0), reset, .Reset)
@@ -85,7 +85,7 @@ fn draw(s: Model, mut v: ui.View<Msg>) {
                 dracula.paragraph(mut v, p, "label", appearance, .Body)
                 let mode = dracula.tr(lang, "Dark mode", "深色模式", "深色模式")
                 let caption = v.style(ui.Style {
-                    font: ui.Font.aligned(14.0, ui.FACE_REGULAR, .Right), color: .Some(p.ink)
+                    font: ui.Font { align: .Right, ..dracula.TextRole.Body.font() }, color: .Some(p.ink)
                 })
                 v.text_box("mode", mode, .Fixed(82.0), .Hug, caption)
                 dracula.toggle(mut v, "theme", mode, s.dark, .Theme, dracula.ToggleSpec {

@@ -4,6 +4,7 @@ namespace dracula
 /// Override any role locally, e.g. Palette { accent: brand, ..palette(dark) }.
 pub struct Palette {
     pub lang: Locale = .En
+    pub theme: Theme = .Darcula
     pub canvas: ui.Color
     pub surface: ui.Color
     pub line: ui.Color
@@ -28,7 +29,7 @@ pub fn palette(dark: bool, lang: Locale = .En) -> Palette {
         }
     } else {
         Palette {
-            lang, canvas: opaque(0xf7f7fb), surface: opaque(0xffffff), line: opaque(0xdcdce6)
+            lang, theme: .DarculaLight, canvas: opaque(0xf7f7fb), surface: opaque(0xffffff), line: opaque(0xdcdce6)
             ink: opaque(0x202031), muted: opaque(0x606073), accent: opaque(0x6540b8)
             on_accent: opaque(0xffffff), success: opaque(0x13684c)
             warning: opaque(0x85490b), danger: opaque(0xad233d)
@@ -36,20 +37,8 @@ pub fn palette(dark: bool, lang: Locale = .En) -> Palette {
     }
 }
 
-@derive(Copy, Eq)
-pub enum TextRole { Title, Heading, Body, Muted, Caption }
-
-pub fn TextRole.font(role: TextRole) -> ui.Font {
-    match role {
-        .Title => ui.Font.sized(26.0, ui.FACE_SEMIBOLD)
-        .Heading => ui.Font.sized(17.0, ui.FACE_SEMIBOLD)
-        .Body | .Muted => ui.Font.sized(14.0, ui.FACE_REGULAR)
-        .Caption => ui.Font.sized(12.0, ui.FACE_MEDIUM)
-    }
-}
-
 priv fn text_style(p: Palette, role: TextRole, text: str = "") -> ui.Style {
-    let ink = if role == .Muted || role == .Caption { p.muted } else { p.ink }
+    let ink = p.text_ink(if role == .Muted || role == .Caption { .Secondary } else { .Primary })
     ui.Style { font: p.text_font(role.font(), text), color: .Some(ink) }
 }
 
@@ -121,18 +110,19 @@ priv fn action_box<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, to
 }
 
 priv fn action_style(p: Palette, tone: ActionTone, id: ui.Id, text: str = "") -> ui.Style {
+    let t = p.tokens()
     let (bg, fg) = match tone {
-        .Primary => (p.accent, p.on_accent)
+        .Primary => (t.primary, t.on_primary)
         .Plain => (p.surface, p.ink)
         .Quiet => (ui.Color.clear(), p.ink)
         .Danger => (ui.Color.over_srgb(p.surface, p.danger, 0.09), p.danger)
     }
     let base = if tone == .Quiet { p.surface } else { bg }
     ui.Style {
-        font: p.text_font(ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center), text), color: .Some(fg)
+        font: p.text_font(ui.Font { align: .Center, ..TextRole.Label.font() }, text), color: .Some(fg)
         bg: .Some(bg), hover_bg: .Some(ui.Color.over_srgb(base, fg, 0.07))
         pressed_bg: .Some(ui.Color.over_srgb(base, fg, 0.14))
-        pad: ui.Insets.xy(14.0, 6.0), radius: 8.0
+        pad: ui.Insets.xy(14.0, 6.0), radius: t.control_radius
         border_w: if tone == .Plain { 1.0 } else { 0.0 }, border: .Some(p.line)
         focus_for: id
     }
@@ -141,11 +131,12 @@ priv fn action_style(p: Palette, tone: ActionTone, id: ui.Id, text: str = "") ->
 /// A full-width sidebar action. Selection stays in the caller's route or page enum.
 pub fn nav_item<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, selected: bool, move msg: Msg) {
     let active = ui.clamp01(animated_value(mut v, "selected:${key}", if selected { 1.0 } else { 0.0 }))
-    let ink = ui.Color.mix_srgb(p.ink, p.accent, active)
+    let ink = if p.theme.neutral() { p.ink } else { ui.Color.mix_srgb(p.ink, p.accent, active) }
+    let selection = if p.theme.neutral() { p.tokens().selection } else { ui.Color.over_srgb(p.surface, p.accent, 0.11) }
     let style = hover_style(mut v, key, ui.Style {
-        font: p.text_font(ui.Font.sized(14.0, if selected { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR }), text)
+        font: p.text_font(TextRole.Body.weighted(if selected { .Semibold } else { .Regular }), text)
         text_align: .Some(.Left), color: .Some(ink)
-        bg: .Some(ui.Color.over_srgb(p.surface, p.accent, 0.11).scale_alpha(active))
+        bg: .Some(selection.scale_alpha(active))
         hover_bg: .Some(ui.Color.over_srgb(p.surface, ink, if selected { 0.16 } else { 0.06 }))
         pressed_bg: .Some(ui.Color.over_srgb(p.surface, ink, 0.19))
         pad: ui.Insets.xy(12.0, 6.0), radius: 8.0, focus_for: v.scope_id().child(key)
@@ -161,11 +152,11 @@ pub fn field<Msg>(
     move submit: Msg, edit: |move ui.FieldChange| -> Msg,
 ) {
     let style = v.style(ui.Style {
-        font: field_font(p, ui.Font.sized(14.0, ui.FACE_REGULAR), model, hint)
+        font: field_font(p, TextRole.Body.font(), model, hint)
         color: .Some(if model.value == "" { p.muted } else { p.ink }), caret_ink: .Some(p.ink)
         bg: .Some(p.surface), pressed_bg: .Some(ui.Color.over_srgb(p.surface, p.ink, 0.04))
         border_w: 1.0, border: .Some(p.line), hover_border: .Some(p.muted)
-        pressed_border: .Some(p.ink), pad: ui.Insets.xy(12.0, 8.0), radius: 8.0
+        pressed_border: .Some(p.ink), pad: ui.Insets.xy(12.0, 8.0), radius: p.tokens().control_radius
     })
     styled_field(mut v, key, hint, model, ui.FieldSpec { style, h: .Fixed(38.0) }, move submit) { move change =>
         edit(move change)
@@ -203,7 +194,7 @@ pub fn notice<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: N
         radius: 8.0, pad: ui.Insets.xy(12.0, 10.0)
     })
     v.row(key, ui.Box { style, w: .Fill, h: .Hug, gap: 10.0, align: .Center }) { mut v =>
-        let mark = v.style(ui.Style { color: .Some(ink), font: ui.Font.aligned(15.0, ui.FACE_BOLD, .Center) })
+        let mark = v.style(ui.Style { color: .Some(ink), font: ui.Font { align: .Center, ..TextRole.Body.weighted(.Semibold) } })
         v.text_box("mark", symbol, .Fixed { pt: 16.0 }, .Hug, mark)
         v.decorative()
         paragraph(mut v, p, "message", text, .Body)

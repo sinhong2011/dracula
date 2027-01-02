@@ -2,7 +2,7 @@
 
 > Pick a delivery frequency with a click or the arrow keys.
 
-Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#radio-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/?lang=en#radio-group) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L91)
 
 ## Installation
 

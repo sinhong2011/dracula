@@ -1,0 +1,1 @@
+var e={description:`選擇任務所需時間。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculadurationpicker`,text:`dracula.duration_picker`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

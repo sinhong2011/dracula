@@ -1,7 +1,9 @@
 namespace dracula
 
-/// Allow a full em for fallback CJK glyphs on hosts using OutlineText.
-priv fn widget_width<Msg>(mut v: ui.View<Msg>, text: str, font: ui.Font, em: f32) -> f32 {
+/// Reserve one em plus a point of bearing for CJK fallback on OutlineText.
+/// Tight table cells can request an exact advance instead.
+priv fn widget_width<Msg>(mut v: ui.View<Msg>, text: str, font: ui.Font, fallback: f32 = 0.0) -> f32 {
+    let em = if fallback > 0.0 { fallback } else { font.effective_pt() + 1.0 }
     let width = v.measure_text(text, font)
     let at = 0u64
     while at < text.len() {
@@ -27,7 +29,7 @@ priv fn choice_row<Msg>(
     })
     let font = p.text_font(TextRole.Body.font(), text)
     let label = v.style(ui.Style { font, color: .Some(p.ink) })
-    let width = widget_width(mut v, text, font, 15.0)
+    let width = widget_width(mut v, text, font)
     v.row(key, ui.Box { w: .Hug, h: .Fixed(32.0), align: .Center, gap: 9.0 }) { mut v =>
         activate(mut v, text, move msg, if radio { .Radio(checked) } else { .Switch(checked) })
         v.col("indicator", ui.Box { style: mark, w: .Fixed(18.0), h: .Fixed(18.0), align: .Center, justify: .Center }) { mut v =>
@@ -102,8 +104,8 @@ pub fn radio_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str]
 pub fn badge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: NoticeTone) {
     if text == "" { return }
     let ink = match tone { .Info => p.accent, .Success => p.success, .Warning => p.warning, .Error => p.danger }
-    let font = p.text_font(ui.Font.aligned(12.0, ui.FACE_MEDIUM, .Center), text)
-    let width = widget_width(mut v, text, font, 13.0) + 18.0
+    let font = p.text_font(ui.Font { align: .Center, ..TextRole.Caption.weighted(.Medium) }, text)
+    let width = widget_width(mut v, text, font) + 18.0
     let style = v.style(ui.Style {
         corners: .Capsule, bg: .Some(ui.Color.over_srgb(p.surface, ink, 0.10))
         border: .Some(ui.Color.over_srgb(p.surface, ink, 0.20)), border_w: 1.0
@@ -119,11 +121,14 @@ pub fn badge<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: No
 pub fn avatar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, initials: str, name: str, size: f32) {
     if !(size > 0.0) || (initials == "" && name == "") { return }
     let text = if initials == "" { name[0..name.next_grapheme(0)] } else { initials }
-    let em = size * 0.36
-    let font = p.text_font(ui.Font.sized(em, ui.FACE_SEMIBOLD), text)
-    let measured = widget_width(mut v, text, font, em)
-    let pt = em * std.f32.min(1.0, size * 0.74 / std.f32.max(1.0, measured))
-    let label = v.style(ui.Style { font: ui.Font.aligned(pt, font.face, .Center), color: .Some(p.accent) })
+    let role: TextRole = if size >= 64.0 { .Title } else if size >= 44.0 { .Heading }
+        else if size >= 38.0 { .Body } else if size >= 34.0 { .Label } else { .Caption }
+    let base = p.text_font(role.weighted(.Semibold), text)
+    let measured = widget_width(mut v, text, base, base.effective_pt())
+    // Keep the role intact when it fits. Scale both axes for long initials.
+    let shrink = std.f32.min(1.0, size * 0.74 / std.f32.max(measured, base.line_height))
+    let font = ui.Font { align: .Center, face: base.face, ..role.scaled(shrink) }
+    let label = v.style(ui.Style { font, color: .Some(p.accent) })
     let style = v.style(ui.Style { corners: .Circle, bg: .Some(ui.Color.over_srgb(p.surface, p.accent, 0.14)) })
     v.row(key, ui.Box { style, w: .Fixed(size), h: .Fixed(size), align: .Center }) { mut v =>
         v.describe_image(if name == "" { initials } else { name })
@@ -153,9 +158,9 @@ priv fn nav_button<Msg>(
     let style = hover_style(mut v, key, ui.Style {
         radius: 8.0, bg: .Some(bg), hover_bg: .Some(hover), focus_for: v.scope_id().child(key)
     })
-    let font = p.text_font(ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center), text)
+    let font = p.text_font(ui.Font { align: .Center, ..TextRole.Label.font() }, text)
     let label = v.style(ui.Style { font, text_align: .Some(.Center), color: .Some(ink) })
-    let span = widget_width(mut v, text, font, 14.0)
+    let span = widget_width(mut v, text, font)
     v.row(key, ui.Box { style, w: .Fixed(width), h: .Fixed(32.0), align: .Center, justify: .Center }) { mut v =>
         activate(mut v, text, move msg)
         v.describe(if active { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
@@ -168,11 +173,11 @@ priv fn nav_button<Msg>(
 pub fn breadcrumb<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], current: u64, pick: |u64| -> Msg) {
     if labels.len == 0 { return }
     let last = std.num.min(current, labels.len - 1)
-    let base = ui.Font.sized(13.0, ui.FACE_MEDIUM)
+    let base = TextRole.Label.font()
     v.row(key, ui.Box { w: .Hug, h: .Fixed(32.0), gap: 2.0, align: .Center }) { mut v =>
         for i in 0u64..(last + 1) {
             if i > 0 { chevron(mut v, "sep-${i}", p.muted, true) }
-            let width = widget_width(mut v, labels[i], p.text_font(base, labels[i]), 14.0) + 16.0
+            let width = widget_width(mut v, labels[i], p.text_font(base, labels[i])) + 16.0
             nav_button(mut v, p, "part-${i}", labels[i], i == last, width, pick(i))
         }
     }
@@ -197,7 +202,7 @@ priv fn page_arrow<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str, f
 pub fn pagination<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, page: u64, total: u64, lang: Locale, pick: |u64| -> Msg) {
     if total == 0 { return }
     let active = std.num.clamp(page, 1u64, total)
-    let digits = v.measure_text("${total}", ui.Font.sized(13.0, ui.FACE_MEDIUM))
+    let digits = v.measure_text("${total}", TextRole.Label.font())
     let cell = std.f32.max(30.0, std.f32.ceil(digits) + 10.0)
     let width = std.f32.clamp(v.width() - 32.0, 120.0, 246.0)
     let count = std.num.min(total, std.num.clamp(((width - 64.0) / (cell + 4.0)).to_u64(), 1u64, 5u64))

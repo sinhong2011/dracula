@@ -1,0 +1,33 @@
+/// Run daybook.preview.main in an output directory. Headless windows use
+/// the portable toolbar, since the system compositor owns the AppKit layer.
+namespace daybook.preview
+
+pub fn main() -> u8 {
+    provide { dracula.SystemFontHost, ui.WindowHost } {
+        for (theme, page, lang, name) in [
+            (dracula.Theme.Light, daybook.Page.Planner, dracula.Locale.En, "light")
+            (dracula.Theme.Dark, daybook.Page.Chat, dracula.Locale.ZhHant, "dark")
+            (dracula.Theme.Darcula, daybook.Page.Review, dracula.Locale.En, "darcula")
+            (dracula.Theme.Light, daybook.Page.Search, dracula.Locale.ZhHans, "search")
+        ] {
+            let app = daybook.initial()
+            app.use_theme(theme)
+            app.state.page = page
+            app.state.lang = lang
+            app.state.details = true
+            let win = ui.Window.open(1080.0, 792.0, "Daybook",
+                if app.dark { .Dark } else { .Light }, .Headless { scale: .Scale1x })
+            if !win.is_open() { return 2u8 }
+            defer win.close()
+            for f in dracula.system_fonts() { let _ = win.font(f.face, f.spec, f.weight) }
+            let scene = ui.Scene.open<daybook.Msg>(1536, 1080.0, 792.0)
+            scene.prefer(.Instant)
+            for _ in 0..3 {
+                let kind = scene.step_host_with(app, mut win, daybook.draw)
+                let _ = win.present_offscreen(mut scene, kind, false)
+            }
+            if !win.screenshot("daybook-$name.png") { return 3u8 }
+        }
+        0u8
+    }
+}

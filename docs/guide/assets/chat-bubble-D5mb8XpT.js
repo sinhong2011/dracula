@@ -1,0 +1,1 @@
+var e={description:`Compare a sent message with the reply.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculachatbubble`,text:`dracula.chat_bubble`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

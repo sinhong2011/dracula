@@ -1,0 +1,182 @@
+namespace dracula
+
+@derive(Copy)
+priv struct PlannerFixture {
+    date: PlanDate = PlanDate { year: 2026, month: 10, day: 14 }
+    lang: Locale = .En
+    minutes: i32 = 30
+    first: bool = false
+    second: bool = false
+}
+
+@derive(Copy)
+priv enum PlannerAction { Pick(DatePick), Minutes(i32), First, Second }
+
+priv fn plan_update(mut f: PlannerFixture, move event: PlannerAction, move cmds: ui.Cmds<PlannerAction>) -> ui.Cmds<PlannerAction> {
+    match event {
+        .Pick(choice) => { f.date = choice.date; choice.focus(mut cmds) }
+        .Minutes(n) => f.minutes = n
+        .First => f.first = !f.first
+        .Second => f.second = !f.second
+    }
+    cmds
+}
+
+priv fn plan_dates(f: PlannerFixture, mut v: ui.View<PlannerAction>) {
+    let p = palette(false, f.lang)
+    v.col("plan", ui.Box.col(6.0)) { mut v =>
+        week_strip(mut v, p, "week", f.date, [1.0, 0.0, 0.25, 0.33]) { choice => .Pick(choice) }
+        calendar(mut v, p, "month", f.date, [0.42, 0.8, 0.25, 0.0]) { choice => .Pick(choice) }
+    }
+}
+
+priv fn plan_list(f: PlannerFixture, mut v: ui.View<PlannerAction>) {
+    let p = palette(true, f.lang)
+    v.col("tasks", ui.Box.col(6.0)) { mut v =>
+        duration_picker(mut v, p, "length", [15, 30, 30, -60, 45, 60], f.minutes) { n => .Minutes(n) }
+        task_row(mut v, p, "first", "Check the proof", f.first, .First)
+        agenda_row(mut v, p, "second", AgendaItem { time: "12:00", title: "Lunch", detail: "45 min", done: f.second }, .Second)
+        usage_ring(mut v, p, "hours", "Time", 0.62, p.accent)
+    }
+}
+
+test "planner dates normalize invalid days and handle leap centuries and both limits" {
+    let january = PlanDate { year: 2000, month: 1, day: 31 }
+    assert january.add_months(1).day == 29
+    assert january.add_months(1 - 100 * 12).day == 28
+    assert january.add_months(-1) == (PlanDate { year: 1999, month: 12, day: 31 })
+    assert (PlanDate { year: 2024, month: 2, day: 29 }).weekday() == 3
+    assert (PlanDate { year: 2026, month: 10, day: 14 }).weekday() == 2
+    let first = (PlanDate { year: 0, month: 0, day: -2 }).normalized()
+    let last = (PlanDate { year: 10000, month: 14, day: 90 }).normalized()
+    assert first.weekday() == 0 && first.day == 1 && first.year == 1
+    assert last.year == 9999 && last.month == 12 && last.day == 31
+    assert first.add_months(-1) == first && last.add_months(1) == last
+    assert plan_offset(first, -1) is .None && plan_offset(last, 1) is .None
+}
+
+test "planner week aligns Monday, announces progress and crosses a year by keyboard" {
+    let scene = ui.Scene.open<PlannerAction>(384, 280.0, 400.0)
+    let sh = ui.FakeShell {}
+    let state = PlannerFixture { date: PlanDate { year: 2025, month: 12, day: 31 } }
+    scene.prefer(.Instant)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_dates)
+    let week = ui.key("plan").child("week")
+    let wed = week.child("day-2")
+    assert scene.rect_of(wed) is .Some(cell) && cell.w == 40.0 && cell.h == 58.0
+    assert scene.a11y.speak(wed).contains("25%") && scene.a11y.speak(wed).contains("checked")
+    assert testing.click(mut scene, mut state, wed, plan_dates, plan_update)
+    scene.input_with(mut state, .Key { key: .Right }, plan_dates, plan_update)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_dates)
+    assert state.date == (PlanDate { year: 2026, month: 1, day: 1 })
+    assert scene.focused() == week.child("day-3")
+    scene.input_with(mut state, .Key { key: .End }, plan_dates, plan_update)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_dates)
+    assert state.date.day == 4 && scene.focused() == week.child("day-6")
+    assert !scene.wants_frame_now()
+}
+
+test "planner calendar changes month at the boundary and exposes adjacent dates" {
+    let scene = ui.Scene.open<PlannerAction>(384, 322.0, 400.0)
+    let sh = ui.FakeShell {}
+    let state = PlannerFixture { date: PlanDate { year: 2024, month: 1, day: 31 } }
+    scene.prefer(.Instant)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_dates)
+    let month = ui.key("plan").child("month")
+    let first = month.child("week-0").child("day-0")
+    assert scene.a11y.speak(first).contains("42%")
+    assert testing.click(mut scene, mut state, month.child("nav").child("next"), plan_dates, plan_update)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_dates)
+    assert state.date == (PlanDate { year: 2024, month: 2, day: 29 })
+    assert !scene.a11y.speak(first).contains("%")
+    assert testing.click(mut scene, mut state, first, plan_dates, plan_update)
+    assert state.date == (PlanDate { year: 2024, month: 1, day: 29 })
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_dates)
+    assert scene.focused() == month.child("week-4").child("day-0")
+    let day31 = month.child("week-4").child("day-2")
+    assert testing.click(mut scene, mut state, day31, plan_dates, plan_update)
+    scene.input_with(mut state, .Key { key: .Right }, plan_dates, plan_update)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_dates)
+    assert state.date.month == 2 && state.date.day == 1 && scene.focused() == month.child("week-0").child("day-3")
+}
+
+test "planner task and agenda rows toggle independently, with keyboard and completion marks" {
+    let scene = ui.Scene.open<PlannerAction>(128, 330.0, 300.0)
+    let sh = ui.FakeShell {}
+    let state = PlannerFixture {}
+    scene.prefer(.Instant)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_list)
+    let tasks = ui.key("tasks")
+    let first = tasks.child("first")
+    let second = tasks.child("second")
+    assert scene.a11y.speak(second) == "12:00, Lunch, 45 min, switch"
+    assert testing.click(mut scene, mut state, first.child("mark"), plan_list, plan_update)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_list)
+    assert state.first && !state.second
+    assert scene.rect_of(first.child("title").child("strike").child("rule")) is .Some(stroke) && stroke.w > 20.0
+    assert scene.a11y.speak(first) == "Check the proof, switch, checked"
+    scene.input_with(mut state, .Key { key: .Space }, plan_list, plan_update)
+    assert !state.first && !state.second
+    assert testing.click(mut scene, mut state, second.child("time"), plan_list, plan_update)
+    assert !state.first && state.second
+}
+
+test "planner duration keys represent minutes, repeated presets share no extra targets" {
+    let scene = ui.Scene.open<PlannerAction>(128, 310.0, 290.0)
+    let sh = ui.FakeShell {}
+    let state = PlannerFixture {}
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_list)
+    let group = ui.key("tasks").child("length")
+    let hour = group.child("minutes-60")
+    assert scene.rect_of(group.child("minutes--60")) is .None
+    assert scene.rect_of(hour) is .Some(r) && r.w > 70.0 && r.x + r.w <= 311.0
+    let pill = scene.rect_of(hour) ?? ui.Rect.zero()
+    let text = scene.rect_of(hour.child("label")) ?? ui.Rect.zero()
+    assert text.h > 0.0 && std.f32.abs(pill.y + pill.h * 0.5 - text.y - text.h * 0.5) <= 1.0
+    assert testing.click(mut scene, mut state, hour, plan_list, plan_update)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_list)
+    assert state.minutes == 60 && scene.a11y.speak(hour) == "1 hour, radio button, checked"
+    let ring = ui.key("tasks").child("hours").child("meter").child("ring")
+    assert scene.a11y.speak(ring).contains("Time")
+    assert plan_duration(.ZhHant, 15) == "15 分鐘" && plan_duration(.ZhHans, 60) == "1 小时"
+}
+
+test "planner labels and month controls stay inside seven columns in all locales" {
+    for locale in [Locale.En, .ZhHant, .ZhHans] {
+        let scene = ui.Scene.open<PlannerAction>(384, 238.0, 400.0)
+        let sh = ui.FakeShell {}
+        let state = PlannerFixture { lang: locale }
+        scene.prefer(.Reduced)
+        let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_dates)
+        let month = ui.key("plan").child("month")
+        assert scene.rect_of(month) is .Some(rect) && rect.h == 308.0
+        assert scene.rect_of(month.child("week-4").child("day-6")) is .Some(day) && day.x + day.w <= 238.1
+        assert scene.rect_of(month.child("week-5")) is .None
+        assert testing.click(mut scene, mut state, month.child("nav").child("prev"), plan_dates, plan_update)
+        assert state.date.month == 9
+    }
+}
+
+priv fn plan_small(f: PlannerFixture, mut v: ui.View<PlannerAction>) {
+    calendar_compact(mut v, Theme.Light.palette(f.lang), "compact", f.date, [0.4]) { choice => .Pick(choice) }
+}
+
+test "planner compact calendar fits a six-week month and keeps month-end navigation" {
+    let scene = ui.Scene.open<PlannerAction>(256, 250.0, 206.0)
+    let sh = ui.FakeShell {}
+    let state = PlannerFixture { date: PlanDate { year: 2026, month: 3, day: 31 } }
+    scene.prefer(.Instant)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_small)
+    let root = ui.key("compact")
+    let last = root.child("week-5").child("day-1")
+    assert scene.rect_of(last) is .Some(r) && r.h == 26.0 && r.y + r.h <= 206.0
+    assert scene.rect_of(root.child("legend")) is .None
+    assert testing.click(mut scene, mut state, last, plan_small, plan_update)
+    scene.input_with(mut state, .Key { key: .PageDown }, plan_small, plan_update)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_small)
+    assert state.date == (PlanDate { year: 2026, month: 4, day: 30 })
+    assert scene.focused() == root.child("week-4").child("day-3")
+    scene.input_with(mut state, .Key { key: .PageUp }, plan_small, plan_update)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, plan_small)
+    assert state.date.month == 3 && scene.focused() == root.child("week-5").child("day-0")
+}

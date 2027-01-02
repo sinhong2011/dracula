@@ -18,13 +18,28 @@ Dracula 负责窗口管理、输入处理、转场动画和剪贴板操作反馈
 
 [文档网站](https://sinhong2011.github.io/dracula/guide/zh-hans/) · [应用案例](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase/) · [在线演示](https://sinhong2011.github.io/dracula/live/) · [下载版本](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) · [直接安装 Blood 包](docs/package.md) · [CLI 命令](CLI-HELP.txt)
 
-**[试用 52 个 WebAssembly 示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans)**，支持简体中文、繁体中文和英文。可以用键盘[排序数据表格](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid)、[设置提醒时间](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#time-picker)或[切换选项卡](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs)。每个示例都附有可复制的 Blood 代码、API 参数说明和源码链接。v0.6.0 桌面版组件库也收录全部 52 个示例。
+**[试用 65 个 WebAssembly 示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans)**，支持简体中文、繁体中文和英文。可以用键盘[排序数据表格](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid)、[设置提醒时间](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#time-picker)或[切换选项卡](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs)。每个示例都附有可复制的 Blood 代码、API 参数说明和源码链接。
 
 使用 AI 编程助手时，可以分享[简体中文文档索引](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)或[英文完整指南](https://sinhong2011.github.io/dracula/llms-full.txt)。在组件页点击“复制给 AI”可获取当前语言的说明和代码，也能直接读取[简体中文 Markdown 示例](https://sinhong2011.github.io/dracula/reference/zh-Hans/search-field.md)。[三语 JSON 目录](https://sinhong2011.github.io/dracula/gallery/catalog.json)提供函数签名、版本信息和各语言的文档地址。
 
 也可以下载 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-windows-x64.zip) 或 [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-macos-arm64.zip) 原生版组件库，无需安装编译器即可试用。
 
 [试用对话中的生成式界面](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hans) · 可在同一条回复中嵌入 HTML 图表，并用 OpenUI Lang 或 ChatKit JSON 生成原生控件。参阅[接入指南](docs/genui.md)和[桌面示例](examples/hybrid)。
+
+## 在 Blood UI 中混用原生控件
+
+[Daybook](examples/daybook/main.blood) 用同一份 Blood 模型管理日历、任务清单和浮层。打开「全部项目」菜单，再点击日历上的其他日期。菜单会关闭，原先选中的日期保持不变。
+
+| Windows 11 · WinUI 3 | macOS · M1 Pro 上的 Liquid Glass |
+| --- | --- |
+| [![Blood 筛选菜单展开在 WinUI 侧边栏与日历上方](docs/images/daybook-winui-menu.png)](docs/images/daybook-winui-menu.png) | [![Blood 日程摘要覆盖玻璃侧边栏，AppKit 工具栏变暗](docs/images/daybook-mac-popover.png)](docs/images/daybook-mac-popover.png) |
+
+使用 Blood 0.0.30，在 `main` 分支的根目录执行 `blood run daybook.main`。Daybook 和新增的 13 个示例可以从源码体验，v0.6.0 安装包收录原有的 52 个示例。
+
+- **Windows 11 x64** · 安装 Windows App Runtime 1.8，并[一起构建适配器与应用](sdk/winui/BUILD.md)。勾选 **WinUI 3** 即可使用原生导航栏、日历、按钮和日程列表。未安装适配器时会沿用 Blood 组件。
+- **macOS** · 可分别切换 [AppKit 工具栏与玻璃材质](docs/native-glass.md)。macOS 26 使用 Liquid Glass，旧版使用 Vibrancy。
+
+[跟着 Daybook 实践](https://sinhong2011.github.io/dracula/guide/zh-hans/daybook/) · [WinUI 事件](docs/native-winui.md) · [主题](docs/themes.md) · [五种文字样式](docs/typography.md) · [日程规划](docs/planner.md) · [对话与审批](docs/conversation.md)
 
 ## 安装 CLI
 

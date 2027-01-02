@@ -1,0 +1,129 @@
+namespace daybook
+
+fn upcoming(s: Model, lunch: bool) -> dracula.AgendaItem {
+    let l = s.lang
+    if lunch {
+        dracula.AgendaItem { time: "12:30", title: dracula.tr(l,"Lunch with Olivia","與 Olivia 午餐","与 Olivia 午餐"),
+            detail: dracula.tr(l,"1 hour · Riverside","1 小時 · 河畔","1 小时 · 河畔"), done: s.done[3] }
+    } else {
+        dracula.AgendaItem { time: "14:00", title: dracula.tr(l,"Design review","設計審閱","设计评审"),
+            detail: dracula.tr(l,"30 min · Studio","30 分鐘 · 工作室","30 分钟 · 工作室"), done: s.done[4] }
+    }
+}
+
+fn schedule(mut v: ui.View<Msg>, p: dracula.Palette, s: Model) {
+    let l = p.lang
+    let t = p.tokens()
+    dracula.label(mut v, p, "date", date_name(s.date,l), .Title)
+    let percent = 0.0f32
+    for task in s.done { if task { percent += 0.2 } }
+    let progress = [0.85f32, 0.65, 0.3, 0.0, 0.0, 0.0, 0.0]
+    progress[s.date.weekday().to_u64()] = percent
+    dracula.week_strip(mut v, p, "week", s.date, progress) { pick => .Date(pick) }
+    let focus = v.style(ui.Style { bg: .Some(if s.layers { ui.Color.clear() } else { t.tint }), radius: t.shell_radius })
+    dracula.glass_panel(mut v, p, "now", if s.layers { 3 } else { 0 }, .Card,
+        ui.Box { style: focus, gap: 12.0, pad: ui.Insets { left: 6.0, right: 6.0, bottom: 6.0, top: 14.0 } }) { mut v =>
+        v.row("time", ui.Box { pad: ui.Insets.xy(14.0, 0.0), align: .Center }) { mut v =>
+            let accent = dracula.Palette { ink: p.accent, ..p }
+            dracula.paragraph(mut v, accent, "start", dracula.tr(l, "Focus time", "專注時間", "专注时间"), .Body)
+            dracula.label(mut v, accent, "range", dracula.tr(l, "10:45   ·   ${s.minutes} min", "10:45   ·   ${s.minutes} 分鐘", "10:45   ·   ${s.minutes} 分钟"), .Body)
+        }
+        let card = v.style(ui.Style { bg: .Some(if s.layers { ui.Color.clear() } else { p.surface }), radius: t.card_radius })
+        v.col("project", ui.Box { style: card, pad: ui.Insets.xy(18.0, 14.0), gap: 8.0 }) { mut v =>
+            dracula.label(mut v, p, "title", dracula.tr(l,"Prepare the launch brief","準備發佈簡報","准备发布简报"), .Heading)
+            let tasks = [dracula.tr(l,"Outline the story","整理大綱","整理大纲"), dracula.tr(l,"Choose a cover photo","挑選封面照片","挑选封面照片"), dracula.tr(l,"Send to Olivia","傳給 Olivia","发给 Olivia")]
+            v.col("tasks", ui.Box {}) { mut v =>
+                let shown = false
+                for i in 0u64..3u64 {
+                    if !show_item(s, i) { continue }
+                    dracula.task_row(mut v, p, "task-$i", tasks[i], s.done[i], Msg.Task(i))
+                    shown = true
+                }
+                if !shown {
+                    dracula.label(mut v, p, "empty", if s.filter.selected == 1 {
+                        dracula.tr(l, "All tasks complete", "所有待辦已完成", "所有待办已完成")
+                    } else { dracula.tr(l, "No completed tasks", "尚未完成任何待辦", "尚未完成任何待办") }, .Muted)
+                }
+            }
+            if s.winui {
+                v.row("duration", ui.Box { h: .Fixed(36.0), gap: 7.0 }) { mut v =>
+                    for i in 0u32..4u32 {
+                        let minutes = (i + 1) * 15
+                        dracula.winui_slot(mut v, "minutes-$minutes", 21 + i, .Fill, .Fill)
+                    }
+                }
+            } else {
+                dracula.glass_durations(mut v, p, "duration", if s.layers { 21 } else { 0 }, [15, 30, 45, 60], s.minutes) { n => .Duration(n) }
+            }
+        }
+    }
+    if !show_item(s, 3) && !show_item(s, 4) { return }
+    dracula.label(mut v, p, "next", if s.filter.selected == 2 {
+        dracula.tr(l, "Completed", "已完成", "已完成")
+    } else { dracula.tr(l,"Up next","接下來","接下来") }, .Heading)
+    v.col("later", ui.Box { gap: 8.0 }) { mut v =>
+        for (id, name) in [(4u32, "lunch"), (5u32, "design")] {
+            if !show_item(s, id.to_u64() - 1) { continue }
+            if s.winui {
+                dracula.winui_slot(mut v, name, id, .Fill, .Fixed(64.0))
+            } else {
+                dracula.glass_agenda_row(mut v, p, name, if s.layers { id } else { 0 }, upcoming(s, id == 4), Msg.Task(id.to_u64() - 1))
+            }
+        }
+    }
+}
+
+fn conversation(mut v: ui.View<Msg>, p: dracula.Palette, s: Model, width: f32) {
+    let l = p.lang
+    dracula.label(mut v, p, "title", dracula.tr(l,"Launch brief","發佈簡報","发布简报"), .Title)
+    dracula.chat_bubble(mut v, p, "prompt", dracula.tr(l,"Can we finish the brief before lunch?", "午餐前能完成簡報嗎？", "午餐前能完成简报吗？"), .User, width)
+    dracula.activity_log(mut v, p, "activity", dracula.tr(l,"Checked 2 sources","已檢查 2 個來源","已检查 2 个来源"), [
+        dracula.tr(l,"Read the checklist","讀取待辦清單","读取待办清单"), dracula.tr(l,"Checked the calendar","查看行事曆","查看日历")
+    ], s.details, Msg.Details)
+    dracula.chat_bubble(mut v, p, "answer", dracula.tr(l,
+        "Yes. You have a clear window from 10:45 to 12:30. I’d start with the cover photo and leave ten minutes for a final read.",
+        "可以。10:45 到 12:30 都有空，建議先挑好封面，最後預留十分鐘校稿。",
+        "可以。10:45 到 12:30 都有空，建议先挑好封面，最后预留十分钟校稿。"), .Assistant, width)
+    dracula.task_list(mut v, p, "list", [
+        dracula.ChatTask { label: dracula.tr(l,"Outline the story","整理大綱","整理大纲"), state: if s.done[0] { .Done } else { .Pending } }
+        dracula.ChatTask { label: dracula.tr(l,"Choose a cover photo","挑選封面照片","挑选封面照片"), state: if s.done[1] { .Done } else { .Running } }
+        dracula.ChatTask { label: dracula.tr(l,"Send to Olivia","傳給 Olivia","发给 Olivia"), state: if s.done[2] { .Done } else { .Pending } }
+    ])
+    for i in 0u64..s.messages.len() {
+        dracula.chat_bubble(mut v, p, "sent-$i", s.messages[i], .User, width)
+    }
+}
+
+fn review(mut v: ui.View<Msg>, p: dracula.Palette, s: Model) {
+    let l = p.lang
+    dracula.label(mut v, p, "title", dracula.tr(l,"Review changes","審閱變更","审阅更改"), .Title)
+    if s.decision is .Some(d) {
+        if d == .AllowOnce { dracula.notice(mut v, p, "approved", dracula.tr(l,"Approved in this demo","已在範例中核准","已在示例中批准"), .Success) }
+        else { dracula.notice(mut v, p, "rejected", dracula.tr(l,"Change declined","已拒絕變更","已拒绝更改"), .Info) }
+        dracula.action(mut v, p, "reset", dracula.tr(l,"Review again","重新審閱","重新审阅"), .Plain, Msg.Reset)
+    } else {
+        dracula.approval_card(mut v, p, "diff", dracula.tr(l,"Update the release date?", "更新發佈日期？","更新发布日期？"), "brief.md", [
+            dracula.DiffLine { text: "# Daybook", number: 1 }
+            dracula.DiffLine { kind: .Removed, text: "Preview on October 14", number: 2 }
+            dracula.DiffLine { kind: .Added, text: "Preview on October 16", number: 2 }
+        ]) { d => .Decide(d) }
+    }
+    dracula.question_card(mut v, p, "question", dracula.tr(l,"Which cover should we use?","要使用哪個封面？","要使用哪个封面？"),
+        [dracula.tr(l,"Riverside at dawn","清晨河畔","清晨河畔"), dracula.tr(l,"The studio","工作室","工作室")], s.choice) { pick => .Choose(pick) }
+    v.row("usage", ui.Box { gap: 26.0, align: .Center, pad: ui.Insets.xy(14.0, 4.0) }) { mut v =>
+        dracula.usage_ring(mut v, p, "time", dracula.tr(l,"Time","時間","时间"), 0.62, p.accent)
+        dracula.usage_ring(mut v, p, "budget", dracula.tr(l,"Budget","預算","预算"), 0.38, p.success)
+    }
+}
+
+fn search(mut v: ui.View<Msg>, p: dracula.Palette, s: Model) {
+    let l = p.lang
+    dracula.label(mut v, p, "title", dracula.tr(l, "Commands", "指令", "命令"), .Title)
+    dracula.command_bar(mut v, p, "commands", dracula.tr(l,"Search Daybook","搜尋 Daybook","搜索 Daybook"), s.commands, [
+        dracula.CommandItem { id: 1, title: section_name(l,.Planner), icon: .Clock, detail: date_name(s.date,l) }
+        dracula.CommandItem { id: 2, title: section_name(l,.Chat), icon: .Wave, detail: dracula.tr(l,"Launch brief","發佈簡報","发布简报") }
+        dracula.CommandItem { id: 3, title: section_name(l,.Review), icon: .Document, detail: "brief.md" }
+        dracula.CommandItem { id: 4, title: dracula.tr(l,"Change theme","切換主題","切换主题"), icon: .Paint }
+        dracula.CommandItem { id: 5, title: dracula.tr(l,"Change language","切換語言","切换语言"), icon: .Text }
+    ]) { move event => .Command(move event) }
+}

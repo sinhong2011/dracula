@@ -1,6 +1,6 @@
 # Dracula · 元件索引
 
-> Dracula 是使用 Blood 0.0.30 開發 Windows 和 macOS 桌面應用程式的框架。以下 52 份文件涵蓋函式簽名、參數與程式碼。v0.6.0 已收錄 52 個元件範例。
+> Dracula 是使用 Blood 0.0.30 開發 Windows 和 macOS 桌面應用程式的框架。以下 65 份文件涵蓋函式簽名、參數與程式碼。v0.6.0 已收錄 52 個元件範例。
 
 [安裝與開發](https://sinhong2011.github.io/dracula/guide/zh-hant/llms.txt) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
 
@@ -14,7 +14,13 @@
 
 [在原生視窗嵌入 Blood 視圖 (EN)](https://sinhong2011.github.io/dracula/embedding.md) · [Linux x64 (EN)](https://sinhong2011.github.io/dracula/linux.md)
 
-[系統字型 (EN)](https://sinhong2011.github.io/dracula/system-fonts.md)
+[主題 (EN)](https://sinhong2011.github.io/dracula/themes.md) · [對話 (EN)](https://sinhong2011.github.io/dracula/conversation.md) · [行程規劃 (EN)](https://sinhong2011.github.io/dracula/planner.md)
+
+[AppKit 玻璃材質 (EN)](https://sinhong2011.github.io/dracula/native-glass.md) · [原生工具列與 Blood 浮層 (EN)](https://sinhong2011.github.io/dracula/native-glass.md#blood-overlays-and-the-appkit-toolbar)
+
+[WinUI 3 原生控制項 (EN)](https://sinhong2011.github.io/dracula/native-winui.md) · [浮層點擊與焦點 (EN)](https://sinhong2011.github.io/dracula/native-winui.md#overlay-input-and-focus) · [建置 ABI 2 (EN)](https://github.com/sinhong2011/dracula/blob/main/sdk/winui/BUILD.md)
+
+[系統字型 (EN)](https://sinhong2011.github.io/dracula/system-fonts.md) · [排版 (EN)](https://sinhong2011.github.io/dracula/typography.md)
 
 [應用程式更新與回復 (EN)](https://sinhong2011.github.io/dracula/updates.md)
 
@@ -22,7 +28,7 @@
 
 [畫面比對與動效檢查 (EN)](https://sinhong2011.github.io/dracula/ui-review.md)
 
-[MimoTrip · AshlarDisplay](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase.md)
+[Daybook · WinUI 3 · Liquid Glass](https://sinhong2011.github.io/dracula/guide/zh-hant/daybook.md) · [MimoTrip · AshlarDisplay](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase.md)
 
 ## 控制項
 
@@ -96,3 +102,22 @@
 - [面板](https://sinhong2011.github.io/dracula/reference/zh-Hant/pane.md) — `dracula.animated`
 - [彈出視窗](https://sinhong2011.github.io/dracula/reference/zh-Hant/popup.md) — `dracula.animated`
 - [控制項](https://sinhong2011.github.io/dracula/reference/zh-Hant/control.md) — `dracula.animated`
+
+## 對話
+
+- [對話氣泡](https://sinhong2011.github.io/dracula/reference/zh-Hant/chat-bubble.md) — `dracula.chat_bubble` · `main`
+- [活動記錄](https://sinhong2011.github.io/dracula/reference/zh-Hant/activity-log.md) — `dracula.activity_log` · `main`
+- [任務清單](https://sinhong2011.github.io/dracula/reference/zh-Hant/task-list.md) — `dracula.task_list` · `main`
+- [核准卡](https://sinhong2011.github.io/dracula/reference/zh-Hant/approval-card.md) — `dracula.approval_card` · `main`
+- [提問卡](https://sinhong2011.github.io/dracula/reference/zh-Hant/question-card.md) — `dracula.question_card` · `main`
+- [訊息輸入列](https://sinhong2011.github.io/dracula/reference/zh-Hant/composer.md) — `dracula.composer` · `main`
+- [指令列](https://sinhong2011.github.io/dracula/reference/zh-Hant/command-bar.md) — `dracula.command_bar` · `main`
+
+## 行程規劃
+
+- [週進度列](https://sinhong2011.github.io/dracula/reference/zh-Hant/week-strip.md) — `dracula.week_strip` · `main`
+- [月曆](https://sinhong2011.github.io/dracula/reference/zh-Hant/calendar.md) — `dracula.calendar` · `main`
+- [任務列](https://sinhong2011.github.io/dracula/reference/zh-Hant/task-row.md) — `dracula.task_row` · `main`
+- [行程列](https://sinhong2011.github.io/dracula/reference/zh-Hant/agenda-row.md) — `dracula.agenda_row` · `main`
+- [時長選擇器](https://sinhong2011.github.io/dracula/reference/zh-Hant/duration-picker.md) — `dracula.duration_picker` · `main`
+- [用量環](https://sinhong2011.github.io/dracula/reference/zh-Hant/usage-ring.md) — `dracula.usage_ring` · `main`

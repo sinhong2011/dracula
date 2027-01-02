@@ -1,0 +1,1 @@
+var e={description:`Review a line change and decide whether to allow it.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaapprovalcard`,text:`dracula.approval_card`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

@@ -62,7 +62,38 @@ def check_installation(page):
     expect(page.locator("#commands")).to_contain_text("dracula new")
     expect(page.locator("#install-note")).to_be_hidden()
     expect(page.locator("#setup")).to_have_attribute("href", "../guide/installation/")
+    page.goto(SITE + "gallery/#approval-card")
+    expect(page.locator("#install-note")).to_be_visible()
+    expect(page.locator("#commands")).to_contain_text("blood run daybook.main")
+    expect(page.locator("#desktop-example")).to_have_attribute("href", re.compile(r"/examples/daybook$"))
+    expect(page.get_by_role("button", name="Allow once", exact=True)).to_be_visible()
+    page.goto(GUIDE + "zh-hant/components/calendar/")
+    expect(page.locator("h1")).to_have_text("月曆")
+    expect(page.frame_locator("iframe.preview").get_by_role("button", name="下個月")).to_be_visible()
     page.goto(SITE)
+
+
+def check_daybook(page):
+    for lang, prefix in [("en", ""), ("zh-Hant", "zh-hant/"), ("zh-Hans", "zh-hans/")]:
+        for source in ("", "showcase/"):
+            page.goto(GUIDE + prefix + source)
+            page.locator("html[data-ashlar-hydrated]").wait_for()
+            page.locator('.typeset a[href$="/daybook"]').first.click()
+            expect(page.locator("h1")).to_contain_text("Daybook")
+            expect(page.locator("html")).to_have_attribute("lang", lang)
+        article = page.locator("article")
+        expect(article).to_contain_text("blood run daybook.main")
+        expect(article).to_contain_text("dracula.winui_slot")
+        expect(article).to_contain_text("bar.sync_window")
+        for name in ("winui-menu", "mac-popover"):
+            image = article.locator(f'img[src$="daybook-{name}.png"]')
+            image.scroll_into_view_if_needed()
+            expect(image).to_have_attribute("alt", re.compile(".+"))
+            image.evaluate("img => img.decode()")
+            assert image.evaluate("img => img.naturalWidth >= 1000")
+        for width in (320, 1366):
+            page.set_viewport_size({"width": width, "height": 800})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 def run(browser, live):
@@ -190,8 +221,9 @@ def run(browser, live):
     traditional.click()
     expect(page).to_have_url(GUIDE + "zh-hant/showcase/#ashlardisplay")
     expect(page.locator("#ashlardisplay")).to_be_in_viewport()
+    check_daybook(page)
     assert not errors, errors
-    print("Passed navigation, search, Markdown, WASM, theme, mobile, languages and showcase")
+    print("Passed navigation, search, Markdown, WASM, theme, mobile, languages, showcase and Daybook")
     ctx.close()
 
 

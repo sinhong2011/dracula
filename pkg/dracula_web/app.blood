@@ -17,15 +17,15 @@ const APP_POLICY: str = r#"<meta charset="utf-8"><meta http-equiv="Content-Secur
 
 /// The fragment must be bundled, developer-controlled code. It can execute
 /// scripts and invoke the commands explicitly handled by this application's UI.
-pub fn AppPage.trusted(fragment: str, dark: bool = false, lang: dracula.Locale = .En) -> Option<AppPage> {
-    application_document(fragment, dark, lang, "")
+pub fn AppPage.trusted(fragment: str, dark: bool = false, lang: dracula.Locale = .En, theme: Option<dracula.Theme> = .None) -> Option<AppPage> {
+    application_document(fragment, dark, lang, theme, "")
 }
 
-priv fn application_document(fragment: str, dark: bool, lang: dracula.Locale, bootstrap: str) -> Option<AppPage> {
+priv fn application_document(fragment: str, dark: bool, lang: dracula.Locale, theme: Option<dracula.Theme>, bootstrap: str) -> Option<AppPage> {
     if fragment.len() == 0 || fragment.len() > 524288 { return .None }
     for b in std.bytes.of_str(fragment) { if b == 0 { return .None } }
-    let mode = if dark { "dark" } else { "light" }
-    .Some(AppPage { document: "<!doctype html><html lang=\"${dracula.locale_tag(lang)}\" class=\"$mode\" data-dracula-app>${APP_POLICY}<style>${THEME}</style><script>${APP_RUNTIME}</script>${bootstrap}${fragment}" })
+    let appearance = theme_attributes(dark, theme)
+    .Some(AppPage { document: "<!doctype html><html lang=\"${dracula.locale_tag(lang)}\" $appearance data-dracula-app>${APP_POLICY}<style>${THEME}</style><script>${APP_RUNTIME}</script>${bootstrap}${fragment}" })
 }
 
 /// Each call has an opaque request ID scoped to one page. Only a successful

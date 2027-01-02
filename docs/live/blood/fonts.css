@@ -1,9 +1,31 @@
 /* Generated from tokens.css by tools/web_tokens.py */
 :root {
   --dr-font-system: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI";
+  --dr-font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --dr-type-title-size: 26px;
+  --dr-type-title-line-height: 32px;
+  --dr-type-title-weight: 600;
+  --dr-type-heading-size: 17px;
+  --dr-type-heading-line-height: 24px;
+  --dr-type-heading-weight: 600;
+  --dr-type-body-size: 14px;
+  --dr-type-body-line-height: 21px;
+  --dr-type-body-weight: 400;
+  --dr-type-label-size: 13px;
+  --dr-type-label-line-height: 18px;
+  --dr-type-label-weight: 500;
+  --dr-type-caption-size: 12px;
+  --dr-type-caption-line-height: 16px;
+  --dr-type-caption-weight: 400;
 }
 :where(:root, [lang]) {
   --dr-font-sans: var(--dr-font-system), "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --dr-type-title: var(--dr-type-title-weight) var(--dr-type-title-size)/var(--dr-type-title-line-height) var(--dr-font-sans);
+  --dr-type-heading: var(--dr-type-heading-weight) var(--dr-type-heading-size)/var(--dr-type-heading-line-height) var(--dr-font-sans);
+  --dr-type-body: var(--dr-type-body-weight) var(--dr-type-body-size)/var(--dr-type-body-line-height) var(--dr-font-sans);
+  --dr-type-label: var(--dr-type-label-weight) var(--dr-type-label-size)/var(--dr-type-label-line-height) var(--dr-font-sans);
+  --dr-type-caption: var(--dr-type-caption-weight) var(--dr-type-caption-size)/var(--dr-type-caption-line-height) var(--dr-font-sans);
+  --dr-type-code: var(--dr-type-body-weight) var(--dr-type-label-size)/var(--dr-type-body-line-height) var(--dr-font-mono);
 }
 :where([lang]:lang(zh-Hans), [lang]:lang(zh-CN), [lang]:lang(zh-SG)) {
   --dr-font-sans: var(--dr-font-system), "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;

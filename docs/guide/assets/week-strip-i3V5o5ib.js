@@ -1,0 +1,1 @@
+var e={description:`Choose a day and compare seven progress rings.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaweekstrip`,text:`dracula.week_strip`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

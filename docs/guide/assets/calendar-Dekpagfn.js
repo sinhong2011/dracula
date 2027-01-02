@@ -1,0 +1,1 @@
+var e={description:`切換月份並比較每日工作量。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculacalendar`,text:`dracula.calendar`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

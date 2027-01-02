@@ -1,0 +1,69 @@
+/// The portable and native controls read and update the same Daybook model.
+namespace daybook
+
+fn appearance_name(l: dracula.Locale, theme: dracula.Theme) -> str {
+    match theme {
+        .Light => dracula.tr(l, "Light", "淺色", "浅色")
+        .Dark => dracula.tr(l, "Dark", "深色", "深色")
+        .Darcula | .DarculaLight => "Darcula"
+    }
+}
+
+fn winui_items(a: dracula.App<Model>) -> Vec<dracula.WinUIItem> {
+    let s = a.state
+    let l = s.lang
+    let pages = [Page.Planner, .Chat, .Review, .Search]
+    let selected = 0u32
+    let labels = ""
+    let badges: Vec<u32> = []
+    for i in 0..4 {
+        if pages[i] == s.page { selected = i.to_u32() }
+        badges.push(section_badge(s, pages[i]))
+        let title = section_name(l, pages[i])
+        labels = if i == 0 { title.clone() } else { "$labels\n$title" }
+    }
+    let items: Vec<dracula.WinUIItem> = [
+        dracula.WinUIItem { slot: 1, kind: .Sidebar, state: selected, text: labels, badges, note: "\u{e823}\u{e8f2}\u{e8a5}\u{e721}" }
+    ]
+    let d = s.date
+    if d.year >= 1601 {
+        let state = (d.year * 10000 + d.month * 100 + d.day).to_u32()
+        items.push(dracula.WinUIItem { slot: 2, kind: .Calendar, state, levels: month_levels(),
+            text: dracula.tr(l, "Calendar", "行事曆", "日历") })
+    }
+    for (slot, theme) in [(11u32, dracula.Theme.Light), (12u32, dracula.Theme.Dark), (13u32, dracula.Theme.Darcula)] {
+        items.push(dracula.WinUIItem { slot, kind: .Button, text: appearance_name(l, theme), state: if a.theme() == theme { 1 } else { 0 } })
+    }
+    if s.page != .Planner { return move items }
+    for i in 0u32..4u32 {
+        let n = (i.to_i32() + 1) * 15
+        let text = if n == 60 { dracula.tr(l, "1 hour", "1 小時", "1 小时") }
+            else { dracula.tr(l, "$n min", "$n 分鐘", "$n 分钟") }
+        items.push(dracula.WinUIItem { slot: 21 + i, kind: .Button, text, state: if n == s.minutes { 1 } else { 0 } })
+    }
+    for slot in [4u32, 5u32] {
+        let item = upcoming(s, slot == 4)
+        items.push(dracula.WinUIItem { slot, kind: .Agenda, text: item.title, detail: item.detail, note: item.time,
+            state: if item.done { 1 } else { 0 } })
+    }
+    move items
+}
+
+fn winui_message(event: dracula.WinUIEvent) -> Option<Msg> {
+    if event.slot == 1 && event.value < 4 {
+        let pages = [Page.Planner, .Chat, .Review, .Search]
+        return .Some(Msg.Page(pages[event.value.to_u64()]))
+    }
+    if event.slot == 2 && dracula.winui_date(event.value) is .Some(date) {
+        return .Some(Msg.Date(dracula.DatePick { date, id: ui.NO_KEY }))
+    }
+    if event.value != 1 { return .None }
+    match event.slot {
+        4 | 5 => .Some(Msg.Task(event.slot.to_u64() - 1))
+        11 => .Some(Msg.Theme(.Light))
+        12 => .Some(Msg.Theme(.Dark))
+        13 => .Some(Msg.Theme(.Darcula))
+        21 | 22 | 23 | 24 => .Some(Msg.Duration((event.slot.to_i32() - 20) * 15))
+        _ => .None
+    }
+}

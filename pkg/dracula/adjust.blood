@@ -111,13 +111,15 @@ pub fn percent_slider<Msg>(mut v: ui.View<Msg>, key: str, label: str, value: i32
     }
 }
 
+priv fn segment_font() -> ui.Font { TextRole.Label.font() }
+
 pub struct SegmentSpec {
     pub cell: f32
     pub track: ui.Color
     pub text: ui.Color
     pub thumb: ui.Color = ui.Color.from_rgb(0xf4f4f4, 1.0)
     pub selected: ui.Color = ui.Color.from_rgb(0x1a1a1a, 1.0)
-    pub font: ui.Font = ui.Font.sized(12.5, ui.FACE_MEDIUM)
+    pub font: ui.Font = segment_font()
     pub lang: Locale = .En
 }
 

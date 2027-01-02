@@ -166,7 +166,7 @@ export async function renderBlocks(container, input, options) {
         if (i === blocks.length - 1) break
       } else {
         if (block.kind === 'html') {
-          const frame = await htmlReply(block.text, title, dark)
+          const frame = await htmlReply(block.text, title, dark, options.lang)
           signal.throwIfAborted()
           node.append(frame)
         } else {

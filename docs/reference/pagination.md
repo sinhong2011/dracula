@@ -2,7 +2,7 @@
 
 Jump to a page or move one page at a time with the arrows.
 
-Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#pagination) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L202)
 
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 

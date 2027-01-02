@@ -2,7 +2,7 @@
 
 Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.
 
-Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#tooltip) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#tooltip) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L37)
 
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 

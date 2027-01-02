@@ -2,7 +2,7 @@
 
 Type a message and press Enter to submit it.
 
-Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#field) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L150)
 
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 

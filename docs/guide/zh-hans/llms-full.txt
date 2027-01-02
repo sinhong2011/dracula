@@ -24,7 +24,11 @@
 
 ## 选择版本
 
-[v0.6.0 发行版](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0)收录全部 52 个组件示例。运行 `dracula gallery` 在桌面上试用，或运行 `dracula docs --full` 阅读完整离线文档。
+[v0.6.0 发行版](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0)收录 52 个组件示例。运行 `dracula gallery` 在桌面上试用，或运行 `dracula docs --full` 阅读完整离线文档。
+
+源码另有 13 个尚未发布的示例，包括[审批卡](https://sinhong2011.github.io/dracula/guide/zh-hans/components/approval-card)、[命令栏](https://sinhong2011.github.io/dracula/guide/zh-hans/components/command-bar)和[月历](https://sinhong2011.github.io/dracula/guide/zh-hans/components/calendar)。在 Dracula 仓库根目录运行 `blood run daybook.main` 即可一起试用。
+
+试试 [Daybook 的原生界面](https://sinhong2011.github.io/dracula/guide/zh-hans/daybook)，在同一份 Blood 日程表中混用 WinUI 3 控件或 macOS Liquid Glass。
 
 
 ---
@@ -381,6 +385,8 @@ dracula ui-review compare --baseline BEFORE_ID
 
 > 看看两款桌面应用如何将 Dracula 接入现有的原生程序。
 
+想先在本地试用小型示例，可以[打开支持 WinUI 3 或 macOS Liquid Glass 的 Daybook](https://sinhong2011.github.io/dracula/guide/zh-hans/daybook)。
+
 ## MimoTrip
 
 **Windows · macOS · Linux**
@@ -406,11 +412,125 @@ AshlarDisplay 可以排列显示器、调整亮度和音量。从 v0.7.5 起，D
 
 ---
 
+# Daybook 的原生界面
+
+> 在 Blood 日程表中混用 WinUI 3 控件或 macOS Liquid Glass，测试菜单盖住原生按钮时如何处理点击和焦点。
+
+在月历上选一天，把专注时间设为 **45 分钟**，再勾选一项任务。关闭侧边栏的原生界面选项，日期、时长和勾选状态都会保留。[Daybook](https://github.com/sinhong2011/dracula/tree/main/examples/daybook) 的原生控件和 Blood 组件共用同一份数据。
+
+**请使用 `main` 分支。** [v0.6.0 安装包](https://sinhong2011.github.io/dracula/guide/zh-hans/installation)尚未包含 Daybook 和这些原生集成功能。可以先在浏览器试用 [Blood 月历](https://sinhong2011.github.io/dracula/guide/zh-hans/components/calendar)，再打开桌面应用操作系统原生控件。
+
+## 从源码启动
+
+安装 Git 和 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30)，将两者加入 PATH。macOS 可用 `xcode-select --install` 安装 Xcode Command Line Tools。Windows 需要 Visual Studio C++ x64 生成工具、Windows SDK 和含 Clang 与 `lld-link` 的 LLVM。
+
+```sh
+git clone --branch main https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+如果已有源码，在仓库根目录运行最后一行即可。Windows 默认使用 Blood 组件，支持原生界面的 Mac 默认启用两个选项。Daybook 使用本地示例数据，退出程序后会重置。
+
+## Windows 11 x64 与 WinUI 3
+
+WinUI 负责侧边栏导航、月历、时长和主题按钮，以及日程中的约会。Blood 负责周历、任务列表和筛选菜单。
+
+[![Windows 上的繁体中文 Daybook。全部项目菜单展开在 WinUI 侧边栏上方，月历选中了 10 月 14 日。](https://sinhong2011.github.io/dracula/images/daybook-winui-menu.png)](https://sinhong2011.github.io/dracula/images/daybook-winui-menu.png)
+
+实机截图 · Windows 11 · [浅色](https://sinhong2011.github.io/dracula/images/daybook-winui.png) · [深色](https://sinhong2011.github.io/dracula/images/daybook-winui-dark.png)
+
+### 构建适配器
+
+1. 安装 **Windows App Runtime 1.8 x64** 和含 C++/WinRT 的 Windows SDK。解压 `Microsoft.Web.WebView2` 版本 `1.0.3650.58` 的 NuGet 包，获取元数据文件。
+2. 在 **x64 Native Tools Command Prompt** 中切换到仓库根目录。按照[路径设置说明](https://github.com/sinhong2011/dracula/blob/main/sdk/winui/BUILD.md#generate-headers-and-build)，将 `RUNTIME` 设为 x64 运行时目录，`WEBVIEW` 设为包内 `lib\Microsoft.Web.WebView2.Core.winmd` 文件的完整路径。
+3. 将适配器和 Daybook 构建到同一个目录。
+
+```text
+set "OUT=%TEMP%\dracula-winui-x64"
+blood run tools/build_winui.blood -- --out "%OUT%" ^
+  --runtime "%RUNTIME%" --webview "%WEBVIEW%"
+blood build daybook.main --release --frozen -o "%OUT%\Daybook.exe"
+"%OUT%\Daybook.exe"
+```
+
+如果侧边栏中没有 **WinUI 3** 选项，请检查可执行文件旁是否有 `dracula_winui.dll` 和 `Dracula.Typography.xaml`。用同一版源码构建应用和适配器，确保两端都使用 **ABI 2**。文件缺失、版本不兼容或系统不支持时，依然可以使用 Blood 组件。
+
+按 **F6** 进入第一个原生控件，**Shift+F6** 进入最后一个，**Tab** 移动焦点。在原生控件内按 **F6** 可以回到 Blood。
+
+### 从点击追踪到状态更新
+
+[专注时长选项](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/pages.blood)为每个原生按钮预留位置。以 45 分钟为例，布局中使用编号 23。
+
+```blood
+dracula.winui_slot(mut v, "minutes-45", 23, .Fill, .Fixed(36.0))
+```
+
+[Windows 端代码](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/windows.blood)用相同的编号，根据当前模型 `s` 创建按钮数据。
+
+```blood
+let item = dracula.WinUIItem {
+    slot: 23, kind: .Button
+    text: dracula.tr(s.lang, "45 min", "45 分鐘", "45 分钟")
+    state: if s.minutes == 45 { 1 } else { 0 }
+}
+```
+
+布局完成后，将这些控件的数据传给 `windows.sync`。点击按钮时，`windows.pop()` 会收到 `slot = 23`、`value = 1` 的事件。Daybook 将其转换为 `Msg.Duration(45)`，交给与 Blood 按钮共用的更新函数。详见[四种控件的事件对照表](https://github.com/sinhong2011/dracula/blob/main/docs/native-winui.md#control-and-event-reference)。
+
+## macOS 与 Liquid Glass
+
+在 Mac 上运行 `blood run daybook.main` 即可使用内置的 AppKit 适配器。侧边栏的两个选项可以单独切换。
+
+- **玻璃材质**在侧边栏、月历、按钮和日程卡片下方添加原生材质。文字和输入仍由 Blood 处理。
+- **原生工具栏**使用 AppKit 按钮处理搜索、语言和外观切换。关闭两个选项即可使用全 Blood 界面。
+
+[![M1 Pro 上的深色 Daybook。日程摘要覆盖了部分玻璃侧边栏，右上角是原生工具栏。](https://sinhong2011.github.io/dracula/images/daybook-mac-popover.png)](https://sinhong2011.github.io/dracula/images/daybook-mac-popover.png)
+
+实机截图 · Mac M1 Pro · [浅色](https://sinhong2011.github.io/dracula/images/daybook-mac.png) · [深色](https://sinhong2011.github.io/dracula/images/daybook-mac-dark.png)
+
+macOS 26 及以上版本使用 Liquid Glass，旧版使用 Vibrancy。打开系统的**降低透明度**后，应用会改用不透明底色。需要显示原生材质的区域，画布和上层容器都应保持透明。
+
+每帧先同步玻璃材质，再同步工具栏，最后读取按钮事件。下面的片段演示 [Daybook 的窗口循环](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood)，假设两个选项都已打开。
+
+```blood
+let host = runner.window_handle(ui.app.MAIN)
+let p = a.theme().palette(a.state.lang)
+let bar = native_bar(a)
+a.state.layers = panels.sync(mut runner, ui.app.MAIN, p) != .Unavailable
+a.state.glass = bar.sync_window(mut runner, ui.app.MAIN) != .Unavailable
+if a.state.glass && bar.pop(host) is .Some(id) && !covered(a.state) {
+    let msg = match id {
+        1 => Msg.Page(.Search)
+        2 => Msg.Language
+        _ => Msg.Cycle
+    }
+    let _ = runner.send(mut a, ui.app.MAIN, move msg, update)
+}
+```
+
+窗口宽度不足时，请保留 Blood 工具栏作为备用方案。如果直接管理场景，可用 [GlassBar.sync_scene](https://github.com/sinhong2011/dracula/blob/main/docs/native-glass.md#blood-overlays-and-the-appkit-toolbar)。
+
+## 验证浮层行为
+
+保持原生控件开启，在「日程」页操作三种 [Blood 浮层](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/overlays.blood)。
+
+| 打开 | 操作和结果 | 实机截图 |
+| --- | --- | --- |
+| **全部项目** | 点击菜单外的月历日期。菜单关闭，原先选中的日期保持不变。 | [WinUI](https://sinhong2011.github.io/dracula/images/daybook-winui-menu.png) · [Mac](https://sinhong2011.github.io/dracula/images/daybook-mac-menu.png) |
+| **日程摘要**（时钟） | 点击语言按钮。摘要关闭，语言不变。 | [WinUI](https://sinhong2011.github.io/dracula/images/daybook-winui-popover.png) · [Mac](https://sinhong2011.github.io/dracula/images/daybook-mac-popover.png) |
+| **重置日程**（循环箭头） | 点击对话框外侧，对话框保持打开。按 **Escape** 取消，焦点回到原按钮。 | [WinUI](https://sinhong2011.github.io/dracula/images/daybook-winui-dialog.png) · [Mac](https://sinhong2011.github.io/dracula/images/daybook-mac-dialog.png) |
+
+浮层打开时仍需每帧同步。背景遮罩的范围由所在的 stack 决定。要覆盖整个窗口，让 stack 贴齐窗口边缘，内边距设在内容区。局部浮层只拦截交互范围内的点击，完全被遮住的原生控件会让出焦点。纯文字提示不会拦截点击。
+
+
+---
+
 # 按钮
 
 > 试按保存、取消和删除，比较三种按钮样式。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#button) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L114)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#button) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L103)
 
 ## 安装方式
 
@@ -538,7 +658,7 @@ dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
 
 > 选择邮件更新、推送通知，或同时开启两者。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#checkbox) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#checkbox) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L53)
 
 ## 安装方式
 
@@ -581,7 +701,7 @@ v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
 
 > 点击选项或使用方向键选择通知频率。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#radio-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#radio-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L91)
 
 ## 安装方式
 
@@ -622,7 +742,7 @@ dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
 
 > 切换日、周、月三种范围。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#segmented) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L126)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#segmented) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L128)
 
 ## 安装方式
 
@@ -711,7 +831,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 
 > 输入消息后按 Enter 提交。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#field) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#field) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L150)
 
 ## 安装方式
 
@@ -942,7 +1062,7 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 
 > 同时选择多个标签，也能逐一取消。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tag-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tag-group) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L151)
 
 ## 安装方式
 
@@ -1110,7 +1230,7 @@ dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes =>
 
 > 将草稿送审再发布，观察状态徽章的变化。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#badge) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#badge) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L104)
 
 ## 安装方式
 
@@ -1151,7 +1271,7 @@ dracula.badge(mut v, p, "published", "Published", .Success)
 
 > 切换人物，查看圆形头像中的姓名缩写。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#avatar) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#avatar) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L121)
 
 ## 安装方式
 
@@ -1232,7 +1352,7 @@ dracula.avatar_group(mut v, p, "team",
 
 > 点击问题展开答案，再点一次即可收起。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#accordion) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L195)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#accordion) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L190)
 
 ## 安装方式
 
@@ -1398,7 +1518,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 
 > 点击列标题或在标题上按 Enter 排序，使用方向键在单元格间移动。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L265)
 
 ## 安装方式
 
@@ -1542,7 +1662,7 @@ dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get starte
 
 > 点击上级文件夹，再重置路径回到“照片”。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#breadcrumb) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L168)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#breadcrumb) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L173)
 
 ## 安装方式
 
@@ -1583,7 +1703,7 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
 
 > 点击页码直接跳页，或用箭头逐页浏览。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#pagination) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#pagination) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L202)
 
 ## 安装方式
 
@@ -1626,7 +1746,7 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 
 > 点击选项卡或使用方向键切换邮箱。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tabs) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L224)
 
 ## 安装方式
 
@@ -2099,7 +2219,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
 
 > 比较一般、成功和错误提示在页面中的样式。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#notice) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L193)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#notice) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L184)
 
 ## 安装方式
 
@@ -2183,7 +2303,7 @@ if s.banner {
 
 > 显示保存确认通知，2.4 秒后自动清除。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#toast) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L41)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#toast) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L42)
 
 ## 安装方式
 
@@ -2270,7 +2390,7 @@ dracula.floating_panel(mut v, "layer", "panel",
 
 > 将鼠标移到“存储空间”、按 Tab 聚焦或轻触按钮，即可查看用量。按 Esc 关闭提示。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tooltip) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#tooltip) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L37)
 
 ## 安装方式
 
@@ -2644,3 +2764,623 @@ v.rect("control", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 ```
 
 [桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 对话气泡
+
+> 比较发出的消息和回复。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#chat-bubble) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L9)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.chat_bubble
+
+```blood
+pub fn chat_bubble<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, side: ChatSide, width: f32)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `text` | `str` | 消息内容。 |
+| `side` | `ChatSide` | 可选 .User 或 .Assistant。 |
+| `width` | `f32` | 内容栏可用宽度，单位为点。 |
+
+## 用法
+
+流式更新文字时也要保留每条消息的键。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.chat_bubble(mut v, p, "ask", "When are we free?", .User, width)
+dracula.chat_bubble(mut v, p, "reply", "Thursday after lunch.", .Assistant, width)
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 活动记录
+
+> 展开摘要查看读取过的文件。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#activity-log) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L36)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.activity_log
+
+```blood
+pub fn activity_log<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, summary: str, steps: [str],
+    open: bool, move toggle: Msg)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `summary` | `str` | 展开按钮标签。 |
+| `steps` | `[str]` | 按顺序显示的步骤。 |
+| `open` | `bool` | 是否显示详情。 |
+| `toggle` | `Msg` | 切换时发出的消息。 |
+
+## 用法
+
+收到 .Details 时切换 s.details，每轮对话单独记录展开状态。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.activity_log(mut v, p, "log", "Read 2 files",
+    ["src/calendar.ts", "src/calendar.test.ts"], s.details, .Details)
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 任务列表
+
+> 推进流程并查看完成数量。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#task-list) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L102)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.task_list
+
+```blood
+pub fn task_list<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, tasks: [ChatTask])
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `tasks` | `[ChatTask]` | 任务状态为 .Pending、.Running、.Done 或 .Failed。 |
+
+## 用法
+
+随进度更新 ChatTask，只有 .Done 计入完成数。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.task_list(mut v, p, "tasks", [
+    dracula.ChatTask { label: "Read the brief", state: .Done },
+    dracula.ChatTask { label: "Draft the notes", state: .Running },
+    dracula.ChatTask { label: "Check the dates" }
+])
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 审批卡
+
+> 查看逐行差异，决定是否允许修改。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#approval-card) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L160)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.approval_card
+
+```blood
+pub fn approval_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, file: str,
+    lines: [DiffLine], decide: |Approval| -> Msg)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `title` | `str` | 审批提示。 |
+| `file` | `str` | 显示的路径。 |
+| `lines` | `[DiffLine]` | 上下文、新增和删除的行。 |
+| `decide` | `\|Approval\| -> Msg` | 将 .Reject 或 .AllowOnce 转为消息。 |
+
+## 用法
+
+预览仅记录决定。应用前请在应用中验证待处理的更改。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.approval_card(mut v, p, "edit", "Apply this edit?", "src/theme.ts", [
+    dracula.DiffLine { kind: .Removed, number: 9, text: "radius = 8" },
+    dracula.DiffLine { kind: .Added, number: 9, text: "radius = 12" }
+]) { answer => .Decide(answer) }
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 提问卡
+
+> 使用鼠标或方向键选择答案。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#question-card) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L209)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.question_card
+
+```blood
+pub fn question_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, question: str, answers: [str],
+    selected: Option<u64>, pick: |RadioPick| -> Msg)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `question` | `str` | 选项上方的问题。 |
+| `answers` | `[str]` | 按顺序显示的选项。 |
+| `selected` | `Option<u64>` | 从零开始的索引或 .None。 |
+| `pick` | `\|RadioPick\| -> Msg` | 将 RadioPick 转为消息。 |
+
+## 用法
+
+在 update 保存 .Some(pick.index) 并调用 pick.focus(mut cmds)。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.question_card(mut v, p, "where", "Where should I save it?",
+    ["This device", "Shared folder"], s.choice) { pick => .Choose(pick) }
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 消息输入栏
+
+> 撰写回复并在预览中发送。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#composer) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/command_bar.blood#L140)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.composer
+
+```blood
+pub fn composer<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, hint: str,
+    draft: ui.TextField, send: |move ComposerEvent| -> Msg)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `hint` | `str` | 提示文字与无障碍名称。 |
+| `draft` | `ui.TextField` | 文字编辑状态。 |
+| `send` | `\|move ComposerEvent\| -> Msg` | 将 ComposerEvent 转为消息。 |
+
+## 用法
+
+将 .Edit 应用于草稿。收到 .Send 时先复制文字，再清空草稿。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.composer(mut v, p, "reply", "Write a reply", s.draft) { move e => .Compose(move e) }
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 命令栏
+
+> 筛选命令并执行本地操作。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#command-bar) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/command_bar.blood#L53)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.command_bar
+
+```blood
+pub fn command_bar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, hint: str, bar: CommandBar,
+    items: [CommandItem], send: |move CommandEvent| -> Msg)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `hint` | `str` | 提示文字与无障碍名称。 |
+| `bar` | `CommandBar` | 查询和当前结果。 |
+| `items` | `[CommandItem]` | 具有固定 ID 的命令。 |
+| `send` | `\|move CommandEvent\| -> Msg` | 将 CommandEvent 转为消息。 |
+
+## 用法
+
+在 update 处理 .Run 和 .Dismiss，其他事件交给 CommandBar.apply。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.command_bar(mut v, p, "search", "Find a command", s.commands, [
+    dracula.CommandItem { id: 1, title: "Files", icon: .Document },
+    dracula.CommandItem { id: 2, title: "Settings", icon: .Gear }
+]) { move e => .Command(move e) }
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 周进度栏
+
+> 选择日期并比较一周的进度环。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#week-strip) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner.blood#L138)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.week_strip
+
+```blood
+pub fn week_strip<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, selected: PlanDate, progress: [f32], pick: |DatePick| -> Msg)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `selected` | `PlanDate` | 当前选中的日期。 |
+| `progress` | `[f32]` | 周一至周日，每日为 0 到 1。 |
+| `pick` | `\|DatePick\| -> Msg` | 在 update 保存 pick.date 并调用 pick.focus(mut cmds)。 |
+
+## 用法
+
+切换周次后更新进度值。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.week_strip(mut v, p, "week", s.date,
+    [0.9, 1.0, 0.35, 0.5, 0.2, 0.0, 0.0]) { pick => .Date(pick) }
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 月历
+
+> 切换月份并比较每日工作量。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#calendar) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner.blood#L190)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.calendar
+
+```blood
+pub fn calendar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, selected: PlanDate, levels: [f32], pick: |DatePick| -> Msg)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `selected` | `PlanDate` | 当前选中的日期。 |
+| `levels` | `[f32]` | 从每月一日开始的工作量，范围 0 到 1。 |
+| `pick` | `\|DatePick\| -> Msg` | 在 update 保存 pick.date 并调用 pick.focus(mut cmds)。 |
+
+## 用法
+
+较矮的面板可改用参数相同的 dracula.calendar_compact。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.calendar(mut v, p, "month", s.date, [0.2, 0.8, 0.4]) { pick => .Date(pick) }
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 任务行
+
+> 将任务标为完成或重新打开。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#task-row) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L138)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.task_row
+
+```blood
+pub fn task_row<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, done: bool, move msg: Msg)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `title` | `str` | 任务内容。 |
+| `done` | `bool` | 当前完成状态。 |
+| `msg` | `Msg` | 切换完成状态的消息。 |
+
+## 用法
+
+每项任务使用不同的键和消息。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.task_row(mut v, p, "draft", "Draft the intro", s.done[0], .Task(0))
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 日程行
+
+> 查看日程并标为完成。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#agenda-row) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L160)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.agenda_row
+
+```blood
+pub fn agenda_row<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, item: AgendaItem, move msg: Msg)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `item` | `AgendaItem` | 时间、标题、说明与完成状态。 |
+| `msg` | `Msg` | 切换完成状态的消息。 |
+
+## 用法
+
+按用户语言设置时间和详情格式。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.agenda_row(mut v, p, "review", dracula.AgendaItem {
+    time: "13:00", title: "Design review", detail: "30 min", done: s.done[1]
+}, .Task(1))
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 时长选择器
+
+> 选择任务所需时间。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#duration-picker) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L52)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.duration_picker
+
+```blood
+pub fn duration_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: [i32], selected: i32, pick: |i32| -> Msg)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `minutes` | `[i32]` | 大于零的分钟数。 |
+| `selected` | `i32` | 所选时长，单位为分钟。 |
+| `pick` | `\|i32\| -> Msg` | 将分钟数转为消息。 |
+
+## 用法
+
+在 update 保存所选分钟数。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.duration_picker(mut v, p, "length", [15, 30, 60], s.minutes) { n => .Duration(n) }
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)
+
+
+---
+
+# 用量环
+
+> 比较两项资源的用量变化。
+
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#usage-ring) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L212)
+
+## 安装方式
+
+此示例需要使用[源码包](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption)，v0.6.0 下载版尚未收录。
+
+```sh
+git clone https://github.com/sinhong2011/dracula.git
+cd dracula
+blood run daybook.main
+```
+
+## dracula.usage_ring
+
+```blood
+pub fn usage_ring<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str, ratio: f32, ink: ui.Color)
+```
+
+| 参数 | 类型 | 说明 |
+| --- | --- | --- |
+| `v` | `ui.View<Msg>` | 传入 draw 的当前视图。 |
+| `p` | `Palette` | 通过 a.theme().palette(lang) 获取调色板。 |
+| `key` | `str` | 在父级中保持不变的标识符。 |
+| `label` | `str` | 资源名称。 |
+| `ratio` | `f32` | 用量范围为 0 到 1。 |
+| `ink` | `ui.Color` | 进度环颜色。 |
+
+## 用法
+
+环形中央使用简短的资源名称。
+
+在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。
+
+```blood
+dracula.usage_ring(mut v, p, "cpu", "CPU", 0.62, p.warning)
+```
+
+[桌面版示例](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood) · [WASM 示例](https://github.com/sinhong2011/dracula/tree/main/web/gallery/app) · [全部组件](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt)

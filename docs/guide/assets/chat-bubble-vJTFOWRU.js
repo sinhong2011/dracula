@@ -1,0 +1,1 @@
+var e={description:`比較送出的訊息和回覆。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculachatbubble`,text:`dracula.chat_bubble`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

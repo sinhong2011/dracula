@@ -1,0 +1,1 @@
+var e={description:`展開摘要查看讀取過的檔案。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaactivitylog`,text:`dracula.activity_log`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

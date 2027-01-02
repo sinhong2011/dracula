@@ -1,0 +1,1 @@
+var e={description:`Write a reply and send it within this preview.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculacomposer`,text:`dracula.composer`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

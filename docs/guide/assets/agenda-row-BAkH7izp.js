@@ -1,0 +1,1 @@
+var e={description:`查看行程並標為完成。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaagendarow`,text:`dracula.agenda_row`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

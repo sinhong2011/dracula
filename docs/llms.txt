@@ -2,16 +2,23 @@
 
 > Dracula is an MIT-licensed toolkit for native Blood 0.0.30 desktop apps on Windows x64 and macOS Apple silicon. The source CLI also supports Linux x64. The Blood CLI creates all 14 templates. The TypeScript template also needs Node.js 20+ and esbuild.
 
-52 gallery examples ship in v0.6.0.
+52 gallery examples ship in v0.6.0. Run `blood run daybook.main` in the repository to try the 13 unreleased examples marked `main only`.
 
 ## Getting started
 
 - [Documentation index](https://sinhong2011.github.io/dracula/guide/llms.txt) — guides and component pages, also available as [one Markdown file](https://sinhong2011.github.io/dracula/guide/llms-full.txt).
+- [Daybook](https://sinhong2011.github.io/dracula/guide/daybook.md) — mix WinUI 3 or Liquid Glass with Blood UI and test overlays on both platforms.
 - [App showcase](https://sinhong2011.github.io/dracula/guide/showcase.md) — MimoTrip and AshlarDisplay.
-- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 52 component examples.
+- [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 65 component examples.
 - [Trusted WebView](https://sinhong2011.github.io/dracula/bridge.md) — native calls, events, streaming, generated bindings and live refresh.
 - [TypeScript frontend](https://sinhong2011.github.io/dracula/typescript.md) — bundle typed calls, JSX, styles and local packages in the native window.
 - [Advanced grid](https://sinhong2011.github.io/dracula/advanced-grid.md) — render custom cells, pin section headings, move rows and save column layouts.
+- [Themes and Daybook](https://sinhong2011.github.io/dracula/themes.md) — match native and WebUI tokens, switch between Light, Dark and Darcula, and add a searchable command bar.
+- [Typography](https://sinhong2011.github.io/dracula/typography.md) — use five type roles across Blood, WebUI, Liquid Glass and WinUI 3.
+- [Native glass](https://sinhong2011.github.io/dracula/native-glass.md) — mix AppKit glass behind Blood panels, buttons and cards. [Use Blood overlays with the native toolbar](https://sinhong2011.github.io/dracula/native-glass.md#blood-overlays-and-the-appkit-toolbar).
+- [WinUI 3 islands](https://sinhong2011.github.io/dracula/native-winui.md) — add native navigation, calendars, buttons and agenda rows on Windows 11 x64. [Build the ABI 2 adapter](https://github.com/sinhong2011/dracula/blob/main/sdk/winui/BUILD.md) and try [overlay input and focus](https://sinhong2011.github.io/dracula/native-winui.md#overlay-input-and-focus) in Daybook.
+- [Conversation](https://sinhong2011.github.io/dracula/conversation.md) — messages, activity, task progress, choices and edit approval.
+- [Planner](https://sinhong2011.github.io/dracula/planner.md) — date selection, agenda rows, durations and usage rings.
 - [SQLite](https://sinhong2011.github.io/dracula/sqlite.md) — create a notes app, bind query parameters, roll back transactions and grant named WebView operations.
 - [Service plugins](https://sinhong2011.github.io/dracula/services.md) — file monitoring, tray integration and WebView permissions.
 - [Linux x64](https://sinhong2011.github.io/dracula/linux.md) — build from source, package an app and create a Debian installer.
@@ -104,3 +111,22 @@
 - [Pane](https://sinhong2011.github.io/dracula/reference/pane.md) — `dracula.animated`
 - [Popup](https://sinhong2011.github.io/dracula/reference/popup.md) — `dracula.animated`
 - [Control](https://sinhong2011.github.io/dracula/reference/control.md) — `dracula.animated`
+
+## Conversation
+
+- [Chat bubble](https://sinhong2011.github.io/dracula/reference/chat-bubble.md) — `dracula.chat_bubble` · `main only`
+- [Activity log](https://sinhong2011.github.io/dracula/reference/activity-log.md) — `dracula.activity_log` · `main only`
+- [Task list](https://sinhong2011.github.io/dracula/reference/task-list.md) — `dracula.task_list` · `main only`
+- [Approval card](https://sinhong2011.github.io/dracula/reference/approval-card.md) — `dracula.approval_card` · `main only`
+- [Question card](https://sinhong2011.github.io/dracula/reference/question-card.md) — `dracula.question_card` · `main only`
+- [Message composer](https://sinhong2011.github.io/dracula/reference/composer.md) — `dracula.composer` · `main only`
+- [Command bar](https://sinhong2011.github.io/dracula/reference/command-bar.md) — `dracula.command_bar` · `main only`
+
+## Planner
+
+- [Week strip](https://sinhong2011.github.io/dracula/reference/week-strip.md) — `dracula.week_strip` · `main only`
+- [Calendar](https://sinhong2011.github.io/dracula/reference/calendar.md) — `dracula.calendar` · `main only`
+- [Task row](https://sinhong2011.github.io/dracula/reference/task-row.md) — `dracula.task_row` · `main only`
+- [Agenda row](https://sinhong2011.github.io/dracula/reference/agenda-row.md) — `dracula.agenda_row` · `main only`
+- [Duration picker](https://sinhong2011.github.io/dracula/reference/duration-picker.md) — `dracula.duration_picker` · `main only`
+- [Usage ring](https://sinhong2011.github.io/dracula/reference/usage-ring.md) — `dracula.usage_ring` · `main only`

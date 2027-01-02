@@ -2,7 +2,7 @@
 
 点击列标题或在标题上按 Enter 排序，使用方向键在单元格间移动。
 
-Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
+Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#data-grid) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L265)
 
 通过 [CLI](https://sinhong2011.github.io/dracula/#install) 运行 `dracula gallery`，或[添加 Git 依赖](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 

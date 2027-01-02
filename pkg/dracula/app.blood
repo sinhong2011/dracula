@@ -24,6 +24,7 @@ priv struct CopyRequest {
 pub struct App<S> {
     pub state: S
     pub dark: bool = true
+    priv neutral_theme: bool = false
     pub visible: bool = true
     pub message: str = ""
     pub error: bool = false

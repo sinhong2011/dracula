@@ -2,7 +2,7 @@
 
 Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
 
-Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259)
+Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#data-grid) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L265)
 
 Run `dracula gallery` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 

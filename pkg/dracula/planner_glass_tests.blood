@@ -1,0 +1,86 @@
+namespace dracula
+
+priv fn plan_layers(f: PlannerFixture, mut v: ui.View<PlannerAction>) {
+    let p = if f.first { Theme.Dark.palette(f.lang) } else { Theme.Light.palette(f.lang) }
+    v.col("plan", ui.Box.col(6.0)) { mut v =>
+        v.row("actions", ui.Box { gap: 6.0, justify: .Center }) { mut v =>
+            glass_button(mut v, p, "light", 1, "Light", !f.first, .First)
+            glass_button(mut v, p, "dark", 2, "Dark", f.first, .First)
+        }
+        glass_durations(mut v, p, "duration", 3, [15, 0, 15, 30], f.minutes) { n => .Minutes(n) }
+        glass_agenda_row(mut v, p, "event", 5, AgendaItem { time: "12:00", title: "Lunch", done: f.second }, .Second)
+    }
+}
+
+test "planner glass layers fill their controls and preserve Blood input" {
+    let scene = ui.Scene.open<PlannerAction>(128, 280.0, 180.0)
+    let sh = ui.FakeShell {}
+    let f = PlannerFixture {}
+    scene.prefer(.Instant)
+    let _ = scene.step_with(f, mut sh, ui.OutlineText {}, plan_layers)
+    let root = ui.key("plan")
+    let buttons = root.child("actions")
+    let durations = root.child("duration")
+    let dark = buttons.child("dark")
+    let short = durations.child("minutes-15")
+    let event = root.child("event")
+    let ids = [buttons.child("light"), dark, short, durations.child("minutes-30"), event]
+    // Compare material tags across selection changes without relying on the
+    // host's private numeric encoding.
+    assert scene.surfaces().len == 5
+    let selected = scene.surfaces()[0].slot_id >> 20
+    let idle = scene.surfaces()[1].slot_id >> 20
+    assert selected != idle
+    assert scene.surfaces()[2].slot_id >> 20 == idle
+    assert scene.surfaces()[3].slot_id >> 20 == selected
+    for i in 0..5 {
+        let s = scene.surfaces()[i]
+        let r = scene.rect_of(ids[i]) ?? ui.Rect.zero()
+        assert s.visible && (s.slot_id & GLASS_SLOT).to_u64() == i + 1
+        assert ui.engine.same_rect_bits(s.rect, r)
+        if i < 2 { assert r.w > 40.0 && r.w < 110.0 && r.h == 36.0 }
+        else if i < 4 { assert r.w > 130.0 && r.h == 34.0 }
+        else { assert r.w == 280.0 && r.h == 64.0 }
+    }
+    assert testing.click(mut scene, mut f, dark.child("content").child("label"), plan_layers, plan_update)
+    let _ = scene.step_with(f, mut sh, ui.OutlineText {}, plan_layers)
+    assert f.first && !f.second && f.minutes == 30
+    assert scene.surfaces()[1].slot_id >> 20 == selected
+    assert scene.a11y.speak(dark) == "Dark, button"
+    assert testing.click(mut scene, mut f, short, plan_layers, plan_update)
+    let _ = scene.step_with(f, mut sh, ui.OutlineText {}, plan_layers)
+    assert f.minutes == 15 && scene.a11y.speak(short) == "15 min, radio button, checked"
+    assert scene.surfaces()[2].slot_id >> 20 == selected
+    assert testing.click(mut scene, mut f, event.child("content").child("mark"), plan_layers, plan_update)
+    let _ = scene.step_with(f, mut sh, ui.OutlineText {}, plan_layers)
+    assert f.second && scene.a11y.speak(event) == "12:00, Lunch, switch, checked"
+    scene.input_with(mut f, .Key { key: .Space }, plan_layers, plan_update)
+    assert !f.second
+}
+
+priv fn plan_portable(f: PlannerFixture, mut v: ui.View<PlannerAction>) {
+    let p = Theme.Darcula.palette(f.lang)
+    v.col("plan", ui.Box.col(6.0)) { mut v =>
+        glass_button(mut v, p, "theme", 0, "Theme", f.first, .First)
+        glass_durations(mut v, p, "duration", 0, [15, 30], f.minutes) { n => .Minutes(n) }
+        glass_agenda_row(mut v, p, "event", 0, AgendaItem { time: "12:00", title: "Lunch" }, .Second)
+        glass_durations(mut v, p, "overflow", GLASS_SLOT, [15, 30], f.minutes) { n => .Minutes(n) }
+    }
+}
+
+test "planner glass zero slots and overflowing ranges keep portable controls" {
+    let scene = ui.Scene.open<PlannerAction>(128, 270.0, 220.0)
+    let sh = ui.FakeShell {}
+    let f = PlannerFixture {}
+    scene.prefer(.Instant)
+    let _ = scene.step_with(f, mut sh, ui.OutlineText {}, plan_layers)
+    assert scene.surfaces().len == 5
+    scene.invalidate()
+    let _ = scene.step_with(f, mut sh, ui.OutlineText {}, plan_portable)
+    assert scene.surfaces().len == 0
+    let root = ui.key("plan")
+    assert testing.click(mut scene, mut f, root.child("theme"), plan_portable, plan_update)
+    assert testing.click(mut scene, mut f, root.child("duration").child("minutes-15").child("label"), plan_portable, plan_update)
+    assert testing.click(mut scene, mut f, root.child("event").child("time"), plan_portable, plan_update)
+    assert f.first && f.minutes == 15 && f.second
+}

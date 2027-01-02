@@ -1,0 +1,300 @@
+/// Optional WinUI 3 islands. Blood owns layout, the application owns state
+/// and each native control owns its focus, input and accessibility tree.
+namespace dracula
+
+pub extern service WinUIHost {
+    fn available(host: u64) -> u32 = "dracula_winui_available"
+    fn begin(host: u64, dark: u32, accent: u32, ink: u32, muted: u32, surface: u32, canvas: u32,
+        sidebar: u32, on_accent: u32, lang: u32, scale: f32) -> u32 = "dracula_winui_begin"
+    fn block(host: u64, x: f32, y: f32, w: f32, h: f32) -> u32 = "dracula_winui_block"
+    fn place(host: u64, slot: u32, kind: u32, state: u32, text: [u8], detail: [u8], note: [u8],
+        x: f32, y: f32, w: f32, h: f32, cx: f32, cy: f32, cw: f32, ch: f32) -> u32 = "dracula_winui_place"
+    fn end(host: u64) -> u32 = "dracula_winui_end"
+    fn clear(host: u64) = "dracula_winui_clear"
+    fn pop(host: u64) -> u64 = "dracula_winui_pop"
+}
+
+priv const WINUI_TAG: u32 = 0xd7000000u32
+priv const WINUI_MASK: u32 = 0x00ffffffu32
+
+@derive(Copy, Eq)
+pub enum WinUIKind { Sidebar, Calendar, Button, Agenda }
+
+/// Sidebar uses newline-separated labels and a zero-based selected row.
+/// Optional note supplies one BMP FontIcon glyph per row, no separators.
+/// Optional badges supply one count per row. Zero hides the badge.
+/// Calendar uses YYYYMMDD and an accessible name. Optional levels supply
+/// workload in 0..=1 for days 1..=31 of that month. Button state is 0 for
+/// plain, 1 for selected, 2 for disabled. Agenda uses a title, detail and
+/// time (note), with state 0 or 1 for incomplete or complete.
+pub struct WinUIItem {
+    pub slot: u32
+    pub kind: WinUIKind
+    pub state: u32 = 0
+    pub text: str
+    pub detail: str = ""
+    pub note: str = ""
+    pub badges: Vec<u32> = []
+    pub levels: Vec<f32> = []
+}
+
+@derive(Copy, Eq)
+pub struct WinUIEvent { pub slot: u32, pub value: u32 }
+
+/// Reserve a leaf where the native control will mount. Use stable, unique
+/// slots in 1..=16777215. Slot zero emits nothing.
+pub fn winui_slot<Msg>(mut v: ui.View<Msg>, key: str, slot: u32, w: ui.Sizing, h: ui.Sizing) {
+    if slot == 0 || slot > WINUI_MASK { return }
+    // Blood's DirectComposition visual sits above child HWNDs. Clear only
+    // this box in the GPU pass so the live XAML island can show through.
+    // A surface itself only carries placement, it never emits a quad.
+    let style = v.style(ui.Style { vibrancy: true, radius: 8.0 })
+    v.stack(key, ui.Box { w, h, style }) { mut v =>
+        v.surface("island", WINUI_TAG | slot, .Fill, .Fill)
+    }
+}
+
+pub fn winui_date(value: u32) -> Option<PlanDate> {
+    if value < 16010101 || value > 99991231 { return .None }
+    let date = PlanDate { year: (value / 10000).to_i32(), month: ((value / 100) % 100).to_i32(), day: (value % 100).to_i32() }
+    if date.normalized() == date { .Some(date) } else { .None }
+}
+
+priv fn winui_rows(text: str) -> u32 {
+    if text.ends_with("\n") { return 0 }
+    let count = 0u32
+    for line in text.split("\n") {
+        if count >= 32 || line.trim().is_empty() || line.contains("\r") { return 0 }
+        count += 1
+    }
+    count
+}
+
+priv fn winui_icons(note: str, rows: u32) -> bool {
+    if note.is_empty() { return true }
+    let glyphs = 0u32
+    for b in std.bytes.of_str(note) {
+        // Strings are valid UTF-8. Four-byte scalars need two UTF-16 units.
+        if b <= 32 || b == 127 || b >= 0xf0 { return false }
+        if b < 0x80 || b >= 0xc0 { glyphs += 1 }
+    }
+    glyphs == rows
+}
+
+pub fn WinUIItem.valid(item: WinUIItem) -> bool {
+    if item.slot == 0 || item.slot > WINUI_MASK || item.text.trim().is_empty() { return false }
+    if item.text.len() > 4096 || item.detail.len() > 4096 || item.note.len() > 4096 ||
+        item.text.contains("\0") || item.detail.contains("\0") || item.note.contains("\0") { return false }
+    if item.kind != .Agenda && !item.detail.is_empty() { return false }
+    if item.kind != .Agenda && item.kind != .Sidebar && !item.note.is_empty() { return false }
+    if item.kind != .Sidebar && !item.badges.is_empty() { return false }
+    if item.kind != .Calendar && !item.levels.is_empty() { return false }
+    match item.kind {
+        .Sidebar => {
+            let rows = winui_rows(item.text)
+            item.state < rows && winui_icons(item.note, rows) &&
+                (item.badges.is_empty() || item.badges.len() == rows.to_u64())
+        }
+        .Calendar => {
+            if item.levels.len() > 31 { return false }
+            for level in item.levels {
+                if !std.f32.is_finite(level) || level < 0.0 || level > 1.0 { return false }
+            }
+            winui_date(item.state) is .Some(_)
+        }
+        .Button => item.state <= 2
+        .Agenda => item.state <= 1
+    }
+}
+
+// The host's detail field carries one decimal count per row or one digit
+// per day. Encode only validated, visible items at the native boundary.
+priv fn winui_detail(item: WinUIItem) -> str {
+    if item.badges.is_empty() && item.levels.is_empty() { return item.detail.clone() }
+    let out = std.bytes.Bytes.new()
+    for i in 0..item.badges.len() {
+        if i > 0 { out.push_str("\n") }
+        let count = item.badges[i]
+        out.push_str("$count")
+    }
+    for level in item.levels {
+        out.push_byte(48u8 + std.f32.round(level * 9.0).to_u8())
+    }
+    std.bytes.Bytes.into_str(move out) catch { std.Malformed { .. } => return "" }
+}
+
+@derive(Copy)
+priv struct WinUIPlacement {
+    slot: u32
+    index: u64
+    kind: WinUIKind
+    limit: u32
+    rect: ui.Rect
+    clip: ui.Rect
+}
+
+/// One adapter per window. Keep it across frames, including when switching
+/// pages. An unavailable adapter never requires a Windows App SDK install.
+pub struct WinUI {
+    priv host: u64 = 0
+    priv ready: bool = false
+    priv live: Vec<WinUIPlacement> = []
+    priv covers: Vec<ui.Rect> = []
+}
+
+pub fn WinUI.new() -> WinUI { WinUI {} }
+
+pub fn WinUI.clear(mut adapter: WinUI) needs { WinUIHost } {
+    match std.os.target_os() {
+        2 => if adapter.ready { WinUIHost.clear(adapter.host) }
+        _ => {}
+    }
+    adapter.live.clear()
+    adapter.covers.clear()
+}
+
+/// Probe lazily, once per real host. A zero or headless host uses Blood.
+pub fn WinUI.available(mut adapter: WinUI, host: u64) -> bool needs { WinUIHost } {
+    if adapter.host != host {
+        adapter.clear()
+        adapter.host = host
+        adapter.ready = match std.os.target_os() {
+            2 => host != 0 && WinUIHost.available(host) != 0
+            _ => false
+        }
+    }
+    adapter.ready
+}
+
+// A black translucent layer dims a white XAML island more than the same
+// fill on Blood's linear-light surface. Use a denser, lighter tint for
+// the default light dialog only. Preserve explicit application scrims.
+priv fn winui_scrim<Msg>(v: ui.View<Msg>, base: ui.Style, requested: ui.Color) -> ui.Color {
+    if requested == (PanelSpec {}).scrim && base.bg is .Some(fill) && fill.r + fill.g + fill.b > 1.5 {
+        for slot in v.decl.surfaces {
+            if (slot.slot_id & 0xff000000u32) == WINUI_TAG {
+                return ui.Color.mix_srgb(fill, requested, 0.28).with_alpha(0.68)
+            }
+        }
+    }
+    requested
+}
+
+// Always preserve the full control frame. Only the separate island clip is
+// intersected with its scroll ancestors and the viewport.
+priv fn winui_layout(mut live: Vec<WinUIPlacement>, surfaces: [ui.engine.SurfacePlacement],
+    vp: ui.Size, scale: f32, items: [WinUIItem]) -> bool {
+    live.clear()
+    if !std.f32.is_finite(scale) || scale <= 0.0 || !std.f32.is_finite(vp.w) || !std.f32.is_finite(vp.h) { return false }
+    for i in 0..items.len {
+        if !items[i].valid() { return false }
+        for j in 0..i { if items[i].slot == items[j].slot { return false } }
+    }
+    // An all-zero ui.Rect normally means *no* clip. A minimized viewport
+    // instead commits an empty batch, so no invisible island can take input.
+    if vp.w <= 0.0 || vp.h <= 0.0 { return true }
+    let viewport = ui.Rect.new(0.0, 0.0, vp.w, vp.h)
+    for i in 0..surfaces.len {
+        let s = surfaces[i]
+        if (s.slot_id & 0xff000000u32) != WINUI_TAG { continue }
+        for j in 0..i { if s.slot_id == surfaces[j].slot_id { return false } }
+        if !s.visible || s.overlay { continue }
+        let cut = ui.engine.clip_to(viewport, ui.engine.clip_to(s.clip, s.rect))
+        if cut.w <= 0.0 || cut.h <= 0.0 { continue }
+        let slot = s.slot_id & WINUI_MASK
+        let index = for j in 0..items.len { if items[j].slot == slot { break j } } else { items.len }
+        if index == items.len || live.len() >= 64 { return false }
+        let item = items[index]
+        let limit = match item.kind {
+            .Sidebar => winui_rows(item.text)
+            .Button => if item.state == 2 { 0u32 } else { 1u32 }
+            _ => 1u32
+        }
+        let rect = native_scaled(s.rect, scale)
+        let clip = native_scaled(cut, scale)
+        if !ui.engine.finite_rect(rect) || !ui.engine.finite_rect(clip) { return false }
+        live.push(WinUIPlacement { slot, index, kind: item.kind, limit, rect, clip })
+    }
+    true
+}
+
+priv fn winui_present(host: u64, p: Palette, scale: f32, live: Vec<WinUIPlacement>,
+    items: [WinUIItem], covers: [ui.Rect]) -> bool needs { WinUIHost } {
+    let lang = match p.lang { .En => 0u32, .ZhHant => 1u32, .ZhHans => 2u32 }
+    if WinUIHost.begin(host, if p.theme.dark() { 1 } else { 0 }, glass_rgb(p.accent), glass_rgb(p.ink),
+        glass_rgb(p.muted), glass_rgb(p.surface), glass_rgb(p.canvas), glass_rgb(p.tokens().sidebar),
+        glass_rgb(p.on_accent), lang, scale) == 0 { return false }
+    for r in covers {
+        if WinUIHost.block(host, r.x, r.y, r.w, r.h) == 0 { return false }
+    }
+    for control in live {
+        let item = items[control.index]
+        let kind = match item.kind { .Sidebar => 1u32, .Calendar => 2u32, .Button => 3u32, .Agenda => 4u32 }
+        let r = control.rect
+        let c = control.clip
+        let detail = winui_detail(item)
+        if WinUIHost.place(host, item.slot, kind, item.state, std.bytes.of_str(item.text),
+            std.bytes.of_str(detail), std.bytes.of_str(item.note),
+            r.x, r.y, r.w, r.h, c.x, c.y, c.w, c.h) == 0 { return false }
+    }
+    // Commit even an empty frame, retiring the last page's native children.
+    WinUIHost.end(host) != 0
+}
+
+/// Use Window.ui_scale(), not display DPI. False means the entire native
+/// batch was cleared and the caller should redraw its portable alternatives.
+pub fn WinUI.sync_scene<Msg>(mut adapter: WinUI, host: u64, scene: ui.Scene<Msg>, scale: f32,
+    p: Palette, items: [WinUIItem]) -> bool needs { WinUIHost } {
+    if !adapter.available(host) { return false }
+    let ok = match std.os.target_os() {
+        2 => winui_layout(mut adapter.live, scene.surfaces(), scene.vp(), scale, items)
+            && native_overlays(scene, scale, mut adapter.covers)
+            && winui_present(host, p, scale, adapter.live, items, adapter.covers.view_of())
+        _ => false
+    }
+    if !ok { adapter.clear() }
+    ok
+}
+
+/// Call after dracula.next or next_multi. Supply the current frame's items.
+pub fn WinUI.sync<WinId: std.Eq, Msg: std.Storable>(mut adapter: WinUI,
+    mut runner: ui.app.Runner<WinId, Msg>, id: WinId, p: Palette, items: [WinUIItem]) -> bool
+    needs { ui.WindowHost, WinUIHost } {
+    let .Some(ix) = runner.find_slot(id) else { adapter.clear(); return false }
+    let leased = runner.take_slot(ix)
+    if move leased is .Some(window) {
+        defer runner.restore_slot(ix, move window)
+        return adapter.sync_scene(window.sh.host_handle(), window.session.scene, window.sh.ui_scale(), p, items)
+    }
+    adapter.clear()
+    false
+}
+
+priv fn winui_event(live: Vec<WinUIPlacement>, raw: u64) -> Option<WinUIEvent> {
+    let slot = (raw >> 32).to_u32()
+    let value = (raw & 0xffffffffu64).to_u32()
+    for item in live {
+        if item.slot != slot { continue }
+        let valid = match item.kind {
+            .Sidebar => value < item.limit
+            .Calendar => winui_date(value) is .Some(_)
+            .Button | .Agenda => value == 1 && item.limit == 1
+        }
+        if valid { return .Some(WinUIEvent { slot, value }) }
+    }
+    .None
+}
+
+/// Ignore malformed messages and clicks for disabled, retired or clipped controls.
+pub fn WinUI.pop(adapter: WinUI) -> Option<WinUIEvent> needs { WinUIHost } {
+    if !adapter.ready { return .None }
+    match std.os.target_os() {
+        2 => for _ in 0..64 {
+            let raw = WinUIHost.pop(adapter.host)
+            if raw == 0 { break }
+            if winui_event(adapter.live, raw) is .Some(event) { return .Some(event) }
+        }
+        _ => {}
+    }
+    .None
+}

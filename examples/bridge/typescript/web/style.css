@@ -2,7 +2,7 @@ body {
   margin: 0;
   color: var(--foreground);
   background: var(--background);
-  font: 14px/1.4 var(--font-sans);
+  font: var(--type-body);
 }
 main {
   display: flex;
@@ -16,8 +16,7 @@ main {
 output {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
-  font-size: 16px;
+  font: var(--type-heading);
   font-variant-numeric: tabular-nums;
 }
 button {
@@ -31,9 +30,7 @@ button {
   background: var(--fill-hover);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
-  font-size: inherit;
-  line-height: inherit;
-  font-weight: 500;
+  font: var(--type-label);
   cursor: pointer;
   transition: background var(--duration-quick) var(--ease-ash), transform var(--duration-instant) var(--ease-ash);
 }

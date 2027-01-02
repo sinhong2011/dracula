@@ -15,6 +15,7 @@
 - [串流呈現生成式介面](https://sinhong2011.github.io/dracula/guide/zh-hant/genui.md): 在同一則回覆中，依序顯示文字、HTML 圖表和原生按鈕。
 - [檢查介面變更](https://sinhong2011.github.io/dracula/guide/zh-hant/ui-review.md): 檢查一般與減少動態效果兩種模式下的退場動畫，再用離線報告比對修改前後的畫面。
 - [應用案例](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase.md): 看看兩款桌面應用程式如何把 Dracula 接進既有的原生程式。
+- [Daybook 的原生介面](https://sinhong2011.github.io/dracula/guide/zh-hant/daybook.md): 在 Blood 行程表中混用 WinUI 3 控制項或 macOS Liquid Glass，實測選單蓋住原生按鈕時如何處理點擊與焦點。
 
 ## 控制項
 
@@ -88,3 +89,22 @@
 - [面板](https://sinhong2011.github.io/dracula/guide/zh-hant/components/pane.md): 重播內容面板向上滑動並淡入的效果。
 - [彈出視窗](https://sinhong2011.github.io/dracula/guide/zh-hant/components/popup.md): 重播彈出視窗從上方滑入的效果。
 - [控制項](https://sinhong2011.github.io/dracula/guide/zh-hant/components/control.md): 切換同一控制項的顏色與圓角半徑。
+
+## 對話
+
+- [對話氣泡](https://sinhong2011.github.io/dracula/guide/zh-hant/components/chat-bubble.md): 比較送出的訊息和回覆。
+- [活動記錄](https://sinhong2011.github.io/dracula/guide/zh-hant/components/activity-log.md): 展開摘要查看讀取過的檔案。
+- [任務清單](https://sinhong2011.github.io/dracula/guide/zh-hant/components/task-list.md): 推進流程並查看完成數量。
+- [核准卡](https://sinhong2011.github.io/dracula/guide/zh-hant/components/approval-card.md): 檢視逐行差異，決定是否允許修改。
+- [提問卡](https://sinhong2011.github.io/dracula/guide/zh-hant/components/question-card.md): 使用滑鼠或方向鍵選擇答案。
+- [訊息輸入列](https://sinhong2011.github.io/dracula/guide/zh-hant/components/composer.md): 撰寫回覆並在預覽內送出。
+- [指令列](https://sinhong2011.github.io/dracula/guide/zh-hant/components/command-bar.md): 篩選指令並執行本機操作。
+
+## 行程規劃
+
+- [週進度列](https://sinhong2011.github.io/dracula/guide/zh-hant/components/week-strip.md): 選擇日期並比較一週的進度環。
+- [月曆](https://sinhong2011.github.io/dracula/guide/zh-hant/components/calendar.md): 切換月份並比較每日工作量。
+- [任務列](https://sinhong2011.github.io/dracula/guide/zh-hant/components/task-row.md): 將任務標為完成或重新開啟。
+- [行程列](https://sinhong2011.github.io/dracula/guide/zh-hant/components/agenda-row.md): 查看行程並標為完成。
+- [時長選擇器](https://sinhong2011.github.io/dracula/guide/zh-hant/components/duration-picker.md): 選擇任務所需時間。
+- [用量環](https://sinhong2011.github.io/dracula/guide/zh-hant/components/usage-ring.md): 比較兩項資源的用量變化。

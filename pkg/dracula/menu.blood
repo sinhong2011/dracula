@@ -88,9 +88,11 @@ pub fn menu<Msg>(
                     let id = "row-${i}"
                     let active = i == selected
                     let ink = if active { p.accent } else { p.ink }
-                    let bg = if active { ui.Color.over_srgb(p.surface, p.accent, 0.11) } else { p.surface }
+                    // The panel owns the opaque fill. A solid row would paint
+                    // over the previous item's keyboard focus outline.
+                    let bg = if active { p.accent.with_alpha(0.11) } else { ui.Color.clear() }
                     let row = hover_style(mut v, id, ui.Style {
-                        bg: .Some(bg), hover_bg: .Some(ui.Color.over_srgb(bg, ink, 0.07))
+                        bg: .Some(bg), hover_bg: .Some(ink.with_alpha(if active { 0.18 } else { 0.07 }))
                         radius: 7.0, focus_for: panel.child(id)
                     })
                     v.row(id, ui.Box { style: row, h: .Fixed(36.0), align: .Center, gap: 8.0, pad: ui.Insets.xy(10.0, 0.0) }) { mut v =>

@@ -1,0 +1,39 @@
+namespace dracula
+
+test "type tokens preserve exact line boxes and weight across measurement and drawing" {
+    for (role, size, pitch, weight) in [
+        (TextRole.Title, 26.0f32, 32.0f32, 600u32)
+        (TextRole.Heading, 17.0f32, 24.0f32, 600u32)
+        (TextRole.Body, 14.0f32, 21.0f32, 400u32)
+        (TextRole.Label, 13.0f32, 18.0f32, 500u32)
+        (TextRole.Caption, 12.0f32, 16.0f32, 400u32)
+    ] {
+        let font = role.font()
+        assert role.token().weight.value() == weight
+        assert font.effective_pt() == size && font.line_height == pitch
+        assert font.block_height(17.0, 2) == 2.0 * pitch
+        assert role.weighted(.Semibold).face == ui.FACE_SEMIBOLD
+        assert role.mono().face == ui.FACE_MONO && role.mono().line_height == pitch
+        assert role.scaled(1.5).size_pt == size * 1.5
+        assert role.scaled(1.5).line_height == pitch * 1.5
+        assert role.scaled(0.0) == font
+        for lang in [Locale.En, Locale.ZhHant, Locale.ZhHans] {
+            let localized = Theme.Light.palette(lang).text_font(font, "行程 10:45")
+            assert localized.effective_pt() == size && localized.line_height == pitch
+        }
+    }
+    assert TextRole.Muted.font() == TextRole.Body.font()
+}
+
+test "text emphasis respects custom foreground colors on every surface" {
+    assert TextTone.Secondary.opacity() == 0.72
+    for theme in [Theme.Light, Theme.Dark, Theme.DarculaLight, Theme.Darcula] {
+        let p = theme.palette()
+        assert p.text_ink(.Primary) == p.ink
+        assert p.text_ink(.Secondary) == p.muted
+        assert p.text_ink(.Tertiary) == p.ink.scale_alpha(0.55)
+        assert p.text_ink(.Disabled) == p.ink.scale_alpha(0.38)
+        let local = Palette { ink: p.accent, muted: p.warning, ..p }
+        assert local.text_ink(.Primary) == p.accent && local.text_ink(.Secondary) == p.warning
+    }
+}

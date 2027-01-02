@@ -23,10 +23,15 @@ GROUPS = {
                "heatmap", "gauge", "breakdown-chart"],
     "feedback": ["notice", "banner", "toast", "dialog", "tooltip", "loading-button", "spinner", "skeleton", "progress-tracker"],
     "motion": ["navigation", "pane", "popup", "control"],
+    "conversation": ["chat-bubble", "activity-log", "task-list", "approval-card", "question-card", "composer", "command-bar"],
+    "planner": ["week-strip", "calendar", "task-row", "agenda-row", "duration-picker", "usage-ring"],
 }
 # Add slugs here only while a component is newer than the published kit.
-MAIN_ONLY = set()
+MAIN_ONLY = set(GROUPS["conversation"] + GROUPS["planner"])
 SEARCH_ALIASES = {
+    "approval-card": ["DiffLine", "patch", "diff", "核准", "批准"],
+    "calendar": ["dracula.calendar_compact", "month", "月曆", "月历"],
+    "command-bar": ["command palette", "命令面板", "指令面板"],
     "data-grid": ["dracula.table", "datagrid", "data table", "資料網格", "数据网格"],
     "advanced-grid": ["dracula.update_grid", "GridModel", "GridSpec", "virtualized table", "editable table", "frozen columns",
                       "advanced_grid_with", "sticky sections", "row heights", "move rows", "自訂儲存格", "自定义单元格",
@@ -748,6 +753,125 @@ ENTRIES = [
 ]
 
 
+# The native Daybook example composes several controls per page. Keep the
+# smaller snippets in select_example order, after the original gallery IDs.
+THEME_PALETTE = ("Theme palette from a.theme().palette(lang).",
+                 "透過 a.theme().palette(lang) 取得色盤。", "通过 a.theme().palette(lang) 获取调色板。")
+DATE = ("Date to select and display.", "目前選取的日期。", "当前选中的日期。")
+PICK_DATE = ("Store pick.date and call pick.focus(mut cmds) in update.",
+             "在 update 儲存 pick.date 並呼叫 pick.focus(mut cmds)。", "在 update 保存 pick.date 并调用 pick.focus(mut cmds)。")
+TOGGLE = ("Message for toggling completion.", "切換完成狀態的訊息。", "切换完成状态的消息。")
+PLACEHOLDER = ("Placeholder and accessible name.", "提示文字與無障礙名稱。", "提示文字与无障碍名称。")
+DAYBOOK = [
+    ("chat-bubble", "conversation", ("Chat bubble", "對話氣泡", "对话气泡"),
+     ("Compare a sent message with the reply.", "比較送出的訊息和回覆。", "比较发出的消息和回复。"),
+     ("Use one stable key per message, including while text streams in.",
+      "串流更新文字時也要保留每則訊息的鍵。", "流式更新文字时也要保留每条消息的键。"),
+     'dracula.chat_bubble(mut v, p, "ask", "When are we free?", .User, width)\n'
+     'dracula.chat_bubble(mut v, p, "reply", "Thursday after lunch.", .Assistant, width)',
+     {"text": ("Message text.", "訊息內容。", "消息内容。"),
+      "side": ("Use .User or .Assistant.", "可選 .User 或 .Assistant。", "可选 .User 或 .Assistant。"),
+      "width": ("Available column width in points.", "內容欄可用寬度，單位為點。", "内容栏可用宽度，单位为点。")}),
+    ("activity-log", "conversation", ("Activity log", "活動記錄", "活动记录"),
+     ("Open the summary to see which files were read.", "展開摘要查看讀取過的檔案。", "展开摘要查看读取过的文件。"),
+     ("Toggle s.details on .Details. Keep each turn’s disclosure state separate.",
+      "收到 .Details 時切換 s.details，每輪對話各自記錄展開狀態。", "收到 .Details 时切换 s.details，每轮对话单独记录展开状态。"),
+     'dracula.activity_log(mut v, p, "log", "Read 2 files",\n'
+     '    ["src/calendar.ts", "src/calendar.test.ts"], s.details, .Details)',
+     {"summary": ("Disclosure label.", "展開按鈕標籤。", "展开按钮标签。"),
+      "steps": ("Steps in display order.", "依序顯示的步驟。", "按顺序显示的步骤。"),
+      "open": ("Whether details are visible.", "是否顯示詳細資料。", "是否显示详情。"),
+      "toggle": ("Message sent on activation.", "切換時送出的訊息。", "切换时发出的消息。")}),
+    ("task-list", "conversation", ("Task list", "任務清單", "任务列表"),
+     ("Advance the workflow and watch the completed count.", "推進流程並查看完成數量。", "推进流程并查看完成数量。"),
+     ("Update each ChatTask as work progresses. Only .Done counts toward completion.",
+      "隨進度更新 ChatTask，只有 .Done 計入完成數。", "随进度更新 ChatTask，只有 .Done 计入完成数。"),
+     'dracula.task_list(mut v, p, "tasks", [\n'
+     '    dracula.ChatTask { label: "Read the brief", state: .Done },\n'
+     '    dracula.ChatTask { label: "Draft the notes", state: .Running },\n'
+     '    dracula.ChatTask { label: "Check the dates" }\n])',
+     {"tasks": ("Tasks with .Pending, .Running, .Done or .Failed state.",
+                "任務狀態為 .Pending、.Running、.Done 或 .Failed。", "任务状态为 .Pending、.Running、.Done 或 .Failed。")}),
+    ("approval-card", "conversation", ("Approval card", "核准卡", "审批卡"),
+     ("Review a line change and decide whether to allow it.", "檢視逐行差異，決定是否允許修改。", "查看逐行差异，决定是否允许修改。"),
+     ("The preview only records a decision. Validate the pending change in your app before applying it.",
+      "預覽只記錄決定。套用前請在應用程式驗證待處理的變更。", "预览仅记录决定。应用前请在应用中验证待处理的更改。"),
+     'dracula.approval_card(mut v, p, "edit", "Apply this edit?", "src/theme.ts", [\n'
+     '    dracula.DiffLine { kind: .Removed, number: 9, text: "radius = 8" },\n'
+     '    dracula.DiffLine { kind: .Added, number: 9, text: "radius = 12" }\n'
+     ']) { answer => .Decide(answer) }',
+     {"title": ("Prompt to review.", "核准提示。", "审批提示。"),
+      "file": ("Display path.", "顯示的路徑。", "显示的路径。"),
+      "lines": ("Context, added and removed lines.", "前後文、新增和刪除的行。", "上下文、新增和删除的行。"),
+      "decide": ("Map .Reject or .AllowOnce to a message.", "將 .Reject 或 .AllowOnce 轉為訊息。", "将 .Reject 或 .AllowOnce 转为消息。")}),
+    ("question-card", "conversation", ("Question card", "提問卡", "提问卡"),
+     ("Pick one answer with the mouse or arrow keys.", "使用滑鼠或方向鍵選擇答案。", "使用鼠标或方向键选择答案。"),
+     ("Store .Some(pick.index) and call pick.focus(mut cmds) in update.",
+      "在 update 儲存 .Some(pick.index) 並呼叫 pick.focus(mut cmds)。", "在 update 保存 .Some(pick.index) 并调用 pick.focus(mut cmds)。"),
+     'dracula.question_card(mut v, p, "where", "Where should I save it?",\n'
+     '    ["This device", "Shared folder"], s.choice) { pick => .Choose(pick) }',
+     {"question": ("Question above the answers.", "選項上方的問題。", "选项上方的问题。"),
+      "answers": ("Options in display order.", "依序顯示的選項。", "按顺序显示的选项。"),
+      "selected": ("Zero-based index or .None.", "從零起算的索引或 .None。", "从零开始的索引或 .None。"),
+      "pick": ("Map RadioPick to a message.", "將 RadioPick 轉為訊息。", "将 RadioPick 转为消息。")}),
+    ("composer", "command_bar", ("Message composer", "訊息輸入列", "消息输入栏"),
+     ("Write a reply and send it within this preview.", "撰寫回覆並在預覽內送出。", "撰写回复并在预览中发送。"),
+     ("Apply .Edit to the draft. On .Send, copy the text before clearing it.",
+      "將 .Edit 套用至草稿。收到 .Send 時先複製文字，再清空草稿。", "将 .Edit 应用于草稿。收到 .Send 时先复制文字，再清空草稿。"),
+     'dracula.composer(mut v, p, "reply", "Write a reply", s.draft) { move e => .Compose(move e) }',
+     {"hint": PLACEHOLDER, "draft": ("Editable text state.", "文字編輯狀態。", "文字编辑状态。"),
+      "send": ("Map ComposerEvent to a message.", "將 ComposerEvent 轉為訊息。", "将 ComposerEvent 转为消息。")}),
+    ("command-bar", "command_bar", ("Command bar", "指令列", "命令栏"),
+     ("Filter commands and run a local action.", "篩選指令並執行本機操作。", "筛选命令并执行本地操作。"),
+     ("Handle .Run and .Dismiss in update. Pass other events to CommandBar.apply.",
+      "在 update 處理 .Run 和 .Dismiss，其他事件交給 CommandBar.apply。", "在 update 处理 .Run 和 .Dismiss，其他事件交给 CommandBar.apply。"),
+     'dracula.command_bar(mut v, p, "search", "Find a command", s.commands, [\n'
+     '    dracula.CommandItem { id: 1, title: "Files", icon: .Document },\n'
+     '    dracula.CommandItem { id: 2, title: "Settings", icon: .Gear }\n'
+     ']) { move e => .Command(move e) }',
+     {"hint": PLACEHOLDER, "bar": ("Query and active result.", "查詢與目前結果。", "查询和当前结果。"),
+      "items": ("Commands with stable IDs.", "具有固定 ID 的指令。", "具有固定 ID 的命令。"),
+      "send": ("Map CommandEvent to a message.", "將 CommandEvent 轉為訊息。", "将 CommandEvent 转为消息。")}),
+    ("week-strip", "planner", ("Week strip", "週進度列", "周进度栏"),
+     ("Choose a day and compare seven progress rings.", "選擇日期並比較一週的進度環。", "选择日期并比较一周的进度环。"),
+     ("Supply new progress values when the selected week changes.", "切換週次後更新進度值。", "切换周次后更新进度值。"),
+     'dracula.week_strip(mut v, p, "week", s.date,\n'
+     '    [0.9, 1.0, 0.35, 0.5, 0.2, 0.0, 0.0]) { pick => .Date(pick) }',
+     {"selected": DATE, "progress": ("Monday to Sunday, each from 0 to 1.", "週一至週日，每日為 0 到 1。", "周一至周日，每日为 0 到 1。"), "pick": PICK_DATE}),
+    ("calendar", "planner", ("Calendar", "月曆", "月历"),
+     ("Browse months and compare the workload by day.", "切換月份並比較每日工作量。", "切换月份并比较每日工作量。"),
+     ("Use dracula.calendar_compact with the same arguments in a short pane.",
+      "較矮的面板可改用參數相同的 dracula.calendar_compact。", "较矮的面板可改用参数相同的 dracula.calendar_compact。"),
+     'dracula.calendar(mut v, p, "month", s.date, [0.2, 0.8, 0.4]) { pick => .Date(pick) }',
+     {"selected": DATE, "levels": ("Load from 0 to 1 starting at day one.", "從每月一日起的工作量，範圍 0 到 1。", "从每月一日开始的工作量，范围 0 到 1。"), "pick": PICK_DATE}),
+    ("task-row", "planner_tasks", ("Task row", "任務列", "任务行"),
+     ("Check off a task or reopen it.", "將任務標為完成或重新開啟。", "将任务标为完成或重新打开。"),
+     ("Use a distinct key and message for each task.", "每項任務使用不同的鍵和訊息。", "每项任务使用不同的键和消息。"),
+     'dracula.task_row(mut v, p, "draft", "Draft the intro", s.done[0], .Task(0))',
+     {"title": ("Task description.", "任務內容。", "任务内容。"), "done": ("Current completion state.", "目前完成狀態。", "当前完成状态。"), "msg": TOGGLE}),
+    ("agenda-row", "planner_tasks", ("Agenda row", "行程列", "日程行"),
+     ("Review an appointment and mark it complete.", "查看行程並標為完成。", "查看日程并标为完成。"),
+     ("Format time and detail for the user’s locale.", "依使用者語言設定時間和詳細資料格式。", "按用户语言设置时间和详情格式。"),
+     'dracula.agenda_row(mut v, p, "review", dracula.AgendaItem {\n'
+     '    time: "13:00", title: "Design review", detail: "30 min", done: s.done[1]\n}, .Task(1))',
+     {"item": ("Time, title, detail and completion.", "時間、標題、說明與完成狀態。", "时间、标题、说明与完成状态。"), "msg": TOGGLE}),
+    ("duration-picker", "planner_tasks", ("Duration picker", "時長選擇器", "时长选择器"),
+     ("Choose how long to reserve for a task.", "選擇任務所需時間。", "选择任务所需时间。"),
+     ("Store the selected minutes in update.", "在 update 儲存所選分鐘數。", "在 update 保存所选分钟数。"),
+     'dracula.duration_picker(mut v, p, "length", [15, 30, 60], s.minutes) { n => .Duration(n) }',
+     {"minutes": ("Positive minute values.", "大於零的分鐘數。", "大于零的分钟数。"),
+      "selected": ("Selected duration in minutes.", "所選時長，單位為分鐘。", "所选时长，单位为分钟。"),
+      "pick": ("Map minutes to a message.", "將分鐘數轉為訊息。", "将分钟数转为消息。")}),
+    ("usage-ring", "planner_tasks", ("Usage ring", "用量環", "用量环"),
+     ("Compare two resources as their usage changes.", "比較兩項資源的用量變化。", "比较两项资源的用量变化。"),
+     ("Use a short resource name in the center of the ring.", "環形中央使用簡短的資源名稱。", "环形中央使用简短的资源名称。"),
+     'dracula.usage_ring(mut v, p, "cpu", "CPU", 0.62, p.warning)',
+     {"label": ("Resource name.", "資源名稱。", "资源名称。"),
+      "ratio": ("Usage from 0 to 1.", "用量範圍為 0 到 1。", "用量范围为 0 到 1。"),
+      "ink": ("Ring color.", "進度環顏色。", "进度环颜色。")}),
+]
+
+
 def match_arms(filename, function, expression, *, partial=False):
     """Read the cases of one gallery match, preserving Blood's multiline raw strings."""
     text = (GALLERY / filename).read_text(encoding="utf-8")
@@ -782,10 +906,17 @@ def catalog():
     # A missing web override reuses a single-item arm from the desktop inspector.
     string = r'"(?:[^"\\]|\\.)*"'
     hints = match_arms("inspector.blood", "hint", rf"dracula\.tr\(lang,\s*({string},\s*{string},\s*{string})\)", partial=True)
-    for item, slug, module, function, summary, hint, descriptions in ENTRIES:
+    names = {item: json.loads("[" + values + "]") for item, values in labels.items()}
+    entries = ENTRIES.copy()
+    for slug, module, name, summary, hint, code, descriptions in DAYBOOK:
+        names[slug] = name
+        snippets[slug] = code
+        entries.append((slug, slug, module, slug.replace("-", "_"), summary, hint,
+                        {"p": THEME_PALETTE, **descriptions}))
+    for item, slug, module, function, summary, hint, descriptions in entries:
         if hint is None:
             hint = json.loads("[" + hints[item] + "]")
-        name = json.loads("[" + labels[item] + "]")
+        name = names[item]
         source = f"pkg/dracula/{module}.blood"
         types, line, signature = declaration(source, function)
         docs = {**COMMON, **descriptions}
@@ -825,6 +956,11 @@ def reference(item, lang=0, standalone=True):
     if item["id"] == "toast":
         context = tr("Call this method in `update` on the mutable app.",
                      "在 `update` 中透過可變的 app 呼叫此方法。", "在 `update` 中通过可变的 app 调用此方法。")
+    elif item["mainOnly"]:
+        context = tr(
+            "In `draw`, `s` is the Daybook model. Handle each message in `update`.",
+            "在 `draw` 中，`s` 代表 Daybook 模型。請在 `update` 處理訊息。",
+            "在 `draw` 中，`s` 代表 Daybook 模型。请在 `update` 中处理消息。")
     elif standalone:
         context = tr(
             "This is a `draw` excerpt. Use `v` for the view, `p = dracula.palette(app.dark)` for colors "
@@ -839,7 +975,7 @@ def reference(item, lang=0, standalone=True):
                 f"Use the [source package]({adopt}) for this example. The {RELEASE} downloads do not include it.",
                 f"此範例需使用[原始碼套件]({adopt})，{RELEASE} 下載版尚未收錄。",
                 f"此示例需要使用[源码包]({adopt})，{RELEASE} 下载版尚未收录。")
-            install += f"\n\n```sh\ngit clone {REPO}.git\ncd dracula/cli\nblood build dracula_cli.main --release --frozen -o ../dracula\ncd ..\n./dracula gallery\n```"
+            install += f"\n\n```sh\ngit clone {REPO}.git\ncd dracula\nblood run daybook.main\n```"
         else:
             package = f"{REPO}/blob/main/docs/package.md"
             install = tr(
@@ -878,7 +1014,8 @@ def reference(item, lang=0, standalone=True):
         web = tr("WASM example", "WASM 範例", "WASM 示例")
         all_items = tr("All components", "全部元件", "全部组件")
         index = "llms.txt" if not lang else f"llms.{LOCALES[lang]}.txt"
-        result += (f"\n[{desktop}]({REPO}/blob/main/examples/gallery/main.blood) · "
+        example = "daybook" if item["mainOnly"] else "gallery"
+        result += (f"\n[{desktop}]({REPO}/blob/main/examples/{example}/main.blood) · "
                    f"[{web}]({REPO}/tree/main/web/gallery/app) · [{all_items}]({SITE}{index})\n")
     return result
 
@@ -897,6 +1034,7 @@ def chinese_index(by_id, lang):
         "display": ("內容展示", "内容展示"), "navigation": ("導覽", "导航"),
         "charts": ("圖表與進度", "图表与进度"), "feedback": ("提示與回饋", "提示与反馈"),
         "motion": ("動效", "动效"),
+        "conversation": ("對話", "对话"), "planner": ("行程規劃", "日程规划"),
     }
     guide = "安裝與開發" if hant else "安装与开发"
     replies = "對話中的生成式介面" if hant else "对话中的生成式界面"
@@ -915,10 +1053,20 @@ def chinese_index(by_id, lang):
              f"[{services} (EN)]({SITE}services.md) · [WebView (EN)]({SITE}bridge.md)", "",
              f"[{extensions} (EN)]({SITE}extensions.md)", "",
              f"[{embedding} (EN)]({SITE}embedding.md) · [Linux x64 (EN)]({SITE}linux.md)", "",
-             f"[{'系統字型' if hant else '系统字体'} (EN)]({SITE}system-fonts.md)", "",
+             f"[{'主題' if hant else '主题'} (EN)]({SITE}themes.md) · "
+             f"[{'對話' if hant else '对话'} (EN)]({SITE}conversation.md) · "
+             f"[{groups['planner'][lang-1]} (EN)]({SITE}planner.md)", "",
+             f"[AppKit {'玻璃材質' if hant else '玻璃材质'} (EN)]({SITE}native-glass.md) · "
+             f"[{'原生工具列與 Blood 浮層' if hant else '原生工具栏与 Blood 浮层'} (EN)]({SITE}native-glass.md#blood-overlays-and-the-appkit-toolbar)", "",
+             f"[WinUI 3 {'原生控制項' if hant else '原生控件'} (EN)]({SITE}native-winui.md) · "
+             f"[{'浮層點擊與焦點' if hant else '浮层点击与焦点'} (EN)]({SITE}native-winui.md#overlay-input-and-focus) · "
+             f"[{'建置' if hant else '构建'} ABI 2 (EN)]({REPO}/blob/main/sdk/winui/BUILD.md)", "",
+             f"[{'系統字型' if hant else '系统字体'} (EN)]({SITE}system-fonts.md) · "
+             f"[排版 (EN)]({SITE}typography.md)", "",
              f"[{updates} (EN)]({SITE}updates.md)", "",
              f"[{installers} (EN)]({SITE}signing.md)", "",
              f"[{review} (EN)]({SITE}ui-review.md)", "",
+             f"[Daybook · WinUI 3 · Liquid Glass]({SITE}guide/{LOCALES[lang].lower()}/daybook.md) · "
              f"[MimoTrip · AshlarDisplay]({SITE}guide/{LOCALES[lang].lower()}/showcase.md)", ""]
     for group, slugs in GROUPS.items():
         lines.extend([f"## {groups[group][lang-1]}", ""])
@@ -946,7 +1094,7 @@ def outputs():
              "The TypeScript template also needs Node.js 20+ and esbuild.")
     availability = f"{len(items) - len(MAIN_ONLY)} gallery examples ship in {RELEASE}."
     if MAIN_ONLY:
-        availability += " For examples marked `main only`, use the source package from the repository."
+        availability += f" Run `blood run daybook.main` in the repository to try the {len(MAIN_ONLY)} unreleased examples marked `main only`."
     index = [f"""# Dracula
 
 > {intro}
@@ -956,11 +1104,18 @@ def outputs():
 ## Getting started
 
 - [Documentation index]({SITE}guide/llms.txt) — guides and component pages, also available as [one Markdown file]({SITE}guide/llms-full.txt).
+- [Daybook]({SITE}guide/daybook.md) — mix WinUI 3 or Liquid Glass with Blood UI and test overlays on both platforms.
 - [App showcase]({SITE}guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
 - [Trusted WebView]({SITE}bridge.md) — native calls, events, streaming, generated bindings and live refresh.
 - [TypeScript frontend]({SITE}typescript.md) — bundle typed calls, JSX, styles and local packages in the native window.
 - [Advanced grid]({SITE}advanced-grid.md) — render custom cells, pin section headings, move rows and save column layouts.
+- [Themes and Daybook]({SITE}themes.md) — match native and WebUI tokens, switch between Light, Dark and Darcula, and add a searchable command bar.
+- [Typography]({SITE}typography.md) — use five type roles across Blood, WebUI, Liquid Glass and WinUI 3.
+- [Native glass]({SITE}native-glass.md) — mix AppKit glass behind Blood panels, buttons and cards. [Use Blood overlays with the native toolbar]({SITE}native-glass.md#blood-overlays-and-the-appkit-toolbar).
+- [WinUI 3 islands]({SITE}native-winui.md) — add native navigation, calendars, buttons and agenda rows on Windows 11 x64. [Build the ABI 2 adapter]({REPO}/blob/main/sdk/winui/BUILD.md) and try [overlay input and focus]({SITE}native-winui.md#overlay-input-and-focus) in Daybook.
+- [Conversation]({SITE}conversation.md) — messages, activity, task progress, choices and edit approval.
+- [Planner]({SITE}planner.md) — date selection, agenda rows, durations and usage rings.
 - [SQLite]({SITE}sqlite.md) — create a notes app, bind query parameters, roll back transactions and grant named WebView operations.
 - [Service plugins]({SITE}services.md) — file monitoring, tray integration and WebView permissions.
 - [Linux x64]({SITE}linux.md) — build from source, package an app and create a Debian installer.
@@ -991,6 +1146,9 @@ def outputs():
     native = (GALLERY / "main.blood").read_text(encoding="utf-8")
     model_end = native.index("\n}", native.index("enum Msg {")) + 2
     model = native[native.index("struct Model {"):model_end]
+    daybook = (ROOT / "examples/daybook/main.blood").read_text(encoding="utf-8")
+    daybook_end = daybook.index("\n}", daybook.index("enum Msg {")) + 2
+    daybook_model = daybook[daybook.index("@derive(Copy, Eq)\nenum Page"):daybook_end]
     full = [f"""# Dracula
 
 {intro}
@@ -1114,14 +1272,38 @@ playback or Off to jump directly to the final state.
 
 ## Component reference
 
-Each signature comes from the Blood package on `main`. The snippets are excerpts from the
-[desktop gallery]({REPO}/blob/main/examples/gallery/main.blood). In `draw`, `v` is the view,
+Each signature comes from the Blood package on `main`. The snippets use the
+[desktop gallery]({REPO}/blob/main/examples/gallery/main.blood) or the unreleased
+[Daybook example]({REPO}/blob/main/examples/daybook/main.blood). In `draw`, `v` is the view,
 `p = dracula.palette(app.dark)` supplies the colors and `s` is your model. Adapt the fields
 and `Msg` variants below to your app. Handle each message in `update`. The gallery uses
 `Item` to select the example in the inspector.
 
 ```blood
 {model}
+```
+
+The Conversation and Planner groups use the Daybook model below. Supply the localized
+palette with `a.theme().palette(s.lang)`. Choose `.Light` or `.Dark` for neutral surfaces
+and `.Darcula` or `.DarculaLight` for the original palette. Use [theme tokens]({SITE}themes.md)
+to match WebUI and Blood colors. See [native glass]({SITE}native-glass.md)
+for GlassLayers, glass_panel and glass_button. With the optional [AppKit toolbar]({SITE}native-glass.md#blood-overlays-and-the-appkit-toolbar),
+sync the glass layers first, then call `bar.sync_window(mut runner, ui.app.MAIN)` and
+`bar.pop(host)`. Keep a full-window stack unpadded so menu and dialog backdrops reach the edges.
+The bar stays between the page and overlay views. Only overlay hits intercept clicks.
+Fully blocked buttons release focus and ignore direct AppKit actions.
+On Windows 11 x64, [WinUI 3 islands]({SITE}native-winui.md) pair `winui_slot` with `WinUIItem`.
+Build the Blood app and [ABI 2 adapter]({REPO}/blob/main/sdk/winui/BUILD.md) together. Use Blood
+controls if the adapter is missing, incompatible or fails to sync. Keep `WinUI.sync` running
+after layout while [overlays]({SITE}native-winui.md#overlay-input-and-focus) are open. The stack
+sets the scope of a menu or dialog. Partial overlaps intercept only covered points. Fully
+blocked islands give focus back to Blood. Passive tooltips pass input through. Route `pop()`
+events to the model and restore the Blood trigger's focus when closing an overlay.
+Choose Title, Heading, Body, Label or Caption for text. See [typography]({SITE}typography.md)
+for TextTone, the matching WebUI variables and the WinUI 3 resource dictionary.
+
+```blood
+{daybook_model}
 ```
 
 See the [JSON catalog]({SITE}gallery/catalog.json) for localized names, hints and parameter descriptions.

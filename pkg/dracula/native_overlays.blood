@@ -1,0 +1,37 @@
+namespace dracula
+
+priv fn native_scaled(r: ui.Rect, scale: f32) -> ui.Rect {
+    ui.Rect.new(r.x * scale, r.y * scale, r.w * scale, r.h * scale)
+}
+
+// Project the same clipped, presented overlay hits Blood uses for input.
+// A dismiss backdrop covers its entire stack, including the transparent
+// area outside a menu. Paint-only overlays (e.g. tooltips) have no hits.
+priv fn native_overlays<Msg>(scene: ui.Scene<Msg>, scale: f32, mut covers: Vec<ui.Rect>) -> bool {
+    covers.clear()
+    if !std.f32.is_finite(scale) || scale <= 0.0 { return false }
+    if !scene.slab.v.decl.has_overlay { return true }
+    let vp = scene.vp()
+    if vp.w <= 0.0 || vp.h <= 0.0 { return true }
+    let viewport = ui.Rect.new(0.0, 0.0, vp.w, vp.h)
+    // Read the committed input projection. The accessibility projection
+    // can also contain disabled controls and is not a pointer hit map.
+    for hit in scene.slab.out.hits {
+        if !hit.overlay { continue }
+        let cut = ui.engine.clip_to(viewport, hit.at)
+        if cut.w <= 0.0 || cut.h <= 0.0 { continue }
+        let rect = native_scaled(cut, scale)
+        if !ui.engine.finite_rect(rect) { return false }
+        if ui.engine.same_rect_bits(cut, viewport) {
+            covers.clear()
+            covers.push(rect)
+            break
+        }
+        let covered = for prev in covers {
+            if prev.x <= rect.x && prev.y <= rect.y && prev.x + prev.w >= rect.x + rect.w &&
+                prev.y + prev.h >= rect.y + rect.h { break true }
+        } else { false }
+        if !covered { covers.push(rect) }
+    }
+    true
+}

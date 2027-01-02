@@ -1,0 +1,152 @@
+/// Repository policy for framework and demo code. The compiler handles
+/// syntax, so this pass only needs to recognize a few token sequences.
+namespace dracula_cli
+
+@derive(Copy)
+priv struct TypeCursor {
+    at: u64 = 0
+    line: u64 = 1
+}
+
+// Work on a copy of the cursor for lookahead. Comments count as whitespace,
+// while strings and character literals form a boundary between identifiers.
+priv fn TypeCursor.next(mut c: TypeCursor, s: str) -> str {
+    while c.at < s.len() {
+        let start = c.at
+        let ch = s.byte(start)
+        c.at += 1
+        if ch <= 32 {
+            if ch == '\n' { c.line += 1 }
+            continue
+        }
+        if ch == '/' && c.at < s.len() && s.byte(c.at) == '/' {
+            while c.at < s.len() && s.byte(c.at) != '\n' { c.at += 1 }
+            continue
+        }
+        if ch == '/' && c.at < s.len() && s.byte(c.at) == '*' {
+            c.at += 1
+            while c.at < s.len() {
+                let b = s.byte(c.at)
+                c.at += 1
+                if b == '\n' { c.line += 1 }
+                if b == '*' && c.at < s.len() && s.byte(c.at) == '/' { c.at += 1; break }
+            }
+            continue
+        }
+        // Blood raw strings can contain unescaped quotes and source snippets.
+        if ch == 'r' && c.at < s.len() && s.byte(c.at) == '#' {
+            let hashes = 0u64
+            while c.at < s.len() && s.byte(c.at) == '#' { c.at += 1; hashes += 1 }
+            if c.at < s.len() && s.byte(c.at) == '"' {
+                c.at += 1
+                while c.at < s.len() {
+                    let b = s.byte(c.at)
+                    c.at += 1
+                    if b == '\n' { c.line += 1 }
+                    if b != '"' { continue }
+                    let n = 0u64
+                    while n < hashes && c.at < s.len() && s.byte(c.at) == '#' { c.at += 1; n += 1 }
+                    if n == hashes { break }
+                }
+                return "#"
+            }
+        }
+        if ch == '"' || ch == 39 {
+            while c.at < s.len() {
+                let b = s.byte(c.at)
+                c.at += 1
+                if b == ch { break }
+                if b == '\\' && c.at < s.len() { c.at += 1 }
+                if s.byte(c.at - 1) == '\n' { c.line += 1 }
+            }
+            return "#"
+        }
+        if std.text.is_ascii_alnum(ch) || ch == '_' || ch >= 128 {
+            while c.at < s.len() {
+                let b = s.byte(c.at)
+                if !std.text.is_ascii_alnum(b) && b != '_' && b < 128 { break }
+                c.at += 1
+            }
+        }
+        return s[start..c.at].clone()
+    }
+    ""
+}
+
+priv fn TypeCursor.number(mut c: TypeCursor, s: str) -> bool {
+    let token = c.next(s)
+    if token == "-" || token == "+" { token = c.next(s) }
+    if token == "." { token = c.next(s) }
+    !token.is_empty() && std.text.is_ascii_digit(token.byte(0))
+}
+
+// Restrict alpha checks to label ink. Animated opacity, selection fills,
+// shadows and hover states all legitimately use their own alpha.
+priv fn TypeCursor.literal_ink(mut c: TypeCursor, s: str) -> bool {
+    if c.next(s) != ":" || c.next(s) != "." || c.next(s) != "Some" || c.next(s) != "(" { return false }
+    let depth = 1u64
+    while depth > 0 {
+        let word = c.next(s)
+        if word.is_empty() { break }
+        if word == "(" { depth += 1 }
+        if word == ")" { depth -= 1 }
+        if (word == "scale_alpha" || word == "with_alpha") && c.next(s) == "(" {
+            depth += 1
+            let probe = c
+            if probe.number(s) { return true }
+        }
+    }
+    false
+}
+
+priv fn typography_source(path: str) -> bool {
+    path.ends_with(".blood") && !path.ends_with("_tests.blood") &&
+        path != "pkg/dracula/typography.blood" && path != "pkg/dracula/theme.blood"
+}
+
+priv fn typography_issues(path: str, source: str) -> Vec<str> {
+    let issues: Vec<str> = []
+    if !typography_source(path) { return move issues }
+    let c = TypeCursor {}
+    while c.at < source.len() {
+        let word = c.next(source)
+        let probe = c
+        let hint = if word == "ui" && probe.next(source) == "." && probe.next(source) == "Font" &&
+            probe.next(source) == "." {
+            let method = probe.next(source)
+            if (method != "sized" && method != "aligned") || probe.next(source) != "(" { continue }
+            "use TextRole.font() and set align on ui.Font"
+        } else if word.starts_with("FACE_") && path != "pkg/dracula/fonts.blood" {
+            "use TextRole.weighted(...) or TextRole.mono()"
+        } else if (word == "line_height" || word == "size_pt") && probe.next(source) == ":" && probe.number(source) {
+            "derive $word from TextRole.font()"
+        } else if word == "color" && probe.literal_ink(source) {
+            "use Palette.text_ink(...) for text opacity"
+        } else { continue }
+        issues.push("$path:${c.line}: error[typography] $hint")
+    }
+    move issues
+}
+
+fn lint_typography(root: str) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    // The repository CI source is absent from release kits, even when the
+    // kit contains a full copy of the examples and framework packages.
+    for marker in ["tools/ci.blood", "pkg/dracula/typography.blood", "examples/daybook/package.blood"] {
+        if !std.sys.Fs.exists(cli_join(root, marker))? { return 0 }
+    }
+    let clean = true
+    for folder in ["pkg/dracula", "examples/daybook", "examples/gallery", "web/gallery/app", "web/app"] {
+        let dir = cli_join(root, folder)
+        if !plain_dir(dir)? { continue }
+        for file in std.sys.Fs.list(dir)? {
+            let path = "$folder/${file.name}"
+            if !(file.kind is .File) || !typography_source(path) { continue }
+            let text = std.sys.Fs.read_text(cli_join(dir, file.name))?
+            for message in typography_issues(path, text) {
+                std.sys.Stdio.eprintln(message)
+                clean = false
+            }
+        }
+    }
+    if clean { 0 } else { 1 }
+}

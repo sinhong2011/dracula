@@ -2,6 +2,8 @@
 
 > See how two desktop apps use Dracula alongside their own native code.
 
+To try a smaller example you can run locally, [open Daybook with WinUI 3 or macOS Liquid Glass](https://sinhong2011.github.io/dracula/guide/daybook).
+
 ## MimoTrip
 
 **Windows · macOS · Linux**

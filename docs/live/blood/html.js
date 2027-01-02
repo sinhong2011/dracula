@@ -20,7 +20,7 @@ const theme = fetch(new URL('./tokens.css', import.meta.url)).then(r => {
   return r.text()
 })
 
-export async function htmlReply(source, title, dark = false) {
+export async function htmlReply(source, title, dark = false, lang = document.documentElement.lang) {
   if (!source.trim() || source.includes('\0') || new TextEncoder().encode(source).length > 524288) {
     throw RangeError('Expected a nonempty HTML response up to 512 KiB')
   }
@@ -42,7 +42,10 @@ export async function htmlReply(source, title, dark = false) {
   frame.title = title
   frame.setAttribute('sandbox', '')
   frame.referrerPolicy = 'no-referrer'
-  frame.srcdoc = '<!doctype html><html class="' + (dark ? 'dark' : 'light') +
+  // Only emit known language tags in this generated HTML attribute. Nested
+  // elements keep their own lang so mixed-script replies can switch families.
+  const locale = ['en', 'zh-Hant', 'zh-Hans'].includes(lang) ? lang : 'en'
+  frame.srcdoc = '<!doctype html><html lang="' + locale + '" class="' + (dark ? 'dark' : 'light') +
     '" data-dracula-reply><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' +
     policy + '"><style>' + await theme + '</style>' +
     template.innerHTML

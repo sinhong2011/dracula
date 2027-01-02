@@ -20,4 +20,8 @@
 
 ## 選擇版本
 
-[v0.6.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0)收錄全部 52 個元件範例。執行 `dracula gallery` 在桌面上試用，或執行 `dracula docs --full` 閱讀完整離線文件。
+[v0.6.0 發行版](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0)收錄 52 個元件範例。執行 `dracula gallery` 在桌面上試用，或執行 `dracula docs --full` 閱讀完整離線文件。
+
+原始碼另有 13 個尚未發佈的範例，包括[核准卡](https://sinhong2011.github.io/dracula/guide/zh-hant/components/approval-card)、[指令列](https://sinhong2011.github.io/dracula/guide/zh-hant/components/command-bar)和[月曆](https://sinhong2011.github.io/dracula/guide/zh-hant/components/calendar)。在 Dracula 儲存庫根目錄執行 `blood run daybook.main`，即可一起試用。
+
+試試 [Daybook 的原生介面](https://sinhong2011.github.io/dracula/guide/zh-hant/daybook)，在同一份 Blood 行程表中混用 WinUI 3 控制項或 macOS Liquid Glass。

@@ -95,7 +95,7 @@ fn file_title(mut v: ui.View<Msg>, p: dracula.Palette, lang: dracula.Locale, cel
     v.spacer("gap", .Fixed(7.0), .Hug)
     let width = cell.width - 25.0
     v.col("info", ui.Box { w: .Fixed(width), h: .Fill, justify: .Center, gap: 1.0 }) { mut v =>
-        let font = p.text_font(ui.Font.sized(13.0, ui.FACE_MEDIUM), cell.text)
+        let font = p.text_font(dracula.TextRole.Label.font(), cell.text)
         let name = dracula.fit_font(mut v, cell.text, font, width)
         v.text_box("filename", name, .Fill, .Hug, v.style(ui.Style { font, color: .Some(p.ink) }))
         v.decorative()
@@ -106,7 +106,7 @@ fn file_title(mut v: ui.View<Msg>, p: dracula.Palette, lang: dracula.Locale, cel
                 6 => dracula.tr(lang, "Presentations", "簡報", "演示文稿")
                 _ => dracula.tr(lang, "Review", "審閱", "审阅")
             }
-            let small = p.text_font(ui.Font.sized(11.0, ui.FACE_REGULAR), folder)
+            let small = p.text_font(dracula.TextRole.Caption.font(), folder)
             let label = dracula.fit_font(mut v, folder, small, width)
             v.text_box("folder", label, .Fill, .Hug, v.style(ui.Style { font: small, color: .Some(p.muted) }))
             v.decorative()

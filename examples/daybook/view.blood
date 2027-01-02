@@ -1,0 +1,179 @@
+namespace daybook
+
+fn section_name(l: dracula.Locale, page: Page) -> str {
+    match page {
+        .Planner => dracula.tr(l, "Schedule", "行程", "日程")
+        .Chat => dracula.tr(l, "Conversation", "對話", "对话")
+        .Review => dracula.tr(l, "Review", "審閱", "审阅")
+        .Search => dracula.tr(l, "Search", "搜尋", "搜索")
+    }
+}
+
+fn section_badge(s: Model, page: Page) -> u32 {
+    if page == .Review && s.decision is .None { 1 } else { 0 }
+}
+
+fn month_levels() -> Vec<f32> {
+    [0.0, 0.5, 0.2, 0.0, 0.6, 0.8, 0.3, 0.6, 0.0, 0.0, 0.0, 0.7, 0.8, 1.0, 0.5,
+        0.9, 0.1, 0.0, 0.3, 0.6, 0.4, 0.2, 0.3, 0.1, 0.0, 0.6, 0.4, 0.3, 0.7]
+}
+
+fn date_name(d: dracula.PlanDate, l: dracula.Locale) -> str {
+    let n = d.weekday().to_u64()
+    if l == .En {
+        let days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+        "${days[n]}, ${months[d.month.to_u64() - 1]} ${d.day}"
+    } else {
+        let days = ["一", "二", "三", "四", "五", "六", "日"]
+        "${d.month} 月 ${d.day} 日，星期${days[n]}"
+    }
+}
+
+fn round_button(mut v: ui.View<Msg>, p: dracula.Palette, key: str, name: str, icon: dracula.Icon, move msg: Msg) {
+    let st = dracula.hover_style(mut v, key, ui.Style {
+        bg: .Some(p.surface), hover_bg: .Some(p.tokens().selection), corners: .Circle
+        focus_for: v.scope_id().child(key), border_w: 1.0, border: .Some(p.line)
+    })
+    v.row(key, ui.Box { w: .Fixed(36.0), h: .Fixed(36.0), style: st, align: .Center, justify: .Center }) { mut v =>
+        dracula.activate(mut v, name, move msg)
+        dracula.icon(mut v, "icon", icon, 17.0, p.ink)
+    }
+}
+
+// The margin belongs to the sidebar material, not the backdrop above it.
+// Keep the same glass and content keys as a regular glass_panel.
+@inline
+fn sidebar_frame(mut v: ui.View<Msg>, p: dracula.Palette, layers: bool, side: f32,
+    margin: ui.Insets, box: ui.Box, body: |mut ui.View<Msg>| -> ()) {
+    if layers {
+        v.stack("side", ui.Box { w: .Fixed(side), h: .Fill, pad: margin }) { mut v =>
+            dracula.glass_layer(mut v, 1, .Sidebar, p.tokens().shell_radius)
+            v.col("content", box, body)
+        }
+    } else {
+        dracula.glass_panel(mut v, p, "side", 0, .Sidebar, ui.Box { w: .Fixed(side), ..box }, body)
+    }
+}
+
+fn sidebar(mut v: ui.View<Msg>, p: dracula.Palette, a: dracula.App<Model>, side: f32, margin: ui.Insets) {
+    let l = p.lang
+    let t = p.tokens()
+    let s = a.state
+    let mac = std.os.target_os() == 1u8
+    let top = if mac { if s.layers { 26.0 } else { 36.0 } } else { 20.0 }
+    let pad = ui.Insets { left: 18.0, right: 18.0, top, bottom: if s.layers { 14.0 } else { 20.0 } }
+    sidebar_frame(mut v, p, s.layers, side, margin,
+        ui.Box { h: .Fill, pad, gap: if mac { 10.0 } else { 16.0 } }) { mut v =>
+        if covered(s) { v.describe(ui.DISABLED, "") }
+        v.row("name", ui.Box { align: .Center, gap: 10.0, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+            dracula.logo(mut v, "logo", 32.0)
+            dracula.label(mut v, p, "brand", "Daybook", .Heading)
+        }
+        v.scroll("sections", ui.Box { h: .Fill, gap: 18.0 }) { mut v =>
+            if s.winui {
+                dracula.winui_slot(mut v, "navigation", 1, .Fill, .Fixed(164.0))
+                if s.date.year >= 1601 {
+                    dracula.winui_slot(mut v, "calendar-card", 2, .Fill, .Fixed(366.0))
+                    return
+                }
+            } else {
+                v.col("navigation", ui.Box { gap: 3.0 }) { mut v =>
+                    for (id, page, icon) in [("plan", Page.Planner, dracula.Icon.Clock), ("chat", Page.Chat, dracula.Icon.Wave),
+                        ("review", Page.Review, dracula.Icon.Document), ("search", Page.Search, dracula.Icon.Keys)] {
+                        let name = section_name(l, page)
+                        let selected = page == s.page
+                        let ink = if selected { p.ink } else { p.muted }
+                        let mix = dracula.animated_value(mut v, "selected-$id", if selected { 1.0 } else { 0.0 })
+                        let row = dracula.hover_style(mut v, id, ui.Style {
+                            bg: .Some(t.selection.scale_alpha(ui.clamp01(mix))), hover_bg: .Some(t.selection)
+                            radius: t.control_radius, focus_for: v.scope_id().child(id)
+                        })
+                        v.row(id, ui.Box { style: row, h: .Fixed(38.0), gap: 11.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+                            dracula.activate(mut v, name, Msg.Page(page))
+                            v.describe(if selected { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
+                            dracula.icon(mut v, "icon", icon, 18.0, ink)
+                            dracula.paragraph(mut v, dracula.Palette { ink, ..p }, "label", name, .Body)
+                            let count = section_badge(s, page)
+                            if count > 0 { dracula.badge(mut v, p, "count", "$count", .Warning) }
+                        }
+                    }
+                }
+            }
+            dracula.glass_panel(mut v, p, "calendar-card", if s.layers { 2 } else { 0 },
+                .Calendar, ui.Box { pad: ui.Insets.all(12.0) }) { mut v =>
+                let levels = month_levels()
+                dracula.calendar(mut v, p, "calendar", s.date, levels.view_of()) { pick => .Date(pick) }
+            }
+        }
+        if mac {
+            dracula.checkbox(mut v, p, "native", dracula.tr(l, "Native toolbar", "原生工具列", "原生工具栏"), s.prefer_native, Msg.Native)
+            dracula.checkbox(mut v, p, "glass-panels", dracula.tr(l, "Glass surfaces", "玻璃材質", "玻璃材质"), s.prefer_layers, Msg.Layers)
+        }
+        if s.winui_available {
+            dracula.checkbox(mut v, p, "winui", "WinUI 3", s.winui, Msg.ToggleWinUI)
+        }
+        dracula.label(mut v, p, "appearance", dracula.tr(l, "Appearance", "外觀", "外观"), .Caption)
+        v.row("themes", ui.Box { gap: 6.0, justify: .Center }) { mut v =>
+            for (id, theme) in [(11u32, dracula.Theme.Light), (12u32, dracula.Theme.Dark), (13u32, dracula.Theme.Darcula)] {
+                if s.winui {
+                    dracula.winui_slot(mut v, theme.key(), id, .Fill, .Fixed(36.0))
+                } else {
+                    dracula.glass_button(mut v, p, theme.key(), if s.layers { id } else { 0 }, appearance_name(l, theme), a.theme() == theme, Msg.Theme(theme))
+                }
+            }
+        }
+    }
+}
+
+fn draw(a: dracula.App<Model>, mut v: ui.View<Msg>) {
+    let s = a.state
+    let l = s.lang
+    let p = a.theme().palette(l)
+    let style = v.style(ui.Style { bg: .Some(if s.layers { ui.Color.clear() } else { p.canvas }) })
+    let width = std.f32.clamp(v.width() - 390.0, 312.0, 650.0)
+    let margin = if s.layers { ui.Insets { top: 10.0, left: 10.0, bottom: 10.0 } } else { ui.Insets.all(0.0) }
+    let side = margin.left + (if s.winui { 334.0f32 } else { 310.0f32 })
+    v.stack("daybook", ui.Box { style, h: .Fill }) { mut v =>
+        if !covered(s) {
+            v.key(.Char { ch: 107 }, ui.Mods { ctrl: true }, Msg.Page(.Search))
+            v.key(.Char { ch: 107 }, ui.Mods { cmd: true }, Msg.Page(.Search))
+        }
+        sidebar(mut v, p, a, side, margin)
+        v.col("page", ui.Box { h: .Fill, pad: ui.Insets { left: side, ..margin } }) { mut v =>
+            if covered(s) { v.describe(ui.DISABLED, "") }
+            v.row("top", ui.Box { h: .Fixed(66.0), pad: ui.Insets.xy(26.0, 0.0), align: .Center, gap: 9.0 }) { mut v =>
+                if s.page == .Planner {
+                    round_button(mut v, p, "summary", dracula.tr(l, "Day summary", "行程摘要", "日程摘要"), .Clock, .Show(.Summary))
+                    round_button(mut v, p, "reset", dracula.tr(l, "Reset day", "重設行程", "重置日程"), .Refresh, .Show(.Reset))
+                }
+                dracula.text(mut v, p, "heading", section_name(l, s.page), .Body, .Secondary)
+                if !s.glass {
+                    round_button(mut v, p, "search", section_name(l,.Search), .Keys, Msg.Page(.Search))
+                    dracula.action(mut v, p, "lang", match l { .En => "EN", .ZhHant => "繁體", .ZhHans => "简体" }, .Plain, Msg.Language)
+                    round_button(mut v, p, "theme", dracula.tr(l,"Theme","主題","主题"), if a.dark { .Moon } else { .Sun }, Msg.Cycle)
+                }
+            }
+            let id = match s.page { .Planner => "plan", .Chat => "chat", .Review => "review", .Search => "search" }
+            let body = dracula.animated(mut v, .Navigation, ui.Style {}, true)
+            v.col(id, ui.Box { h: .Fill, style: body }) { mut v =>
+                dracula.scroll_column(mut v, "scroll", width, ui.Insets { top: 12.0, bottom: 28.0 }, 16.0) { mut v =>
+                    match s.page {
+                        .Planner => schedule(mut v, p, s)
+                        .Chat => conversation(mut v, p, s, width)
+                        .Review => review(mut v, p, s)
+                        .Search => search(mut v, p, s)
+                    }
+                }
+                if s.page == .Chat {
+                    v.row("bottom", ui.Box { justify: .Center, pad: ui.Insets { bottom: 20.0, top: 8.0 } }) { mut v =>
+                        v.col("compose", ui.Box { w: .Fixed(width) }) { mut v =>
+                            dracula.composer(mut v, p, "message", dracula.tr(l, "Write a message", "輸入訊息", "输入消息"), s.draft) { move event => .Compose(move event) }
+                        }
+                    }
+                }
+            }
+        }
+        if s.page == .Planner { planner_overlays(mut v, p, s, side, margin.top) }
+    }
+}

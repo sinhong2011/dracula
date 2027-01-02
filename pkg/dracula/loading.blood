@@ -31,7 +31,7 @@ pub fn spinner<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str) {
         loading_arc(mut v, p.accent, 18.0)
         if label != "" {
             let style = text_style(p, .Body, label)
-            let width = widget_width(mut v, label, style.font, 15.0)
+            let width = widget_width(mut v, label, style.font)
             v.text_box("label", label, .Fixed(width), .Hug, v.style(style))
             v.describe_live_polite()
         }
@@ -50,15 +50,15 @@ pub fn loading_button<Msg>(
     let busy = ui.field_single_line(working)
     let idle_font = p.text_font(base.font, idle)
     let busy_font = p.text_font(base.font, busy)
-    let idle_width = widget_width(mut v, idle, idle_font, 15.0)
-    let busy_width = widget_width(mut v, busy, busy_font, 15.0)
+    let idle_width = widget_width(mut v, idle, idle_font)
+    let busy_width = widget_width(mut v, busy, busy_font)
     let width = std.f32.max(idle_width, busy_width + 21.0) + 28.0
     let active = state == .Busy
     let ready = state == .Ready
     let line = if active { busy } else { idle }
     let font = if active { busy_font } else { idle_font }
     let name = if context == "" { line.clone() } else { "${line} ${context}" }
-    let ink = if state == .Disabled { p.muted } else { base.color ?? p.ink }
+    let ink = if state == .Disabled { p.text_ink(.Disabled) } else { base.color ?? p.ink }
     let style = if ready {
         hover_style(mut v, key, ui.Style { pad: ui.Insets.all(0.0), ..base })
     } else {

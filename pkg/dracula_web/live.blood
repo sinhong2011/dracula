@@ -27,8 +27,8 @@ window.__draculaLive = apply => {
 }
 </script>"#
 
-pub fn AppPage.development(fragment: str, dark: bool = false, lang: dracula.Locale = .En) -> Option<AppPage> {
-    application_document(fragment, dark, lang, LIVE_BOOT)
+pub fn AppPage.development(fragment: str, dark: bool = false, lang: dracula.Locale = .En, theme: Option<dracula.Theme> = .None) -> Option<AppPage> {
+    application_document(fragment, dark, lang, theme, LIVE_BOOT)
 }
 
 @derive(std.Json)

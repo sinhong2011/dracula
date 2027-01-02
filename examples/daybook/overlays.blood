@@ -1,0 +1,101 @@
+namespace daybook
+
+fn covered(s: Model) -> bool { s.filter.open || s.panel is .Some(_) }
+
+fn panel_key(panel: DayPanel) -> str {
+    match panel { .Summary => "summary", .Reset => "reset" }
+}
+
+fn close_panel(mut s: Model, mut cmds: ui.Cmds<Msg>) {
+    if s.panel is .Some(panel) {
+        s.panel = .None
+        cmds.focus(ui.key("daybook").child("page").child("top").child(panel_key(panel)))
+    }
+}
+
+fn show_item(s: Model, i: u64) -> bool {
+    match s.filter.selected { 1 => !s.done[i], 2 => s.done[i], _ => true }
+}
+
+fn summary_row(mut v: ui.View<Msg>, p: dracula.Palette, key: str, label: str, value: str) {
+    v.row(key, ui.Box { align: .Center, gap: 12.0 }) { mut v =>
+        dracula.paragraph(mut v, p, "label", label, .Muted)
+        dracula.label(mut v, p, "value", value, .Label)
+    }
+}
+
+fn summary(mut v: ui.View<Msg>, p: dracula.Palette, s: Model, side: f32, top: f32) {
+    let l = p.lang
+    let tasks = 0u64
+    let meetings = 0u64
+    for i in 0..s.done.len() {
+        if s.done[i] { if i < 3 { tasks += 1 } else { meetings += 1 } }
+    }
+    let count = tasks + meetings
+    let minutes = s.minutes
+    let style = v.style(ui.Style { bg: .Some(p.surface), radius: p.tokens().card_radius,
+        border: .Some(p.line), border_w: 1.0 })
+    dracula.floating_panel(mut v, "summary", "panel",
+        ui.Box { style, w: .Fixed(314.0), gap: 12.0, pad: ui.Insets.all(18.0) },
+        dracula.PanelSpec { x: side - 144.0, y: top }, .Dismiss(.CloseDay)) { mut v =>
+        v.key(.Escape, ui.Mods {}, .CloseDay)
+        v.row("headline", ui.Box { align: .Center, gap: 14.0 }) { mut v =>
+            dracula.progress_ring(mut v, "ring", ui.Size.new(44.0, 44.0), p.line, p.accent, count.to_f32(), 5.0, 4.0)
+            v.col("status", ui.Box { gap: 2.0 }) { mut v =>
+                dracula.label(mut v, p, "date", date_name(s.date, l), .Caption)
+                dracula.label(mut v, p, "total", dracula.tr(l, "$count of 5 complete", "已完成 $count / 5 項", "已完成 $count / 5 项"), .Heading)
+            }
+        }
+        v.rect("divider", ui.Box { h: .Fixed(1.0), style: v.style(ui.Style { bg: .Some(p.line) }) })
+        summary_row(mut v, p, "tasks", dracula.tr(l, "Launch brief", "發佈簡報", "发布简报"), "$tasks / 3")
+        summary_row(mut v, p, "meetings", dracula.tr(l, "Appointments", "約會", "约会"), "$meetings / 2")
+        summary_row(mut v, p, "focus", dracula.tr(l, "Focus time", "專注時間", "专注时间"),
+            dracula.tr(l, "$minutes min", "$minutes 分鐘", "$minutes 分钟"))
+        v.row("actions", ui.Box { justify: .End }) { mut v =>
+            dracula.action(mut v, p, "done", dracula.tr(l, "Done", "完成", "完成"), .Plain, .CloseDay)
+        }
+    }
+}
+
+fn reset_day(mut v: ui.View<Msg>, p: dracula.Palette) {
+    let l = p.lang
+    let style = v.style(ui.Style { bg: .Some(p.surface), radius: p.tokens().shell_radius })
+    dracula.floating_panel(mut v, "reset", "panel",
+        ui.Box { style, w: .Fixed(412.0), gap: 16.0, pad: ui.Insets.all(24.0) },
+        dracula.PanelSpec {}, .Dialog) { mut v =>
+        v.key(.Escape, ui.Mods {}, .CloseDay)
+        dracula.label(mut v, p, "title", dracula.tr(l, "Reset this day?", "重設當日行程？", "重置当日日程？"), .Heading)
+        dracula.paragraph(mut v, p, "detail", dracula.tr(l,
+            "Clear all checkmarks, show all items and set focus time back to 30 minutes.",
+            "清除勾選、顯示全部項目，專注時間改回 30 分鐘。",
+            "清除勾选、显示全部项目，专注时间改回 30 分钟。"), .Muted)
+        v.row("actions", ui.Box { justify: .End, gap: 10.0 }) { mut v =>
+            dracula.action(mut v, p, "cancel", dracula.tr(l, "Cancel", "取消", "取消"), .Plain, .CloseDay)
+            dracula.action(mut v, p, "confirm", dracula.tr(l, "Reset day", "重設行程", "重置日程"), .Danger, .ResetDay)
+        }
+    }
+}
+
+fn planner_overlays(mut v: ui.View<Msg>, p: dracula.Palette, s: Model, side: f32, top: f32) {
+    let l = p.lang
+    let menu_top = if std.os.target_os() == 1u8 { 33.0 } else { top + 17.0 }
+    v.stack("filters", ui.Box.fill()) { mut v =>
+        if s.panel is .Some(_) { v.describe(ui.DISABLED, "") }
+        dracula.menu(mut v, p, "items", [
+            dracula.tr(l, "All items", "全部項目", "全部项目")
+            dracula.tr(l, "To do", "待辦", "待办")
+            dracula.tr(l, "Completed", "已完成", "已完成")
+        ], s.filter, dracula.MenuSpec { x: side - 158.0, y: menu_top, width: 140.0 }) { change => .Filter(change) }
+    }
+    if s.panel is .Some(panel) {
+        match panel {
+            .Summary => {
+                // The Mac filter sits lower to clear the traffic lights.
+                // Leave room for the popover's six-point entry motion.
+                let y = if std.os.target_os() == 1u8 && !s.winui { menu_top + 38.0 + 12.0 } else { top + 60.0 }
+                summary(mut v, p, s, side, y)
+            }
+            .Reset => reset_day(mut v, p)
+        }
+    }
+}

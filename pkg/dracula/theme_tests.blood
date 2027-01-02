@@ -1,0 +1,49 @@
+namespace dracula
+
+test "neutral theme accents match the Dracula gallery and keep the bat legible" {
+    let light = Theme.Light.palette()
+    let dark = Theme.Dark.palette()
+    assert light.accent == opaque(0x6344bf) && light.on_accent == opaque(0xffffff)
+    assert dark.accent == opaque(0xc4abff) && dark.on_accent == opaque(0x191324)
+    for size in [16.0f32, 32.0f32, 72.0f32] {
+        let c = ui.canvas.Ctx.new(ui.Rect.new(0.0, 0.0, size, size), 0)
+        paint_bat(mut c, size)
+        assert c.dropped() == 0 && c.tri_len() == 16
+    }
+}
+
+test "Darcula preserves the two original palettes and the default app" {
+    let app = App.new(0u32)
+    assert app.theme() == .Darcula
+    assert palette(true).accent == opaque(0xc5aeff)
+    assert palette(false).accent == opaque(0x6540b8)
+    assert palette(false).theme == .DarculaLight
+    for dark in [true, false] {
+        app.dark = dark
+        let p = app.theme().palette()
+        assert p.canvas == palette(dark).canvas && p.ink == palette(dark).ink
+        assert p.tokens().primary == p.accent && p.tokens().sidebar == p.surface
+        assert p.tokens().control_radius == 8.0
+    }
+}
+
+test "explicit themes round trip and stay synchronized with native appearance" {
+    let app = App.new(0u32)
+    for t in [Theme.Light, Theme.Dark, Theme.Darcula, Theme.DarculaLight] {
+        app.use_theme(t)
+        assert app.theme() == t && app.dark == t.dark()
+        assert Theme.parse(t.key()) is .Some(x) && x == t
+        let p = t.palette(.ZhHant)
+        let tokens = p.tokens()
+        assert p.lang == .ZhHant && p.theme == t
+        assert tokens.primary != tokens.on_primary && tokens.selection != tokens.sidebar
+        assert tokens.glass.a > 0.0 && tokens.glass.a < p.surface.a
+        if t.neutral() {
+            assert p.accent != tokens.primary && tokens.primary == p.ink
+            assert tokens.control_radius < tokens.card_radius && tokens.card_radius < tokens.shell_radius
+        }
+        app.dark = !app.dark
+        assert app.theme().neutral() == t.neutral() && app.theme().dark() != t.dark()
+    }
+    assert Theme.parse("unknown") is .None
+}

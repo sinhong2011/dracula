@@ -26,6 +26,8 @@ assert.deepEqual(items.map(i => i.id), [
   'button-group', 'listbox', 'time-picker', 'avatar-group', 'banner', 'collapsible',
   'bar-chart', 'area-chart', 'donut-chart', 'heatmap', 'gauge', 'breakdown-chart',
   'data-grid', 'loading-button', 'spinner', 'advanced-grid',
+  'chat-bubble', 'activity-log', 'task-list', 'approval-card', 'question-card', 'composer', 'command-bar',
+  'week-strip', 'calendar', 'task-row', 'agenda-row', 'duration-picker', 'usage-ring',
 ], 'Catalog order must match the select_example ABI')
 
 // Check the same plain-text routes an assistant follows with JavaScript off.
@@ -91,6 +93,14 @@ const firstLabel = [
   ['Name', '姓名', '姓名'],
   ['Download Notes.pdf', '下載 Notes.pdf', '下载 Notes.pdf'], ['Pause', '暫停', '暂停'],
   ['Search', '搜尋', '搜索'],
+  ['Hide reply', '隱藏回覆', '隐藏回复'], ['Read 2 files', '已讀取 2 個檔案', '已读取 2 个文件'],
+  ['Next task', '下一項任務', '下一项任务'], ['Reject', '拒絕', '拒绝'],
+  ['This device', '這部裝置', '此设备'], ['Write a reply', '撰寫回覆', '撰写回复'],
+  ['Find a command', '尋找指令', '查找命令'],
+  ['2026-10-12, complete 90%', '2026年10月12日, 已完成 90%', '2026年10月12日, 已完成 90%'],
+  ['Next month', '下個月', '下个月'], ['Draft the intro', '撰寫前言', '撰写前言'],
+  ['13:00, Design review, 30 min', '13:00, 設計審查, 30 分鐘', '13:00, 设计评审, 30 分钟'],
+  ['15 min', '15 分鐘', '15 分钟'], ['Next sample', '下一筆樣本', '下一个样本'],
 ]
 assert.equal(firstLabel.length, items.length)
 
@@ -773,6 +783,55 @@ for (const [width, height] of [[268, 245], [278, 245], [370, 235], [780, 360]]) 
     assert.ok(control('檔案 Report.pdf') && control('所有類型') && control('選取本頁'))
     select(51, 2)
     assert.ok(control('文件 Report.pdf') && control('全部类型') && control('选择本页'))
+    select(52)
+    press('Hide reply')
+    control('Show reply')
+    select(53)
+    press('Read 2 files')
+    assert.ok(!has('src/calendar.ts'))
+    select(54)
+    press('Next task')
+    press('Next task')
+    control('Restart')
+    select(55)
+    press('Reject')
+    assert.ok(has('Rejected'))
+    press('Review again')
+    press('Allow once')
+    assert.ok(has('Allowed once'))
+    select(56)
+    press('This device')
+    key(63235)
+    assert.ok(control('Shared folder').flags & 1)
+    select(57)
+    press('Write a reply')
+    assert.ok(ui.edit(now += 16, frame.focus, EDIT_OP.type, ...frame.selection, 'Hello'))
+    tick()
+    press('Send message')
+    assert.ok(has('Hello'))
+    select(58)
+    press('Find a command')
+    assert.ok(ui.edit(now += 16, frame.focus, EDIT_OP.type, ...frame.selection, 'set'))
+    tick()
+    assert.ok(!has('Files') && has('Settings'))
+    key(13)
+    assert.ok(frame.runs.filter(r => r.text === 'Settings').length > 1)
+    select(59)
+    press('2026-10-12, complete 90%')
+    assert.ok(control('2026-10-12, complete 90%').flags & 1)
+    select(60)
+    press('Next month')
+    assert.ok(has('November 2026'))
+    for (const i of [61, 62, 63]) {
+      select(i)
+      const name = firstLabel[i][0]
+      const flags = control(name).flags
+      press(name)
+      assert.notEqual(control(name).flags, flags)
+    }
+    select(64)
+    press('Next sample')
+    assert.ok(has('27%'))
     console.log('All ' + items.length + ' previews passed at ' + width + ' × ' + height)
   } finally {
     ui.close()

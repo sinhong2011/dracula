@@ -1,0 +1,1 @@
+var e={description:`Open the summary to see which files were read.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculaactivitylog`,text:`dracula.activity_log`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

@@ -1,0 +1,15 @@
+namespace dracula.web
+
+test "explicit native themes override the legacy mode without changing page privileges" {
+    for t in [dracula.Theme.Light, dracula.Theme.Dark, dracula.Theme.Darcula, dracula.Theme.DarculaLight] {
+        let .Some(reply) = Html.parse("<p>x</p>", !t.dark(), .En, .Some(t)) else { assert false; return }
+        let .Some(app) = AppPage.trusted("<i>x</i>", !t.dark(), .En, .Some(t)) else { assert false; return }
+        let mode = if t.dark() { "dark" } else { "light" }
+        let attrs = "class=\"$mode\" data-dracula-theme=\"${t.key()}\""
+        assert reply.document.contains("$attrs data-dracula-reply>")
+        assert app.document.contains("$attrs data-dracula-app>")
+        assert reply.document.contains(POLICY) && !reply.document.contains(APP_RUNTIME)
+        assert app.document.contains(APP_POLICY) && app.document.contains(APP_RUNTIME)
+        assert THEME.contains("data-dracula-theme=\"${t.key()}\"")
+    }
+}

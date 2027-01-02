@@ -17,7 +17,7 @@ fn zoom_buttons(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
     let less = dracula.tr(s.lang, "Zoom out", "縮小", "缩小")
     let reset = dracula.tr(s.lang, "Reset", "重設", "重置")
     let more = dracula.tr(s.lang, "Zoom in", "放大", "放大")
-    let font = ui.Font.aligned(20.0 * s.zoom.to_f32() / 100.0, ui.FACE_SEMIBOLD, .Center)
+    let font = ui.Font { align: .Center, ..dracula.TextRole.Heading.scaled(s.zoom.to_f32() / 100.0) }
     let style = dracula.animated(mut v, .Control, ui.Style { font, color: .Some(p.ink) })
     v.row("readout", ui.Box { h: .Fixed(54.0), align: .Center }) { mut v =>
         v.text_box("percent", "${s.zoom}%", .Fill, .Hug, style)

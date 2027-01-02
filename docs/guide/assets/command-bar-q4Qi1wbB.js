@@ -1,0 +1,1 @@
+var e={description:`筛选命令并执行本地操作。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculacommandbar`,text:`dracula.command_bar`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

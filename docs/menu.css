@@ -15,8 +15,7 @@
   user-select: none;
   white-space: nowrap;
   list-style: none;
-  font-size: 12px;
-  font-weight: 550;
+  font: var(--dr-type-label);
 }
 .doc-menu summary::-webkit-details-marker { display: none }
 .doc-menu summary:hover, .doc-menu[open] summary {
@@ -59,10 +58,7 @@
   width: 100%;
   min-height: 36px;
   padding: 6px 11px;
-  font-size: 13px;
-  line-height: 1.5;
-  letter-spacing: normal;
-  font-weight: 500;
+  font: var(--dr-type-label);
   border-radius: 9px;
   color: inherit;
 }
@@ -70,7 +66,7 @@
 .doc-menu [aria-checked=true] {
   background: color-mix(in srgb, var(--menu-accent) 11%, transparent);
   color: var(--menu-accent);
-  font-weight: 600;
+  font-weight: var(--dr-type-heading-weight);
 }
 .doc-menu [aria-checked=true]::after {
   content: '';
@@ -93,5 +89,5 @@
 }
 @media (pointer: coarse) {
   .doc-menu summary { min-height: 38px }
-  .doc-menu [role^=menuitem] { min-height: 44px; font-size: 14px }
+  .doc-menu [role^=menuitem] { min-height: 44px }
 }

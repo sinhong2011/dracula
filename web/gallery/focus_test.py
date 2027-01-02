@@ -490,7 +490,7 @@ def check_grid_edges(page, url):
 
 def check_navigation(page, url):
     page.goto(url + "gallery/?lang=zh-Hans#swatch-picker")
-    expect(page.locator("#setup")).to_have_attribute("href", "../guide/zh-hans/adoption/")
+    expect(page.locator("#setup")).to_have_attribute("href", "../guide/zh-hans/installation/")
     toggle = page.locator("#nav-toggle")
     current = page.locator("#groups a[aria-current]")
     toggle.click()

@@ -11,6 +11,8 @@ enum Item {
     ButtonGroup, Listbox, TimePicker, AvatarGroup, Banner, Collapsible
     BarChart, AreaChart, DonutChart, Heatmap, Gauge, BreakdownChart
     DataGrid, LoadingButton, Spinner, AdvancedGrid
+    ChatBubble, ActivityLog, TaskList, ApprovalCard, QuestionCard, Composer, CommandBar
+    WeekStrip, Calendar, TaskRow, AgendaRow, DurationPicker, UsageRing
 }
 
 @derive(Copy, Eq)
@@ -69,6 +71,7 @@ struct Model {
     feedback: Feedback = .None
     serial: u64 = 0
     submitted: str = ""
+    daybook: Daybook = Daybook {}
 }
 
 enum Msg {
@@ -81,6 +84,7 @@ enum Msg {
     Zoom(u64), Size(dracula.RadioPick), Time(u64), Team, Banner, Details
     Week, Year, Collection, Project, Storage(i32), Day
     Grid(dracula.GridPick), Download(u64), Downloaded(u64), ToggleSync, FilesGrid(dracula.GridChange)
+    Book(BookEvent)
 }
 
 /// Stable order shared by the page index and the WASM smoke test.
@@ -95,7 +99,9 @@ pub fn select_example(handle: u64, index: u32, lang: u32, dark: bool) -> bool {
         Item.SwatchPicker, Item.Kbd, Item.StatCard, Item.EmptyState, Item.Skeleton, Item.ProgressTracker,
         Item.ButtonGroup, Item.Listbox, Item.TimePicker, Item.AvatarGroup, Item.Banner, Item.Collapsible,
         Item.BarChart, Item.AreaChart, Item.DonutChart, Item.Heatmap, Item.Gauge, Item.BreakdownChart,
-        Item.DataGrid, Item.LoadingButton, Item.Spinner, Item.AdvancedGrid
+        Item.DataGrid, Item.LoadingButton, Item.Spinner, Item.AdvancedGrid,
+        Item.ChatBubble, Item.ActivityLog, Item.TaskList, Item.ApprovalCard, Item.QuestionCard, Item.Composer, Item.CommandBar,
+        Item.WeekStrip, Item.Calendar, Item.TaskRow, Item.AgendaRow, Item.DurationPicker, Item.UsageRing
     ]
     if index >= items.len().to_u32() || lang > 2 { return false }
     let .Some(win) = std.hot.try_box_take<Window>(handle) else { return false }
@@ -138,6 +144,7 @@ fn flash(mut s: Model, mut cmds: ui.Cmds<Msg>, feedback: Feedback) {
 
 fn update(mut s: Model, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
     match move msg {
+        .Book(event) => update_book(mut s.daybook, move event, mut cmds)
         .Toggle => s.auto_save = !s.auto_save
         .Menu(change) => dracula.update_menu(mut s.menu, mut cmds, change)
         .Tip(state) => s.tip = state

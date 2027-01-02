@@ -1,0 +1,325 @@
+namespace daybook
+
+fn route(mut a: dracula.App<Model>, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    update(mut a, move msg, mut cmds)
+    move cmds
+}
+
+test "Daybook filters the planner and restores menu focus over the sidebar" {
+    let a = initial()
+    a.state.winui_available = true
+    a.state.winui = true
+    let scene = ui.Scene.open<Msg>(1536, 1080.0, 792.0)
+    let shell = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let menu = ui.key("daybook").child("filters").child("items")
+    let trigger = menu.child("anchor").child("trigger")
+    let panel = menu.child("layer").child("position").child("panel")
+    let toggle = ui.key("daybook").child("side").child("winui")
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    let top = if std.os.target_os() == 1u8 { 33.0f32 } else { 17.0f32 }
+    assert scene.rect_of(trigger) is .Some(t) && t.x == 176.0 && t.y == top
+    assert dracula.testing.click(mut scene, mut a, trigger, draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert a.state.filter.open && scene.focused() == panel.child("row-0")
+    assert scene.surfaces().len == 11
+    let nav = scene.surfaces()[0].rect
+    let popup = scene.rect_of(panel) ?? ui.Rect.zero()
+    assert popup.x < nav.x + nav.w && popup.y + popup.h > nav.y
+    assert dracula.testing.click(mut scene, mut a, panel.child("row-2"), draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert scene.focused() == trigger && !covered(a.state)
+    assert a.state.filter.selected == 2 && scene.surfaces().len == 9
+    assert dracula.testing.click(mut scene, mut a, trigger, draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    scene.input_with(mut a, .Key { key: .Escape }, draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert scene.focused() == trigger && !covered(a.state)
+    assert dracula.testing.click(mut scene, mut a, trigger, draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut a, toggle, draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert scene.focused() == trigger && !covered(a.state) && a.state.winui
+    assert dracula.testing.click(mut scene, mut a, toggle, draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert a.state.filter.selected == 2 && !a.state.winui && scene.surfaces().len == 0
+}
+
+test "Daybook summary and reset contain focus and protect underlying controls" {
+    let a = initial()
+    a.state.winui_available = true
+    a.state.winui = true
+    a.state.minutes = 45
+    let scene = ui.Scene.open<Msg>(1536, 1080.0, 792.0)
+    let shell = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let root = ui.key("daybook")
+    let top = root.child("page").child("top")
+    let toggle = root.child("side").child("winui")
+    let summary = top.child("summary")
+    let reset = top.child("reset")
+    let panel = root.child("summary").child("position").child("panel")
+    let actions = root.child("reset").child("position").child("panel").child("actions")
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert scene.rect_of(summary) is .Some(r) && r.x == 360.0 && r.y == 15.0
+    assert scene.rect_of(reset) is .Some(r) && r.x == 405.0 && r.y == 15.0
+    for escape in [true, false] {
+        assert dracula.testing.click(mut scene, mut a, summary, draw, route)
+        let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+        assert scene.focused() == panel.child("actions").child("done")
+        assert scene.rect_of(panel) is .Some(r) && r.x == 190.0 && r.y == 60.0
+        assert scene.surfaces().len == 11 && covered(a.state)
+        if escape { scene.input_with(mut a, .Key { key: .Escape }, draw, route) }
+        else { assert dracula.testing.click(mut scene, mut a, toggle, draw, route) }
+        let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+        assert scene.focused() == summary && !covered(a.state) && a.state.winui
+        assert dracula.testing.click(mut scene, mut a, reset, draw, route)
+        let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+        assert scene.focused() == actions.child("cancel")
+        scene.input_with(mut a, .Key { key: .Tab }, draw, route)
+        assert scene.focused() == actions.child("confirm")
+        scene.input_with(mut a, .Key { key: .Tab }, draw, route)
+        assert scene.focused() == actions.child("cancel")
+        assert scene.surfaces().len == 11
+        assert dracula.testing.click(mut scene, mut a, toggle, draw, route)
+        assert a.state.winui && covered(a.state)
+        // A click on empty space can clear the keyboard ring. The next Tab
+        // must still land inside the dialog, never on a covered control.
+        if scene.focused() == ui.NO_KEY {
+            scene.input_with(mut a, .Key { key: .Tab }, draw, route)
+        }
+        assert scene.focused() == actions.child("cancel")
+        scene.input_with(mut a, .Key { key: .Char { ch: 107 }, mods: ui.Mods { ctrl: true } }, draw, route)
+        assert a.state.page == .Planner
+        if escape { scene.input_with(mut a, .Key { key: .Escape }, draw, route) }
+        else { assert dracula.testing.click(mut scene, mut a, actions.child("confirm"), draw, route) }
+        let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+        assert scene.focused() == reset && !covered(a.state) && a.state.winui
+        assert a.state.done[0] == escape && a.state.minutes == (if escape { 45 } else { 30 })
+    }
+}
+
+test "Daybook WinUI navigation and controls share state with the portable layout" {
+    let a = initial()
+    let scene = ui.Scene.open<Msg>(1536, 1080.0, 792.0)
+    let shell = ui.FakeShell {}
+    scene.prefer(.Instant)
+    a.state.winui_available = true
+    a.state.winui = true
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    let side = ui.key("daybook").child("side")
+    let slots = scene.surfaces()
+    assert slots.len == 11 && slots[0].rect.w == 298.0 && slots[0].rect.h == 164.0
+    // Leave room for all six weeks and localized weekday headers.
+    assert slots[1].rect.w == 298.0 && slots[1].rect.h == 366.0
+    let specs = winui_items(a)
+    assert specs.len() == slots.len
+    for i in 0..slots.len {
+        assert specs[i].valid() && slots[i].slot_id == (0xd7000000u32 | specs[i].slot)
+        assert slots[i].visible && slots[i].rect.h >= 36.0 && slots[i].rect.w >= 90.0
+    }
+    let cmds = ui.Cmds.new<Msg>()
+    for (slot, value) in [(12u32, 1u32), (23u32, 1u32), (4u32, 1u32), (2u32, 20261016u32), (1u32, 1u32)] {
+        let .Some(msg) = winui_message(dracula.WinUIEvent { slot, value }) else { assert false; return }
+        update(mut a, move msg, mut cmds)
+    }
+    scene.invalidate()
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert a.state.page == .Chat && a.theme() == .Dark && scene.surfaces().len == 5
+    assert a.state.date.day == 16 && a.state.minutes == 45 && a.state.done[3] && !a.state.done[4]
+    assert dracula.testing.click(mut scene, mut a, side.child("winui"), draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert !a.state.winui && scene.surfaces().len == 0
+    let plan = side.child("sections").child("navigation").child("plan")
+    assert dracula.testing.click(mut scene, mut a, plan, draw, route)
+    assert a.state.page == .Planner && a.state.date.day == 16 && a.state.minutes == 45 && a.state.done[3]
+}
+
+test "Daybook WinUI reflects the portable review badge and calendar workload" {
+    let a = initial()
+    let cmds = ui.Cmds.new<Msg>()
+    let scene = ui.Scene.open<Msg>(1536, 1080.0, 792.0)
+    let shell = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let badge = ui.key("daybook").child("side").child("sections").child("navigation").child("review").child("count")
+    let levels = month_levels()
+    for pending in [true, false, true] {
+        scene.invalidate()
+        let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+        assert (scene.rect_of(badge) is .Some(_)) == pending
+        let items = winui_items(a)
+        let badges = items[0].badges
+        assert badges.len() == 4 && badges[0] == 0 && badges[1] == 0 && badges[3] == 0
+        assert badges[2] == (if pending { 1u32 } else { 0u32 })
+        assert items[1].levels.len() == levels.len() && items[1].levels[13] == 1.0
+        for i in 0..levels.len() { assert items[1].levels[i] == levels[i] }
+        if pending { update(mut a, Msg.Decide(.AllowOnce), mut cmds) }
+        else { update(mut a, Msg.Reset, mut cmds) }
+    }
+}
+
+test "Daybook WinUI toggle stays reachable at minimum height and sidebar follows locale" {
+    let a = initial()
+    let scene = ui.Scene.open<Msg>(1536, 782.0, 560.0)
+    let shell = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let toggle = ui.key("daybook").child("side").child("winui")
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert scene.rect_of(toggle) is .None
+    a.state.winui_available = true
+    a.state.winui = true
+    for lang in [dracula.Locale.ZhHant, .ZhHans, .En] {
+        a.state.lang = lang
+        scene.invalidate()
+        let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+        assert scene.rect_of(toggle) is .Some(r) && r.y > 0.0 && r.y + r.h <= 560.0
+        let items = winui_items(a)
+        assert items[0].text.starts_with(section_name(lang, .Planner))
+        assert items[0].note.len() == 12 && items[1].state == 20261014
+        for item in items { assert item.valid() }
+    }
+}
+
+test "Daybook keeps a draft and selected date while swapping chrome and appearance" {
+    let a = initial()
+    let scene = ui.Scene.open<Msg>(1536, 1080.0, 792.0)
+    let shell = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let root = ui.key("daybook")
+    let top = root.child("page").child("top")
+    let side = root.child("side")
+    let nav = side.child("sections").child("navigation")
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert scene.rect_of(top.child("theme")) is .Some(_)
+    assert dracula.testing.click(mut scene, mut a, nav.child("chat"), draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert a.state.page == .Chat
+    let input = root.child("page").child("chat").child("bottom").child("compose").child("message").child("input")
+    scene.input_with(mut a, .Focus { id: input }, draw, route)
+    scene.input_with(mut a, .Commit { text: "明天" }, draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert a.state.draft.value == "明天"
+    assert dracula.testing.click(mut scene, mut a, side.child("themes").child("dark"), draw, route)
+    assert a.theme() == .Dark && a.dark
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut a, top.child("lang"), draw, route)
+    assert a.state.lang == .ZhHant && a.state.draft.value == "明天"
+    let date = a.state.date
+    a.state.glass = true
+    scene.invalidate()
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert scene.rect_of(top.child("theme")) is .None && scene.rect_of(input) is .Some(_)
+    assert a.state.date == date && native_bar(a).valid()
+    a.state.glass = false
+    scene.invalidate()
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut a, top.child("search"), draw, route)
+    assert a.state.page == .Search
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    let bar = root.child("page").child("search").child("scroll").child("center").child("column").child("commands")
+    assert scene.focused() == bar.child("search").child("input")
+    assert dracula.testing.click(mut scene, mut a, bar.child("command-3"), draw, route)
+    assert a.state.page == .Review && a.state.draft.value == "明天"
+}
+
+test "Daybook glass margins stay inside full-window planner backdrops" {
+    let root = ui.key("daybook")
+    let top = root.child("page").child("top")
+    let menu = root.child("filters").child("items")
+    let trigger = menu.child("anchor").child("trigger")
+    for vp in [ui.Size.new(1080.0, 792.0), ui.Size.new(782.0, 560.0)] {
+        let a = initial()
+        a.state.layers = true
+        a.state.glass = true
+        let scene = ui.Scene.open<Msg>(1536, vp.w, vp.h)
+        let shell = ui.FakeShell {}
+        scene.prefer(.Instant)
+        let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+        let side = ui.Rect.new(10.0, 10.0, 310.0, vp.h - 20.0)
+        assert ui.engine.same_rect_bits(scene.surfaces()[0].rect, side)
+        assert scene.rect_of(trigger) is .Some(t) && t.x == 162.0 && t.x + t.w < 320.0
+        assert scene.rect_of(top.child("summary")) is .Some(r) && r.x == 346.0 && r.y == 25.0
+        let window = ui.Rect.new(0.0, 0.0, vp.w, vp.h)
+        for (button, backdrop, layer, x, y) in [
+            (trigger, menu.child("layer-backdrop"), menu.child("layer"), 3.0f32, vp.h * 0.5)
+            (top.child("summary"), root.child("summary-backdrop"), root.child("summary"), vp.w * 0.5, 3.0f32)
+            (top.child("reset"), root.child("reset-backdrop"), root.child("reset"), vp.w * 0.5, vp.h - 3.0)
+        ] {
+            assert dracula.testing.click(mut scene, mut a, button, draw, route)
+            let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+            assert ui.engine.same_rect_bits(scene.rect_of(backdrop) ?? ui.Rect.zero(), window)
+            let blocked = for hit in scene.slab.out.hits {
+                if hit.overlay && ui.engine.same_rect_bits(hit.at, window) { break true }
+            } else { false }
+            assert blocked
+            let panel = scene.rect_of(layer.child("position").child("panel")) ?? ui.Rect.zero()
+            assert panel.w > 0.0 && panel.h > 0.0 && panel.x + panel.w <= vp.w && panel.y + panel.h <= vp.h
+            if button == top.child("summary") && std.os.target_os() == 1u8 {
+                assert scene.rect_of(trigger) is .Some(t) && panel.y >= t.y + t.h + 12.0
+            }
+            for mods in [ui.Mods { ctrl: true }, ui.Mods { cmd: true }] {
+                scene.input_with(mut a, .Key { key: .Char { ch: 107 }, mods }, draw, route)
+                assert a.state.page == .Planner && covered(a.state)
+            }
+            scene.input_with(mut a, .Down { x, y }, draw, route)
+            scene.input_with(mut a, .Up { x, y }, draw, route)
+            if button == top.child("reset") {
+                assert a.state.panel is .Some(.Reset)
+                scene.input_with(mut a, .Key { key: .Escape }, draw, route)
+            }
+            let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+            assert !covered(a.state) && scene.focused() == button
+        }
+    }
+}
+
+test "Daybook glass follows the calendar, buttons and cards as pages change" {
+    let a = initial()
+    a.state.layers = true
+    let scene = ui.Scene.open<Msg>(1536, 1080.0, 792.0)
+    let shell = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert scene.surfaces().len == 12
+    let side = ui.key("daybook").child("side")
+    let calendar = side.child("content").child("sections").child("calendar-card")
+    let r = scene.rect_of(calendar) ?? ui.Rect.zero()
+    assert r.h > 220.0 && r.w > 240.0
+    assert ui.engine.same_rect_bits(scene.surfaces()[1].rect, r)
+    let page = ui.key("daybook").child("page").child("plan").child("scroll").child("center").child("column")
+    let card = page.child("now")
+    assert (scene.rect_of(card) ?? ui.Rect.zero()).h > 200.0
+    let duration = card.child("content").child("project").child("duration").child("minutes-45")
+    assert dracula.testing.click(mut scene, mut a, duration, draw, route)
+    assert a.state.minutes == 45
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert dracula.testing.click(mut scene, mut a, side.child("content").child("sections").child("navigation").child("chat"), draw, route)
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert a.state.page == .Chat && scene.surfaces().len == 5
+    a.state.layers = false
+    scene.invalidate()
+    let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+    assert scene.surfaces().len == 0 && a.state.minutes == 45
+}
+
+test "Daybook mounts every pane in each theme and language at minimum size" {
+    let a = initial()
+    let scene = ui.Scene.open<Msg>(1536, 782.0, 560.0)
+    let shell = ui.FakeShell {}
+    scene.prefer(.Instant)
+    let top = ui.key("daybook").child("page").child("top")
+    for theme in [dracula.Theme.Dark, dracula.Theme.Light, dracula.Theme.Darcula] {
+        a.use_theme(theme)
+        for l in [dracula.Locale.En, dracula.Locale.ZhHant, dracula.Locale.ZhHans] {
+            a.state.lang = l
+            for page in [Page.Planner, Page.Chat, Page.Review, Page.Search] {
+                a.state.page = page
+                scene.invalidate()
+                let _ = scene.step_with(a, mut shell, ui.OutlineText {}, draw)
+                let .Some(r) = scene.rect_of(top.child("theme")) else { assert false; return }
+                assert r.x + r.w <= 782.0 && r.w >= 32.0
+                assert native_bar(a).valid() && native_bar(a).dark == a.dark
+            }
+        }
+    }
+}

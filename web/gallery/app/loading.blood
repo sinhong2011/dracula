@@ -24,7 +24,7 @@ fn sync_preview(mut v: ui.View<Msg>, s: Model, p: dracula.Palette) {
         v.row("status", ui.Box { h: .Fixed(26.0), align: .Center, justify: .Center }) { mut v =>
             if s.paused {
                 let text = dracula.tr(s.lang, "Sync paused", "已暫停同步", "已暂停同步")
-                let style = v.style(ui.Style { font: ui.Font.aligned(14.0, ui.FACE_REGULAR, .Center), color: .Some(p.muted) })
+                let style = v.style(ui.Style { font: ui.Font { align: .Center, ..dracula.TextRole.Body.font() }, color: .Some(p.muted) })
                 v.text_box("paused", text, .Fill, .Hug, style)
             } else {
                 dracula.spinner(mut v, p, "running", dracula.tr(s.lang, "Syncing files", "正在同步檔案", "正在同步文件"))

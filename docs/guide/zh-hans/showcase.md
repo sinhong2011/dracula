@@ -2,6 +2,8 @@
 
 > 看看两款桌面应用如何将 Dracula 接入现有的原生程序。
 
+想先在本地试用小型示例，可以[打开支持 WinUI 3 或 macOS Liquid Glass 的 Daybook](https://sinhong2011.github.io/dracula/guide/zh-hans/daybook)。
+
 ## MimoTrip
 
 **Windows · macOS · Linux**

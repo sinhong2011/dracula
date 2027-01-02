@@ -1,0 +1,103 @@
+/// Darcula is the original violet palette. Light and Dark use neutral
+/// surfaces, monochrome primary actions and a separate selection accent.
+namespace dracula
+
+@derive(Copy, Eq)
+pub enum Theme { Darcula, DarculaLight, Light, Dark }
+
+pub fn Theme.dark(theme: Theme) -> bool {
+    theme == .Darcula || theme == .Dark
+}
+
+pub fn Theme.neutral(theme: Theme) -> bool {
+    theme == .Light || theme == .Dark
+}
+
+/// Stable keys for host preferences and the WebUI data-dracula-theme attribute.
+pub fn Theme.key(theme: Theme) -> str {
+    match theme {
+        .Darcula => "darcula"
+        .DarculaLight => "darcula-light"
+        .Light => "light"
+        .Dark => "dark"
+    }
+}
+
+pub fn Theme.parse(key: str) -> Option<Theme> {
+    match key {
+        "darcula" => .Some(.Darcula)
+        "darcula-light" => .Some(.DarculaLight)
+        "light" => .Some(.Light)
+        "dark" => .Some(.Dark)
+        _ => .None
+    }
+}
+
+pub fn Theme.palette(theme: Theme, lang: Locale = .En) -> Palette {
+    match theme {
+        .Darcula | .DarculaLight => palette(theme.dark(), lang)
+        .Light => Palette {
+            theme, lang, canvas: opaque(0xf5f5f6), surface: opaque(0xffffff), line: opaque(0xe1e1e4)
+            ink: opaque(0x19191c), muted: opaque(0x63636b), accent: opaque(0x6344bf)
+            on_accent: opaque(0xffffff), success: opaque(0x14754a)
+            warning: opaque(0x935506), danger: opaque(0xc43437)
+        }
+        .Dark => Palette {
+            theme, lang, canvas: opaque(0x19191c), surface: opaque(0x232327), line: opaque(0x37373d)
+            ink: opaque(0xf4f4f6), muted: opaque(0xaeafb7), accent: opaque(0xc4abff)
+            on_accent: opaque(0x191324), success: opaque(0x61d5a0)
+            warning: opaque(0xf2bd70), danger: opaque(0xff8983)
+        }
+    }
+}
+
+/// Derived from the actual palette, so local color overrides also reach
+/// hover, selected and tinted surfaces. Dimensions are logical points.
+pub struct ThemeTokens {
+    pub sidebar: ui.Color
+    pub raised: ui.Color
+    pub sunken: ui.Color
+    pub primary: ui.Color
+    pub on_primary: ui.Color
+    pub hover: ui.Color
+    pub selection: ui.Color
+    pub tint: ui.Color
+    pub glass: ui.Color
+    pub control_radius: f32
+    pub card_radius: f32
+    pub shell_radius: f32
+    pub related: f32 = 8.0
+    pub group: f32 = 16.0
+    pub section: f32 = 32.0
+}
+
+pub fn Palette.tokens(p: Palette) -> ThemeTokens {
+    let dark = p.theme.dark()
+    let neutral = p.theme.neutral()
+    let sidebar = if !neutral { p.surface } else { if dark { opaque(0x161619) } else { opaque(0xececee) } }
+    ThemeTokens {
+        sidebar
+        raised: if dark { ui.Color.over_srgb(p.surface, p.ink, 0.045) } else { p.surface }
+        sunken: ui.Color.over_srgb(p.canvas, opaque(0x000000), if dark { 0.26 } else { 0.035 })
+        primary: if neutral { p.ink } else { p.accent }
+        on_primary: if neutral { p.canvas } else { p.on_accent }
+        hover: ui.Color.over_srgb(p.surface, p.ink, if dark { 0.06 } else { 0.04 })
+        selection: ui.Color.over_srgb(sidebar, if neutral { p.ink } else { p.accent }, if dark { 0.105 } else { 0.085 })
+        tint: ui.Color.over_srgb(p.surface, p.accent, if dark { 0.16 } else { 0.105 })
+        glass: p.surface.scale_alpha(if dark { 0.78 } else { 0.84 })
+        control_radius: if neutral { 10.0 } else { 8.0 }
+        card_radius: if neutral { 16.0 } else { 12.0 }
+        shell_radius: if neutral { 22.0 } else { 16.0 }
+    }
+}
+
+/// The same dark flag controls the OS window, old theme switches and rendering.
+pub fn App.use_theme<S>(mut app: App<S>, theme: Theme) {
+    app.dark = theme.dark()
+    app.neutral_theme = theme.neutral()
+}
+
+pub fn App.theme<S>(app: App<S>) -> Theme {
+    if app.neutral_theme { if app.dark { .Dark } else { .Light } }
+    else { if app.dark { .Darcula } else { .DarculaLight } }
+}

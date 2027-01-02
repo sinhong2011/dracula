@@ -1,0 +1,141 @@
+namespace dracula
+
+test "WinUI adjusts only the default scrim above light XAML surfaces" {
+    let v = ui.View.empty<u32>(240.0, 180.0)
+    let light = ui.Style { bg: .Some(ui.Color.from_rgb(0xffffff, 1.0)) }
+    let dark = ui.Style { bg: .Some(ui.Color.from_rgb(0x141418, 1.0)) }
+    let original = (PanelSpec {}).scrim
+    let custom = ui.Color.from_rgb(0x412e60, 0.42)
+    assert winui_scrim(v, light, original) == original
+    winui_slot(mut v, "sidebar", 1, .Fill, .Fill)
+    assert winui_scrim(v, light, original) != original
+    assert winui_scrim(v, light, custom) == custom
+    assert winui_scrim(v, dark, original) == original
+}
+
+priv fn winui_menu_view(state: MenuState, mut v: ui.View<MenuChange>) {
+    v.stack("screen", ui.Box.fill()) { mut v =>
+        winui_slot(mut v, "island", 8, .Fill, .Fill)
+        menu(mut v, palette(false), "choices", ["One", "Two"], state, MenuSpec {}) { change => change }
+    }
+}
+
+priv fn winui_menu_update(mut state: MenuState, move msg: MenuChange, move cmds: ui.Cmds<MenuChange>) -> ui.Cmds<MenuChange> {
+    update_menu(mut state, mut cmds, msg)
+    cmds
+}
+
+test "WinUI covers the whole menu dismissal area on entry and releases it immediately on exit" {
+    let scene = ui.Scene.open<MenuChange>(96, 280.0, 220.0)
+    let sh = ui.FakeShell {}
+    let state = MenuState {}
+    let trigger = ui.key("screen").child("choices").child("anchor").child("trigger")
+    let covers: Vec<ui.Rect> = []
+    scene.prefer(.Full)
+    scene.input_with(mut state, .Tick { now_ns: 1000000 }, winui_menu_view, winui_menu_update)
+    let _ = scene.step_with(state, mut sh, ui.OutlineText {}, winui_menu_view)
+    assert native_overlays(scene, 1.5, mut covers) && covers.is_empty()
+    for keyboard in [false, true] {
+        assert testing.click(mut scene, mut state, trigger, winui_menu_view, winui_menu_update)
+        let _ = scene.step_with(state, mut sh, ui.OutlineText {}, winui_menu_view)
+        assert state.open && scene.surfaces().len == 1
+        assert native_overlays(scene, 1.5, mut covers) && covers.len() == 1
+        assert covers[0] == ui.Rect.new(0.0, 0.0, 420.0, 330.0)
+        if keyboard {
+            scene.input_with(mut state, .Key { key: .Escape }, winui_menu_view, winui_menu_update)
+        } else {
+            // The bottom edge must be covered even while the panel slides into place.
+            scene.input_with(mut state, .Down { x: 275.0, y: 219.0 }, winui_menu_view, winui_menu_update)
+            scene.input_with(mut state, .Up { x: 275.0, y: 219.0 }, winui_menu_view, winui_menu_update)
+        }
+        let _ = scene.step_with(state, mut sh, ui.OutlineText {}, winui_menu_view)
+        assert !state.open && scene.surfaces().len == 1
+        assert native_overlays(scene, 1.5, mut covers) && covers.is_empty()
+    }
+}
+
+@derive(Copy)
+priv enum WinUIPanel { Dialog, Popover, Action, Passive }
+
+priv fn winui_panel_view(mode: WinUIPanel, mut v: ui.View<u32>) {
+    v.col("page", ui.Box { h: .Fill, pad: ui.Insets.xy(12.0, 8.0) }) { mut v =>
+        v.stack("local", ui.Box.fixed(164.0, 116.0)) { mut v =>
+            winui_slot(mut v, "under", 1, .Fill, .Fill)
+            let backdrop: Backdrop<u32> = match mode {
+                .Dialog => .Dialog
+                .Popover => .Dismiss(1)
+                _ => .Passive
+            }
+            floating_panel(mut v, "layer", "card", ui.Box.fixed(92.0, 44.0), PanelSpec {}, move backdrop) { mut v =>
+                if mode is .Passive { v.rect("notice", ui.Box.fill()) }
+                else { v.button_box("act", "Save", .Fill, .Fill, ui.StyleId.none(), 2u32) }
+            }
+        }
+        winui_slot(mut v, "outside", 2, .Fill, .Fixed(40.0))
+    }
+}
+
+test "WinUI limits dialog and popover coverage to their containing stack and deduplicates nested hits" {
+    let scene = ui.Scene.open<u32>(64, 320.0, 220.0)
+    let sh = ui.FakeShell {}
+    let covers: Vec<ui.Rect> = []
+    scene.prefer(.Instant)
+    for mode in [WinUIPanel.Dialog, .Popover, .Action, .Passive] {
+        scene.invalidate()
+        let _ = scene.step_with(mode, mut sh, ui.OutlineText {}, winui_panel_view)
+        assert scene.surfaces().len == 2
+        assert native_overlays(scene, 2.0, mut covers)
+        if mode is .Passive { assert covers.is_empty(); continue }
+        assert covers.len() == 1
+        if mode is .Action {
+            // A passive backdrop still projects the button inside the overlay.
+            assert covers[0] == ui.Rect.new(96.0, 88.0, 184.0, 88.0)
+        } else {
+            assert covers[0] == ui.Rect.new(24.0, 16.0, 328.0, 232.0)
+        }
+    }
+}
+
+priv fn winui_tip_view(state: TooltipState, mut v: ui.View<TooltipState>) {
+    let p = palette(false)
+    v.stack("page", ui.Box.fill()) { mut v =>
+        winui_slot(mut v, "under", 1, .Fill, .Fill)
+        tooltip(mut v, p, "tip", "Save to disk", state, { change => change }) { mut v =>
+            action(mut v, p, "save", "Save", .Plain, .Visible)
+        }
+    }
+}
+
+test "WinUI ignores a visible nonblocking tooltip and its ordinary Blood trigger" {
+    let scene = ui.Scene.open<TooltipState>(64, 260.0, 180.0)
+    let sh = ui.FakeShell {}
+    let covers: Vec<ui.Rect> = [ui.Rect.new(0.0, 0.0, 20.0, 30.0)]
+    scene.prefer(.Instant)
+    let _ = scene.step_with(TooltipState.Visible, mut sh, ui.OutlineText {}, winui_tip_view)
+    assert scene.rect_of(ui.key("page").child("tip").child("slot").child("bubble")) is .Some(_)
+    assert !scene.slab.out.hits.is_empty()
+    assert native_overlays(scene, 1.0, mut covers) && covers.is_empty()
+}
+
+priv fn winui_edge_view(disabled: bool, mut v: ui.View<u32>) {
+    let overlay = v.style(ui.Style { overlay: true, blocks_input: false })
+    v.col("root", ui.Box { h: .Fill, pad: ui.Insets { left: 120.0, top: 78.0 } }) { mut v =>
+        v.button_box("edge", "Save", .Fixed(100.0), .Fixed(48.0), overlay, 1u32)
+        if disabled { v.describe(ui.DISABLED, "") }
+    }
+}
+
+test "WinUI clips partial action hits before scaling and discards disabled controls" {
+    let scene = ui.Scene.open<u32>(32, 180.0, 110.0)
+    let sh = ui.FakeShell {}
+    let covers: Vec<ui.Rect> = []
+    scene.prefer(.Instant)
+    let _ = scene.step_with(false, mut sh, ui.OutlineText {}, winui_edge_view)
+    assert native_overlays(scene, 1.5, mut covers) && covers.len() == 1
+    assert covers[0] == ui.Rect.new(180.0, 117.0, 90.0, 48.0)
+    assert !native_overlays(scene, std.f32.NAN, mut covers) && covers.is_empty()
+    assert !native_overlays(scene, 0.0, mut covers)
+    scene.invalidate()
+    let _ = scene.step_with(true, mut sh, ui.OutlineText {}, winui_edge_view)
+    assert native_overlays(scene, 1.5, mut covers) && covers.is_empty()
+}

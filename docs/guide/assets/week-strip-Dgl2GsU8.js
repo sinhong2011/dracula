@@ -1,0 +1,1 @@
+var e={description:`选择日期并比较一周的进度环。`,toc:[{depth:2,id:`安装方式`,text:`安装方式`},{depth:2,id:`draculaweekstrip`,text:`dracula.week_strip`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

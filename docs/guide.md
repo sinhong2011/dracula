@@ -20,4 +20,8 @@ The [task list](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/star
 
 ## Choose a version
 
-The [v0.6.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) includes all 52 gallery examples. Run `dracula gallery` to explore them on your desktop or `dracula docs --full` to read the offline reference.
+The [v0.6.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) includes 52 gallery examples. Run `dracula gallery` to explore them on your desktop or `dracula docs --full` to read the offline reference.
+
+The source tree adds 13 unreleased examples, including the [approval card](https://sinhong2011.github.io/dracula/guide/components/approval-card), [command bar](https://sinhong2011.github.io/dracula/guide/components/command-bar) and [calendar](https://sinhong2011.github.io/dracula/guide/components/calendar). Run `blood run daybook.main` from the Dracula repository to try them together.
+
+[Try Daybook with native UI](https://sinhong2011.github.io/dracula/guide/daybook) to mix WinUI 3 controls or macOS Liquid Glass with the same Blood planner.

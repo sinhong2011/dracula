@@ -1,0 +1,18 @@
+import{pn as e,tn as t}from"./quartzdocs-dqkIqrEZ.js";import{n,t as r}from"./mdx-head-FihQcWkC.js";var i=[{depth:2,id:`检查原生权限`,text:`检查原生权限`},{depth:2,id:`添加-dracula`,text:`添加 Dracula`},{depth:2,id:`升级`,text:`升级`}],a={group:`使用指南`,title:`添加 Git 依赖`,description:`在 Blood 桌面应用中指定 Dracula v0.6.0，并用 package.lock 跟踪版本。`,order:4};function o(e){let i={a:`a`,code:`code`,h2:`h2`,p:`p`,pre:`pre`,span:`span`,...n(),...e.components};return[t(r,{title:`添加 Git 依赖 · Dracula`,description:`在 Blood 桌面应用中指定 Dracula v0.6.0，并用 package.lock 跟踪版本。`}),`
+`,t(i.p,{get children(){return[`以下命令使用 Blood 0.0.30 和 Dracula v0.6.0。升级时，请在 `,t(i.code,{children:`workspace.blood`}),` 中将 `,t(i.code,{children:`toolchain`}),` 设为 `,t(i.code,{children:`"0.0.30"`}),`，并参阅`,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/blood-0.0.30.md`,children:`迁移指南`}),`。`]}}),`
+`,t(i.p,{get children(){return[`这种方式让 Blood 自动获取 Dracula。如果想将框架源码放在工作区，请改用 `,t(i.a,{href:`/dracula/guide/zh-hans/adoption`,children:`CLI 接入现有项目`}),`。同时使用两种方式会产生两个名为 `,t(i.code,{children:`dracula`}),` 的包。`]}}),`
+`,t(i.h2,{id:`检查原生权限`,children:`检查原生权限`}),`
+`,t(i.p,{get children(){return[`Blood 0.0.30 会检查应用调用原生代码和接收回调的权限。在 `,t(i.code,{children:`package.blood`}),` 的 `,t(i.code,{children:`deps`}),` 中合并以下条目，并保留已有权限。`]}}),`
+`,t(i.pre,{class:`shiki`,tabindex:`0`,"data-language":`blood`,get children(){return t(i.code,{class:`language-blood`,get children(){return[t(i.span,{class:`tok-name`,children:`Dep`}),` { name: `,t(i.span,{class:`tok-string`,children:`"ui.app"`}),`, source: .`,t(i.span,{class:`tok-name`,children:`Blood`}),`, allow_ffi: `,t(i.span,{class:`tok-keyword`,children:`true`}),` }
+`,t(i.span,{class:`tok-name`,children:`Dep`}),` { name: `,t(i.span,{class:`tok-string`,children:`"ui"`}),`, source: .`,t(i.span,{class:`tok-name`,children:`Blood`}),`, allow_ffi: `,t(i.span,{class:`tok-keyword`,children:`true`}),`, allow_callbacks: [`,t(i.span,{class:`tok-string`,children:`"blood_ui_live_relayout_cb"`}),`] }`]}})}}),`
+`,t(i.h2,{id:`添加-dracula`,children:`添加 Dracula`}),`
+`,t(i.p,{get children(){return[`在 `,t(i.code,{children:`package.blood`}),` 所在的目录运行以下命令。`]}}),`
+`,t(i.pre,{class:`shiki`,tabindex:`0`,"data-language":`sh`,get children(){return t(i.code,{class:`language-sh`,get children(){return[t(i.span,{class:`tok-keyword`,children:`blood`}),` pkg add github:sinhong2011/dracula@v0.6.0 `,t(i.span,{class:`tok-keyword`,children:`--path`}),`=pkg/dracula `,t(i.span,{class:`tok-keyword`,children:`--allow-ffi`}),`
+`,t(i.span,{class:`tok-keyword`,children:`blood`}),` check `,t(i.span,{class:`tok-keyword`,children:`--frozen`})]}})}}),`
+`,t(i.p,{get children(){return[`检查并一起提交 `,t(i.code,{children:`package.blood`}),` 和 `,t(i.code,{children:`package.lock`}),`。锁文件能让其他开发者和 CI 使用相同版本。`]}}),`
+`,t(i.h2,{id:`升级`,children:`升级`}),`
+`,t(i.p,{get children(){return[`在 `,t(i.code,{children:`package.blood`}),` 中修改 Git 标签，然后更新锁文件并运行原生测试。`]}}),`
+`,t(i.pre,{class:`shiki`,tabindex:`0`,"data-language":`sh`,get children(){return t(i.code,{class:`language-sh`,get children(){return[t(i.span,{class:`tok-keyword`,children:`blood`}),` pkg update
+`,t(i.span,{class:`tok-keyword`,children:`blood`}),` pkg fetch
+`,t(i.span,{class:`tok-keyword`,children:`blood`}),` test `,t(i.span,{class:`tok-keyword`,children:`--engine`}),` native `,t(i.span,{class:`tok-keyword`,children:`--frozen`})]}})}}),`
+`,t(i.p,{get children(){return[t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/package.md`,children:`完整依赖指南（英文）`}),`提供了包清单示例、计数器示例和 系统托盘包的安装方法。`]}})]}function s(r={}){let{wrapper:i}={...n(),...r.components};return i?t(i,e(r,{get children(){return t(o,r)}})):o(r)}export{s as default,a as frontmatter,i as toc};

@@ -1,0 +1,123 @@
+namespace dracula
+
+test "native glass bars require stable nonzero identifiers and unambiguous actions" {
+    let bar = GlassBar { id: 1 }
+    assert !bar.valid()
+    bar.title = "會話"
+    assert bar.valid()
+    bar.id = 0
+    assert !bar.valid()
+    bar.id = 1
+    bar.actions.push(GlassAction { id: 0, label: "New" })
+    assert !bar.valid()
+    bar.actions[0].id = 2
+    assert bar.valid()
+    bar.actions.push(GlassAction { id: 2, label: "Search" })
+    assert !bar.valid()
+    bar.actions[1].id = 3
+    bar.actions[1].label = ""
+    assert !bar.valid()
+    bar.actions[1].label = "搜尋"
+    bar.margin = -1.0
+    assert !bar.valid()
+    bar.margin = 12.0
+    for i in 4u32..10u32 { bar.actions.push(GlassAction { id: i, label: "Action" }) }
+    assert bar.valid()
+    bar.actions.push(GlassAction { id: 10, label: "Extra" })
+    assert !bar.valid()
+}
+
+test "native glass edge placement and backdrop values are explicit" {
+    let bar = GlassBar { id: 1, title: "Review", dark: true, align: .Trailing, edge: .Bottom }
+    assert glass_layout(bar) == 14
+    let bg = GlassBackdrop { opacity: 1.5, frost: -0.2, tint_alpha: 1.2, radius: -4.0,
+        tint_rgb: 0xff4080aau32, dark: true, style: .Clear }
+    let knobs = bg.knobs()
+    assert knobs.appearance == .Dark && knobs.style == .Clear
+    assert knobs.glass_opacity == 1.0 && knobs.frost_opacity == 0.0
+    assert knobs.tint_rgb == 0x4080aa && knobs.tint_alpha == 1.0 && knobs.corner_radius == 0.0
+}
+
+test "native glass never attaches to a headless window" {
+    provide { ui.WindowHost, GlassHost } {
+        let bar = GlassBar { id: 1, title: "Review" }
+        assert bar.sync(0) == .Unavailable && bar.pop(0) is .None
+        let win = ui.Window.open(320.0, 240.0, "Preview", .Light, .Headless {})
+        defer win.close()
+        let host = win.host_handle()
+        assert bar.sync(host) == .Unavailable
+        let scene = ui.Scene.open<u32>(48, 320.0, 240.0)
+        assert bar.sync_scene(host, scene, 1.0) == .Unavailable
+        assert bar.pop(host) is .None
+        bar.remove(host)
+        if std.os.target_os() != GLASS_MAC { assert GlassMaterial.current() == .Unavailable }
+    }
+}
+
+priv fn glass_modal_view(open: bool, mut v: ui.View<u32>) {
+    v.stack("main", ui.Box.fill()) { mut v =>
+        glass_layer(mut v, 1, .Sidebar, 16.0)
+        if open {
+            floating_panel(mut v, "reset", "panel", ui.Box.fixed(120.0, 88.0),
+                PanelSpec {}, .Dialog) { mut v =>
+                v.button_box("cancel", "Cancel", .Fill, .Fill, ui.StyleId.none(), 1u32)
+            }
+        }
+    }
+}
+
+@target(os: "macos")
+test "a live glass toolbar follows modal regions across zoom, invalid scale and dismissal" {
+    provide { ui.WindowHost, GlassHost } {
+        let win = ui.Window.open(400.0, 240.0, "Toolbar", .Light, .Standard { start_hidden: true })
+        defer win.close()
+        let host = win.host_handle()
+        let bar = GlassBar { id: 1, actions: [GlassAction { id: 2, label: "Theme" }] }
+        let scene = ui.Scene.open<u32>(64, 320.0, 192.0)
+        let sh = ui.FakeShell {}
+        let p = Theme.Light.palette()
+        let layers = GlassLayers {}
+        let material = GlassMaterial.current()
+        let covers: Vec<ui.Rect> = []
+        assert material != .Unavailable
+        for open in [false, true, false] {
+            scene.invalidate()
+            let _ = scene.step_with(open, mut sh, ui.OutlineText {}, glass_modal_view)
+            assert native_overlays(scene, 1.25, mut covers)
+            if open {
+                assert covers.len() == 1 && covers[0] == ui.Rect.new(0.0, 0.0, 400.0, 240.0)
+            } else { assert covers.is_empty() }
+            assert layers.sync_scene(host, scene, 1.25, p) == material
+            assert bar.sync_scene(host, scene, 1.25) == material && bar.pop(host) is .None
+        }
+        assert bar.sync_scene(host, scene, std.f32.NAN) == .Unavailable
+        assert bar.sync_scene(host, scene, 1.25) == material
+        bar.remove(host)
+        layers.clear(host)
+    }
+}
+
+@target(os: "macos")
+test "native glass mounts and updates AppKit controls only on a live hidden Blood window" {
+    provide { ui.WindowHost, GlassHost } {
+        let win = ui.Window.open(400.0, 240.0, "Glass", .Light, .Standard { start_hidden: true })
+        let host = win.host_handle()
+        let bar = GlassBar { id: 1, title: "Review",
+            actions: [GlassAction { id: 1, label: "新增", symbol: "plus" }] }
+        let material = GlassMaterial.current()
+        assert host != 0 && material != .Unavailable
+        assert bar.sync(host) == material
+        bar.title = "任務"
+        bar.actions[0].enabled = false
+        bar.dark = true
+        assert bar.sync(host) == material && bar.pop(host) is .None
+        let bg = GlassBackdrop { dark: true }
+        assert bg.apply(mut win) == (material != .Opaque)
+        bar.remove(host)
+        bar.remove(host)
+        assert bar.sync(host) == material
+        win.close()
+        assert bar.sync(host) == .Unavailable
+        bar.remove(host)
+    }
+}

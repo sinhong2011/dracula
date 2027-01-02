@@ -1,0 +1,65 @@
+namespace dracula
+
+@derive(Copy)
+priv enum GlassTestMsg { Pick }
+
+priv fn glass_fixture(duplicate: bool, mut v: ui.View<GlassTestMsg>) {
+    let p = Theme.Light.palette()
+    v.row("root", ui.Box { h: .Fill }) { mut v =>
+        glass_panel(mut v, p, "sidebar", 1, .Sidebar, ui.Box { w: .Fixed(156.0), h: .Fill }) { mut v =>
+            glass_panel(mut v, p, "calendar", 2, .Calendar, ui.Box { h: .Fixed(104.0) }) { mut v =>
+                label(mut v, p, "date", "Monday", .Heading)
+            }
+            glass_button(mut v, p, "pick", if duplicate { 1 } else { 3 }, "Pick", false, .Pick)
+        }
+        // This foreign slot belongs to a hosted component such as a WebView.
+        v.surface("browser", 1, .Fill, .Fill)
+    }
+}
+
+test "glass slots respect the native host and keep WebView slot IDs separate" {
+    provide { ui.WindowHost, GlassHost } {
+        let win = ui.Window.open(400.0, 240.0, "Preview", .Light, .Headless {})
+        defer win.close()
+        let scene = ui.Scene.open<GlassTestMsg>(128, 400.0, 240.0)
+        let sh = ui.FakeShell {}
+        let _ = scene.step_with(false, mut sh, ui.OutlineText {}, glass_fixture)
+        let layers = GlassLayers { wash: true }
+        let p = Theme.Light.palette()
+        assert scene.surfaces().len == 4 && scene.surface(1) is .Some(_)
+        assert scene.surfaces()[0].rect.h == 240.0 && scene.surfaces()[1].rect.h == 104.0
+        assert scene.surfaces()[1].radii.tl == p.tokens().card_radius
+        assert glass_rgb(p.accent) == 0x6344bfu32
+        assert layers.sync_scene(0, scene, 1.0, p) == .Unavailable
+        assert layers.sync_scene(win.host_handle(), scene, 1.0, p) == .Unavailable
+        layers.clear(win.host_handle())
+    }
+}
+
+@target(os: "macos")
+test "live layered glass rejects duplicate and invalid placements then recovers" {
+    provide { ui.WindowHost, GlassHost } {
+        let win = ui.Window.open(400.0, 240.0, "Glass layers", .Light, .Standard { start_hidden: true })
+        let host = win.host_handle()
+        let scene = ui.Scene.open<GlassTestMsg>(128, 400.0, 240.0)
+        let sh = ui.FakeShell {}
+        let layers = GlassLayers {}
+        let p = Theme.Light.palette()
+        let material = GlassMaterial.current()
+        assert host != 0 && material != .Unavailable
+        let _ = scene.step_with(false, mut sh, ui.OutlineText {}, glass_fixture)
+        assert layers.sync_scene(host, scene, win.ui_scale(), p) == material
+        assert layers.sync_scene(host, scene, 0.0, p) == .Unavailable
+        assert layers.sync_scene(host, scene, 1.25, Theme.Dark.palette()) == material
+        scene.invalidate()
+        let _ = scene.step_with(true, mut sh, ui.OutlineText {}, glass_fixture)
+        assert layers.sync_scene(host, scene, 1.0, p) == .Unavailable
+        scene.invalidate()
+        let _ = scene.step_with(false, mut sh, ui.OutlineText {}, glass_fixture)
+        assert layers.sync_scene(host, scene, 1.0, p) == material
+        layers.clear(host)
+        layers.clear(host)
+        win.close()
+        assert layers.sync_scene(host, scene, 1.0, p) == .Unavailable
+    }
+}

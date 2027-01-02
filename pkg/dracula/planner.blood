@@ -1,0 +1,259 @@
+/// Civil dates and controlled schedule views. The application owns the clock,
+/// the selected date, and any data behind the intensity and progress values.
+namespace dracula
+
+/// Gregorian date without a time zone. Months and days are one-based.
+@derive(Copy, Eq, Show)
+pub struct PlanDate {
+    pub year: i32
+    pub month: i32
+    pub day: i32
+}
+
+priv fn plan_days_in(year: i32, month: i32) -> i32 {
+    match month {
+        2 => if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) { 29 } else { 28 }
+        4 | 6 | 9 | 11 => 30
+        _ => 31
+    }
+}
+
+/// Clamp invalid input rather than rolling February 31 into March.
+pub fn PlanDate.normalized(d: PlanDate) -> PlanDate {
+    let year = std.num.clamp(d.year, 1, 9999)
+    let month = std.num.clamp(d.month, 1, 12)
+    PlanDate { year, month, day: std.num.clamp(d.day, 1, plan_days_in(year, month)) }
+}
+
+/// Zero denotes Monday. Day one of the proleptic calendar was a Monday.
+pub fn PlanDate.weekday(d: PlanDate) -> i32 {
+    let date = d.normalized()
+    let y = date.year - 1
+    let days = y * 365 + y / 4 - y / 100 + y / 400 + date.day - 1
+    for month in 1..date.month { days += plan_days_in(date.year, month) }
+    days % 7
+}
+
+/// Preserve the day when it exists, otherwise choose the destination month's last day.
+pub fn PlanDate.add_months(d: PlanDate, offset: i32) -> PlanDate {
+    let date = d.normalized()
+    let index = (date.year - 1) * 12 + date.month - 1
+    let pos = index + std.num.clamp(offset, -index, 9999 * 12 - 1 - index)
+    (PlanDate { year: pos / 12 + 1, month: pos % 12 + 1, day: date.day }).normalized()
+}
+
+// Only used for the 42 visible cells and keyboard steps. A missing value
+// reserves a blank cell outside the supported years, never a duplicate day.
+priv fn plan_offset(date: PlanDate, offset: i32) -> Option<PlanDate> {
+    let d = date
+    let day = d.day + offset
+    while day < 1 {
+        if d.month == 1 && d.year == 1 { return .None }
+        d = d.add_months(-1)
+        day += plan_days_in(d.year, d.month)
+    }
+    while day > plan_days_in(d.year, d.month) {
+        if d.month == 12 && d.year == 9999 { return .None }
+        day -= plan_days_in(d.year, d.month)
+        d = d.add_months(1)
+    }
+    .Some(PlanDate { day, ..d })
+}
+
+priv fn plan_month(date: PlanDate, lang: Locale) -> str {
+    if lang != .En { return "${date.year}年${date.month}月" }
+    let months = ["January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"]
+    "${months[(date.month - 1).to_u64()]} ${date.year}"
+}
+
+priv fn plan_day_name(i: i32, lang: Locale) -> str {
+    let letters = ["M", "T", "W", "T", "F", "S", "S"]
+    let weekdays = ["一", "二", "三", "四", "五", "六", "日"]
+    if lang == .En { letters[i.to_u64()].clone() } else { weekdays[i.to_u64()].clone() }
+}
+
+priv fn plan_value(levels: [f32], i: u64) -> f32 {
+    if i >= levels.len || !std.f32.is_finite(levels[i]) { 0.0 } else { ui.clamp01(levels[i]) }
+}
+
+priv fn plan_label(lang: Locale, date: PlanDate, level: f32, week: bool) -> str {
+    let text = if lang == .En { "${date.year}-${date.month}-${date.day}" } else { "${plan_month(date, lang)}${date.day}日" }
+    if !week && level == 0.0 { return text }
+    let role = if week { tr(lang, "complete", "已完成", "已完成") } else { tr(lang, "load", "工作量", "工作量") }
+    "$text, $role ${std.f32.round(level * 100.0).to_i32()}%"
+}
+
+/// Assign date before calling focus. Keyboard navigation and clicks on adjacent
+/// months use a destination ID that belongs to the newly selected page.
+@derive(Copy, Eq)
+pub struct DatePick {
+    pub date: PlanDate
+    pub id: ui.Id
+    pub traversal: bool = false
+}
+
+pub fn DatePick.focus<Msg>(pick: DatePick, mut cmds: ui.Cmds<Msg>) {
+    if pick.traversal { cmds.focus(pick.id) }
+}
+
+priv fn plan_pick(root: ui.Id, d: PlanDate, week: bool, traversal: bool = false) -> DatePick {
+    let i = d.weekday()
+    let first = (PlanDate { day: 1, ..d }).weekday()
+    let row = (first + d.day - 1) / 7
+    let id = if week { root.child("day-$i") } else { root.child("week-$row").child("day-$i") }
+    DatePick { date: d, id, traversal }
+}
+
+priv fn plan_keys<Msg>(mut v: ui.View<Msg>, root: ui.Id, date: PlanDate, week: bool, pick: |DatePick| -> Msg) {
+    let rtl = v.rtl()
+    v.on_input_masked(ui.InputMask.of(.Key)) { move e =>
+        if e.kind is .Key { key, .. } && e.mods == (ui.Mods {}) {
+            let next: Option<PlanDate> = match key {
+                .Left => plan_offset(date, if rtl { 1 } else { -1 })
+                .Right => plan_offset(date, if rtl { -1 } else { 1 })
+                .Up => plan_offset(date, -7)
+                .Down => plan_offset(date, 7)
+                .Home => plan_offset(date, -date.weekday())
+                .End => plan_offset(date, 6 - date.weekday())
+                .PageUp => .Some(date.add_months(-1))
+                .PageDown => .Some(date.add_months(1))
+                _ => return .Pass
+            }
+            if next is .Some(day) { return .Send(pick(plan_pick(root, day, week, true))) }
+            return .Take
+        }
+        .Pass
+    }
+}
+
+priv fn plan_center<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, ink: ui.Color, role: TextRole) {
+    let font = p.text_font(ui.Font { align: .Center, ..role.weighted(.Semibold) }, text)
+    let style = v.style(ui.Style { font, color: .Some(ink) })
+    v.text_box(key, text, .Fill, .Hug, style)
+    v.decorative()
+}
+
+/// A Monday-first week. Progress is indexed from Monday even at a month boundary.
+pub fn week_strip<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, selected: PlanDate, progress: [f32], pick: |DatePick| -> Msg) {
+    let active = selected.normalized()
+    let start = active.weekday()
+    v.row(key, ui.Box { h: .Fixed(58.0) }) { mut v =>
+        let root = v.scope_id()
+        for i in 0i32..7i32 {
+            let id = "day-$i"
+            let .Some(date) = plan_offset(active, i - start) else {
+                v.rect(id, ui.Box.fill())
+                continue
+            }
+            let on = active == date
+            let level = plan_value(progress, i.to_u64())
+            let mark = root.child(id)
+            let hot = v.is_hovered(mark)
+            let tint = ui.Color.over_srgb(p.surface, p.accent, if hot { 0.16 } else { 0.09 })
+            let style = animated(mut v, .Control, ui.Style {
+                corners: .Circle, focus_for: mark, bg: .Some(if on || hot { tint } else { ui.Color.clear() })
+            })
+            v.col(id, ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 4.0 }) { mut v =>
+                activate(mut v, plan_label(p.lang, date, level, true), pick(plan_pick(root, date, true)), .Radio(on))
+                plan_center(mut v, p, "name", plan_day_name(i, p.lang), if on { p.ink } else { p.muted }, .Caption)
+                v.stack("disc", ui.Box { style, w: .Fixed(34.0), h: .Fixed(34.0) }) { mut v =>
+                    v.decorative()
+                    progress_ring(mut v, "ring", ui.Size.new(34.0, 34.0), p.line, p.accent, level, 1.0, 2.5)
+                    v.row("number", ui.Box { h: .Fill, align: .Center }) { mut v =>
+                        plan_center(mut v, p, "label", "${date.day}", if on { p.accent } else { p.ink }, .Label)
+                    }
+                }
+            }
+            plan_keys(mut v, root, date, true, pick)
+        }
+    }
+}
+
+priv fn plan_nav<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, root: ui.Id, active: PlanDate, forward: bool, pick: |DatePick| -> Msg) {
+    let target = active.add_months(if forward { 1 } else { -1 })
+    let enabled = target != active
+    let label = if forward { tr(p.lang, "Next month", "下個月", "下个月") } else { tr(p.lang, "Previous month", "上個月", "上个月") }
+    let style = hover_style(mut v, key, ui.Style {
+        corners: .Circle, bg: .Some(p.surface), hover_bg: .Some(ui.Color.over_srgb(p.surface, p.ink, 0.08))
+        focus_for: v.scope_id().child(key)
+    })
+    v.row(key, ui.Box { style, w: .Fixed(32.0), h: .Fixed(32.0), align: .Center, justify: .Center }) { mut v =>
+        if enabled { activate(mut v, label, pick(plan_pick(root, target, false))) }
+        else { v.decorative() }
+        chevron(mut v, "arrow", if enabled { p.ink } else { p.line }, forward)
+    }
+}
+
+/// A fixed-height month. Levels describe days 1 through 31 of this month
+/// on a 0..1 scale. Adjacent days remain clickable, with no borrowed level.
+pub fn calendar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, selected: PlanDate, levels: [f32], pick: |DatePick| -> Msg) {
+    plan_month_view(mut v, p, key, selected, levels, false, pick)
+}
+
+/// The same month and navigation in 206 points. Keep workload colors and
+/// accessible values, but omit the legend for popovers and narrow sidebars.
+pub fn calendar_compact<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, selected: PlanDate, levels: [f32], pick: |DatePick| -> Msg) {
+    plan_month_view(mut v, p, key, selected, levels, true, pick)
+}
+
+priv fn plan_month_view<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, selected: PlanDate, levels: [f32], compact: bool, pick: |DatePick| -> Msg) {
+    let active = selected.normalized()
+    let first = PlanDate { day: 1, ..active }
+    let leading = first.weekday()
+    let diameter = if compact { 24.0f32 } else { 32.0f32 }
+    let legend = !compact && levels.len > 0
+    v.col(key, ui.Box { h: .Fixed(if compact { 206.0 } else { 308.0 }) }) { mut v =>
+        let root = v.scope_id()
+        v.row("nav", ui.Box { h: .Fixed(if compact { 32.0 } else { 36.0 }), align: .Center, gap: 4.0 }) { mut v =>
+            paragraph(mut v, p, "title", plan_month(active, p.lang), .Heading)
+            plan_nav(mut v, p, "prev", root, active, false, pick)
+            plan_nav(mut v, p, "next", root, active, true, pick)
+        }
+        v.row("weekdays", ui.Box { h: .Fixed(if compact { 18.0 } else { 28.0 }), align: .Center }) { mut v =>
+            for i in 0i32..7i32 { plan_center(mut v, p, "name-$i", plan_day_name(i, p.lang), p.muted, .Caption) }
+        }
+        let rows = (leading + plan_days_in(active.year, active.month) + 6) / 7
+        let row_height = (if compact { 156.0f32 } else if legend { 216.0f32 } else { 244.0f32 }) / rows.to_f32()
+        for row in 0i32..rows {
+            v.row("week-$row", ui.Box { h: .Fixed(row_height), align: .Center }) { mut v =>
+                for i in 0i32..7i32 {
+                    let cell = "day-$i"
+                    let .Some(date) = plan_offset(first, row * 7 + i - leading) else {
+                        v.rect(cell, ui.Box.fill())
+                        continue
+                    }
+                    let on = date == active
+                    let inside = date.month == active.month
+                    let level = if inside { plan_value(levels, (date.day - 1).to_u64()) } else { 0.0f32 }
+                    let id = v.scope_id().child(cell)
+                    let shade = if level > 0.0 { ui.Color.over_srgb(p.surface, p.accent, 0.07 + 0.20 * level) } else { ui.Color.clear() }
+                    let ink = if on { p.on_accent } else if inside { p.ink } else { p.muted }
+                    let style = animated(mut v, .Control, ui.Style {
+                        corners: .Circle, focus_for: id
+                        bg: .Some(if on { p.accent } else if v.is_hovered(id) { ui.Color.over_srgb(p.surface, p.accent, 0.16) } else { shade })
+                    })
+                    v.row(cell, ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v =>
+                        activate(mut v, plan_label(p.lang, date, level, false), pick(plan_pick(root, date, false, !inside)), .Radio(on))
+                        v.row("disc", ui.Box { style, w: .Fixed(diameter), h: .Fixed(diameter), align: .Center }) { mut v =>
+                            v.decorative()
+                            plan_center(mut v, p, "label", "${date.day}", ink, if compact { .Caption } else { .Label })
+                        }
+                    }
+                    plan_keys(mut v, root, date, false, pick)
+                }
+            }
+        }
+        if legend {
+            v.row("legend", ui.Box { h: .Fixed(28.0), gap: 5.0, align: .Center, justify: .Center }) { mut v =>
+                label(mut v, p, "lighter", tr(p.lang, "Lighter day", "較輕鬆", "较轻松"), .Caption)
+                for n in 0..3 {
+                    let ink = ui.Color.over_srgb(p.surface, p.accent, 0.07 + 0.10 * n.to_f32())
+                    let dot = v.style(ui.Style { bg: .Some(ink), corners: .Circle })
+                    v.rect("level-$n", ui.Box { style: dot, w: .Fixed(10.0), h: .Fixed(10.0) })
+                }
+                label(mut v, p, "fuller", tr(p.lang, "Fuller day", "較忙碌", "较忙碌"), .Caption)
+            }
+        }
+    }
+}

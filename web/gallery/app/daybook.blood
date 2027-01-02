@@ -1,0 +1,154 @@
+/// Local state for source-only controls. No commands, file edits or messages
+/// leave the preview. The snippets also run in the native Daybook example.
+namespace live
+
+struct Daybook {
+    reply: bool = true
+    expanded: bool = true
+    stage: u64 = 1
+    review: Option<dracula.Approval> = .None
+    answer: Option<u64> = .None
+    draft: ui.TextField = ui.TextField {}
+    sent: str = ""
+    bar: dracula.CommandBar = dracula.CommandBar {}
+    opened: Option<u64> = .None
+    week: dracula.PlanDate = dracula.PlanDate { year: 2026, month: 10, day: 14 }
+    month: dracula.PlanDate = dracula.PlanDate { year: 2026, month: 10, day: 16 }
+    task: bool = false
+    appointment: bool = false
+    duration: i32 = 30
+    usage: bool = false
+}
+
+enum BookEvent {
+    Reply, Expand, Next, Review(dracula.Approval), Reset, Answer(dracula.RadioPick)
+    Compose(dracula.ComposerEvent), Command(dracula.CommandEvent)
+    Week(dracula.DatePick), Month(dracula.DatePick), Task, Appointment, Duration(i32), Usage
+}
+
+fn update_book(mut s: Daybook, move event: BookEvent, mut cmds: ui.Cmds<Msg>) {
+    match move event {
+        .Reply => s.reply = !s.reply
+        .Expand => s.expanded = !s.expanded
+        .Next => s.stage = (s.stage + 1) % 4
+        .Review(decision) => s.review = .Some(decision)
+        .Reset => s.review = .None
+        .Answer(choice) => { s.answer = .Some(choice.index); choice.focus(mut cmds) }
+        .Compose(change) => match move change {
+            .Edit(edit) => { let _ = s.draft.apply_change(edit) }
+            .Send => {
+                s.sent = s.draft.value.trim().clone()
+                s.draft.set("")
+            }
+        }
+        .Command(action) => match move action {
+            .Run(id) => s.opened = .Some(id)
+            .Dismiss => { s.bar = dracula.CommandBar {}; s.opened = .None }
+            other => { s.bar.apply(move other); s.opened = .None }
+        }
+        .Week(pick) => { s.week = pick.date; pick.focus(mut cmds) }
+        .Month(pick) => { s.month = pick.date; pick.focus(mut cmds) }
+        .Task => s.task = !s.task
+        .Appointment => s.appointment = !s.appointment
+        .Duration(n) => s.duration = n
+        .Usage => s.usage = !s.usage
+    }
+}
+
+priv fn stage_task(label: str, index: u64, stage: u64) -> dracula.ChatTask {
+    dracula.ChatTask { label: label.clone(), state: if index < stage { .Done } else if index == stage { .Running } else { .Pending } }
+}
+
+fn daybook(mut v: ui.View<Msg>, app: Model, width: f32) {
+    let lang = app.lang
+    let theme = if app.dark { dracula.Theme.Dark } else { dracula.Theme.Light }
+    let p = theme.palette(lang)
+    let s = app.daybook
+    match app.item {
+        .ChatBubble => {
+            dracula.chat_bubble(mut v, p, "message", dracula.tr(lang, "When are we free?", "我們何時有空？", "我们什么时候有空？"), .User, width)
+            if s.reply {
+                dracula.chat_bubble(mut v, p, "reply", dracula.tr(lang, "Thursday after lunch.", "週四午餐後。", "周四午餐后。"), .Assistant, width)
+            }
+            action(mut v, p, lang, "toggle", if s.reply { dracula.tr(lang, "Hide reply", "隱藏回覆", "隐藏回复") }
+                else { dracula.tr(lang, "Show reply", "顯示回覆", "显示回复") }, .Plain, .Book(.Reply))
+        }
+        .ActivityLog => {
+            dracula.activity_log(mut v, p, "log", dracula.tr(lang, "Read 2 files", "已讀取 2 個檔案", "已读取 2 个文件"),
+                ["src/calendar.ts", "src/calendar.test.ts"], s.expanded, .Book(.Expand))
+        }
+        .TaskList => {
+            dracula.task_list(mut v, p, "tasks", [
+                stage_task(dracula.tr(lang, "Read the brief", "閱讀摘要", "阅读摘要"), 0, s.stage),
+                stage_task(dracula.tr(lang, "Draft the notes", "草擬筆記", "起草笔记"), 1, s.stage),
+                stage_task(dracula.tr(lang, "Check the dates", "核對日期", "核对日期"), 2, s.stage)
+            ])
+            action(mut v, p, lang, "next", if s.stage == 3 { dracula.tr(lang, "Restart", "重新開始", "重新开始") }
+                else { dracula.tr(lang, "Next task", "下一項任務", "下一项任务") }, .Plain, .Book(.Next))
+        }
+        .ApprovalCard => {
+            if s.review is .Some(decision) {
+                let result = if decision == .Reject { dracula.tr(lang, "Rejected", "已拒絕", "已拒绝") }
+                    else { dracula.tr(lang, "Allowed once", "已允許一次", "已允许一次") }
+                center(mut v, p, "decision", result, .Body)
+                action(mut v, p, lang, "reset", dracula.tr(lang, "Review again", "重新檢視", "重新查看"), .Plain, .Book(.Reset))
+            } else {
+                dracula.approval_card(mut v, p, "review", dracula.tr(lang, "Apply this edit?", "套用修改？", "应用修改？"), "src/theme.ts", [
+                    dracula.DiffLine { kind: .Removed, number: 9, text: "radius = 8" },
+                    dracula.DiffLine { kind: .Added, number: 9, text: "radius = 12" }
+                ]) { decision => .Book(.Review(decision)) }
+            }
+        }
+        .QuestionCard => {
+            dracula.question_card(mut v, p, "question", dracula.tr(lang, "Where should I save it?", "儲存到哪裡？", "保存到哪里？"),
+                [dracula.tr(lang, "This device", "這部裝置", "此设备"), dracula.tr(lang, "Shared folder", "共用資料夾", "共享文件夹")],
+                s.answer) { choice => .Book(.Answer(choice)) }
+        }
+        .Composer => {
+            if s.sent != "" {
+                dracula.chat_bubble(mut v, p, "last", excerpt(mut v, s.sent, width * 0.78 - 30.0), .User, width)
+            }
+            dracula.composer(mut v, p, "composer", dracula.tr(lang, "Write a reply", "撰寫回覆", "撰写回复"), s.draft) { move e => .Book(.Compose(move e)) }
+        }
+        .CommandBar => {
+            let files = dracula.tr(lang, "Files", "檔案", "文件")
+            let settings = dracula.tr(lang, "Settings", "設定", "设置")
+            dracula.command_bar(mut v, p, "commands", dracula.tr(lang, "Find a command", "尋找指令", "查找命令"), s.bar, [
+                dracula.CommandItem { id: 1, title: files.clone(), icon: .Document },
+                dracula.CommandItem { id: 2, title: settings.clone(), icon: .Gear }
+            ]) { move e => .Book(.Command(move e)) }
+            if s.opened is .Some(id) { center(mut v, p, "opened", if id == 1 { files } else { settings }, .Muted) }
+        }
+        .WeekStrip => {
+            dracula.week_strip(mut v, p, "week", s.week, [0.9, 1.0, 0.35, 0.5, 0.2, 0.0, 0.0]) { pick => .Book(.Week(pick)) }
+        }
+        .Calendar => {
+            let levels = [0.3f32, 0.7, 0.0, 0.0, 0.9, 0.3, 0.1, 0.7, 0.8, 0.2, 0.0, 0.8, 0.5, 0.2, 0.7, 0.55, 0.2]
+            if v.height() < 308.0 {
+                dracula.calendar_compact(mut v, p, "month", s.month, levels) { pick => .Book(.Month(pick)) }
+            } else {
+                dracula.calendar(mut v, p, "month", s.month, levels) { pick => .Book(.Month(pick)) }
+            }
+        }
+        .TaskRow => {
+            dracula.task_row(mut v, p, "task", dracula.tr(lang, "Draft the intro", "撰寫前言", "撰写前言"), s.task, .Book(.Task))
+        }
+        .AgendaRow => {
+            let appointment = dracula.AgendaItem { time: "13:00", title: dracula.tr(lang, "Design review", "設計審查", "设计评审"),
+                detail: dracula.tr(lang, "30 min", "30 分鐘", "30 分钟"), done: s.appointment }
+            dracula.agenda_row(mut v, p, "meeting", appointment, .Book(.Appointment))
+        }
+        .DurationPicker => {
+            dracula.duration_picker(mut v, p, "duration", [15, 30, 60], s.duration) { n => .Book(.Duration(n)) }
+        }
+        .UsageRing => {
+            let ratio = if s.usage { 0.27f32 } else { 0.62f32 }
+            v.row("usage", ui.Box { justify: .Center, gap: 20.0 }) { mut v =>
+                dracula.usage_ring(mut v, p, "cpu", "CPU", ratio, p.warning)
+                dracula.usage_ring(mut v, p, "gpu", "GPU", 1.0 - ratio, p.accent)
+            }
+            action(mut v, p, lang, "sample", dracula.tr(lang, "Next sample", "下一筆樣本", "下一个样本"), .Plain, .Book(.Usage))
+        }
+        _ => {}
+    }
+}

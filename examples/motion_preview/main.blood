@@ -6,7 +6,7 @@ priv fn panel(open: bool, mut v: ui.View<bool>) {
     let t = dracula.animated_value(mut v, "dismiss", if open { 1.0 } else { 0.0 }, .Popup)
     if t <= 0.0 { return }
     let style = v.style(ui.Style { bg: .Some(p.accent.with_alpha(t)), radius: 12.0 })
-    let text = v.style(ui.Style { color: .Some(p.on_accent.with_alpha(t)), font: ui.Font.sized(16.0, ui.FACE_MEDIUM) })
+    let text = v.style(ui.Style { color: .Some(p.on_accent.with_alpha(t)), font: dracula.TextRole.Heading.font() })
     v.col("host", ui.Box { w: .Fill, h: .Fill }) { mut v =>
         v.row("panel", ui.Box { w: .Fill, h: .Fixed(64.0 * t), align: .Center, justify: .Center, style }) { mut v =>
             if t > 0.25 { v.text("caption", "Dismiss notification", text) }

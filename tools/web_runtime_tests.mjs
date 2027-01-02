@@ -139,6 +139,59 @@ for (const name of ['chromium', 'webkit']) {
       assert.deepEqual(requests, [])
       await page.close()
     })
+    await t.test('trusted UI and passive replies share type roles without overriding authored text', async t => {
+      const page = await browser.newPage()
+      t.after(() => page.close())
+      for (const mode of ['app', 'reply']) {
+        await page.setContent(`<!doctype html><html lang="zh-Hant" data-dracula-${mode}>
+          ${policy}<style>${theme}</style><style>
+          h3 { font: italic 500 22px/31px serif }
+          .local { font: var(--type-heading) }
+          .code { font: var(--type-code) }
+          </style><body>
+          <h1>Title</h1><h2>Heading</h2><p>Body</p><label>Label</label><small>Caption</small>
+          <button>Go</button><input><h3>Custom</h3><code class="code">print()</code>
+          <div lang="zh-Hans"><span class="local">标题</span></div>
+          <div style="font-size:19px;line-height:29px;font-weight:700">Custom text</div>
+          </body>`)
+        const actual = await page.evaluate(() => {
+          const style = selector => getComputedStyle(document.querySelector(selector))
+          const metrics = selector => {
+            const {fontSize, lineHeight, fontWeight} = style(selector)
+            return [parseFloat(fontSize), parseFloat(lineHeight), parseInt(fontWeight)]
+          }
+          const dimensions = ['h1', 'h2', 'p', 'label', 'small', 'button', 'input', '.code', '.local',
+            'h3', 'div:last-child'].map(metrics)
+          const ink = document.createElement('div')
+          document.body.append(ink)
+          const ctx = document.createElement('canvas').getContext('2d')
+          const colors = ['light', 'dark', 'darcula', 'darcula-light'].map(key => {
+            document.documentElement.dataset.draculaTheme = key
+            document.documentElement.classList.toggle('dark', key === 'dark' || key === 'darcula')
+            return ['primary', 'secondary', 'tertiary', 'disabled'].map(level => {
+              ink.style.color = 'var(--ink-' + level + ')'
+              ctx.clearRect(0, 0, 1, 1)
+              ctx.fillStyle = getComputedStyle(ink).color
+              ctx.fillRect(0, 0, 1, 1)
+              return ctx.getImageData(0, 0, 1, 1).data[3]
+            })
+          })
+          return {dimensions, colors, families: ['body', '.local', '.code', 'h3'].map(s => style(s).fontFamily)}
+        })
+        assert.deepEqual(actual.dimensions, [
+          [26,32,600], [17,24,600], [14,21,400], [13,18,500], [12,16,400], [13,18,500],
+          [14,21,400], [13,21,400], [17,24,600], [22,31,500], [19,29,700],
+        ])
+        assert.match(actual.families[0], /Microsoft JhengHei UI/)
+        assert.match(actual.families[1], /Microsoft YaHei UI/)
+        assert.doesNotMatch(actual.families[1], /JhengHei/)
+        assert.match(actual.families[2], /monospace/)
+        assert.equal(actual.families[3], 'serif')
+        for (const row of actual.colors) {
+          row.forEach((alpha, i) => assert.ok(Math.abs(alpha / 255 - [1, .72, .55, .38][i]) < .005, row))
+        }
+      }
+    })
     await t.test('production mount and disposal without the development hook', async () => {
       const page = await fixture(browser, {live:false})
       assert.deepEqual(await page.evaluate(() => {

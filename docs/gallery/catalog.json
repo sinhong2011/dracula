@@ -73,6 +73,23 @@
       "pane",
       "popup",
       "control"
+    ],
+    "conversation": [
+      "chat-bubble",
+      "activity-log",
+      "task-list",
+      "approval-card",
+      "question-card",
+      "composer",
+      "command-bar"
+    ],
+    "planner": [
+      "week-strip",
+      "calendar",
+      "task-row",
+      "agenda-row",
+      "duration-picker",
+      "usage-ring"
     ]
   },
   "items": [
@@ -153,7 +170,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L114",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L103",
       "markdown": "https://sinhong2011.github.io/dracula/reference/button.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#button",
       "markdownByLocale": {
@@ -334,7 +351,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L126",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L128",
       "markdown": "https://sinhong2011.github.io/dracula/reference/segmented.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#segmented",
       "markdownByLocale": {
@@ -524,7 +541,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L159",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L150",
       "markdown": "https://sinhong2011.github.io/dracula/reference/field.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#field",
       "markdownByLocale": {
@@ -1017,7 +1034,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L193",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L184",
       "markdown": "https://sinhong2011.github.io/dracula/reference/notice.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#notice",
       "markdownByLocale": {
@@ -1085,7 +1102,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L41",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L42",
       "markdown": "https://sinhong2011.github.io/dracula/reference/toast.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#toast",
       "markdownByLocale": {
@@ -1642,7 +1659,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L46",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L37",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tooltip.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tooltip",
       "markdownByLocale": {
@@ -1728,7 +1745,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L51",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L53",
       "markdown": "https://sinhong2011.github.io/dracula/reference/checkbox.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#checkbox",
       "markdownByLocale": {
@@ -1814,7 +1831,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L89",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L91",
       "markdown": "https://sinhong2011.github.io/dracula/reference/radio-group.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#radio-group",
       "markdownByLocale": {
@@ -1891,7 +1908,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L102",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L104",
       "markdown": "https://sinhong2011.github.io/dracula/reference/badge.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#badge",
       "markdownByLocale": {
@@ -1977,7 +1994,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L119",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L121",
       "markdown": "https://sinhong2011.github.io/dracula/reference/avatar.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#avatar",
       "markdownByLocale": {
@@ -2063,7 +2080,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L168",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L173",
       "markdown": "https://sinhong2011.github.io/dracula/reference/breadcrumb.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#breadcrumb",
       "markdownByLocale": {
@@ -2158,7 +2175,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L197",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L202",
       "markdown": "https://sinhong2011.github.io/dracula/reference/pagination.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#pagination",
       "markdownByLocale": {
@@ -2547,7 +2564,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L156",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L151",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tag-group.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tag-group",
       "markdownByLocale": {
@@ -2642,7 +2659,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L195",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L190",
       "markdown": "https://sinhong2011.github.io/dracula/reference/accordion.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#accordion",
       "markdownByLocale": {
@@ -2728,7 +2745,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L229",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L224",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tabs.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#tabs",
       "markdownByLocale": {
@@ -4279,7 +4296,7 @@
         }
       ],
       "mainOnly": false,
-      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L259",
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L265",
       "markdown": "https://sinhong2011.github.io/dracula/reference/data-grid.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#data-grid",
       "markdownByLocale": {
@@ -4583,6 +4600,1151 @@
         "en": "https://sinhong2011.github.io/dracula/reference/advanced-grid.md",
         "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/advanced-grid.md",
         "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/advanced-grid.md"
+      }
+    },
+    {
+      "id": "chat-bubble",
+      "name": [
+        "Chat bubble",
+        "對話氣泡",
+        "对话气泡"
+      ],
+      "summary": [
+        "Compare a sent message with the reply.",
+        "比較送出的訊息和回覆。",
+        "比较发出的消息和回复。"
+      ],
+      "hint": [
+        "Use one stable key per message, including while text streams in.",
+        "串流更新文字時也要保留每則訊息的鍵。",
+        "流式更新文字时也要保留每条消息的键。"
+      ],
+      "code": "dracula.chat_bubble(mut v, p, \"ask\", \"When are we free?\", .User, width)\ndracula.chat_bubble(mut v, p, \"reply\", \"Thursday after lunch.\", .Assistant, width)",
+      "fn": "dracula.chat_bubble",
+      "signature": "pub fn chat_bubble<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, side: ChatSide, width: f32)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "text",
+          "type": "str",
+          "description": [
+            "Message text.",
+            "訊息內容。",
+            "消息内容。"
+          ]
+        },
+        {
+          "name": "side",
+          "type": "ChatSide",
+          "description": [
+            "Use .User or .Assistant.",
+            "可選 .User 或 .Assistant。",
+            "可选 .User 或 .Assistant。"
+          ]
+        },
+        {
+          "name": "width",
+          "type": "f32",
+          "description": [
+            "Available column width in points.",
+            "內容欄可用寬度，單位為點。",
+            "内容栏可用宽度，单位为点。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L9",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/chat-bubble.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#chat-bubble",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/chat-bubble.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/chat-bubble.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/chat-bubble.md"
+      }
+    },
+    {
+      "id": "activity-log",
+      "name": [
+        "Activity log",
+        "活動記錄",
+        "活动记录"
+      ],
+      "summary": [
+        "Open the summary to see which files were read.",
+        "展開摘要查看讀取過的檔案。",
+        "展开摘要查看读取过的文件。"
+      ],
+      "hint": [
+        "Toggle s.details on .Details. Keep each turn’s disclosure state separate.",
+        "收到 .Details 時切換 s.details，每輪對話各自記錄展開狀態。",
+        "收到 .Details 时切换 s.details，每轮对话单独记录展开状态。"
+      ],
+      "code": "dracula.activity_log(mut v, p, \"log\", \"Read 2 files\",\n    [\"src/calendar.ts\", \"src/calendar.test.ts\"], s.details, .Details)",
+      "fn": "dracula.activity_log",
+      "signature": "pub fn activity_log<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, summary: str, steps: [str],\n    open: bool, move toggle: Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "summary",
+          "type": "str",
+          "description": [
+            "Disclosure label.",
+            "展開按鈕標籤。",
+            "展开按钮标签。"
+          ]
+        },
+        {
+          "name": "steps",
+          "type": "[str]",
+          "description": [
+            "Steps in display order.",
+            "依序顯示的步驟。",
+            "按顺序显示的步骤。"
+          ]
+        },
+        {
+          "name": "open",
+          "type": "bool",
+          "description": [
+            "Whether details are visible.",
+            "是否顯示詳細資料。",
+            "是否显示详情。"
+          ]
+        },
+        {
+          "name": "toggle",
+          "type": "Msg",
+          "description": [
+            "Message sent on activation.",
+            "切換時送出的訊息。",
+            "切换时发出的消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L36",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/activity-log.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#activity-log",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/activity-log.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/activity-log.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/activity-log.md"
+      }
+    },
+    {
+      "id": "task-list",
+      "name": [
+        "Task list",
+        "任務清單",
+        "任务列表"
+      ],
+      "summary": [
+        "Advance the workflow and watch the completed count.",
+        "推進流程並查看完成數量。",
+        "推进流程并查看完成数量。"
+      ],
+      "hint": [
+        "Update each ChatTask as work progresses. Only .Done counts toward completion.",
+        "隨進度更新 ChatTask，只有 .Done 計入完成數。",
+        "随进度更新 ChatTask，只有 .Done 计入完成数。"
+      ],
+      "code": "dracula.task_list(mut v, p, \"tasks\", [\n    dracula.ChatTask { label: \"Read the brief\", state: .Done },\n    dracula.ChatTask { label: \"Draft the notes\", state: .Running },\n    dracula.ChatTask { label: \"Check the dates\" }\n])",
+      "fn": "dracula.task_list",
+      "signature": "pub fn task_list<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, tasks: [ChatTask])",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "tasks",
+          "type": "[ChatTask]",
+          "description": [
+            "Tasks with .Pending, .Running, .Done or .Failed state.",
+            "任務狀態為 .Pending、.Running、.Done 或 .Failed。",
+            "任务状态为 .Pending、.Running、.Done 或 .Failed。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L102",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/task-list.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#task-list",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/task-list.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/task-list.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/task-list.md"
+      }
+    },
+    {
+      "id": "approval-card",
+      "name": [
+        "Approval card",
+        "核准卡",
+        "审批卡"
+      ],
+      "summary": [
+        "Review a line change and decide whether to allow it.",
+        "檢視逐行差異，決定是否允許修改。",
+        "查看逐行差异，决定是否允许修改。"
+      ],
+      "hint": [
+        "The preview only records a decision. Validate the pending change in your app before applying it.",
+        "預覽只記錄決定。套用前請在應用程式驗證待處理的變更。",
+        "预览仅记录决定。应用前请在应用中验证待处理的更改。"
+      ],
+      "code": "dracula.approval_card(mut v, p, \"edit\", \"Apply this edit?\", \"src/theme.ts\", [\n    dracula.DiffLine { kind: .Removed, number: 9, text: \"radius = 8\" },\n    dracula.DiffLine { kind: .Added, number: 9, text: \"radius = 12\" }\n]) { answer => .Decide(answer) }",
+      "aliases": [
+        "DiffLine",
+        "patch",
+        "diff",
+        "核准",
+        "批准"
+      ],
+      "fn": "dracula.approval_card",
+      "signature": "pub fn approval_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, file: str,\n    lines: [DiffLine], decide: |Approval| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "description": [
+            "Prompt to review.",
+            "核准提示。",
+            "审批提示。"
+          ]
+        },
+        {
+          "name": "file",
+          "type": "str",
+          "description": [
+            "Display path.",
+            "顯示的路徑。",
+            "显示的路径。"
+          ]
+        },
+        {
+          "name": "lines",
+          "type": "[DiffLine]",
+          "description": [
+            "Context, added and removed lines.",
+            "前後文、新增和刪除的行。",
+            "上下文、新增和删除的行。"
+          ]
+        },
+        {
+          "name": "decide",
+          "type": "|Approval| -> Msg",
+          "description": [
+            "Map .Reject or .AllowOnce to a message.",
+            "將 .Reject 或 .AllowOnce 轉為訊息。",
+            "将 .Reject 或 .AllowOnce 转为消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L160",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/approval-card.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#approval-card",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/approval-card.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/approval-card.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/approval-card.md"
+      }
+    },
+    {
+      "id": "question-card",
+      "name": [
+        "Question card",
+        "提問卡",
+        "提问卡"
+      ],
+      "summary": [
+        "Pick one answer with the mouse or arrow keys.",
+        "使用滑鼠或方向鍵選擇答案。",
+        "使用鼠标或方向键选择答案。"
+      ],
+      "hint": [
+        "Store .Some(pick.index) and call pick.focus(mut cmds) in update.",
+        "在 update 儲存 .Some(pick.index) 並呼叫 pick.focus(mut cmds)。",
+        "在 update 保存 .Some(pick.index) 并调用 pick.focus(mut cmds)。"
+      ],
+      "code": "dracula.question_card(mut v, p, \"where\", \"Where should I save it?\",\n    [\"This device\", \"Shared folder\"], s.choice) { pick => .Choose(pick) }",
+      "fn": "dracula.question_card",
+      "signature": "pub fn question_card<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, question: str, answers: [str],\n    selected: Option<u64>, pick: |RadioPick| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "question",
+          "type": "str",
+          "description": [
+            "Question above the answers.",
+            "選項上方的問題。",
+            "选项上方的问题。"
+          ]
+        },
+        {
+          "name": "answers",
+          "type": "[str]",
+          "description": [
+            "Options in display order.",
+            "依序顯示的選項。",
+            "按顺序显示的选项。"
+          ]
+        },
+        {
+          "name": "selected",
+          "type": "Option<u64>",
+          "description": [
+            "Zero-based index or .None.",
+            "從零起算的索引或 .None。",
+            "从零开始的索引或 .None。"
+          ]
+        },
+        {
+          "name": "pick",
+          "type": "|RadioPick| -> Msg",
+          "description": [
+            "Map RadioPick to a message.",
+            "將 RadioPick 轉為訊息。",
+            "将 RadioPick 转为消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L209",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/question-card.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#question-card",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/question-card.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/question-card.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/question-card.md"
+      }
+    },
+    {
+      "id": "composer",
+      "name": [
+        "Message composer",
+        "訊息輸入列",
+        "消息输入栏"
+      ],
+      "summary": [
+        "Write a reply and send it within this preview.",
+        "撰寫回覆並在預覽內送出。",
+        "撰写回复并在预览中发送。"
+      ],
+      "hint": [
+        "Apply .Edit to the draft. On .Send, copy the text before clearing it.",
+        "將 .Edit 套用至草稿。收到 .Send 時先複製文字，再清空草稿。",
+        "将 .Edit 应用于草稿。收到 .Send 时先复制文字，再清空草稿。"
+      ],
+      "code": "dracula.composer(mut v, p, \"reply\", \"Write a reply\", s.draft) { move e => .Compose(move e) }",
+      "fn": "dracula.composer",
+      "signature": "pub fn composer<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, hint: str,\n    draft: ui.TextField, send: |move ComposerEvent| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "hint",
+          "type": "str",
+          "description": [
+            "Placeholder and accessible name.",
+            "提示文字與無障礙名稱。",
+            "提示文字与无障碍名称。"
+          ]
+        },
+        {
+          "name": "draft",
+          "type": "ui.TextField",
+          "description": [
+            "Editable text state.",
+            "文字編輯狀態。",
+            "文字编辑状态。"
+          ]
+        },
+        {
+          "name": "send",
+          "type": "|move ComposerEvent| -> Msg",
+          "description": [
+            "Map ComposerEvent to a message.",
+            "將 ComposerEvent 轉為訊息。",
+            "将 ComposerEvent 转为消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/command_bar.blood#L140",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/composer.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#composer",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/composer.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/composer.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/composer.md"
+      }
+    },
+    {
+      "id": "command-bar",
+      "name": [
+        "Command bar",
+        "指令列",
+        "命令栏"
+      ],
+      "summary": [
+        "Filter commands and run a local action.",
+        "篩選指令並執行本機操作。",
+        "筛选命令并执行本地操作。"
+      ],
+      "hint": [
+        "Handle .Run and .Dismiss in update. Pass other events to CommandBar.apply.",
+        "在 update 處理 .Run 和 .Dismiss，其他事件交給 CommandBar.apply。",
+        "在 update 处理 .Run 和 .Dismiss，其他事件交给 CommandBar.apply。"
+      ],
+      "code": "dracula.command_bar(mut v, p, \"search\", \"Find a command\", s.commands, [\n    dracula.CommandItem { id: 1, title: \"Files\", icon: .Document },\n    dracula.CommandItem { id: 2, title: \"Settings\", icon: .Gear }\n]) { move e => .Command(move e) }",
+      "aliases": [
+        "command palette",
+        "命令面板",
+        "指令面板"
+      ],
+      "fn": "dracula.command_bar",
+      "signature": "pub fn command_bar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, hint: str, bar: CommandBar,\n    items: [CommandItem], send: |move CommandEvent| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "hint",
+          "type": "str",
+          "description": [
+            "Placeholder and accessible name.",
+            "提示文字與無障礙名稱。",
+            "提示文字与无障碍名称。"
+          ]
+        },
+        {
+          "name": "bar",
+          "type": "CommandBar",
+          "description": [
+            "Query and active result.",
+            "查詢與目前結果。",
+            "查询和当前结果。"
+          ]
+        },
+        {
+          "name": "items",
+          "type": "[CommandItem]",
+          "description": [
+            "Commands with stable IDs.",
+            "具有固定 ID 的指令。",
+            "具有固定 ID 的命令。"
+          ]
+        },
+        {
+          "name": "send",
+          "type": "|move CommandEvent| -> Msg",
+          "description": [
+            "Map CommandEvent to a message.",
+            "將 CommandEvent 轉為訊息。",
+            "将 CommandEvent 转为消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/command_bar.blood#L53",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/command-bar.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#command-bar",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/command-bar.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/command-bar.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/command-bar.md"
+      }
+    },
+    {
+      "id": "week-strip",
+      "name": [
+        "Week strip",
+        "週進度列",
+        "周进度栏"
+      ],
+      "summary": [
+        "Choose a day and compare seven progress rings.",
+        "選擇日期並比較一週的進度環。",
+        "选择日期并比较一周的进度环。"
+      ],
+      "hint": [
+        "Supply new progress values when the selected week changes.",
+        "切換週次後更新進度值。",
+        "切换周次后更新进度值。"
+      ],
+      "code": "dracula.week_strip(mut v, p, \"week\", s.date,\n    [0.9, 1.0, 0.35, 0.5, 0.2, 0.0, 0.0]) { pick => .Date(pick) }",
+      "fn": "dracula.week_strip",
+      "signature": "pub fn week_strip<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, selected: PlanDate, progress: [f32], pick: |DatePick| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "selected",
+          "type": "PlanDate",
+          "description": [
+            "Date to select and display.",
+            "目前選取的日期。",
+            "当前选中的日期。"
+          ]
+        },
+        {
+          "name": "progress",
+          "type": "[f32]",
+          "description": [
+            "Monday to Sunday, each from 0 to 1.",
+            "週一至週日，每日為 0 到 1。",
+            "周一至周日，每日为 0 到 1。"
+          ]
+        },
+        {
+          "name": "pick",
+          "type": "|DatePick| -> Msg",
+          "description": [
+            "Store pick.date and call pick.focus(mut cmds) in update.",
+            "在 update 儲存 pick.date 並呼叫 pick.focus(mut cmds)。",
+            "在 update 保存 pick.date 并调用 pick.focus(mut cmds)。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner.blood#L138",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/week-strip.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#week-strip",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/week-strip.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/week-strip.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/week-strip.md"
+      }
+    },
+    {
+      "id": "calendar",
+      "name": [
+        "Calendar",
+        "月曆",
+        "月历"
+      ],
+      "summary": [
+        "Browse months and compare the workload by day.",
+        "切換月份並比較每日工作量。",
+        "切换月份并比较每日工作量。"
+      ],
+      "hint": [
+        "Use dracula.calendar_compact with the same arguments in a short pane.",
+        "較矮的面板可改用參數相同的 dracula.calendar_compact。",
+        "较矮的面板可改用参数相同的 dracula.calendar_compact。"
+      ],
+      "code": "dracula.calendar(mut v, p, \"month\", s.date, [0.2, 0.8, 0.4]) { pick => .Date(pick) }",
+      "aliases": [
+        "dracula.calendar_compact",
+        "month",
+        "月曆",
+        "月历"
+      ],
+      "fn": "dracula.calendar",
+      "signature": "pub fn calendar<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, selected: PlanDate, levels: [f32], pick: |DatePick| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "selected",
+          "type": "PlanDate",
+          "description": [
+            "Date to select and display.",
+            "目前選取的日期。",
+            "当前选中的日期。"
+          ]
+        },
+        {
+          "name": "levels",
+          "type": "[f32]",
+          "description": [
+            "Load from 0 to 1 starting at day one.",
+            "從每月一日起的工作量，範圍 0 到 1。",
+            "从每月一日开始的工作量，范围 0 到 1。"
+          ]
+        },
+        {
+          "name": "pick",
+          "type": "|DatePick| -> Msg",
+          "description": [
+            "Store pick.date and call pick.focus(mut cmds) in update.",
+            "在 update 儲存 pick.date 並呼叫 pick.focus(mut cmds)。",
+            "在 update 保存 pick.date 并调用 pick.focus(mut cmds)。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner.blood#L190",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/calendar.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#calendar",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/calendar.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/calendar.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/calendar.md"
+      }
+    },
+    {
+      "id": "task-row",
+      "name": [
+        "Task row",
+        "任務列",
+        "任务行"
+      ],
+      "summary": [
+        "Check off a task or reopen it.",
+        "將任務標為完成或重新開啟。",
+        "将任务标为完成或重新打开。"
+      ],
+      "hint": [
+        "Use a distinct key and message for each task.",
+        "每項任務使用不同的鍵和訊息。",
+        "每项任务使用不同的键和消息。"
+      ],
+      "code": "dracula.task_row(mut v, p, \"draft\", \"Draft the intro\", s.done[0], .Task(0))",
+      "fn": "dracula.task_row",
+      "signature": "pub fn task_row<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, done: bool, move msg: Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "description": [
+            "Task description.",
+            "任務內容。",
+            "任务内容。"
+          ]
+        },
+        {
+          "name": "done",
+          "type": "bool",
+          "description": [
+            "Current completion state.",
+            "目前完成狀態。",
+            "当前完成状态。"
+          ]
+        },
+        {
+          "name": "msg",
+          "type": "Msg",
+          "description": [
+            "Message for toggling completion.",
+            "切換完成狀態的訊息。",
+            "切换完成状态的消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L138",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/task-row.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#task-row",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/task-row.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/task-row.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/task-row.md"
+      }
+    },
+    {
+      "id": "agenda-row",
+      "name": [
+        "Agenda row",
+        "行程列",
+        "日程行"
+      ],
+      "summary": [
+        "Review an appointment and mark it complete.",
+        "查看行程並標為完成。",
+        "查看日程并标为完成。"
+      ],
+      "hint": [
+        "Format time and detail for the user’s locale.",
+        "依使用者語言設定時間和詳細資料格式。",
+        "按用户语言设置时间和详情格式。"
+      ],
+      "code": "dracula.agenda_row(mut v, p, \"review\", dracula.AgendaItem {\n    time: \"13:00\", title: \"Design review\", detail: \"30 min\", done: s.done[1]\n}, .Task(1))",
+      "fn": "dracula.agenda_row",
+      "signature": "pub fn agenda_row<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, item: AgendaItem, move msg: Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "item",
+          "type": "AgendaItem",
+          "description": [
+            "Time, title, detail and completion.",
+            "時間、標題、說明與完成狀態。",
+            "时间、标题、说明与完成状态。"
+          ]
+        },
+        {
+          "name": "msg",
+          "type": "Msg",
+          "description": [
+            "Message for toggling completion.",
+            "切換完成狀態的訊息。",
+            "切换完成状态的消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L160",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/agenda-row.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#agenda-row",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/agenda-row.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/agenda-row.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/agenda-row.md"
+      }
+    },
+    {
+      "id": "duration-picker",
+      "name": [
+        "Duration picker",
+        "時長選擇器",
+        "时长选择器"
+      ],
+      "summary": [
+        "Choose how long to reserve for a task.",
+        "選擇任務所需時間。",
+        "选择任务所需时间。"
+      ],
+      "hint": [
+        "Store the selected minutes in update.",
+        "在 update 儲存所選分鐘數。",
+        "在 update 保存所选分钟数。"
+      ],
+      "code": "dracula.duration_picker(mut v, p, \"length\", [15, 30, 60], s.minutes) { n => .Duration(n) }",
+      "fn": "dracula.duration_picker",
+      "signature": "pub fn duration_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: [i32], selected: i32, pick: |i32| -> Msg)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "minutes",
+          "type": "[i32]",
+          "description": [
+            "Positive minute values.",
+            "大於零的分鐘數。",
+            "大于零的分钟数。"
+          ]
+        },
+        {
+          "name": "selected",
+          "type": "i32",
+          "description": [
+            "Selected duration in minutes.",
+            "所選時長，單位為分鐘。",
+            "所选时长，单位为分钟。"
+          ]
+        },
+        {
+          "name": "pick",
+          "type": "|i32| -> Msg",
+          "description": [
+            "Map minutes to a message.",
+            "將分鐘數轉為訊息。",
+            "将分钟数转为消息。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L52",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/duration-picker.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#duration-picker",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/duration-picker.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/duration-picker.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/duration-picker.md"
+      }
+    },
+    {
+      "id": "usage-ring",
+      "name": [
+        "Usage ring",
+        "用量環",
+        "用量环"
+      ],
+      "summary": [
+        "Compare two resources as their usage changes.",
+        "比較兩項資源的用量變化。",
+        "比较两项资源的用量变化。"
+      ],
+      "hint": [
+        "Use a short resource name in the center of the ring.",
+        "環形中央使用簡短的資源名稱。",
+        "环形中央使用简短的资源名称。"
+      ],
+      "code": "dracula.usage_ring(mut v, p, \"cpu\", \"CPU\", 0.62, p.warning)",
+      "fn": "dracula.usage_ring",
+      "signature": "pub fn usage_ring<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str, ratio: f32, ink: ui.Color)",
+      "params": [
+        {
+          "name": "v",
+          "type": "ui.View<Msg>",
+          "description": [
+            "Current view passed to draw.",
+            "傳入 draw 的目前檢視。",
+            "传入 draw 的当前视图。"
+          ]
+        },
+        {
+          "name": "p",
+          "type": "Palette",
+          "description": [
+            "Theme palette from a.theme().palette(lang).",
+            "透過 a.theme().palette(lang) 取得色盤。",
+            "通过 a.theme().palette(lang) 获取调色板。"
+          ]
+        },
+        {
+          "name": "key",
+          "type": "str",
+          "description": [
+            "Stable ID within the parent.",
+            "在父層中保持不變的識別碼。",
+            "在父级中保持不变的标识符。"
+          ]
+        },
+        {
+          "name": "label",
+          "type": "str",
+          "description": [
+            "Resource name.",
+            "資源名稱。",
+            "资源名称。"
+          ]
+        },
+        {
+          "name": "ratio",
+          "type": "f32",
+          "description": [
+            "Usage from 0 to 1.",
+            "用量範圍為 0 到 1。",
+            "用量范围为 0 到 1。"
+          ]
+        },
+        {
+          "name": "ink",
+          "type": "ui.Color",
+          "description": [
+            "Ring color.",
+            "進度環顏色。",
+            "进度环颜色。"
+          ]
+        }
+      ],
+      "mainOnly": true,
+      "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L212",
+      "markdown": "https://sinhong2011.github.io/dracula/reference/usage-ring.md",
+      "preview": "https://sinhong2011.github.io/dracula/gallery/#usage-ring",
+      "markdownByLocale": {
+        "en": "https://sinhong2011.github.io/dracula/reference/usage-ring.md",
+        "zh-Hant": "https://sinhong2011.github.io/dracula/reference/zh-Hant/usage-ring.md",
+        "zh-Hans": "https://sinhong2011.github.io/dracula/reference/zh-Hans/usage-ring.md"
       }
     }
   ]

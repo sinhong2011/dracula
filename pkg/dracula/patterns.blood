@@ -6,7 +6,7 @@ pub fn button_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str
     if labels.len == 0 { return }
     let shell = v.style(ui.Style { bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 11.0 })
     let divider = v.style(ui.Style { bg: .Some(p.line) })
-    let base = ui.Font.aligned(13.0, ui.FACE_MEDIUM, .Center)
+    let base = ui.Font { align: .Center, ..TextRole.Label.font() }
     v.row(key, ui.Box { style: shell, h: .Fixed(38.0), pad: ui.Insets.all(3.0), align: .Center }) { mut v =>
         for i in 0u64..labels.len {
             if i > 0 { v.rect("divider-${i}", ui.Box { style: divider, w: .Fixed(1.0), h: .Fixed(20.0) }) }
@@ -92,7 +92,7 @@ pub fn time_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: u64,
     let h = (minutes / 60) % 24
     let m = minutes % 60
     let panel = v.style(ui.Style { bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 13.0 })
-    let font = ui.Font.aligned(23.0, ui.FACE_SEMIBOLD, .Center)
+    let font = ui.Font { align: .Center, ..TextRole.Title.font() }
     let digits = v.style(ui.Style { font, color: .Some(p.ink) })
     v.row(key, ui.Box { style: panel, w: .Fixed(154.0), h: .Fixed(108.0), pad: ui.Insets.xy(7.0, 4.0), align: .Center }) { mut v =>
         for i in 0u64..2u64 {
@@ -173,7 +173,7 @@ pub fn banner<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text: str, tone: N
         bg: .Some(bg), radius: 12.0, border: .Some(ui.Color.over_srgb(p.surface, ink, 0.24)), border_w: 1.0
     }, true)
     let badge = v.style(ui.Style { bg: .Some(ui.Color.over_srgb(bg, ink, 0.12)), corners: .Circle })
-    let mark = v.style(ui.Style { font: ui.Font.aligned(14.0, ui.FACE_BOLD, .Center), color: .Some(ink) })
+    let mark = v.style(ui.Style { font: ui.Font { align: .Center, ..TextRole.Body.weighted(.Semibold) }, color: .Some(ink) })
     v.row(key, ui.Box {
         style: shell, min_h: 54.0, gap: 9.0, align: .Center
         pad: ui.Insets { left: 12.0, right: 7.0, top: 9.0, bottom: 9.0 }

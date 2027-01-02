@@ -26,7 +26,7 @@ pub fn stepper<Msg>(
     if min > max { return }
     let n = std.num.clamp(value, min, max)
     let style = v.style(ui.Style { bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 11.0 })
-    let font = ui.Font.aligned(16.0, ui.FACE_SEMIBOLD, .Center)
+    let font = ui.Font { align: .Center, ..TextRole.Heading.font() }
     let width = std.f32.max(80.0, 20.0 + std.f32.max(v.measure_text("${min}", font), v.measure_text("${max}", font)))
     let number = v.style(ui.Style { font, text_align: .Some(.Center), color: .Some(p.ink) })
     v.row(key, ui.Box { style, w: .Hug, h: .Fixed(38.0), align: .Center, pad: ui.Insets.all(3.0) }) { mut v =>
@@ -121,15 +121,10 @@ priv fn search_control<Msg>(
         else { v.style(ui.Style { bg: .Some(p.surface), border: .Some(p.line), border_w: 1.0, radius: 10.0, focus_for: input }) }
     v.row(key, ui.Box { style: shell, h: .Fixed(38.0), align: .Center, gap: 6.0,
         pad: ui.Insets { left: if inline_field { 8.0 } else { 10.0 }, right: 5.0 } }) { mut v =>
-        v.canvas_static("glass", ui.Size { w: 18.0, h: 18.0 }) { mut c =>
-            let line = ui.canvas.StrokeStyle { ink: p.muted, width: if inline_field { 1.4 } else { 1.6 }, caps: ui.CAP_ROUND }
-            c.arc(ui.canvas.Pt.new(7.5, 7.5), 5.6, 0.0, 6.2831853, line)
-            c.line(ui.canvas.Pt.new(11.6, 11.6), ui.canvas.Pt.new(16.0, 16.0), line)
-        }
-        v.decorative()
+        search_symbol(mut v, p, inline_field)
         let field_style = v.style(ui.Style {
             bg: .Some(p.surface), font: field_font(p, TextRole.Body.font(), model, hint), pad: ui.Insets.xy(2.0, 8.0)
-            color: .Some(if model.value == "" { p.muted } else { p.ink }), caret_ink: .Some(p.ink)
+            color: .Some(if model.value == "" { p.text_ink(.Tertiary) } else { p.ink }), caret_ink: .Some(p.ink)
         })
         styled_field(mut v, "input", hint, model, ui.FieldSpec { style: field_style, h: .Fixed(34.0) }, move submit) { move change =>
             edit(move change)
@@ -155,7 +150,7 @@ priv fn search_control<Msg>(
 /// One row of short independent choices. Return the zero-based index to toggle.
 pub fn tag_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selected: [bool], pick: |u64| -> Msg) {
     if labels.len == 0 || labels.len != selected.len { return }
-    let base = ui.Font.sized(13.0, ui.FACE_MEDIUM)
+    let base = TextRole.Label.font()
     v.row(key, ui.Box { w: .Hug, gap: 6.0 }) { mut v =>
         for i in 0u64..labels.len {
             let on = selected[i]
@@ -170,7 +165,7 @@ pub fn tag_group<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], 
                 border: .Some(ui.Color.mix_srgb(p.line, outline, mix))
             })
             let font = p.text_font(base, labels[i])
-            let width = widget_width(mut v, labels[i], font, 14.0)
+            let width = widget_width(mut v, labels[i], font)
             let label = v.style(ui.Style { font, color: .Some(ink) })
             v.row(id, ui.Box { style, w: .Hug, h: .Fixed(32.0), align: .Center, gap: 4.0, pad: ui.Insets.xy(9.0, 0.0) }) { mut v =>
                 activate(mut v, labels[i], pick(i))
@@ -212,7 +207,7 @@ pub fn accordion<Msg>(
                 activate(mut v, titles[i], pick(if expanded { .None } else { .Some(i) }))
                 if expanded { v.describe(ui.EXPANDED, "") }
                 let ink = ui.Color.mix_srgb(p.ink, p.accent, amount)
-                let font = p.text_font(ui.Font.sized(14.0, ui.FACE_MEDIUM), titles[i])
+                let font = p.text_font(TextRole.Body.weighted(.Medium), titles[i])
                 let label = v.style(ui.Style { font, color: .Some(ink) })
                 v.text_box("title", titles[i], .Fill, .Hug, label)
                 v.decorative()
@@ -230,7 +225,7 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selec
     if labels.len == 0 { return }
     let active = std.num.min(selected, labels.len - 1)
     let width = std.f32.min(78.0, std.f32.max(1.0, v.width() - 32.0) / labels.len.to_f32())
-    let base = ui.Font.aligned(14.0, ui.FACE_MEDIUM, .Center)
+    let base = ui.Font { align: .Center, ..TextRole.Body.weighted(.Medium) }
     v.row(key, ui.Box.hug()) { mut v =>
         let group = v.scope_id()
         let cursor = std.f32.clamp(v.spring("cursor", active.to_f32(), motion.SNAP), 0.0, (labels.len - 1).to_f32())
@@ -251,7 +246,7 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selec
                 activate(mut v, labels[i], pick(choice))
                 v.describe(if on { ui.SELECTABLE | ui.SELECTED } else { ui.SELECTABLE }, "")
                 let short = fit_font(mut v, labels[i], font, width - 6.0)
-                let span = std.f32.min(width, widget_width(mut v, short, font, 15.0))
+                let span = std.f32.min(width, widget_width(mut v, short, font))
                 v.row("caption", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v =>
                     v.decorative()
                     v.text_box("text", short, .Fixed(span), .Hug, label)
@@ -271,4 +266,13 @@ pub fn tabs<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, labels: [str], selec
             choice_keys(mut v, group, "tab", i, 0, labels.len - 1) { choice => pick(choice) }
         }
     }
+}
+
+priv fn search_symbol<Msg>(mut v: ui.View<Msg>, p: Palette, inline_field: bool = false) {
+    v.canvas_static("glass", ui.Size { w: 18.0, h: 18.0 }) { mut c =>
+        let line = ui.canvas.StrokeStyle { ink: p.muted, width: if inline_field { 1.4 } else { 1.6 }, caps: ui.CAP_ROUND }
+        c.arc(ui.canvas.Pt.new(7.5, 7.5), 5.6, 0.0, 6.2831853, line)
+        c.line(ui.canvas.Pt.new(11.6, 11.6), ui.canvas.Pt.new(16.0, 16.0), line)
+    }
+    v.decorative()
 }

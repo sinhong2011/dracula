@@ -131,7 +131,7 @@ priv fn grid_sort_badge<Msg>(mut v: ui.View<Msg>, ink: ui.Color, m: GridModel, r
     if rank == 0 || rank > m.sorts.len() { return }
     grid_sort_mark(mut v, ink, m.sorts[rank - 1].descending)
     if m.sorts.len() == 1 { return }
-    let font = ui.Font.aligned(11.0, ui.FACE_MEDIUM, .Center)
+    let font = ui.Font { align: .Center, ..TextRole.Caption.weighted(.Medium) }
     let style = v.style(ui.Style { color: .Some(ink), font })
     v.text_box("priority", "${rank}", .Fixed(grid_rank_width(rank)), .Hug, style)
     v.decorative()

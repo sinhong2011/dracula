@@ -1,0 +1,1 @@
+var e={description:`使用滑鼠或方向鍵選擇答案。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculaquestioncard`,text:`dracula.question_card`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

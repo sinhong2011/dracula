@@ -131,7 +131,7 @@ priv fn gen_branch<Msg>(mut v: ui.View<Msg>, p: Palette, items: [GenNode],
             if t < 1.0 { let _ = v.slide_text(0.0, 4.0 * (1.0 - t), 0.0) }
         }
         .Badge => {
-            let font = p.text_font(TextRole.Caption.font(), item.text)
+            let font = p.text_font(TextRole.Caption.weighted(.Medium), item.text)
             badge(mut v, reveal_ink(p, t), id, fit_font(mut v, item.text, font, width - 20.0), .Info)
         }
         .Divider => {
@@ -141,14 +141,14 @@ priv fn gen_branch<Msg>(mut v: ui.View<Msg>, p: Palette, items: [GenNode],
         .Progress => progress(mut v, id, "fill-$pos", ui.Size { w: width, h: 7.0 },
             p.line.scale_alpha(t), p.accent, item.value * t, 1.0, t < 1.0)
         .Button => {
-            let base = if item.action == "" { TextRole.Muted.font() } else { ui.Font.sized(14.0, ui.FACE_MEDIUM) }
-            let font = p.text_font(base, item.text)
+            let tone: ActionTone = if item.secondary { .Plain } else { .Primary }
+            let font = if item.action == "" { p.text_font(TextRole.Muted.font(), item.text) }
+                else { action_style(p, tone, v.scope_id().child(id), item.text).font }
             let label = fit_font(mut v, item.text, font, width - 32.0)
             if item.action == "" { paragraph(mut v, p, id, label, .Muted) }
             else {
                 // The browser can substitute a wider CJK face than OutlineText measured.
-                let button_width = std.f32.min(width, widget_width(mut v, label, font, 15.0) + 30.0)
-                let tone: ActionTone = if item.secondary { .Plain } else { .Primary }
+                let button_width = std.f32.min(width, widget_width(mut v, label, font) + 30.0)
                 action_box(mut v, reveal_ink(p, 0.4 + 0.6 * t), id, label, tone, .Fixed(button_width), press(pos))
             }
         }

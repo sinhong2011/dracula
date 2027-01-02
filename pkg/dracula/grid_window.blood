@@ -25,17 +25,18 @@ priv fn grid_tick<Msg>(mut v: ui.View<Msg>, p: Palette, title: str, ticked: bool
 // Correct the prefix returned by fit_font when using the fallback face.
 priv fn grid_caption<Msg>(mut v: ui.View<Msg>, text: str, font: ui.Font, room: f32) -> str {
     let short = fit_font(mut v, text, font, room)
-    if widget_width(mut v, short, font, 13.0) <= room { return short }
-    let used = 13.0f32
+    let em = std.f32.max(TextRole.Label.font().size_pt, font.size_pt)
+    if widget_width(mut v, short, font, em) <= room { return short }
+    let used = em
     let at = 0u64
     while at < short.len() {
         let next = short.next_grapheme(at)
         let w = v.measure_text(short[at..next], font)
-        used += if next - at >= 3 { std.f32.max(w, 13.0) } else { w }
+        used += if next - at >= 3 { std.f32.max(w, em) } else { w }
         if used > room { break }
         at = next
     }
-    if room < 13.0 { "" } else { "${short[0..at]}…" }
+    if room < em { "" } else { "${short[0..at]}…" }
 }
 
 priv fn grid_line<Msg: std.Storable>(mut v: ui.View<Msg>, p: Palette, m: GridModel, spec: GridSpec, root: ui.Id,
@@ -124,13 +125,11 @@ priv fn grid_cells<Msg: std.Storable>(mut v: ui.View<Msg>, p: Palette, m: GridMo
             }
             if !head && render(mut v, cell) { return }
             let ink = if (head && !sorted) || row_header { p.muted } else { p.ink }
-            let base = ui.Font.aligned(if head || width < 90.0 { 12.0 } else { 13.0 }, if head { ui.FACE_MEDIUM } else { ui.FACE_REGULAR },
-                if numeric { .Right } else { .Left })
-            let font = p.text_font(base, text)
+            let font = p.text_font(grid_font(head, width < 90.0, numeric), text)
             let label = v.style(ui.Style { font, color: .Some(ink) })
             let short = grid_caption(mut v, text, font, space)
             if sorted && numeric { grid_sort_badge(mut v, ink, m, rank) }
-            let span: ui.Sizing = if sorted { .Fixed(std.f32.min(space, widget_width(mut v, short, font, 13.0) + 2.0)) } else { .Fill }
+            let span: ui.Sizing = if sorted { .Fixed(std.f32.min(space, widget_width(mut v, short, font) + 2.0)) } else { .Fill }
             v.text_box("text", short, span, .Hug, label)
             if enabled { v.decorative() } else { v.describe_label(text); v.describe_heading() }
             if sorted && !numeric { grid_sort_badge(mut v, ink, m, rank) }
@@ -157,7 +156,7 @@ priv fn grid_cells<Msg: std.Storable>(mut v: ui.View<Msg>, p: Palette, m: GridMo
 
 priv fn grid_section<Msg>(mut v: ui.View<Msg>, p: Palette, m: GridModel, id: u64, width: f32) {
     let text = m.sections[id]
-    let font = p.text_font(ui.Font.sized(12.0, ui.FACE_MEDIUM), text)
+    let font = p.text_font(TextRole.Caption.weighted(.Medium), text)
     let style = v.style(ui.Style { bg: .Some(p.surface), clip_children: true })
     let shade = v.style(ui.Style { bg: .Some(grid_shade(p)) })
     v.row("section-${id}", ui.Box { h: .Fixed(24.0), style }) { mut v =>
@@ -193,7 +192,7 @@ priv fn grid_window<Msg: std.Storable>(mut v: ui.View<Msg>, p: Palette, m: GridM
             if n == 0 {
                 v.row("empty", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v =>
                     let text = tr(spec.lang, "No matching rows", "沒有符合的資料", "没有匹配的数据")
-                    let font = p.text_font(ui.Font.aligned(14.0, ui.FACE_REGULAR, .Center), text)
+                    let font = p.text_font(ui.Font { align: .Center, ..TextRole.Body.font() }, text)
                     let style = v.style(ui.Style { font, color: .Some(p.muted) })
                     v.text_box("none", text, .Fill, .Hug, style)
                     v.describe_live_polite()

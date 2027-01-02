@@ -1,0 +1,1 @@
+var e={description:`Browse months and compare the workload by day.`,toc:[{depth:2,id:`installation`,text:`Installation`},{depth:2,id:`draculacalendar`,text:`dracula.calendar`},{depth:2,id:`usage`,text:`Usage`}]};export{e as default};

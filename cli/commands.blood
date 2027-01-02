@@ -253,7 +253,9 @@ fn native_command(home: str, action: str, args: Vec<str>) -> u8
             request.push(mode)
             if !o.filter.is_empty() { request.push("-k"); request.push(o.filter.clone()) }
         }
-        return native_exec(blood, move request, root, env)?
+        let code = native_exec(blood, move request, root, env)?
+        if action == "lint" && code == 0 { return lint_typography(root)? }
+        return code
     }
     let flavor = std.path.host_flavor()
     let name = std.path.file_name_in(flavor, root) ?? ""

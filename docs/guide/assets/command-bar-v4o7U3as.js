@@ -1,0 +1,1 @@
+var e={description:`篩選指令並執行本機操作。`,toc:[{depth:2,id:`安裝方式`,text:`安裝方式`},{depth:2,id:`draculacommandbar`,text:`dracula.command_bar`},{depth:2,id:`用法`,text:`用法`}]};export{e as default};

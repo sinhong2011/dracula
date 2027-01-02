@@ -32,9 +32,9 @@ priv fn disclosure_body<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, text_key
         if !open { v.decorative() }
         // A zero line height selects the host default. Keep the pitch positive
         // even on the first frame, when the panel is still transparent.
+        let base = p.text_font(TextRole.Muted.font(), text)
         let font = ui.Font {
-            line_height: std.f32.max(0.0625, 19.0 * amount), trim_line_height: false
-            ..p.text_font(TextRole.Muted.font(), text)
+            line_height: std.f32.max(0.0625, base.line_height * amount), trim_line_height: false, ..base
         }
         let label = v.style(ui.Style { font, color: .Some(p.muted) })
         v.text_box(text_key, text, .Fill, .Hug, label)

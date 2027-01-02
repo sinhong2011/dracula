@@ -1,0 +1,228 @@
+namespace dracula
+
+priv fn plan_duration(lang: Locale, minutes: i32) -> str {
+    if minutes % 60 != 0 { return "$minutes ${tr(lang, "min", "分鐘", "分钟")}" }
+    let hours = minutes / 60
+    let unit = tr(lang, if hours == 1 { "hour" } else { "hours" }, "小時", "小时")
+    "$hours $unit"
+}
+
+// Keep the semantic control on the stack. A change of material, including a
+// change of selection, must never move focus onto a hosted surface.
+priv fn glass_feedback<Msg>(mut v: ui.View<Msg>, key: str, ink: ui.Color, radius: f32) -> ui.StyleId {
+    hover_style(mut v, key, ui.Style {
+        radius, bg: .Some(ui.Color.clear()), hover_bg: .Some(ink.scale_alpha(0.065))
+        pressed_bg: .Some(ink.scale_alpha(0.13)), focus_for: v.scope_id().child(key)
+    })
+}
+
+// AppKit desaturates a tinted glass surface in an inactive window. Keep a
+// contrast floor under the selected label even when the system tint fades.
+priv fn glass_choice<Msg>(mut v: ui.View<Msg>, key: str, p: Palette, radius: f32, selected: bool) -> ui.StyleId {
+    if !selected { return glass_feedback(mut v, key, p.ink, radius) }
+    hover_style(mut v, key, ui.Style {
+        radius, bg: .Some(p.accent.scale_alpha(0.94)), hover_bg: .Some(p.accent)
+        pressed_bg: .Some(ui.Color.over_srgb(p.accent, p.on_accent, 0.09))
+        focus_for: v.scope_id().child(key)
+    })
+}
+
+/// An intrinsic-width action backed by a native button surface. Pass 0 for
+/// the ordinary Primary or Quiet action when native layers are unavailable.
+pub fn glass_button<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, slot: u32, text: str, selected: bool, move msg: Msg) {
+    if slot == 0 || slot > GLASS_SLOT {
+        action(mut v, p, key, text, if selected { .Primary } else { .Quiet }, move msg)
+        return
+    }
+    let ink = if selected { p.on_accent } else { p.ink }
+    let style = glass_choice(mut v, key, p, 18.0, selected)
+    let font = p.text_font(ui.Font { align: .Center, ..TextRole.Label.font() }, text)
+    v.stack(key, ui.Box { style, w: .Hug, h: .Fixed(36.0) }) { mut v =>
+        activate(mut v, text, move msg)
+        glass_layer(mut v, slot, if selected { .SelectedButton } else { .Button }, 18.0)
+        v.row("content", ui.Box { w: .Hug, h: .Fill, pad: ui.Insets.xy(14.0, 0.0), align: .Center }) { mut v =>
+            v.decorative()
+            v.text("label", text, v.style(ui.Style { font, color: .Some(ink) }))
+        }
+    }
+}
+
+/// A compact duration picker. The message carries minutes, not the visual
+/// position. Non-positive values and repeated presets are omitted.
+pub fn duration_picker<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, minutes: [i32], selected: i32, pick: |i32| -> Msg) {
+    glass_durations(mut v, p, key, 0, minutes, selected, pick)
+}
+
+/// Reserve one consecutive slot per distinct positive preset. A zero base
+/// or a range outside 1..=1048575 keeps the whole group portable.
+pub fn glass_durations<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, slot_base: u32, minutes: [i32], selected: i32, pick: |i32| -> Msg) {
+    let seen: Vec<i32> = []
+    for n in minutes {
+        if n <= 0 || seen.contains(n) { continue }
+        seen.push(n)
+    }
+    if seen.is_empty() { return }
+    let tokens = p.tokens()
+    let native = slot_base > 0 && slot_base.to_u64() + seen.len() - 1 <= GLASS_SLOT.to_u64()
+    v.row(key, ui.Box { h: .Fixed(36.0), gap: 7.0, align: .Center }) { mut v =>
+        for i in 0..seen.len() {
+            let n = seen[i]
+            let on = n == selected
+            let id = "minutes-$n"
+            let text = plan_duration(p.lang, n)
+            if native {
+                let ink = if on { p.on_accent } else { p.ink }
+                let style = glass_choice(mut v, id, p, 17.0, on)
+                v.stack(id, ui.Box { style, h: .Fixed(34.0) }) { mut v =>
+                    activate(mut v, text, pick(n), .Radio(on))
+                    glass_layer(mut v, slot_base + i.to_u32(), if on { .SelectedButton } else { .Button }, 17.0)
+                    v.row("content", ui.Box { h: .Fill, align: .Center }) { mut v =>
+                        v.decorative()
+                        plan_center(mut v, p, "label", text, ink, .Caption)
+                    }
+                }
+                continue
+            }
+            let ink = if on { tokens.on_primary } else { p.ink }
+            let bg = if on { tokens.primary } else { ui.Color.over_srgb(tokens.hover, p.ink, 0.032) }
+            let hot = ui.Color.over_srgb(bg, ink, 0.07)
+            let style = animated(mut v, .Control, ui.Style {
+                corners: .Capsule, bg: .Some(bg), hover_bg: .Some(hot)
+                pressed_bg: .Some(ui.Color.over_srgb(bg, ink, 0.14)), focus_for: v.scope_id().child(id)
+            })
+            v.row(id, ui.Box { style, h: .Fixed(34.0), align: .Center }) { mut v =>
+                activate(mut v, text, pick(n), .Radio(on))
+                plan_center(mut v, p, "label", text, ink, .Caption)
+            }
+        }
+    }
+}
+
+priv fn plan_mark<Msg>(mut v: ui.View<Msg>, p: Palette, done: bool, owner: ui.Id) {
+    let fill = if done { p.accent } else { ui.Color.clear() }
+    let edge = if done || v.is_hovered(owner) { p.accent } else { ui.Color.over_srgb(p.surface, p.muted, 0.55) }
+    let style = animated(mut v, .Control, ui.Style {
+        corners: .Circle, border_w: 1.5, border: .Some(edge), bg: .Some(fill)
+    })
+    v.row("mark", ui.Box { style, w: .Fixed(20.0), h: .Fixed(20.0), align: .Center, justify: .Center }) { mut v =>
+        v.decorative()
+        if done { icon(mut v, "check", .Check, 14.0, p.on_accent) }
+    }
+}
+
+// Cross out the measured title only. Neither a long title nor its rule may
+// intrude into the trailing action, even before the first layout.
+priv fn plan_title<Msg>(mut v: ui.View<Msg>, p: Palette, title: str, done: bool) {
+    let text = ui.field_single_line(title)
+    let font = p.text_font(TextRole.Body.weighted(.Medium), text)
+    let advance = v.measure_text(text, font)
+    let color = if done { p.muted } else { p.ink }
+    let ink = animated(mut v, .Control, ui.Style { font, color: .Some(color) })
+    let clip = v.style(ui.Style { clip_children: true })
+    let length = ui.clamp01(animated_value(mut v, "completion", if done { 1.0 } else { 0.0 }))
+    v.stack("title", ui.Box { h: .Fixed(22.0), style: clip }) { mut v =>
+        v.decorative()
+        v.row("line", ui.Box { h: .Fill, align: .Center }) { mut v =>
+            v.text("text", text, ink)
+        }
+        if length > 0.0 {
+            let stroke = v.style(ui.Style { bg: .Some(color) })
+            v.row("strike", ui.Box { h: .Fill, align: .Center }) { mut v =>
+                v.rect("rule", ui.Box { w: .Fixed(length * advance), h: .Fixed(1.0), style: stroke })
+            }
+        }
+    }
+}
+
+/// One focusable, full-width task row. Give each task its own stable key.
+pub fn task_row<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, title: str, done: bool, move msg: Msg) {
+    let owner = v.scope_id().child(key)
+    let style = hover_style(mut v, key, ui.Style {
+        radius: p.tokens().control_radius, bg: .Some(ui.Color.clear()), hover_bg: .Some(p.ink.scale_alpha(0.05)), focus_for: owner
+    })
+    v.row(key, ui.Box { style, h: .Fixed(36.0), gap: 10.0, pad: ui.Insets.xy(5.0, 0.0), align: .Center }) { mut v =>
+        activate(mut v, title, move msg, .Switch(done))
+        plan_mark(mut v, p, done, owner)
+        plan_title(mut v, p, title, done)
+    }
+}
+
+/// The caller formats time and detail, so the same component supports 12- and
+/// 24-hour clocks.
+pub struct AgendaItem {
+    pub time: str
+    pub title: str
+    pub detail: str = ""
+    pub done: bool = false
+}
+
+/// Clipped labels remain complete for accessibility.
+pub fn agenda_row<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, item: AgendaItem, move msg: Msg) {
+    glass_agenda_row(mut v, p, key, 0, item, move msg)
+}
+
+/// The same full-row switch as agenda_row, with an optional native card.
+pub fn glass_agenda_row<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, slot: u32, item: AgendaItem, move msg: Msg) {
+    let owner = v.scope_id().child(key)
+    let name = if item.detail == "" { "${item.time}, ${item.title}" } else { "${item.time}, ${item.title}, ${item.detail}" }
+    let box = ui.Box { h: .Fixed(64.0), gap: 11.0, pad: ui.Insets.xy(12.0, 0.0), align: .Center }
+    if slot > 0 && slot <= GLASS_SLOT {
+        let radius = p.tokens().card_radius
+        let style = glass_feedback(mut v, key, p.ink, radius)
+        v.stack(key, ui.Box { style, h: box.h }) { mut v =>
+            activate(mut v, name, move msg, .Switch(item.done))
+            glass_layer(mut v, slot, .Card, radius)
+            v.row("content", box) { mut v =>
+                v.decorative()
+                agenda_content(mut v, p, item, owner)
+            }
+        }
+        return
+    }
+    let style = hover_style(mut v, key, ui.Style {
+        radius: p.tokens().card_radius, bg: .Some(p.surface), hover_bg: .Some(p.tokens().hover)
+        focus_for: owner
+    })
+    v.row(key, ui.Box { style, ..box }) { mut v =>
+        activate(mut v, name, move msg, .Switch(item.done))
+        agenda_content(mut v, p, item, owner)
+    }
+}
+
+priv fn agenda_content<Msg>(mut v: ui.View<Msg>, p: Palette, item: AgendaItem, owner: ui.Id) {
+    let clock = v.style(ui.Style { radius: 11.0, bg: .Some(ui.Color.over_srgb(p.surface, p.ink, 0.055)) })
+    let clock_font = p.text_font(TextRole.Label.weighted(.Semibold), item.time)
+    let width = std.num.clamp(v.measure_text(item.time, clock_font) + 16.0, 52.0, 96.0)
+    v.row("time", ui.Box { style: clock, w: .Fixed(width), h: .Fixed(42.0), align: .Center }) { mut v =>
+        v.decorative()
+        let shown = fit_font(mut v, item.time, clock_font, width - 10.0)
+        plan_center(mut v, p, "value", shown, p.ink, .Label)
+    }
+    let clip = v.style(ui.Style { clip_children: true })
+    v.col("event", ui.Box { style: clip, h: .Fill, gap: 1.0, justify: .Center }) { mut v =>
+        v.decorative()
+        plan_title(mut v, p, item.title, item.done)
+        if item.detail != "" { label(mut v, p, "detail", ui.field_single_line(item.detail), .Caption) }
+    }
+    plan_mark(mut v, p, item.done, owner)
+}
+
+/// A labelled meter with the percentage shown below. Supply a short name,
+/// e.g. "CPU". The full name is always available to a screen reader.
+pub fn usage_ring<Msg>(mut v: ui.View<Msg>, p: Palette, key: str, label: str, ratio: f32, ink: ui.Color) {
+    let value = if std.f32.is_finite(ratio) { ui.clamp01(ratio) } else { 0.0f32 }
+    let font = p.text_font(TextRole.Caption.weighted(.Semibold), label)
+    let name = fit_font(mut v, label, font, 44.0)
+    let percent = "${std.f32.round(value * 100.0).to_i32()}%"
+    v.col(key, ui.Box { w: .Fixed(78.0), h: .Fixed(96.0), align: .Center, gap: 4.0 }) { mut v =>
+        v.stack("meter", ui.Box.fixed(68.0, 68.0)) { mut v =>
+            progress_ring(mut v, "ring", ui.Size.new(68.0, 68.0), p.line, ink, value, 1.0, 5.0)
+            v.describe_label(label)
+            v.row("caption", ui.Box { h: .Fill, align: .Center }) { mut v =>
+                v.decorative()
+                plan_center(mut v, p, "name", name, p.ink, .Caption)
+            }
+        }
+        plan_center(mut v, p, "value", percent, p.ink, .Body)
+    }
+}
