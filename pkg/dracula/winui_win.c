@@ -2,7 +2,9 @@
 // Resolve the optional DLL only when an app opts in, never via PATH or cwd.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <wchar.h>
+// The Windows CRT declares wcsrchr and memcpy in string.h. Its wchar.h
+// also imports unused intrinsics rejected by Blood for fetched packages.
+#include <string.h>
 #include "winui_abi.h"
 
 extern void *blood_win_hwnd_for_host(uint64_t);
