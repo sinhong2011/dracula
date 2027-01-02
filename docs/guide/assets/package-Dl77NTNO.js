@@ -1,0 +1,1 @@
+var e={description:`在 Blood 桌面应用中锁定 Dracula 的 Git 版本，并用 package.lock 跟踪更新。`,toc:[{depth:2,id:`检查原生权限`,text:`检查原生权限`},{depth:2,id:`添加-dracula`,text:`添加 Dracula`},{depth:2,id:`升级`,text:`升级`}]};export{e as default};

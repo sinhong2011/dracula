@@ -10,7 +10,7 @@
 
 ## Guides
 
-- [Add a Git dependency](https://sinhong2011.github.io/dracula/guide/package.md): Pin Dracula v0.7.0 in a Blood desktop app and track updates in package.lock.
+- [Add a Git dependency](https://sinhong2011.github.io/dracula/guide/package.md): Pin a Dracula revision in a Blood desktop app and track updates in package.lock.
 - [Add to an existing app](https://sinhong2011.github.io/dracula/guide/adoption.md): Copy Dracula into your workspace while keeping your build scripts and event loop.
 - [Stream generated UI](https://sinhong2011.github.io/dracula/guide/genui.md): Combine text, an HTML chart and a native button in one assistant reply.
 - [Review UI changes](https://sinhong2011.github.io/dracula/guide/ui-review.md): Test a dismissal with and without motion, then compare two screenshots in an offline report.

@@ -10,7 +10,7 @@
 
 ## 使用指南
 
-- [添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package.md): 在 Blood 桌面应用中指定 Dracula v0.7.0，并用 package.lock 跟踪版本。
+- [添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package.md): 在 Blood 桌面应用中锁定 Dracula 的 Git 版本，并用 package.lock 跟踪更新。
 - [接入现有项目](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption.md): 将 Dracula 源码加入工作区，保留原有的构建脚本和事件循环。
 - [流式渲染生成式界面](https://sinhong2011.github.io/dracula/guide/zh-hans/genui.md): 在同一条回复中，依次显示文字、HTML 图表和原生按钮。
 - [检查界面变更](https://sinhong2011.github.io/dracula/guide/zh-hans/ui-review.md): 检查常规模式和减少动态效果模式下的退场动画，再用离线报告对比修改前后的画面。

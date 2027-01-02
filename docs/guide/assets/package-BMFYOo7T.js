@@ -1,0 +1,1 @@
+var e={description:`在 Blood 桌面應用程式中鎖定 Dracula 的 Git 版本，並用 package.lock 追蹤更新。`,toc:[{depth:2,id:`檢查原生權限`,text:`檢查原生權限`},{depth:2,id:`加入-dracula`,text:`加入 Dracula`},{depth:2,id:`升級`,text:`升級`}]};export{e as default};

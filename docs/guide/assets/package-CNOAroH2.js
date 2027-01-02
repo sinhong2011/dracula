@@ -1,1 +1,0 @@
-var e={description:`在 Blood 桌面應用程式中指定 Dracula v0.7.0，並用 package.lock 追蹤版本。`,toc:[{depth:2,id:`檢查原生權限`,text:`檢查原生權限`},{depth:2,id:`加入-dracula`,text:`加入 Dracula`},{depth:2,id:`升級`,text:`升級`}]};export{e as default};

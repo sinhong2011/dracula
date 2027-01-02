@@ -1,0 +1,1 @@
+var e={description:`Pin a Dracula revision in a Blood desktop app and track updates in package.lock.`,toc:[{depth:2,id:`check-native-permissions`,text:`Check native permissions`},{depth:2,id:`add-dracula`,text:`Add Dracula`},{depth:2,id:`upgrade`,text:`Upgrade`}]};export{e as default};

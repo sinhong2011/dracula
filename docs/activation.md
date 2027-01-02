@@ -59,7 +59,7 @@ With the app open, follow `draculanotes://today`, then open a local `.dnote` wit
 
 ## Blood manifests
 
-The v0.7.0 kit supports `dracula add activation`. The Git package at the v0.7.0 tag sets `caps: []`, which causes Blood 0.0.30 to reject `start` in a fetched package even when your app grants `.Env`. For a direct Git dependency, use the fix on `main` and commit the resulting `package.lock`. To pin the source, replace `branch: "main"` with `rev: "<full commit hash>"` from the lock.
+The v0.7.0 kit supports `dracula add activation`. The Git package at the v0.7.0 tag sets `caps: []`, which causes Blood 0.0.30 to reject `start` in a fetched package even when your app grants `.Env`. For a direct Git dependency, pin the [fixed revision](https://github.com/sinhong2011/dracula/commit/72b38338afcd1ce13d7ec2d7e9a317c7af54e70b) and commit the resulting `package.lock`. This revision also fixes the Windows build of the core package when fetched through Git.
 
 Merge these entries into the consuming package, preserving its other capabilities and dependencies.
 
@@ -68,7 +68,7 @@ caps: [.Env]
 deps: [
     Dep {
         name: "dracula.activation"
-        source: .Git { url: "https://github.com/sinhong2011/dracula.git", branch: "main", path: "pkg/dracula_activation" }
+        source: .Git { url: "https://github.com/sinhong2011/dracula.git", rev: "72b38338afcd1ce13d7ec2d7e9a317c7af54e70b", path: "pkg/dracula_activation" }
         caps: [.Env]
         allow_ffi: true
     }
