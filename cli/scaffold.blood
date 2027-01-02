@@ -130,6 +130,16 @@ fn scaffold_managed(mut files: Vec<ScaffoldFile>, mut lock: ScaffoldLock, path: 
     files.push(ScaffoldFile { path: path.clone(), data: std.bytes.of_str(text) })
 }
 
+// Blood checks caller-supplied Env against the package ceiling for Git deps.
+// Local members can accept Env from the caller with no grant of their own.
+// Preserve that boundary (and existing app manifests) on add, sync and update.
+fn scaffold_member_manifest(pkg: str, manifest: str) -> str {
+    if pkg == "dracula_activation" {
+        return manifest.replace("    caps: [.Env]", "    caps: []")
+    }
+    manifest.clone()
+}
+
 fn scaffold_packages(home: str, mut files: Vec<ScaffoldFile>, mut lock: ScaffoldLock)
     needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let packages: Vec<str> = ["dracula"]
@@ -145,7 +155,7 @@ fn scaffold_packages(home: str, mut files: Vec<ScaffoldFile>, mut lock: Scaffold
     for pkg in packages {
         let dir = "pkg/$pkg"
         let manifest = std.sys.Fs.read_text("$home/$dir/package.blood")?
-        scaffold_managed(mut files, mut lock, "$dir/package.blood", manifest)
+        scaffold_managed(mut files, mut lock, "$dir/package.blood", scaffold_member_manifest(pkg, manifest))
         scaffold_managed(mut files, mut lock, "$dir/LICENSE", license)
         for entry in std.sys.Fs.list("$home/$dir")? {
             let file = entry.name

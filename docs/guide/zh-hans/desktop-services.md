@@ -11,6 +11,8 @@ dracula add net
 dracula check
 ```
 
+v0.7.0 请使用 `dracula add activation`。如果直接从 Git 引用 `dracula.activation`，请使用 [main 分支的修正版，并明确授予 `.Env` 权限](https://github.com/sinhong2011/dracula/blob/main/docs/activation.md#blood-manifests)。
+
 ## 用同一个窗口打开文件与链接
 
 打开窗口前调用 `start`。再次启动会转交参数，返回 `.Forwarded` 后即可退出。只有主进程需要打开窗口、轮询事件，并在退出时调用 `close()`。读取命令行参数时，请在应用包声明 `.Env` 能力。

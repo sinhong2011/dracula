@@ -11,6 +11,8 @@ dracula add net
 dracula check
 ```
 
+v0.7.0 請使用 `dracula add activation`。如果直接從 Git 引用 `dracula.activation`，請使用 [main 分支的修正版，並明確授予 `.Env` 權限](https://github.com/sinhong2011/dracula/blob/main/docs/activation.md#blood-manifests)。
+
 ## 用同一個視窗開啟檔案與連結
 
 開啟視窗前呼叫 `start`。第二次啟動會轉交參數，回傳 `.Forwarded` 後即可結束。只有主程序需要開啟視窗、輪詢事件，並在結束時呼叫 `close()`。讀取命令列參數時，請在 app 套件宣告 `.Env` 能力。

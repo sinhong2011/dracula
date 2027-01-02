@@ -23,6 +23,14 @@ test "package selections track the features used by each template" {
     assert scaffold_lock("bridge").web
 }
 
+test "managed activation accepts caller Env without granting it to a local package" {
+    let git = "Package {\n    caps: [.Env]\n    test_caps: [.Env]\n}"
+    let local = "Package {\n    caps: []\n    test_caps: [.Env]\n}"
+    assert scaffold_member_manifest("dracula_activation", git) == local
+    assert scaffold_member_manifest("dracula_activation", local) == local
+    assert scaffold_member_manifest("dracula_net", git) == git
+}
+
 test "managed files preserve format 1 normalized SHA-256 digests" {
     let lock = scaffold_lock("updates")
     let files: Vec<ScaffoldFile> = []

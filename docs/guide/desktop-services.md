@@ -11,6 +11,8 @@ dracula add net
 dracula check
 ```
 
+For v0.7.0 use `dracula add activation`. A direct Git dependency on `dracula.activation` needs the [manifest fix on main and explicit `.Env` grants](https://github.com/sinhong2011/dracula/blob/main/docs/activation.md#blood-manifests).
+
 ## One window for files and links
 
 Call `start` before opening the window. A second launch forwards its arguments and returns `.Forwarded`. Only the primary process should open the window, poll for events and call `close()` on exit. Give the app the `.Env` capability when reading the command line.

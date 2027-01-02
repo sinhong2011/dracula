@@ -4,7 +4,7 @@ An installed notes app can receive `draculanotes://today` or a double-click on a
 
 ## Add activation
 
-In a managed app, run `dracula add activation`. For an existing Blood workspace, add `Dep { name: "dracula.activation", allow_ffi: true }` to your package dependencies and include the package in your workspace. Calling `start` also needs the `.Env` capability to read the command line.
+In a managed app, run `dracula add activation`. The CLI copies a local workspace member. It gives that member no host permissions of its own. If your app provides `std.sys.SystemEnv` to read command-line arguments with `start`, include `.Env` in the app’s `caps`. Use `start_with` to supply arguments yourself. For a source checkout or Git dependency, see [Blood manifests](#blood-manifests).
 
 Start once on the main thread, before opening a window. Use a stable ID, typically your bundle identifier. The example leaves window creation and message routing to your app.
 
@@ -56,6 +56,26 @@ Windows registers the installed executable for the current user. The shell passe
 On macOS the CLI declares URL and document types in the app bundle. Launch the installed app through Finder to exercise Launch Services. The main thread installs AppKit Apple event handlers only for the event classes declared by this bundle. Use the regular AppKit event loop and avoid registering competing handlers. A command-line build can still receive the same two argument forms directly.
 
 With the app open, follow `draculanotes://today`, then open a local `.dnote` with the app. Verify each action reaches the original window. Quit and repeat to test cold launch. For a direct test with a development build, start a second copy of the executable with `--dracula-url "draculanotes://today"`.
+
+## Blood manifests
+
+The v0.7.0 kit supports `dracula add activation`. The Git package at the v0.7.0 tag sets `caps: []`, which causes Blood 0.0.30 to reject `start` in a fetched package even when your app grants `.Env`. For a direct Git dependency, use the fix on `main` and commit the resulting `package.lock`. To pin the source, replace `branch: "main"` with `rev: "<full commit hash>"` from the lock.
+
+Merge these entries into the consuming package, preserving its other capabilities and dependencies.
+
+```blood
+caps: [.Env]
+deps: [
+    Dep {
+        name: "dracula.activation"
+        source: .Git { url: "https://github.com/sinhong2011/dracula.git", branch: "main", path: "pkg/dracula_activation" }
+        caps: [.Env]
+        allow_ffi: true
+    }
+]
+```
+
+For a local checkout of `main`, include `pkg/dracula_activation` in the workspace and omit the `source` field. Keep both `.Env` grants. For either setup, run `blood pkg lock`, `blood pkg fetch` and `blood check --frozen`. Use only one copy of the package in your app.
 
 ## Limits and trust
 

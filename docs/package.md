@@ -40,4 +40,6 @@ To add the separate Windows and macOS tray package, use `blood pkg add github:si
 
 In v0.7.0, `dracula.tray`, `dracula.web`, `dracula.watch` and [`dracula.sqlite`](sqlite.md) depend on the `dracula` core. For local sources, include `pkg/dracula` in the same workspace and keep all packages on the same revision. See [service plugins](services.md) for installation and a runnable example. The commands above use the v0.7.0 package layout.
 
+For single-instance launch forwarding, use `dracula add activation` in a managed v0.7.0 project. Direct Git consumers of `dracula.activation` need the [manifest fix on main and explicit Env grants](activation.md#blood-manifests). The core dependency above can stay on v0.7.0.
+
 To upgrade, edit the Git tag in your manifest, run `blood pkg lock` and `blood pkg fetch`, then run your native tests. The CLI’s `sync` and `update` commands apply to vendored projects only.

@@ -4,6 +4,7 @@ import{pn as e,tn as t}from"./quartzdocs-gxjNktpb.js";import{n,t as r}from"./mdx
 `,t(i.span,{class:`tok-keyword`,children:`dracula`}),` add system
 `,t(i.span,{class:`tok-keyword`,children:`dracula`}),` add net
 `,t(i.span,{class:`tok-keyword`,children:`dracula`}),` check`]}})}}),`
+`,t(i.p,{get children(){return[`v0.7.0 请使用 `,t(i.code,{children:`dracula add activation`}),`。如果直接从 Git 引用 `,t(i.code,{children:`dracula.activation`}),`，请使用 `,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/docs/activation.md#blood-manifests`,get children(){return[`main 分支的修正版，并明确授予 `,t(i.code,{children:`.Env`}),` 权限`]}}),`。`]}}),`
 `,t(i.h2,{id:`用同一个窗口打开文件与链接`,children:`用同一个窗口打开文件与链接`}),`
 `,t(i.p,{get children(){return[`打开窗口前调用 `,t(i.code,{children:`start`}),`。再次启动会转交参数，返回 `,t(i.code,{children:`.Forwarded`}),` 后即可退出。只有主进程需要打开窗口、轮询事件，并在退出时调用 `,t(i.code,{children:`close()`}),`。读取命令行参数时，请在应用包声明 `,t(i.code,{children:`.Env`}),` 能力。`]}}),`
 `,t(i.pre,{class:`shiki`,tabindex:`0`,"data-language":`blood`,get children(){return t(i.code,{class:`language-blood`,get children(){return[t(i.span,{class:`tok-keyword`,children:`fn`}),` `,t(i.span,{class:`tok-name`,children:`begin`}),`() -> `,t(i.span,{class:`tok-keyword`,children:`dracula`}),`.activation.`,t(i.span,{class:`tok-name`,children:`Status`}),` needs { std.sys.`,t(i.span,{class:`tok-name`,children:`Env`}),`, `,t(i.span,{class:`tok-keyword`,children:`dracula`}),`.activation.`,t(i.span,{class:`tok-name`,children:`Host`}),` } {

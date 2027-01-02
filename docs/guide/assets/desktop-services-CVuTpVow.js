@@ -4,6 +4,7 @@ import{pn as e,tn as t}from"./quartzdocs-DjSzZgpF.js";import{n,t as r}from"./mdx
 `,t(i.span,{class:`tok-keyword`,children:`dracula`}),` add system
 `,t(i.span,{class:`tok-keyword`,children:`dracula`}),` add net
 `,t(i.span,{class:`tok-keyword`,children:`dracula`}),` check`]}})}}),`
+`,t(i.p,{get children(){return[`v0.7.0 請使用 `,t(i.code,{children:`dracula add activation`}),`。如果直接從 Git 引用 `,t(i.code,{children:`dracula.activation`}),`，請使用 `,t(i.a,{href:`https://github.com/sinhong2011/dracula/blob/main/docs/activation.md#blood-manifests`,get children(){return[`main 分支的修正版，並明確授予 `,t(i.code,{children:`.Env`}),` 權限`]}}),`。`]}}),`
 `,t(i.h2,{id:`用同一個視窗開啟檔案與連結`,children:`用同一個視窗開啟檔案與連結`}),`
 `,t(i.p,{get children(){return[`開啟視窗前呼叫 `,t(i.code,{children:`start`}),`。第二次啟動會轉交參數，回傳 `,t(i.code,{children:`.Forwarded`}),` 後即可結束。只有主程序需要開啟視窗、輪詢事件，並在結束時呼叫 `,t(i.code,{children:`close()`}),`。讀取命令列參數時，請在 app 套件宣告 `,t(i.code,{children:`.Env`}),` 能力。`]}}),`
 `,t(i.pre,{class:`shiki`,tabindex:`0`,"data-language":`blood`,get children(){return t(i.code,{class:`language-blood`,get children(){return[t(i.span,{class:`tok-keyword`,children:`fn`}),` `,t(i.span,{class:`tok-name`,children:`begin`}),`() -> `,t(i.span,{class:`tok-keyword`,children:`dracula`}),`.activation.`,t(i.span,{class:`tok-name`,children:`Status`}),` needs { std.sys.`,t(i.span,{class:`tok-name`,children:`Env`}),`, `,t(i.span,{class:`tok-keyword`,children:`dracula`}),`.activation.`,t(i.span,{class:`tok-name`,children:`Host`}),` } {
