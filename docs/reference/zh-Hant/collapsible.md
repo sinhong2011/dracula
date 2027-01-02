@@ -1,4 +1,4 @@
-# Dracula · 可收合區塊 · Collapsible · v0.6.0 與 `main`
+# Dracula · 可收合區塊 · Collapsible · v0.7.0 與 `main`
 
 按一下標題來展開或隱藏檔案詳情。
 

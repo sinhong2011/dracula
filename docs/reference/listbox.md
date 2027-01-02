@@ -1,4 +1,4 @@
-# Dracula · Listbox · 清單方塊 · 列表框 · v0.6.0 and `main`
+# Dracula · Listbox · 清單方塊 · 列表框 · v0.7.0 and `main`
 
 Choose a text size with a click, the arrow keys, Home or End.
 

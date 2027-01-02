@@ -1,0 +1,13 @@
+Package {
+    name: "dracula.net"
+    version: "0.7.0"
+    caps: []
+    ffi: Ffi {
+        symbols: ["dracula_net_*"]
+        links: [
+            Link { target: "windows", c_sources: ["net_win.c"], libs: ["winhttp"] }
+            Link { target: "macos", c_sources: ["net_mac.m"], c_flags: ["-fobjc-arc"], frameworks: ["Foundation"] }
+            Link { target: "linux", c_sources: ["net_stub.c"] }
+        ]
+    }
+}

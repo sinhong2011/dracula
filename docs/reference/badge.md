@@ -1,4 +1,4 @@
-# Dracula · Badge · 徽章 · v0.6.0 and `main`
+# Dracula · Badge · 徽章 · v0.7.0 and `main`
 
 Move a draft through review to publication and watch its status change.
 

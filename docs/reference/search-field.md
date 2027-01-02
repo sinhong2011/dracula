@@ -1,4 +1,4 @@
-# Dracula · Search field · 搜尋框 · 搜索框 · v0.6.0 and `main`
+# Dracula · Search field · 搜尋框 · 搜索框 · v0.7.0 and `main`
 
 Filter files as you type. Enter chooses the first match and Escape clears the query.
 

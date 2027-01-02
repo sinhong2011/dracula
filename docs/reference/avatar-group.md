@@ -1,4 +1,4 @@
-# Dracula · Avatar group · 頭像群組 · 头像组 · v0.6.0 and `main`
+# Dracula · Avatar group · 頭像群組 · 头像组 · v0.7.0 and `main`
 
 Expand a group of initials to reveal the remaining members.
 

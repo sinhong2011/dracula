@@ -1,0 +1,1 @@
+var e={description:`在 Blood 应用中处理再次启动、保存凭据并取消后台连接。`,toc:[{depth:2,id:`用同一个窗口打开文件与链接`,text:`用同一个窗口打开文件与链接`},{depth:2,id:`系统凭据与权限`,text:`系统凭据与权限`},{depth:2,id:`后台-http-和-websocket`,text:`后台 HTTP 和 WebSocket`}]};export{e as default};

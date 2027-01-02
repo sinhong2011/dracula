@@ -1,4 +1,4 @@
-# Dracula · Tooltip · 工具提示 · v0.6.0 and `main`
+# Dracula · Tooltip · 工具提示 · v0.7.0 and `main`
 
 Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.
 

@@ -2,11 +2,11 @@
 
 Dracula is an MIT-licensed toolkit for native Blood 0.0.30 desktop apps on Windows x64 and macOS Apple silicon. The source CLI also supports Linux x64. The Blood CLI creates all 14 templates. The TypeScript template also needs Node.js 20+ and esbuild.
 
-52 gallery examples ship in v0.6.0. Run `blood run daybook.main` in the repository to try the 13 unreleased examples marked `main only`.
+65 gallery examples ship in v0.7.0.
 
 ## Install the CLI
 
-[Dracula v0.6.0](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) ships a native CLI for Windows x64 and Apple silicon. Linux x64 builds from source. To develop apps, put [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Git on PATH. The CLI runs without PowerShell or Go.
+[Dracula v0.7.0](https://github.com/sinhong2011/dracula/releases/tag/v0.7.0) ships a native CLI for Windows x64 and Apple silicon. Linux x64 builds from source. To develop apps, put [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Git on PATH. The CLI runs without PowerShell or Go.
 
 | Platform | Native build tools |
 | --- | --- |
@@ -14,42 +14,42 @@ Dracula is an MIT-licensed toolkit for native Blood 0.0.30 desktop apps on Windo
 | macOS (Apple silicon) | Xcode Command Line Tools |
 | [Linux x64](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md) | Clang 19+, wgpu-native 29, Vulkan and the desktop development libraries |
 
-Use a new, empty folder for the download. Choose an unused directory for `--prefix`. These commands put v0.6.0 first on PATH for the current terminal. To keep the change, add the installed `bin` directory to your user PATH or shell profile.
+Use a new, empty folder for the download. Choose an unused directory for `--prefix`. These commands put v0.7.0 first on PATH for the current terminal. To keep the change, add the installed `bin` directory to your user PATH or shell profile.
 
 ### Windows x64 · Command Prompt
 
 ```bat
-set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.6.0"
-set "KIT=dracula-0.6.0-windows-x64.zip"
+set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.7.0"
+set "KIT=dracula-0.7.0-windows-x64.zip"
 curl.exe -fLO "%BASE%/%KIT%"
 curl.exe -fLO "%BASE%/%KIT%.sha256"
 certutil -hashfile "%KIT%" SHA256
 type "%KIT%.sha256"
 ```
 
-If `curl.exe` cannot download the files, save the [Windows ZIP](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip) and [checksum](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip.sha256) in the same folder using your browser. Run the `set "KIT=dracula-0.6.0-windows-x64.zip"`, `certutil` and `type` lines above in that folder.
+If `curl.exe` cannot download the files, save the [Windows ZIP](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/dracula-0.7.0-windows-x64.zip) and [checksum](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/dracula-0.7.0-windows-x64.zip.sha256) in the same folder using your browser. Run the `set "KIT=dracula-0.7.0-windows-x64.zip"`, `certutil` and `type` lines above in that folder.
 
 Compare the 64-character SHA-256 value printed by `certutil` with the first field in the checksum file. **Continue only if they match.**
 
 ```bat
-tar.exe -xf "%KIT%" && dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.6.0"
-set "PATH=%LOCALAPPDATA%\DraculaCLI\0.6.0\bin;%PATH%"
+tar.exe -xf "%KIT%" && dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.7.0"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\0.7.0\bin;%PATH%"
 dracula --version
 ```
 
 ### macOS · Apple silicon
 
-The following commands verify the checksum before extraction. A successful installation prints `Dracula 0.6.0`.
+The following commands verify the checksum before extraction. A successful installation prints `Dracula 0.7.0`.
 
 ```sh
-base=https://github.com/sinhong2011/dracula/releases/download/v0.6.0
-kit=dracula-0.6.0-macos-arm64.tar.gz
+base=https://github.com/sinhong2011/dracula/releases/download/v0.7.0
+kit=dracula-0.7.0-macos-arm64.tar.gz
 curl -fLO "$base/$kit" &&
 curl -fLO "$base/$kit.sha256" &&
 shasum -a 256 -c "$kit.sha256" &&
 tar -xzf "$kit" &&
-./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.6.0" &&
-export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH" &&
+./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.7.0" &&
+export PATH="$HOME/.local/opt/dracula/0.7.0/bin:$PATH" &&
 dracula --version
 ```
 
@@ -58,17 +58,17 @@ dracula --version
 Follow the [Linux setup guide](https://github.com/sinhong2011/dracula/blob/main/docs/linux.md) first. See [building the CLI](https://github.com/sinhong2011/dracula/blob/main/docs/blood-0.0.30.md) for source builds on other platforms.
 
 ```sh
-git clone --branch v0.6.0 --depth 1 https://github.com/sinhong2011/dracula.git
+git clone --branch v0.7.0 --depth 1 https://github.com/sinhong2011/dracula.git
 cd dracula/cli
 blood build dracula_cli.main --release --frozen -o ../dracula
-../dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
-export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH"
+../dracula install --prefix "$HOME/.local/opt/dracula/0.7.0"
+export PATH="$HOME/.local/opt/dracula/0.7.0/bin:$PATH"
 cd ../..
 ```
 
-## Upgrade from v0.5.0
+## Upgrade from v0.6.0
 
-Install v0.6.0 alongside v0.5.0 using the steps above. Run `dracula --version` and `dracula doctor` to verify the active kit and compiler. Keep the old installation until your apps pass their tests.
+Install v0.7.0 alongside v0.6.0 using the steps above. Run `dracula --version` and `dracula doctor` to verify the active kit and compiler. Keep the old installation until your apps pass their tests.
 
 For a project with `dracula.lock`, commit or back up your changes first. Set `toolchain: "0.0.30"` in `workspace.blood`. From the project root, run the following commands. `dracula update` syncs the project's framework packages. The CLI itself stays at the installed version.
 
@@ -201,6 +201,10 @@ Dracula | Native Blood desktop apps
   dracula updates keygen KEYFILE        Create an Ed25519 private key and print the public key
   dracula package --updates              Embed the update helper and sign the release manifest
   dracula package --installer            Also build a per-user Windows setup, macOS DMG or Debian package
+  dracula package --installer --scheme mynotes --file-ext mynote
+                                        Register a URL scheme and an Open With file handler
+  dracula package --camera-usage "Scan notes" --microphone-usage "Record notes"
+                                        Supply macOS privacy usage descriptions
   dracula package --sign                 Sign with your Windows or Mac signing identity
   dracula package --sign --notarize      Submit to Apple and staple accepted tickets
   dracula fetch | check | lint | test    Manage dependencies and verify code
@@ -218,6 +222,10 @@ Dracula | Native Blood desktop apps
   dracula ui-review motion | report      Check transitions or rebuild the HTML report
   dracula add tray | i18n | web          Add a tray, translations or native WebViews
   dracula add updates                    Add native check, install and restart controls
+  dracula add activation                 Receive single-instance launches, file opens and deep links
+  dracula add system                     Use system credentials and check desktop permissions
+  dracula add net                        Run cancellable HTTP and WebSocket jobs
+  dracula run --example daybook          Run the native desktop planner
   dracula add watch                      Monitor changes to an app-selected file
   dracula add sqlite                     Use the system SQLite database from Blood
   dracula bindings [--check]             Generate or verify Blood dispatch and the TypeScript client
@@ -342,7 +350,7 @@ playback or Off to jump directly to the final state.
 ## Component reference
 
 Each signature comes from the Blood package on `main`. The snippets use the
-[desktop gallery](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) or the unreleased
+[desktop gallery](https://github.com/sinhong2011/dracula/blob/main/examples/gallery/main.blood) or the
 [Daybook example](https://github.com/sinhong2011/dracula/blob/main/examples/daybook/main.blood). In `draw`, `v` is the view,
 `p = dracula.palette(app.dark)` supplies the colors and `s` is your model. Adapt the fields
 and `Msg` variants below to your app. Handle each message in `update`. The gallery uses
@@ -476,7 +484,7 @@ enum Msg {
 
 See the [JSON catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) for localized names, hints and parameter descriptions.
 
-### Buttons · 按鈕 · 按钮 · v0.6.0 and `main`
+### Buttons · 按鈕 · 按钮 · v0.7.0 and `main`
 
 Try Save, Cancel and Delete to compare button styles.
 
@@ -505,7 +513,7 @@ dracula.action(mut v, p, "cancel", "Cancel", .Plain, Msg.Press(.Plain))
 dracula.action(mut v, p, "delete", "Delete", .Danger, Msg.Press(.Danger))
 ```
 
-### Button group · 按鈕群組 · 按钮组 · v0.6.0 and `main`
+### Button group · 按鈕群組 · 按钮组 · v0.7.0 and `main`
 
 Zoom out, reset the scale or zoom in with three connected buttons.
 
@@ -533,7 +541,7 @@ dracula.button_group(mut v, p, "zoom", ["Zoom out", "Reset", "Zoom in"]) {
 }
 ```
 
-### Switch · 開關 · 开关 · v0.6.0 and `main`
+### Switch · 開關 · 开关 · v0.7.0 and `main`
 
 Turn automatic saving on or off.
 
@@ -565,7 +573,7 @@ dracula.toggle(mut v, "auto", "Save automatically", s.auto_save, Msg.Toggle,
         thumb: if s.auto_save { p.on_accent } else { p.surface } })
 ```
 
-### Checkbox · 核取方塊 · 复选框 · v0.6.0 and `main`
+### Checkbox · 核取方塊 · 复选框 · v0.7.0 and `main`
 
 Choose email updates, push notifications or both.
 
@@ -595,7 +603,7 @@ v.col("alerts", ui.Box { gap: 4.0 }) { mut v =>
 }
 ```
 
-### Radio group · 單選群組 · 单选组 · v0.6.0 and `main`
+### Radio group · 單選群組 · 单选组 · v0.7.0 and `main`
 
 Pick a delivery frequency with a click or the arrow keys.
 
@@ -623,7 +631,7 @@ dracula.radio_group(mut v, p, "frequency", ["Daily", "Weekly", "Monthly"],
     s.frequency) { choice => Msg.Frequency(choice) }
 ```
 
-### Segmented control · 分段選項 · 分段控件 · v0.6.0 and `main`
+### Segmented control · 分段選項 · 分段控件 · v0.7.0 and `main`
 
 Switch between day, week and month.
 
@@ -654,7 +662,7 @@ dracula.segmented(mut v, "range", ["Day", "Week", "Month"], [0i32, 1i32, 2i32],
         thumb: p.accent, selected: p.on_accent }) { value => Msg.Range(value) }
 ```
 
-### Slider · 滑桿 · 滑块 · v0.6.0 and `main`
+### Slider · 滑桿 · 滑块 · v0.7.0 and `main`
 
 Drag the thumb or use the arrow keys to adjust the percentage.
 
@@ -686,7 +694,7 @@ dracula.percent_slider(mut v, "level", "Slider", s.level, s.live,
 }
 ```
 
-### Text field · 輸入框 · 输入框 · v0.6.0 and `main`
+### Text field · 輸入框 · 输入框 · v0.7.0 and `main`
 
 Type a message and press Enter to submit it.
 
@@ -719,7 +727,7 @@ dracula.field(mut v, p, "text", "Type a message", s.draft, Msg.Submit) { move ch
 }
 ```
 
-### Menu · 選單 · 菜单 · v0.6.0 and `main`
+### Menu · 選單 · 菜单 · v0.7.0 and `main`
 
 Choose a language for this preview. The documentation stays in your current language.
 
@@ -753,7 +761,7 @@ v.stack("picker", ui.Box.fixed(220.0, 166.0)) { mut v =>
 }
 ```
 
-### Stepper · 步進器 · 步进器 · v0.6.0 and `main`
+### Stepper · 步進器 · 步进器 · v0.7.0 and `main`
 
 Adjust the quantity from 1 to 9. Each end disables its own button.
 
@@ -787,7 +795,7 @@ dracula.stepper(mut v, p, "quantity", s.quantity, 1, 9, s.lang) { value =>
 }
 ```
 
-### Rating · 評分 · 评分 · v0.6.0 and `main`
+### Rating · 評分 · 评分 · v0.7.0 and `main`
 
 Choose a star rating with the pointer or arrow keys.
 
@@ -816,7 +824,7 @@ dracula.rating(mut v, p, "stars", s.stars, s.lang) { choice =>
 }
 ```
 
-### Search field · 搜尋框 · 搜索框 · v0.6.0 and `main`
+### Search field · 搜尋框 · 搜索框 · v0.7.0 and `main`
 
 Filter files as you type. Enter chooses the first match and Escape clears the query.
 
@@ -852,7 +860,7 @@ dracula.search_field(mut v, p, "search", "Search files", s.query, s.lang,
 }
 ```
 
-### Tag group · 標籤群組 · 标签组 · v0.6.0 and `main`
+### Tag group · 標籤群組 · 标签组 · v0.7.0 and `main`
 
 Combine several tags or turn each one off independently.
 
@@ -880,7 +888,7 @@ dracula.tag_group(mut v, p, "tags", ["Design", "Code", "Docs"],
     s.tags) { index => Msg.Tag(index) }
 ```
 
-### Swatch picker · 色票選擇器 · 色板选择器 · v0.6.0 and `main`
+### Swatch picker · 色票選擇器 · 色板选择器 · v0.7.0 and `main`
 
 Pick a color with a click or the arrow keys and read its hex value.
 
@@ -911,7 +919,7 @@ dracula.swatch_picker(mut v, p, "colors",
     s.swatch) { choice => Msg.Swatch(choice) }
 ```
 
-### Listbox · 清單方塊 · 列表框 · v0.6.0 and `main`
+### Listbox · 清單方塊 · 列表框 · v0.7.0 and `main`
 
 Choose a text size with a click, the arrow keys, Home or End.
 
@@ -939,7 +947,7 @@ dracula.listbox(mut v, p, "sizes", ["Small", "Medium", "Large"],
     s.size_index) { choice => Msg.Size(choice) }
 ```
 
-### Time picker · 時間選擇器 · 时间选择器 · v0.6.0 and `main`
+### Time picker · 時間選擇器 · 时间选择器 · v0.7.0 and `main`
 
 Adjust the hour and minute of a daily reminder independently.
 
@@ -968,7 +976,7 @@ dracula.time_picker(mut v, p, "time", s.minutes, s.lang) { minutes =>
 }
 ```
 
-### Badge · 徽章 · v0.6.0 and `main`
+### Badge · 徽章 · v0.7.0 and `main`
 
 Move a draft through review to publication and watch its status change.
 
@@ -996,7 +1004,7 @@ dracula.badge(mut v, p, "review", "In review", .Warning)
 dracula.badge(mut v, p, "published", "Published", .Success)
 ```
 
-### Avatar · 頭像 · 头像 · v0.6.0 and `main`
+### Avatar · 頭像 · 头像 · v0.7.0 and `main`
 
 Switch people to see their initials in a circular avatar.
 
@@ -1024,7 +1032,7 @@ dracula.avatar(mut v, p, "user", "AC", "Ada Chen", 44.0)
 dracula.label(mut v, p, "name", "Ada Chen", .Body)
 ```
 
-### Avatar group · 頭像群組 · 头像组 · v0.6.0 and `main`
+### Avatar group · 頭像群組 · 头像组 · v0.7.0 and `main`
 
 Expand a group of initials to reveal the remaining members.
 
@@ -1051,7 +1059,7 @@ dracula.avatar_group(mut v, p, "team",
     ["Ada Chen", "Ben Lee", "Chloe Wu", "Dan Park", "Eva Lam"], 3u64)
 ```
 
-### Accordion · 手風琴 · 折叠面板 · v0.6.0 and `main`
+### Accordion · 手風琴 · 折叠面板 · v0.7.0 and `main`
 
 Open a question to read its answer. Select it again to collapse it.
 
@@ -1084,7 +1092,7 @@ dracula.accordion(mut v, p, "help", ["Offline use", "Updates"],
     s.expanded) { next => Msg.Expand(next) }
 ```
 
-### Collapsible · 可收合區塊 · 可折叠区块 · v0.6.0 and `main`
+### Collapsible · 可收合區塊 · 可折叠区块 · v0.7.0 and `main`
 
 Expand or hide file details under one heading.
 
@@ -1113,7 +1121,7 @@ dracula.collapsible(mut v, p, "file", "File details", "Notes.txt · 24 KB",
     s.details, Msg.Details)
 ```
 
-### Keycaps · 鍵帽 · 键帽 · v0.6.0 and `main`
+### Keycaps · 鍵帽 · 键帽 · v0.7.0 and `main`
 
 Switch between Windows and macOS shortcut labels.
 
@@ -1138,7 +1146,7 @@ Pass one label per key. Register the shortcut separately in your app.
 dracula.kbd(mut v, p, "shortcut", ["Ctrl", "Shift", "P"])
 ```
 
-### Stat card · 統計卡 · 统计卡 · v0.6.0 and `main`
+### Stat card · 統計卡 · 统计卡 · v0.7.0 and `main`
 
 Compare active users and weekly changes across two weeks.
 
@@ -1165,7 +1173,7 @@ dracula.stat_card(mut v, p, "users", dracula.StatSpec {
 })
 ```
 
-### Data grid · 資料表格 · 数据表格 · v0.6.0 and `main`
+### Data grid · 資料表格 · 数据表格 · v0.7.0 and `main`
 
 Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
 
@@ -1202,7 +1210,7 @@ dracula.data_grid(mut v, p, "tasks", columns, cells, s.grid) { pick => Msg.Grid(
 // Read-only: dracula.table(mut v, p, "tasks", columns, cells)
 ```
 
-### Advanced data grid · 進階資料表格 · 高级数据表格 · v0.6.0 and `main`
+### Advanced data grid · 進階資料表格 · 高级数据表格 · v0.7.0 and `main`
 
 Search 1,000 files, edit names and sizes, or select a range. Choose Details for custom cells and pinned groups. Drag a row by its grip before sorting.
 
@@ -1244,7 +1252,7 @@ dracula.advanced_grid(mut v, p, "files", s.files, dracula.GridSpec {
 // dracula.update_grid_with(mut s.files, mut cmds, move event) { move e => Msg.FilesGrid(move e) }
 ```
 
-### Empty state · 空白狀態 · 空状态 · v0.6.0 and `main`
+### Empty state · 空白狀態 · 空状态 · v0.7.0 and `main`
 
 Add a sample file and remove it to return to the empty view.
 
@@ -1270,7 +1278,7 @@ Explain what to do next. Replace the empty state with content when the first fil
 dracula.empty_state(mut v, p, "empty", "No files yet", "Add a file to get started.")
 ```
 
-### Breadcrumb · 麵包屑 · 面包屑 · v0.6.0 and `main`
+### Breadcrumb · 麵包屑 · 面包屑 · v0.7.0 and `main`
 
 Go back to a parent folder, then reset the path to Photos.
 
@@ -1298,7 +1306,7 @@ dracula.breadcrumb(mut v, p, "path", ["Home", "Files", "Photos"],
     s.folder) { index => Msg.Folder(index) }
 ```
 
-### Pagination · 分頁 · 分页 · v0.6.0 and `main`
+### Pagination · 分頁 · 分页 · v0.7.0 and `main`
 
 Jump to a page or move one page at a time with the arrows.
 
@@ -1328,7 +1336,7 @@ dracula.pagination(mut v, p, "pages", s.page, 5u64, s.lang) { number =>
 }
 ```
 
-### Tabs · 分頁標籤 · 选项卡 · v0.6.0 and `main`
+### Tabs · 分頁標籤 · 选项卡 · v0.7.0 and `main`
 
 Switch mailboxes with a click or the arrow keys.
 
@@ -1360,7 +1368,7 @@ v.col("messages", ui.Box { gap: 12.0 }) { mut v =>
 }
 ```
 
-### Sparkline · 趨勢圖 · 趋势图 · v0.6.0 and `main`
+### Sparkline · 趨勢圖 · 趋势图 · v0.7.0 and `main`
 
 Switch time ranges to compare peaks across 17 samples.
 
@@ -1389,7 +1397,7 @@ dracula.sparkline(mut v, "trend", ui.Size { w: 280.0, h: 96.0 },
     p.accent, 17)
 ```
 
-### Mirrored bars · 雙向長條圖 · 双向柱状图 · v0.6.0 and `main`
+### Mirrored bars · 雙向長條圖 · 双向柱状图 · v0.7.0 and `main`
 
 Compare incoming and outgoing traffic on one axis.
 
@@ -1425,7 +1433,7 @@ dracula.mirrored_bars(mut v, "traffic", ui.Size { w: 280.0, h: 96.0 },
         track: p.canvas, axis: p.surface }, 36)
 ```
 
-### Progress ring · 進度環 · 进度环 · v0.6.0 and `main`
+### Progress ring · 進度環 · 进度环 · v0.7.0 and `main`
 
 Press +10 to extend the arc clockwise or −10 to shorten it.
 
@@ -1459,7 +1467,7 @@ dracula.progress_ring(mut v, "ring", ui.Size { w: 80.0, h: 80.0 },
     p.line, p.accent, s.level.to_f32(), 100.0, 6.0)
 ```
 
-### Progress bar · 進度條 · 进度条 · v0.6.0 and `main`
+### Progress bar · 進度條 · 进度条 · v0.7.0 and `main`
 
 Adjust the percentage with −10 and +10 to see the bar fill.
 
@@ -1491,7 +1499,7 @@ dracula.progress(mut v, "bar", "filled", ui.Size { w: 280.0, h: 8.0 },
     p.line, p.accent, s.level.to_f32(), 100.0)
 ```
 
-### Bar chart · 長條圖 · 柱状图 · v0.6.0 and `main`
+### Bar chart · 長條圖 · 柱状图 · v0.7.0 and `main`
 
 Compare seven daily task counts across two weeks.
 
@@ -1518,7 +1526,7 @@ dracula.bar_chart(mut v, p, "tasks", ui.Size { w: 240.0, h: 92.0 },
     [12u64, 19, 14, 24, 22, 10, 7])
 ```
 
-### Area chart · 面積圖 · 面积图 · v0.6.0 and `main`
+### Area chart · 面積圖 · 面积图 · v0.7.0 and `main`
 
 Compare monthly user counts this year and last year.
 
@@ -1545,7 +1553,7 @@ dracula.area_chart(mut v, p, "users", ui.Size { w: 240.0, h: 92.0 },
     [32u64, 45, 42, 68, 63, 79, 75, 94, 88, 106, 113, 124])
 ```
 
-### Donut chart · 環圈圖 · 环形图 · v0.6.0 and `main`
+### Donut chart · 環圈圖 · 环形图 · v0.7.0 and `main`
 
 Compare file types in personal and team storage.
 
@@ -1572,7 +1580,7 @@ dracula.donut_chart(mut v, p, "files", ui.Size { w: 92.0, h: 92.0 },
     [55u64, 30, 15])
 ```
 
-### Heatmap · 熱圖 · 热力图 · v0.6.0 and `main`
+### Heatmap · 熱圖 · 热力图 · v0.7.0 and `main`
 
 Explore commit activity across two projects over 48 days.
 
@@ -1603,7 +1611,7 @@ dracula.heatmap(mut v, p, "activity", ui.Size { w: 240.0, h: 92.0 },
      1, 0, 3, 4, 1, 2, 3, 0, 1, 3, 5, 4], 12u64)
 ```
 
-### Gauge · 儀表 · 仪表 · v0.6.0 and `main`
+### Gauge · 儀表 · 仪表 · v0.7.0 and `main`
 
 Change storage usage to move the semicircular meter.
 
@@ -1631,7 +1639,7 @@ dracula.gauge(mut v, p, "storage", ui.Size { w: 152.0, h: 92.0 },
     s.storage.to_f32(), 100.0)
 ```
 
-### Breakdown chart · 占比圖 · 占比图 · v0.6.0 and `main`
+### Breakdown chart · 占比圖 · 占比图 · v0.7.0 and `main`
 
 Compare time spent on focus work, meetings and admin.
 
@@ -1658,7 +1666,7 @@ dracula.breakdown_chart(mut v, p, "time", ui.Size { w: 220.0, h: 24.0 },
     [60u64, 25, 15])
 ```
 
-### Inline notices · 行內提示 · 行内提示 · v0.6.0 and `main`
+### Inline notices · 行內提示 · 行内提示 · v0.7.0 and `main`
 
 Compare information, success and error messages in place.
 
@@ -1686,7 +1694,7 @@ dracula.notice(mut v, p, "ok", "All files are up to date", .Success)
 dracula.notice(mut v, p, "error", "Could not connect to the server", .Error)
 ```
 
-### Banner · 橫幅 · 横幅 · v0.6.0 and `main`
+### Banner · 橫幅 · 横幅 · v0.7.0 and `main`
 
 Dismiss an update announcement and show it again.
 
@@ -1716,7 +1724,7 @@ if s.banner {
 }
 ```
 
-### Toast · 短暫通知 · 短时通知 · v0.6.0 and `main`
+### Toast · 短暫通知 · 短时通知 · v0.7.0 and `main`
 
 Show a save confirmation that clears after 2.4 seconds.
 
@@ -1743,7 +1751,7 @@ Call this method in `update` on the mutable app.
 app.flash("Your changes are saved")
 ```
 
-### Dialog · 對話框 · 对话框 · v0.6.0 and `main`
+### Dialog · 對話框 · 对话框 · v0.7.0 and `main`
 
 Open the dialog and confirm or cancel the action.
 
@@ -1779,7 +1787,7 @@ dracula.floating_panel(mut v, "layer", "panel",
 }
 ```
 
-### Tooltip · 工具提示 · v0.6.0 and `main`
+### Tooltip · 工具提示 · v0.7.0 and `main`
 
 Hover over Storage, focus it with Tab or tap it to see how much space is in use. Press Escape to dismiss.
 
@@ -1813,7 +1821,7 @@ dracula.tooltip(mut v, p, "tip", "5 GB of 10 GB used", s.tip,
 }
 ```
 
-### Loading button · 載入按鈕 · 加载按钮 · v0.6.0 and `main`
+### Loading button · 載入按鈕 · 加载按钮 · v0.7.0 and `main`
 
 Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.
 
@@ -1854,7 +1862,7 @@ for id in 0u64..files.len() {
 }
 ```
 
-### Spinner · 載入指示器 · 加载指示器 · v0.6.0 and `main`
+### Spinner · 載入指示器 · 加载指示器 · v0.7.0 and `main`
 
 Pause and resume a simulated sync. With reduced motion, the indicator stays still and the text shows what’s happening.
 
@@ -1885,7 +1893,7 @@ dracula.action(mut v, p, "toggle", if s.paused { "Resume" } else { "Pause" },
     .Plain, Msg.ToggleSync)
 ```
 
-### Skeleton · 骨架畫面 · 骨架屏 · v0.6.0 and `main`
+### Skeleton · 骨架畫面 · 骨架屏 · v0.7.0 and `main`
 
 Switch between a loading placeholder and the finished profile.
 
@@ -1910,7 +1918,7 @@ Match the placeholder height to the loaded profile so nearby controls stay in pl
 dracula.skeleton(mut v, p, "placeholder", 3u64)
 ```
 
-### Progress tracker · 進度追蹤 · 进度跟踪 · v0.6.0 and `main`
+### Progress tracker · 進度追蹤 · 进度跟踪 · v0.7.0 and `main`
 
 Follow account setup from the first step to completion, then reset it.
 
@@ -1937,7 +1945,7 @@ dracula.progress_tracker(mut v, p, "setup",
     ["Account", "Profile", "Review"], s.step)
 ```
 
-### Navigation · 導覽 · 导航 · v0.6.0 and `main`
+### Navigation · 導覽 · 导航 · v0.7.0 and `main`
 
 Replay the short entrance for a navigation item.
 
@@ -1963,7 +1971,7 @@ let style = dracula.animated(mut v, .Navigation, ui.Style { bg: .Some(p.accent) 
 v.rect("navigation", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 ```
 
-### Pane · 面板 · v0.6.0 and `main`
+### Pane · 面板 · v0.7.0 and `main`
 
 Replay a content pane sliding up and fading in.
 
@@ -1989,7 +1997,7 @@ let style = dracula.animated(mut v, .Pane, ui.Style { bg: .Some(p.accent) })
 v.rect("pane", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 ```
 
-### Popup · 彈出視窗 · 弹出窗口 · v0.6.0 and `main`
+### Popup · 彈出視窗 · 弹出窗口 · v0.7.0 and `main`
 
 Replay a popup settling into place from above.
 
@@ -2015,7 +2023,7 @@ let style = dracula.animated(mut v, .Popup, ui.Style { bg: .Some(p.accent) })
 v.rect("popup", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 ```
 
-### Control · 控制項 · 控件 · v0.6.0 and `main`
+### Control · 控制項 · 控件 · v0.7.0 and `main`
 
 Toggle the color and corner radius of one control.
 
@@ -2044,7 +2052,7 @@ let style = dracula.animated(mut v, .Control, ui.Style {
 v.rect("control", ui.Box { style, w: .Fixed(54.0), h: .Fixed(54.0) })
 ```
 
-### Chat bubble · 對話氣泡 · 对话气泡 · `main only`
+### Chat bubble · 對話氣泡 · 对话气泡 · v0.7.0 and `main`
 
 Compare a sent message with the reply.
 
@@ -2074,7 +2082,7 @@ dracula.chat_bubble(mut v, p, "ask", "When are we free?", .User, width)
 dracula.chat_bubble(mut v, p, "reply", "Thursday after lunch.", .Assistant, width)
 ```
 
-### Activity log · 活動記錄 · 活动记录 · `main only`
+### Activity log · 活動記錄 · 活动记录 · v0.7.0 and `main`
 
 Open the summary to see which files were read.
 
@@ -2106,7 +2114,7 @@ dracula.activity_log(mut v, p, "log", "Read 2 files",
     ["src/calendar.ts", "src/calendar.test.ts"], s.details, .Details)
 ```
 
-### Task list · 任務清單 · 任务列表 · `main only`
+### Task list · 任務清單 · 任务列表 · v0.7.0 and `main`
 
 Advance the workflow and watch the completed count.
 
@@ -2137,7 +2145,7 @@ dracula.task_list(mut v, p, "tasks", [
 ])
 ```
 
-### Approval card · 核准卡 · 审批卡 · `main only`
+### Approval card · 核准卡 · 审批卡 · v0.7.0 and `main`
 
 Review a line change and decide whether to allow it.
 
@@ -2171,7 +2179,7 @@ dracula.approval_card(mut v, p, "edit", "Apply this edit?", "src/theme.ts", [
 ]) { answer => .Decide(answer) }
 ```
 
-### Question card · 提問卡 · 提问卡 · `main only`
+### Question card · 提問卡 · 提问卡 · v0.7.0 and `main`
 
 Pick one answer with the mouse or arrow keys.
 
@@ -2203,7 +2211,7 @@ dracula.question_card(mut v, p, "where", "Where should I save it?",
     ["This device", "Shared folder"], s.choice) { pick => .Choose(pick) }
 ```
 
-### Message composer · 訊息輸入列 · 消息输入栏 · `main only`
+### Message composer · 訊息輸入列 · 消息输入栏 · v0.7.0 and `main`
 
 Write a reply and send it within this preview.
 
@@ -2233,7 +2241,7 @@ In `draw`, `s` is the Daybook model. Handle each message in `update`.
 dracula.composer(mut v, p, "reply", "Write a reply", s.draft) { move e => .Compose(move e) }
 ```
 
-### Command bar · 指令列 · 命令栏 · `main only`
+### Command bar · 指令列 · 命令栏 · v0.7.0 and `main`
 
 Filter commands and run a local action.
 
@@ -2267,7 +2275,7 @@ dracula.command_bar(mut v, p, "search", "Find a command", s.commands, [
 ]) { move e => .Command(move e) }
 ```
 
-### Week strip · 週進度列 · 周进度栏 · `main only`
+### Week strip · 週進度列 · 周进度栏 · v0.7.0 and `main`
 
 Choose a day and compare seven progress rings.
 
@@ -2297,7 +2305,7 @@ dracula.week_strip(mut v, p, "week", s.date,
     [0.9, 1.0, 0.35, 0.5, 0.2, 0.0, 0.0]) { pick => .Date(pick) }
 ```
 
-### Calendar · 月曆 · 月历 · `main only`
+### Calendar · 月曆 · 月历 · v0.7.0 and `main`
 
 Browse months and compare the workload by day.
 
@@ -2326,7 +2334,7 @@ In `draw`, `s` is the Daybook model. Handle each message in `update`.
 dracula.calendar(mut v, p, "month", s.date, [0.2, 0.8, 0.4]) { pick => .Date(pick) }
 ```
 
-### Task row · 任務列 · 任务行 · `main only`
+### Task row · 任務列 · 任务行 · v0.7.0 and `main`
 
 Check off a task or reopen it.
 
@@ -2355,7 +2363,7 @@ In `draw`, `s` is the Daybook model. Handle each message in `update`.
 dracula.task_row(mut v, p, "draft", "Draft the intro", s.done[0], .Task(0))
 ```
 
-### Agenda row · 行程列 · 日程行 · `main only`
+### Agenda row · 行程列 · 日程行 · v0.7.0 and `main`
 
 Review an appointment and mark it complete.
 
@@ -2385,7 +2393,7 @@ dracula.agenda_row(mut v, p, "review", dracula.AgendaItem {
 }, .Task(1))
 ```
 
-### Duration picker · 時長選擇器 · 时长选择器 · `main only`
+### Duration picker · 時長選擇器 · 时长选择器 · v0.7.0 and `main`
 
 Choose how long to reserve for a task.
 
@@ -2414,7 +2422,7 @@ In `draw`, `s` is the Daybook model. Handle each message in `update`.
 dracula.duration_picker(mut v, p, "length", [15, 30, 60], s.minutes) { n => .Duration(n) }
 ```
 
-### Usage ring · 用量環 · 用量环 · `main only`
+### Usage ring · 用量環 · 用量环 · v0.7.0 and `main`
 
 Compare two resources as their usage changes.
 

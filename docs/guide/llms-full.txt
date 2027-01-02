@@ -20,13 +20,15 @@ Already have a Blood project? The [integration guide](https://sinhong2011.github
 
 Your `Model` holds the data. The `draw` function reads it and builds a view. A control sends a message when someone interacts with it, and `update` changes the model. Dracula handles the window, input and transitions.
 
-The [task list](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/starter/main.blood) puts these pieces together. Try [text input](https://sinhong2011.github.io/dracula/guide/components/field) or [tabs](https://sinhong2011.github.io/dracula/guide/components/tabs) to see how other controls fit the same pattern.
+The [task list](https://github.com/sinhong2011/dracula/blob/v0.7.0/examples/starter/main.blood) puts these pieces together. Try [text input](https://sinhong2011.github.io/dracula/guide/components/field) or [tabs](https://sinhong2011.github.io/dracula/guide/components/tabs) to see how other controls fit the same pattern.
 
 ## Choose a version
 
-The [v0.6.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) includes 52 gallery examples. Run `dracula gallery` to explore them on your desktop or `dracula docs --full` to read the offline reference.
+The [v0.7.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.7.0) includes 65 gallery examples. Run `dracula gallery` to explore them on your desktop or `dracula docs --full` to read the offline reference.
 
-The source tree adds 13 unreleased examples, including the [approval card](https://sinhong2011.github.io/dracula/guide/components/approval-card), [command bar](https://sinhong2011.github.io/dracula/guide/components/command-bar) and [calendar](https://sinhong2011.github.io/dracula/guide/components/calendar). Run `blood run daybook.main` from the Dracula repository to try them together.
+The 13 Daybook examples include [approval cards](https://sinhong2011.github.io/dracula/guide/components/approval-card), a [command bar](https://sinhong2011.github.io/dracula/guide/components/command-bar) and a [calendar](https://sinhong2011.github.io/dracula/guide/components/calendar).
+
+Dracula v0.7.0 includes Daybook. Run `dracula run --example daybook` with Blood 0.0.30. The [desktop services guide](https://sinhong2011.github.io/dracula/guide/desktop-services) covers single-instance apps, deep links, file handlers, credentials, permissions, HTTP and WebSockets.
 
 [Try Daybook with native UI](https://sinhong2011.github.io/dracula/guide/daybook) to mix WinUI 3 controls or macOS Liquid Glass with the same Blood planner.
 
@@ -35,58 +37,58 @@ The source tree adds 13 unreleased examples, including the [approval card](https
 
 # Install the CLI
 
-> Install Dracula v0.6.0 on Windows x64, Apple silicon or Linux x64 and upgrade a v0.5.0 project.
+> Install Dracula v0.7.0 on Windows x64, Apple silicon or Linux x64 and upgrade a v0.6.0 project.
 
-Install Git and [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) on `PATH`. The [v0.6.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) includes the native CLI, 14 templates, packages and offline documentation. Start in an empty download directory. The `--prefix` destination must be a new directory.
+Install Git and [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) on `PATH`. The [v0.7.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.7.0) includes the native CLI, 14 templates, packages and offline documentation. Start in an empty download directory. The `--prefix` destination must be a new directory.
 
 ## Windows x64
 
 Install the Visual Studio C++ x64 Build Tools, Windows SDK and LLVM with Clang and `lld-link`. Run these commands in **Command Prompt**.
 
 ```text
-set "URL=https://github.com/sinhong2011/dracula/releases/download/v0.6.0"
-set "KIT=dracula-0.6.0-windows-x64.zip"
+set "URL=https://github.com/sinhong2011/dracula/releases/download/v0.7.0"
+set "KIT=dracula-0.7.0-windows-x64.zip"
 curl.exe -fL "%URL%/%KIT%" -o "%KIT%"
 curl.exe -fL "%URL%/%KIT%.sha256" -o "%KIT%.sha256"
 certutil -hashfile "%KIT%" SHA256
 type "%KIT%.sha256"
 ```
 
-If `curl.exe` cannot download the files, save the [Windows ZIP](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip) and [checksum](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip.sha256) in the same folder using your browser. Run the `set "KIT=dracula-0.6.0-windows-x64.zip"`, `certutil` and `type` lines above in that folder.
+If `curl.exe` cannot download the files, save the [Windows ZIP](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/dracula-0.7.0-windows-x64.zip) and [checksum](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/dracula-0.7.0-windows-x64.zip.sha256) in the same folder using your browser. Run the `set "KIT=dracula-0.7.0-windows-x64.zip"`, `certutil` and `type` lines above in that folder.
 
 Compare the 64 hexadecimal digits from `certutil` with the first field in the checksum file. Stop if either download failed or the digests differ. If they match, continue in the same window.
 
 ```text
 tar.exe -xf "%KIT%"
-dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.6.0"
-set "PATH=%LOCALAPPDATA%\DraculaCLI\0.6.0\bin;%PATH%"
+dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.7.0"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\0.7.0\bin;%PATH%"
 ```
 
-For future sessions, put `%LOCALAPPDATA%\DraculaCLI\0.6.0\bin` first in your user `Path` in Windows settings.
+For future sessions, put `%LOCALAPPDATA%\DraculaCLI\0.7.0\bin` first in your user `Path` in Windows settings.
 
 ## macOS on Apple silicon
 
 Install Xcode Command Line Tools with `xcode-select --install` if needed. The command chain stops before extraction if verification fails.
 
 ```sh
-url=https://github.com/sinhong2011/dracula/releases/download/v0.6.0
-kit=dracula-0.6.0-macos-arm64.tar.gz
+url=https://github.com/sinhong2011/dracula/releases/download/v0.7.0
+kit=dracula-0.7.0-macos-arm64.tar.gz
 curl -fL "$url/$kit" -o "$kit" &&
 curl -fL "$url/$kit.sha256" -o "$kit.sha256" &&
 shasum -a 256 -c "$kit.sha256" &&
 tar -xzf "$kit" &&
-./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
+./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.7.0"
 ```
 
 ## Linux x64
 
-[Prepare Clang 19+, wgpu-native 29 and the desktop libraries](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/linux.md), then build the tagged source.
+[Prepare Clang 19+, wgpu-native 29 and the desktop libraries](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/linux.md), then build the tagged source.
 
 ```sh
-git clone --branch v0.6.0 --depth 1 https://github.com/sinhong2011/dracula.git
+git clone --branch v0.7.0 --depth 1 https://github.com/sinhong2011/dracula.git
 cd dracula/cli
 blood build dracula_cli.main --release --frozen -o ../dracula
-../dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
+../dracula install --prefix "$HOME/.local/opt/dracula/0.7.0"
 cd ../..
 ```
 
@@ -95,10 +97,10 @@ cd ../..
 On macOS and Linux, run this line in the current terminal and add it to your shell profile for future sessions.
 
 ```sh
-export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH"
+export PATH="$HOME/.local/opt/dracula/0.7.0/bin:$PATH"
 ```
 
-On every platform, confirm that the active CLI prints `Dracula 0.6.0` and `doctor` finds Blood 0.0.30.
+On every platform, confirm that the active CLI prints `Dracula 0.7.0` and `doctor` finds Blood 0.0.30.
 
 ```sh
 dracula --version
@@ -109,7 +111,7 @@ dracula docs --skill
 
 The final two commands show the local component index and the Dracula Skill. [Build your first app](https://sinhong2011.github.io/dracula/guide/first-app) or [add Dracula to a workspace](https://sinhong2011.github.io/dracula/guide/adoption).
 
-## Upgrade from v0.5.0
+## Upgrade from v0.6.0
 
 Follow the installation steps above to keep both versions side by side. Check `where dracula` on Windows or `command -v dracula` on macOS and Linux. Keep the previous kit until your app passes its tests. To roll back, restore the previous `PATH`, project revision and Blood toolchain.
 
@@ -124,7 +126,7 @@ dracula check
 dracula test
 ```
 
-If a command reports edited or missing files, stop and merge your changes before retrying. Review `package.lock` for other dependency updates. `skills install` preserves existing instructions. See the [migration guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/blood-0.0.30.md).
+If a command reports edited or missing files, stop and merge your changes before retrying. Review `package.lock` for other dependency updates. `skills install` preserves existing instructions. See the [migration guide](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/blood-0.0.30.md).
 
 
 ---
@@ -149,7 +151,7 @@ All 14 templates include `llms.txt` and `.agents/skills/dracula/SKILL.md`. From 
 
 ## Follow a click
 
-Open `app/main.blood`. These excerpts are already in the [generated app](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/minimal/main.blood). The model holds the count and language. Each variant of `Msg` names an action the app can handle.
+Open `app/main.blood`. These excerpts are already in the [generated app](https://github.com/sinhong2011/dracula/blob/v0.7.0/examples/minimal/main.blood). The model holds the count and language. Each variant of `Msg` names an action the app can handle.
 
 ```blood
 @derive(Copy)
@@ -205,9 +207,9 @@ Keep `dracula.lock` and `package.lock` in version control so other developers ca
 
 # Add a Git dependency
 
-> Pin Dracula v0.6.0 in a Blood desktop app and track updates in package.lock.
+> Pin Dracula v0.7.0 in a Blood desktop app and track updates in package.lock.
 
-These instructions use Blood 0.0.30 and Dracula v0.6.0. When upgrading, set `toolchain: "0.0.30"` in `workspace.blood` and review the [migration guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/blood-0.0.30.md).
+These instructions use Blood 0.0.30 and Dracula v0.7.0. When upgrading, set `toolchain: "0.0.30"` in `workspace.blood` and review the [migration guide](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/blood-0.0.30.md).
 
 Choose this route to let Blood fetch Dracula. If you prefer to keep the framework source in your workspace, [use the CLI to copy it](https://sinhong2011.github.io/dracula/guide/adoption). Combining both methods creates two packages named `dracula`.
 
@@ -225,7 +227,7 @@ Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_l
 Run these commands in the directory containing `package.blood`.
 
 ```sh
-blood pkg add github:sinhong2011/dracula@v0.6.0 --path=pkg/dracula --allow-ffi
+blood pkg add github:sinhong2011/dracula@v0.7.0 --path=pkg/dracula --allow-ffi
 blood check --frozen
 ```
 
@@ -241,7 +243,7 @@ blood pkg fetch
 blood test --engine native --frozen
 ```
 
-See the [full package guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/package.md) for a complete manifest, a counter example and the optional tray package.
+See the [full package guide](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/package.md) for a complete manifest, a counter example and the optional tray package.
 
 
 ---
@@ -250,7 +252,7 @@ See the [full package guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/
 
 > Copy Dracula into your workspace while keeping your build scripts and event loop.
 
-Use [the native v0.6.0 CLI](https://sinhong2011.github.io/dracula/guide/installation) with Blood 0.0.30 to copy Dracula into your workspace. To let Blood manage Dracula in `package.lock`, follow the [Git dependency guide](https://sinhong2011.github.io/dracula/guide/package).
+Use [the native v0.7.0 CLI](https://sinhong2011.github.io/dracula/guide/installation) with Blood 0.0.30 to copy Dracula into your workspace. To let Blood manage Dracula in `package.lock`, follow the [Git dependency guide](https://sinhong2011.github.io/dracula/guide/package).
 
 ## Prepare the workspace
 
@@ -308,7 +310,7 @@ Install the desired version of the CLI, then run this command in the app directo
 dracula sync .
 ```
 
-If `sync` reports local changes, review them before retrying. Repeat the app checks above. The [full adoption guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/adoption.en.md) covers tray menus, keyboard focus and custom event loops.
+If `sync` reports local changes, review them before retrying. Repeat the app checks above. The [full adoption guide](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/adoption.en.md) covers tray menus, keyboard focus and custom event loops.
 
 
 ---
@@ -321,7 +323,7 @@ Open the [mixed reply demo](https://sinhong2011.github.io/dracula/replies/?lang=
 
 ## Decode one reply
 
-Use the [v0.6.0 release](https://github.com/sinhong2011/dracula/tree/v0.6.0) for this example. Use a fresh `ReplyStream` for each message. Here `chunks` supplies UTF-8 byte slices of the message text after your client decodes the transport.
+Use the [v0.7.0 release](https://github.com/sinhong2011/dracula/tree/v0.7.0) for this example. Use a fresh `ReplyStream` for each message. Here `chunks` supplies UTF-8 byte slices of the message text after your client decodes the transport.
 
 ```blood
 let stream = dracula.ReplyStream.new()
@@ -340,7 +342,7 @@ If you receive raw OpenAI server-sent events, use `dracula.OpenAiStream` in both
 2. Once the fence closes, render `html` with `dracula.web.Html.parse` or pass the parsed `openui` or `chatkit` tree to `dracula.generated`. Keep the card key stable so redraws do not replay its entrance.
 3. Enable actions only after `finish()` succeeds. Check each action and payload against the operations your app allows. On cancellation call `stream.cancel()`. Clear previews on cancellation or failure.
 
-See the [hybrid app](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/hybrid/main.blood) for click handling and the [full integration guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/genui.md) for browser and desktop examples. [Test the exit animation](https://sinhong2011.github.io/dracula/guide/ui-review) by stopping a stream.
+See the [hybrid app](https://github.com/sinhong2011/dracula/blob/v0.7.0/examples/hybrid/main.blood) for click handling and the [full integration guide](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/genui.md) for browser and desktop examples. [Test the exit animation](https://sinhong2011.github.io/dracula/guide/ui-review) by stopping a stream.
 
 
 ---
@@ -349,11 +351,11 @@ See the [hybrid app](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples
 
 > Test a dismissal with and without motion, then compare two screenshots in an offline report.
 
-Run these commands from a trusted checkout of [v0.6.0](https://github.com/sinhong2011/dracula/tree/v0.6.0) with the [native Dracula CLI](https://sinhong2011.github.io/dracula/guide/installation) on Windows or macOS. Follow the [one-time setup](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md#try-it-in-this-checkout) to install Python 3.10 or later, Pillow, Playwright and Chromium.
+Run these commands from a trusted checkout of [v0.7.0](https://github.com/sinhong2011/dracula/tree/v0.7.0) with the [native Dracula CLI](https://sinhong2011.github.io/dracula/guide/installation) on Windows or macOS. Follow the [one-time setup](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/ui-review.md#try-it-in-this-checkout) to install Python 3.10 or later, Pillow, Playwright and Chromium.
 
 ## Check the exit animation
 
-These [two scenarios](https://github.com/sinhong2011/dracula/blob/v0.6.0/.ui-review/config.json) stop a [streaming reply](https://sinhong2011.github.io/dracula/guide/genui) while its chart is loading.
+These [two scenarios](https://github.com/sinhong2011/dracula/blob/v0.7.0/.ui-review/config.json) stop a [streaming reply](https://sinhong2011.github.io/dracula/guide/genui) while its chart is loading.
 
 ```sh
 dracula ui-review motion --screen "sse-stop,sse-stop-reduced"
@@ -376,7 +378,7 @@ dracula ui-review capture --screen mixed-return
 dracula ui-review compare --baseline BEFORE_ID
 ```
 
-Open the second report to inspect the highlighted pixels. The comparison leaves approved baselines unchanged. Review screenshots for private data before sharing. The [full UI review guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md) covers native windows, tray menus and multi-step tests.
+Open the second report to inspect the highlighted pixels. The comparison leaves approved baselines unchanged. Review screenshots for private data before sharing. The [full UI review guide](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/ui-review.md) covers native windows, tray menus and multi-step tests.
 
 
 ---
@@ -418,14 +420,14 @@ AshlarDisplay lets you arrange monitors and adjust brightness and volume. Starti
 
 Pick a date in the month calendar, set **45 min** and check off a task. Switch off the native controls in the sidebar. The week strip, focus time and completed tasks stay in sync because [Daybook](https://github.com/sinhong2011/dracula/tree/main/examples/daybook) keeps one Blood model.
 
-**Available on `main`.** Daybook and these native integrations are newer than the [v0.6.0 packages](https://sinhong2011.github.io/dracula/guide/installation). The [calendar preview](https://sinhong2011.github.io/dracula/guide/components/calendar) runs in the browser. Try the desktop app to use the system controls.
+[Install v0.7.0](https://sinhong2011.github.io/dracula/guide/installation) and run `dracula run --example daybook`. The [calendar preview](https://sinhong2011.github.io/dracula/guide/components/calendar) runs in the browser. Use the desktop app to try the native controls.
 
 ## Run from source
 
 Install Git and [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) on your PATH. On macOS install Xcode Command Line Tools with `xcode-select --install`. On Windows use the x64 Visual Studio C++ tools, Windows SDK and LLVM with Clang and `lld-link`.
 
 ```sh
-git clone --branch main https://github.com/sinhong2011/dracula.git
+git clone --branch v0.7.0 https://github.com/sinhong2011/dracula.git
 cd dracula
 blood run daybook.main
 ```
@@ -522,6 +524,64 @@ On **Schedule**, try each [Blood overlay](https://github.com/sinhong2011/dracula
 | **Reset day** (circular arrow) | Click outside the dialog. It stays open. Press **Escape** to cancel and return focus to the trigger. | [WinUI](https://sinhong2011.github.io/dracula/images/daybook-winui-dialog.png) · [Mac](https://sinhong2011.github.io/dracula/images/daybook-mac-dialog.png) |
 
 Keep syncing while the overlay is open. Its backdrop covers the containing stack. Give the stack the full window and pad its children to cover the edges. A local overlay intercepts only its hit regions. A fully covered native control gives up focus. A passive tooltip lets clicks through.
+
+
+---
+
+# Desktop services
+
+> Handle launches, store credentials and cancel background transfers in a Blood app.
+
+Run these commands in a managed project. Add only the packages your app needs. Blood 0.0.30 checks the FFI grants in your manifest. The [Dracula test runs](https://github.com/sinhong2011/dracula/actions/workflows/blood.yml) cover Windows x64 and Apple silicon.
+
+```sh
+dracula add activation
+dracula add system
+dracula add net
+dracula check
+```
+
+## One window for files and links
+
+Call `start` before opening the window. A second launch forwards its arguments and returns `.Forwarded`. Only the primary process should open the window, poll for events and call `close()` on exit. Give the app the `.Env` capability when reading the command line.
+
+```blood
+fn begin() -> dracula.activation.Status needs { std.sys.Env, dracula.activation.Host } {
+    dracula.activation.start("org.example.notes")
+}
+```
+
+Set a stable bundle identifier. The Windows installer adds an Open With handler and a per-user URL scheme. On macOS the app bundle declares both types. Validate every path and route before using it. [Activation API and limits](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/activation.md)
+
+```sh
+dracula package --installer --scheme mynotes --file-ext mynote
+```
+
+## Credentials and permissions
+
+Keep tokens in Windows Credential Manager or macOS Keychain. Check `permission` before requesting access in response to a user action. Handle denied, pending and unsupported states explicitly. On Mac supply purpose strings for camera and microphone when packaging. [System API](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/system.md)
+
+```blood
+fn camera() -> dracula.system.Access needs { dracula.system.Host } {
+    dracula.system.permission(.Camera)
+}
+```
+
+```sh
+dracula package --camera-usage "Scan notes" --microphone-usage "Record voice notes"
+```
+
+## Background HTTP and WebSockets
+
+Start a job once. Keep it in your model and poll a few events per frame. Call `cancel()` when the user stops or leaves the view, and `close()` after completion. The [network guide](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/network.md) covers headers, timeouts, queue limits and binary messages.
+
+```blood
+fn connect(url: str) -> Option<dracula.net.Job> needs { dracula.net.Host } {
+    dracula.net.websocket(url)
+}
+```
+
+On Linux, launch forwarding is available. Network jobs return `.None`, system services return an unavailable or unsupported status and packaging does not register these handlers.
 
 
 ---
@@ -2776,13 +2836,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.chat_bubble
 
@@ -2823,13 +2877,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.activity_log
 
@@ -2872,13 +2920,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.task_list
 
@@ -2920,13 +2962,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.approval_card
 
@@ -2971,13 +3007,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.question_card
 
@@ -3020,13 +3050,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.composer
 
@@ -3067,13 +3091,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.command_bar
 
@@ -3118,13 +3136,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.week_strip
 
@@ -3165,13 +3177,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.calendar
 
@@ -3211,13 +3217,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.task_row
 
@@ -3257,13 +3257,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.agenda_row
 
@@ -3304,13 +3298,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.duration_picker
 
@@ -3350,13 +3338,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.usage_ring
 

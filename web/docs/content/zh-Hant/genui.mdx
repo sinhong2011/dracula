@@ -8,7 +8,7 @@ order: 6
 
 ## 解析一則回覆
 
-請使用 [v0.6.0](https://github.com/sinhong2011/dracula/tree/v0.6.0)的程式碼。每則訊息都建立一個新的 `ReplyStream`。以下範例的 `chunks` 是用戶端解開傳輸格式後，分批收到的 UTF-8 訊息位元組。
+請使用 [v0.7.0](https://github.com/sinhong2011/dracula/tree/v0.7.0)的程式碼。每則訊息都建立一個新的 `ReplyStream`。以下範例的 `chunks` 是用戶端解開傳輸格式後，分批收到的 UTF-8 訊息位元組。
 
 ```blood
 let stream = dracula.ReplyStream.new()
@@ -27,4 +27,4 @@ let blocks = dracula.ReplyStream.into_blocks(move stream)
 2. 收到區塊結尾標記後，用 `dracula.web.Html.parse` 解析 `html`，或把已解析的 `openui` 或 `chatkit` 元件樹交給 `dracula.generated` 繪製。同一張卡片沿用相同的鍵值，重繪時就不會重播進場動畫。
 3. 等 `finish()` 成功後才啟用按鈕。逐一確認動作和參數都在應用程式允許的範圍內。取消時呼叫 `stream.cancel()`，取消或解析失敗時都要清除預覽。
 
-參考[混合介面範例](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/hybrid/main.blood)處理按鈕事件，或閱讀[完整接入指南](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/genui.md)了解瀏覽器和桌面端的實作。也可以中途停止串流，[檢查退場動畫](@GUIDE@/ui-review)。
+參考[混合介面範例](https://github.com/sinhong2011/dracula/blob/v0.7.0/examples/hybrid/main.blood)處理按鈕事件，或閱讀[完整接入指南](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/genui.md)了解瀏覽器和桌面端的實作。也可以中途停止串流，[檢查退場動畫](@GUIDE@/ui-review)。

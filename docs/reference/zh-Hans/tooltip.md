@@ -1,4 +1,4 @@
-# Dracula · 工具提示 · Tooltip · v0.6.0 和 `main`
+# Dracula · 工具提示 · Tooltip · v0.7.0 和 `main`
 
 将鼠标移到“存储空间”、按 Tab 聚焦或轻触按钮，即可查看用量。按 Esc 关闭提示。
 

@@ -1,4 +1,4 @@
-# Dracula · Data grid · 資料表格 · 数据表格 · v0.6.0 and `main`
+# Dracula · Data grid · 資料表格 · 数据表格 · v0.7.0 and `main`
 
 Sort the table by clicking a column header or pressing Enter on it. Use the arrow keys to move between cells.
 

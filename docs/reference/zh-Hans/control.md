@@ -1,4 +1,4 @@
-# Dracula · 控件 · Control · v0.6.0 和 `main`
+# Dracula · 控件 · Control · v0.7.0 和 `main`
 
 切换同一控件的颜色与圆角半径。
 

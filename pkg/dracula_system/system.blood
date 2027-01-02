@@ -1,0 +1,115 @@
+/// Native credential stores and user-controlled desktop permissions.
+namespace dracula.system
+
+pub extern service Host {
+    fn credential(op: u32, service: [u8], account: [u8], value: [u8], mut out: [u8]) -> u32 = "dracula_system_credential"
+    fn permission(kind: u32, prompt: u32) -> u32 = "dracula_system_permission"
+}
+
+pub struct Credentials { service: str }
+
+@derive(Copy, Eq)
+pub enum Status { Ok, Missing, Invalid, Locked, Unavailable, Failed }
+
+pub enum Secret { Found(str), Error(Status) }
+
+priv fn valid(text: str, limit: u64) -> bool {
+    if text.len() == 0 || text.len() > limit { return false }
+    for b in std.bytes.of_str(text) { if b == 0 { return false } }
+    true
+}
+
+priv fn status(code: u32) -> Status {
+    match code {
+        0 => .Ok
+        1 => .Missing
+        2 => .Invalid
+        3 => .Locked
+        4 => .Unavailable
+        _ => .Failed
+    }
+}
+
+priv fn change(c: Credentials, op: u32, account: str, value: str) -> Status needs { Host } {
+    if !valid(c.service, 256) || !valid(account, 256) { return .Invalid }
+    let ignored: [u8; 1] = [0u8]
+    status(Host.credential(op, std.bytes.of_str(c.service), std.bytes.of_str(account),
+        std.bytes.of_str(value), mut ignored))
+}
+
+/// Store or replace a nonempty UTF-8 secret, at most 2560 bytes.
+pub fn Credentials.set(c: Credentials, account: str, value: str) -> Status needs { Host } {
+    if !valid(value, 2560) { return .Invalid }
+    change(c, 1, account, value)
+}
+
+/// Delete only this service/account pair. A missing item returns Missing.
+pub fn Credentials.remove(c: Credentials, account: str) -> Status needs { Host } {
+    change(c, 2, account, "")
+}
+
+/// A locked or unavailable store is distinct from a missing secret.
+pub fn Credentials.get(c: Credentials, account: str) -> Secret needs { Host } {
+    if !valid(c.service, 256) || !valid(account, 256) { return .Error(.Invalid) }
+    let data = std.bytes.Bytes.zeroed(2560)
+    let code = {
+        let out = data.slice_mut(0, 2560)
+        Host.credential(0, std.bytes.of_str(c.service), std.bytes.of_str(account), b"", mut out)
+    }
+    if code > 0 && code < 16 { return .Error(status(code)) }
+    if code <= 16 || code > 2576 { return .Error(.Failed) }
+    let .Some(value) = (try data.to_str_range(0, (code - 16).to_u64())).ok() else { return .Error(.Failed) }
+    if !valid(value, 2560) { return .Error(.Failed) }
+    .Found(move value)
+}
+
+@derive(Copy, Eq)
+pub enum Permission { Camera, Microphone, ScreenRecording, Accessibility }
+
+@derive(Copy, Eq)
+pub enum Access { Unsupported, Granted, Denied, Restricted, Undecided, Pending, NeedsUsage, OpenSettings }
+
+priv fn check_access(kind: Permission, prompt: u32) -> Access needs { Host } {
+    let id = match kind { .Camera => 0u32, .Microphone => 1u32, .ScreenRecording => 2u32, .Accessibility => 3u32 }
+    match Host.permission(id, prompt) {
+        1 => .Granted
+        2 => .Denied
+        3 => .Restricted
+        4 => .Undecided
+        5 => .Pending
+        6 => .NeedsUsage
+        7 => .OpenSettings
+        _ => .Unsupported
+    }
+}
+
+/// Query only. Never opens settings or requests consent.
+pub fn permission(kind: Permission) -> Access needs { Host } {
+    check_access(kind, 0)
+}
+
+/// Only call from a user action. Poll permission() while a request is pending.
+pub fn request(kind: Permission) -> Access needs { Host } {
+    check_access(kind, 1)
+}
+
+/// Return a settings link when the platform provides one. Never launches it.
+pub fn settings_url(kind: Permission) -> Option<str> {
+    if std.os.target_os() == 1u8 {
+        let section = match kind {
+            .Camera => "Camera"
+            .Microphone => "Microphone"
+            .ScreenRecording => "ScreenCapture"
+            .Accessibility => "Accessibility"
+        }
+        return .Some("x-apple.systempreferences:com.apple.preference.security?Privacy_$section")
+    }
+    if std.os.target_os() == 2u8 {
+        return match kind {
+            .Camera => .Some("ms-settings:privacy-webcam")
+            .Microphone => .Some("ms-settings:privacy-microphone")
+            _ => .None
+        }
+    }
+    .None
+}

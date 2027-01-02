@@ -4,7 +4,9 @@
 <p align="center"><a href="README.md">English</a> · <strong>繁體中文</strong> · <a href="README.zh-Hans.md">简体中文</a></p>
 
 <p align="center">
+  <a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml?query=branch%3Amain"><strong>Blood 0.0.30 相容性驗證</strong></a> ·
   <a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml?query=branch%3Amain"><img src="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.30 在 Windows x64 與 macOS arm64 的檢查和原生測試"></a>
+  <a href="https://github.com/sinhong2011/dracula/actions/workflows/linux.yml?query=branch%3Amain"><img src="https://github.com/sinhong2011/dracula/actions/workflows/linux.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.30 on Linux x64"></a>
 </p>
 
 <p align="center">
@@ -16,13 +18,13 @@
 
 Dracula 負責管理視窗、文字輸入、轉場與剪貼簿回饋。你可以把應用程式的狀態放進 `Model`，用 Blood 的 `ui.View` 畫出介面，再由 `update` 處理操作。從[待辦清單](examples/starter/main.blood)就能看到這三者如何配合。
 
-[文件網站](https://sinhong2011.github.io/dracula/guide/zh-hant/) · [應用案例](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase/) · [線上示範](https://sinhong2011.github.io/dracula/live/) · [下載版本](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) · [直接安裝 Blood 套件](docs/package.md) · [CLI 指令](CLI-HELP.txt)
+[文件網站](https://sinhong2011.github.io/dracula/guide/zh-hant/) · [應用案例](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase/) · [線上示範](https://sinhong2011.github.io/dracula/live/) · [下載版本](https://github.com/sinhong2011/dracula/releases/tag/v0.7.0) · [直接安裝 Blood 套件](docs/package.md) · [CLI 指令](CLI-HELP.txt)
 
 **[試用 65 個 WebAssembly 範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant)**，支援繁中、簡中和英文。可以用鍵盤[排序資料表格](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#data-grid)、[設定提醒時間](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#time-picker)或[切換分頁標籤](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#tabs)。每個範例都附有可複製的 Blood 程式碼、API 參數說明與原始碼連結。
 
 使用 AI 程式助理時，可以分享[繁體中文文件索引](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt)或[英文完整指南](https://sinhong2011.github.io/dracula/llms-full.txt)。在元件頁點選「複製給 AI」可取得目前語言的說明與程式碼，也能直接讀取[繁中 Markdown 範例](https://sinhong2011.github.io/dracula/reference/zh-Hant/search-field.md)。[三語 JSON 目錄](https://sinhong2011.github.io/dracula/gallery/catalog.json)提供函式簽名、版本資訊和各語言的文件網址。
 
-也可以下載 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-windows-x64.zip) 或 [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-macos-arm64.zip) 原生版元件庫，免裝編譯器即可試用。
+也可以下載 [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/gallery-0.1.0-windows-x64.zip) 或 [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/gallery-0.1.0-macos-arm64.zip) 原生版元件庫，免裝編譯器即可試用。
 
 [試用對話中的生成式介面](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hant) · 可在同一則回覆內嵌 HTML 圖表，並以 OpenUI Lang 或 ChatKit JSON 產生原生控制項。參閱[接入指南](docs/genui.md)和[桌面範例](examples/hybrid)。
 
@@ -34,7 +36,13 @@ Dracula 負責管理視窗、文字輸入、轉場與剪貼簿回饋。你可以
 | --- | --- |
 | [![Blood 篩選選單展開在 WinUI 側邊欄與月曆上方](docs/images/daybook-winui-menu.png)](docs/images/daybook-winui-menu.png) | [![Blood 行程摘要蓋在玻璃側邊欄上，AppKit 工具列變暗](docs/images/daybook-mac-popover.png)](docs/images/daybook-mac-popover.png) |
 
-使用 Blood 0.0.30，在 `main` 分支的根目錄執行 `blood run daybook.main`。Daybook 和新增的 13 個範例可從原始碼體驗，v0.6.0 安裝包收錄原有的 52 個範例。
+Dracula v0.7.0 已收錄 Daybook。搭配 Blood 0.0.30，執行 `dracula run --example daybook` 即可體驗。[桌面服務指南](https://sinhong2011.github.io/dracula/guide/zh-hant/desktop-services/)涵蓋單一實例、深連結、檔案關聯、系統憑證、權限管理、HTTP 和 WebSocket。
+
+```sh
+dracula add activation
+dracula add system
+dracula add net
+```
 
 - **Windows 11 x64** · 安裝 Windows App Runtime 1.8，並[一起建置轉接器與應用程式](sdk/winui/BUILD.md)。勾選 **WinUI 3** 即可使用原生導覽列、月曆、按鈕和行程列。未安裝轉接器時會沿用 Blood 元件。
 - **macOS** · 可分別切換 [AppKit 工具列與玻璃材質](docs/native-glass.md)。macOS 26 使用 Liquid Glass，舊版使用 Vibrancy。
@@ -43,7 +51,7 @@ Dracula 負責管理視窗、文字輸入、轉場與剪貼簿回饋。你可以
 
 ## 安裝 CLI
 
-[Dracula v0.6.0](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) 提供 Windows x64 和 Apple 晶片 Mac 的原生 CLI。Linux x64 可從原始碼建置。開發應用程式前，請將 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) 和 Git 加入 PATH。無須安裝 PowerShell 或 Go。
+[Dracula v0.7.0](https://github.com/sinhong2011/dracula/releases/tag/v0.7.0) 提供 Windows x64 和 Apple 晶片 Mac 的原生 CLI。Linux x64 可從原始碼建置。開發應用程式前，請將 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) 和 Git 加入 PATH。無須安裝 PowerShell 或 Go。
 
 | 平台 | 原生建置工具 |
 | --- | --- |
@@ -51,42 +59,42 @@ Dracula 負責管理視窗、文字輸入、轉場與剪貼簿回饋。你可以
 | macOS (Apple silicon) | Xcode Command Line Tools |
 | [Linux x64](docs/linux.md) | Clang 19+、wgpu-native 29、Vulkan 與桌面開發函式庫 |
 
-請在新的空白資料夾下載，並為 `--prefix` 指定尚未存在的目錄。下列指令會在目前的終端機優先使用 v0.6.0。要永久生效，請將安裝後的 `bin` 目錄加到使用者 PATH 或 shell 設定檔的搜尋路徑前端。
+請在新的空白資料夾下載，並為 `--prefix` 指定尚未存在的目錄。下列指令會在目前的終端機優先使用 v0.7.0。要永久生效，請將安裝後的 `bin` 目錄加到使用者 PATH 或 shell 設定檔的搜尋路徑前端。
 
 ### Windows x64 · 命令提示字元
 
 ```bat
-set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.6.0"
-set "KIT=dracula-0.6.0-windows-x64.zip"
+set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.7.0"
+set "KIT=dracula-0.7.0-windows-x64.zip"
 curl.exe -fLO "%BASE%/%KIT%"
 curl.exe -fLO "%BASE%/%KIT%.sha256"
 certutil -hashfile "%KIT%" SHA256
 type "%KIT%.sha256"
 ```
 
-若 `curl.exe` 下載失敗，可用瀏覽器將 [Windows 壓縮檔](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip)和[校驗檔](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip.sha256)存入同一個資料夾。在該資料夾執行上方的 `set "KIT=dracula-0.6.0-windows-x64.zip"`、`certutil` 和 `type` 三行指令。
+若 `curl.exe` 下載失敗，可用瀏覽器將 [Windows 壓縮檔](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/dracula-0.7.0-windows-x64.zip)和[校驗檔](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/dracula-0.7.0-windows-x64.zip.sha256)存入同一個資料夾。在該資料夾執行上方的 `set "KIT=dracula-0.7.0-windows-x64.zip"`、`certutil` 和 `type` 三行指令。
 
 請對照 `certutil` 印出的 64 位 SHA-256 雜湊值和校驗檔的第一欄。**確認完全相符後才執行下一步。**
 
 ```bat
-tar.exe -xf "%KIT%" && dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.6.0"
-set "PATH=%LOCALAPPDATA%\DraculaCLI\0.6.0\bin;%PATH%"
+tar.exe -xf "%KIT%" && dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.7.0"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\0.7.0\bin;%PATH%"
 dracula --version
 ```
 
 ### macOS · Apple 晶片
 
-下列指令會先驗證校驗碼，再解壓縮。安裝成功後會顯示 `Dracula 0.6.0`。
+下列指令會先驗證校驗碼，再解壓縮。安裝成功後會顯示 `Dracula 0.7.0`。
 
 ```sh
-base=https://github.com/sinhong2011/dracula/releases/download/v0.6.0
-kit=dracula-0.6.0-macos-arm64.tar.gz
+base=https://github.com/sinhong2011/dracula/releases/download/v0.7.0
+kit=dracula-0.7.0-macos-arm64.tar.gz
 curl -fLO "$base/$kit" &&
 curl -fLO "$base/$kit.sha256" &&
 shasum -a 256 -c "$kit.sha256" &&
 tar -xzf "$kit" &&
-./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.6.0" &&
-export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH" &&
+./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.7.0" &&
+export PATH="$HOME/.local/opt/dracula/0.7.0/bin:$PATH" &&
 dracula --version
 ```
 
@@ -95,17 +103,17 @@ dracula --version
 請先依照 [Linux 指南](docs/linux.md)準備開發環境。其他平台可參閱[原始碼建置指南](docs/blood-0.0.30.md)。
 
 ```sh
-git clone --branch v0.6.0 --depth 1 https://github.com/sinhong2011/dracula.git
+git clone --branch v0.7.0 --depth 1 https://github.com/sinhong2011/dracula.git
 cd dracula/cli
 blood build dracula_cli.main --release --frozen -o ../dracula
-../dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
-export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH"
+../dracula install --prefix "$HOME/.local/opt/dracula/0.7.0"
+export PATH="$HOME/.local/opt/dracula/0.7.0/bin:$PATH"
 cd ../..
 ```
 
-## 從 v0.5.0 升級
+## 從 v0.6.0 升級
 
-依照上方步驟將 v0.6.0 安裝到新目錄，保留舊版。用 `dracula --version` 和 `dracula doctor` 確認目前使用的 CLI 和編譯器，等應用程式測試通過再移除舊版。
+依照上方步驟將 v0.7.0 安裝到新目錄，保留舊版。用 `dracula --version` 和 `dracula doctor` 確認目前使用的 CLI 和編譯器，等應用程式測試通過再移除舊版。
 
 若專案有 `dracula.lock`，請先提交或備份修改，並在 `workspace.blood` 設定 `toolchain: "0.0.30"`。接著在專案根目錄執行以下指令。`dracula update` 只同步專案的框架套件，CLI 本身會維持已安裝的版本。
 
@@ -160,7 +168,7 @@ dracula dev
 <details>
 <summary>從原始碼執行待辦清單範例</summary>
 
-請在 [v0.6.0 原始碼](https://github.com/sinhong2011/dracula/tree/v0.6.0)根目錄執行以下指令。
+請在 [v0.7.0 原始碼](https://github.com/sinhong2011/dracula/tree/v0.7.0)根目錄執行以下指令。
 
 ```sh
 dracula doctor

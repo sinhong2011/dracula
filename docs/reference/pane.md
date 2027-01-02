@@ -1,4 +1,4 @@
-# Dracula · Pane · 面板 · v0.6.0 and `main`
+# Dracula · Pane · 面板 · v0.7.0 and `main`
 
 Replay a content pane sliding up and fading in.
 

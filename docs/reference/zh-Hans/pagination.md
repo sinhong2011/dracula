@@ -1,4 +1,4 @@
-# Dracula · 分页 · Pagination · v0.6.0 和 `main`
+# Dracula · 分页 · Pagination · v0.7.0 和 `main`
 
 点击页码直接跳页，或用箭头逐页浏览。
 

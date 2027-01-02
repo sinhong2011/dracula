@@ -1,4 +1,4 @@
-# Dracula · 仪表 · Gauge · v0.6.0 和 `main`
+# Dracula · 仪表 · Gauge · v0.7.0 和 `main`
 
 调整存储空间用量，观察半圆仪表的变化。
 

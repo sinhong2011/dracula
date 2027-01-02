@@ -1,4 +1,4 @@
-# Dracula · 输入框 · Text field · v0.6.0 和 `main`
+# Dracula · 输入框 · Text field · v0.7.0 和 `main`
 
 输入消息后按 Enter 提交。
 

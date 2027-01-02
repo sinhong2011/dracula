@@ -1,0 +1,69 @@
+/// Only validated tokens go into installer source. Usage strings go into XML.
+namespace dracula_cli
+
+struct Desktop {
+    scheme: str = ""
+    ext: str = ""
+    camera: str = ""
+    microphone: str = ""
+}
+
+fn desktop_option(mut d: Desktop, option: str, value: str) -> bool {
+    if value.trim().is_empty() || value.starts_with("-") || value.len() > 512 { return false }
+    for (_,c) in value.char_indices() {
+        if c < 32 || c == 127 || c == 65534 || c == 65535 { return false }
+    }
+    if option == "--camera-usage" && d.camera.is_empty() { d.camera = value.clone(); return true }
+    if option == "--microphone-usage" && d.microphone.is_empty() { d.microphone = value.clone(); return true }
+    if value.len() > 48 || !std.text.is_ascii_alpha(value.byte(0)) { return false }
+    let name = std.text.ascii_lower_str(value)
+    for b in std.bytes.of_str(name) {
+        if !std.text.is_ascii_alnum(b) && b != '-' { return false }
+    }
+    if option == "--file-ext" && d.ext.is_empty() {
+        if name.len() > 16 { return false }
+        d.ext = name.clone()
+        return true
+    }
+    if option != "--scheme" || !d.scheme.is_empty() || name.len() < 2 { return false }
+    match name {
+        "file" | "ftp" | "http" | "https" | "mailto" | "tel" | "sms" | "data" | "about" | "javascript"
+        | "shell" | "ms-settings" | "ws" | "wss" | "blob" => return false
+        _ => {}
+    }
+    d.scheme = name.clone()
+    true
+}
+
+fn desktop_plist(d: Desktop, id: str) -> str {
+    let out = ""
+    if !d.scheme.is_empty() {
+        out.push("<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>$id</string>")
+        out.push("<key>CFBundleURLSchemes</key><array><string>${d.scheme}</string></array></dict></array>\n")
+    }
+    if !d.ext.is_empty() {
+        out.push("<key>CFBundleDocumentTypes</key><array><dict><key>CFBundleTypeName</key><string>$id.${d.ext}</string>")
+        out.push("<key>CFBundleTypeRole</key><string>Viewer</string><key>LSHandlerRank</key><string>Alternate</string>")
+        out.push("<key>CFBundleTypeExtensions</key><array><string>${d.ext}</string></array></dict></array>\n")
+    }
+    for (key,value) in [("NSCameraUsageDescription", d.camera.clone()), ("NSMicrophoneUsageDescription", d.microphone.clone())] {
+        if !value.is_empty() {
+            let text = value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
+            out.push("<key>$key</key><string>$text</string>\n")
+        }
+    }
+    out
+}
+
+test "desktop flags keep installer input literal and usage strings escaped" {
+    for s in ["file","https","a/b","abc\\test","<tag>","bad\nkey","!define","\"","app:","%1","$1"] {
+        assert parse_options("package", ["--scheme",s.clone()]) is .None
+    }
+    assert parse_options("package", ["--file-ext","abc","--file-ext","other"]) is .None
+    assert parse_options("build", ["--scheme","notes"]) is .None
+    let .Some(o) = parse_options("package", ["--scheme","MyNotes","--file-ext","NOTE","--camera-usage","A & <B>","--microphone-usage","語音"]) else { assert false; return }
+    let plist = desktop_plist(o.desktop, "dev.notes")
+    assert plist.contains("mynotes</string>") && plist.contains("note</string>")
+    assert plist.contains("A &amp; &lt;B&gt;") && plist.contains("語音")
+    assert desktop_plist(Desktop {}, "dev.notes") == ""
+}

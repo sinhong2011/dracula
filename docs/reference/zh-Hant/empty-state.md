@@ -1,4 +1,4 @@
-# Dracula · 空白狀態 · Empty state · v0.6.0 與 `main`
+# Dracula · 空白狀態 · Empty state · v0.7.0 與 `main`
 
 新增範例檔案，再將它移除以回到空白狀態。
 

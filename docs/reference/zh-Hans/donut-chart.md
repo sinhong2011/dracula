@@ -1,4 +1,4 @@
-# Dracula · 环形图 · Donut chart · v0.6.0 和 `main`
+# Dracula · 环形图 · Donut chart · v0.7.0 和 `main`
 
 比较个人和团队空间中各类文件的占比。
 

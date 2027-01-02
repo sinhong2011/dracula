@@ -1,4 +1,4 @@
-# Dracula · 骨架畫面 · Skeleton · v0.6.0 與 `main`
+# Dracula · 骨架畫面 · Skeleton · v0.7.0 與 `main`
 
 在載入中的骨架畫面和完整個人資料之間切換。
 

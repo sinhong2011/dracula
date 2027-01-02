@@ -1,0 +1,95 @@
+/// Native, cancellable transfers. Poll on the owner thread, and close each
+/// job on completion, navigation or teardown. No callbacks enter Blood.
+namespace dracula.net
+
+@derive(Copy, Eq)
+pub enum Method { Get, Post, Put, Patch, Delete, Head }
+
+pub struct Options {
+    pub timeout_ms: u32 = 30000
+    /// One HTTP header per string. Invalid names and line breaks are rejected.
+    pub headers: Vec<str> = []
+}
+
+pub enum Event {
+    Pending
+    Status(u32)
+    Bytes(Vec<u8>)
+    Open
+    Text(str)
+    Binary(Vec<u8>)
+    Done
+    Failed(u32)
+    Cancelled
+}
+
+pub extern service Host {
+    fn begin(url: [u8], method: u32, headers: [u8], body: [u8], timeout_ms: u32) -> u64 = "dracula_net_begin"
+    fn peek(key: u64, mut info: [u64]) -> u32 = "dracula_net_peek"
+    fn pop(key: u64, mut dst: [u8]) -> bool = "dracula_net_pop"
+    fn send(key: u64, binary: bool, data: [u8]) -> bool = "dracula_net_send"
+    fn close(key: u64) = "dracula_net_close"
+}
+
+pub struct Job {
+    priv key: u64 = 0
+}
+
+priv fn start(url: str, method: u32, body: [u8], options: Options) -> Option<Job> needs { Host } {
+    if options.headers.len() > 64 { return .None }
+    let headers = ""
+    for header in options.headers.view_of() {
+        if header == "" || header.contains("\n") || header.contains("\r") ||
+            std.bytes.of_str(header).len() + std.bytes.of_str(headers).len() > 16382 { return .None }
+        headers.push(header)
+        headers.push("\r\n")
+    }
+    let key = Host.begin(std.bytes.of_str(url), method, std.bytes.of_str(headers), body, options.timeout_ms)
+    if key == 0 { return .None }
+    .Some(Job { key })
+}
+
+pub fn fetch(url: str, method: Method = .Get, body: [u8] = b"", options: Options = Options {}) -> Option<Job> needs { Host } {
+    let code = match method { .Get => 0u32, .Post => 1u32, .Put => 2u32, .Patch => 3u32, .Delete => 4u32, .Head => 5u32 }
+    start(url, code, body, options)
+}
+
+pub fn websocket(url: str, options: Options = Options {}) -> Option<Job> needs { Host } {
+    start(url, 6, b"", options)
+}
+
+pub fn Job.send_text(j: Job, text: str) -> bool needs { Host } {
+    Host.send(j.key, false, std.bytes.of_str(text))
+}
+
+pub fn Job.send_binary(j: Job, bytes: [u8]) -> bool needs { Host } {
+    Host.send(j.key, true, bytes)
+}
+
+pub fn Job.close(mut j: Job) needs { Host } {
+    if j.key != 0 { Host.close(j.key); j.key = 0 }
+}
+
+pub fn Job.cancel(mut j: Job) needs { Host } { j.close() }
+
+/// Terminal events are sticky. A cancelled or closed job cannot be reused.
+pub fn Job.poll(j: Job) -> Event needs { Host } {
+    let info = [0u64; 2]
+    let kind = Host.peek(j.key, mut info)
+    if kind == 0 { return .Pending }
+    if kind == 6 { return .Done }
+    if kind == 7 { return .Failed(info[0].to_u32()) }
+    if kind == 8 { return .Cancelled }
+    let n = info[1]
+    if n > 1048576 { return .Failed(2) }
+    let buf = std.bytes.Bytes.zeroed(n)
+    if !Host.pop(j.key, mut buf.slice_mut(0, n)) { return .Cancelled }
+    if kind == 1 { return .Status(info[0].to_u32()) }
+    if kind == 2 { return .Bytes(std.bytes.Bytes.into_vec(move buf)) }
+    if kind == 3 { return .Open }
+    if kind == 4 {
+        let .Ok(text) = try std.bytes.Bytes.into_str(move buf) else { return .Failed(3) }
+        return .Text(move text)
+    }
+    .Binary(std.bytes.Bytes.into_vec(move buf))
+}

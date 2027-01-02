@@ -1,4 +1,4 @@
-# Dracula · Buttons · 按鈕 · 按钮 · v0.6.0 and `main`
+# Dracula · Buttons · 按鈕 · 按钮 · v0.7.0 and `main`
 
 Try Save, Cancel and Delete to compare button styles.
 

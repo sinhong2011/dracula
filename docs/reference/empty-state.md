@@ -1,4 +1,4 @@
-# Dracula · Empty state · 空白狀態 · 空状态 · v0.6.0 and `main`
+# Dracula · Empty state · 空白狀態 · 空状态 · v0.7.0 and `main`
 
 Add a sample file and remove it to return to the empty view.
 

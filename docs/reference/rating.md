@@ -1,4 +1,4 @@
-# Dracula · Rating · 評分 · 评分 · v0.6.0 and `main`
+# Dracula · Rating · 評分 · 评分 · v0.7.0 and `main`
 
 Choose a star rating with the pointer or arrow keys.
 

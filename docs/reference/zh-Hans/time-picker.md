@@ -1,4 +1,4 @@
-# Dracula · 时间选择器 · Time picker · v0.6.0 和 `main`
+# Dracula · 时间选择器 · Time picker · v0.7.0 和 `main`
 
 分别调整每日提醒的小时和分钟。
 

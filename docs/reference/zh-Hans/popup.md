@@ -1,4 +1,4 @@
-# Dracula · 弹出窗口 · Popup · v0.6.0 和 `main`
+# Dracula · 弹出窗口 · Popup · v0.7.0 和 `main`
 
 重播弹出窗口从上方滑入的效果。
 

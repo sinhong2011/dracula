@@ -1,4 +1,4 @@
-# Dracula · 手風琴 · Accordion · v0.6.0 與 `main`
+# Dracula · 手風琴 · Accordion · v0.7.0 與 `main`
 
 點選問題展開答案，再點一次即可收合。
 

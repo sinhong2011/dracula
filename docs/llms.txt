@@ -2,11 +2,12 @@
 
 > Dracula is an MIT-licensed toolkit for native Blood 0.0.30 desktop apps on Windows x64 and macOS Apple silicon. The source CLI also supports Linux x64. The Blood CLI creates all 14 templates. The TypeScript template also needs Node.js 20+ and esbuild.
 
-52 gallery examples ship in v0.6.0. Run `blood run daybook.main` in the repository to try the 13 unreleased examples marked `main only`.
+65 gallery examples ship in v0.7.0.
 
 ## Getting started
 
 - [Documentation index](https://sinhong2011.github.io/dracula/guide/llms.txt) — guides and component pages, also available as [one Markdown file](https://sinhong2011.github.io/dracula/guide/llms-full.txt).
+- [Desktop services](https://sinhong2011.github.io/dracula/guide/desktop-services.md) — dracula add activation, system or net for desktop apps.
 - [Daybook](https://sinhong2011.github.io/dracula/guide/daybook.md) — mix WinUI 3 or Liquid Glass with Blood UI and test overlays on both platforms.
 - [App showcase](https://sinhong2011.github.io/dracula/guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text](https://sinhong2011.github.io/dracula/llms-full.txt) — installation, CLI, a complete app and all 65 component examples.
@@ -32,8 +33,8 @@
 - [Component catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) — JSON with signatures, availability, source URLs, snippets and text in English, Traditional Chinese and Simplified Chinese.
 - [Dracula Skill](https://github.com/sinhong2011/dracula/blob/main/.agents/skills/dracula/SKILL.md) — local agent instructions, also available with `dracula docs --skill`.
 - [Build the Blood CLI](https://sinhong2011.github.io/dracula/blood-0.0.30.md) — native builds, package tests and migration to Blood 0.0.30.
-- [Native CLI setup](https://sinhong2011.github.io/dracula/#install) — install [v0.6.0](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) with Blood 0.0.30.
-- [Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md) — package setup and UI permissions for v0.6.0.
+- [Native CLI setup](https://sinhong2011.github.io/dracula/#install) — install [v0.7.0](https://github.com/sinhong2011/dracula/releases/tag/v0.7.0) with Blood 0.0.30.
+- [Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md) — package setup and UI permissions for v0.7.0.
 - [Adopt local sources](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) — add Dracula to an existing workspace.
 - [CLI commands](https://github.com/sinhong2011/dracula/blob/main/CLI-HELP.txt) — development, cache, build and packaging.
 - [繁體中文](https://sinhong2011.github.io/dracula/llms.zh-Hant.txt) · [简体中文](https://sinhong2011.github.io/dracula/llms.zh-Hans.txt) — localized Markdown references.
@@ -114,19 +115,19 @@
 
 ## Conversation
 
-- [Chat bubble](https://sinhong2011.github.io/dracula/reference/chat-bubble.md) — `dracula.chat_bubble` · `main only`
-- [Activity log](https://sinhong2011.github.io/dracula/reference/activity-log.md) — `dracula.activity_log` · `main only`
-- [Task list](https://sinhong2011.github.io/dracula/reference/task-list.md) — `dracula.task_list` · `main only`
-- [Approval card](https://sinhong2011.github.io/dracula/reference/approval-card.md) — `dracula.approval_card` · `main only`
-- [Question card](https://sinhong2011.github.io/dracula/reference/question-card.md) — `dracula.question_card` · `main only`
-- [Message composer](https://sinhong2011.github.io/dracula/reference/composer.md) — `dracula.composer` · `main only`
-- [Command bar](https://sinhong2011.github.io/dracula/reference/command-bar.md) — `dracula.command_bar` · `main only`
+- [Chat bubble](https://sinhong2011.github.io/dracula/reference/chat-bubble.md) — `dracula.chat_bubble`
+- [Activity log](https://sinhong2011.github.io/dracula/reference/activity-log.md) — `dracula.activity_log`
+- [Task list](https://sinhong2011.github.io/dracula/reference/task-list.md) — `dracula.task_list`
+- [Approval card](https://sinhong2011.github.io/dracula/reference/approval-card.md) — `dracula.approval_card`
+- [Question card](https://sinhong2011.github.io/dracula/reference/question-card.md) — `dracula.question_card`
+- [Message composer](https://sinhong2011.github.io/dracula/reference/composer.md) — `dracula.composer`
+- [Command bar](https://sinhong2011.github.io/dracula/reference/command-bar.md) — `dracula.command_bar`
 
 ## Planner
 
-- [Week strip](https://sinhong2011.github.io/dracula/reference/week-strip.md) — `dracula.week_strip` · `main only`
-- [Calendar](https://sinhong2011.github.io/dracula/reference/calendar.md) — `dracula.calendar` · `main only`
-- [Task row](https://sinhong2011.github.io/dracula/reference/task-row.md) — `dracula.task_row` · `main only`
-- [Agenda row](https://sinhong2011.github.io/dracula/reference/agenda-row.md) — `dracula.agenda_row` · `main only`
-- [Duration picker](https://sinhong2011.github.io/dracula/reference/duration-picker.md) — `dracula.duration_picker` · `main only`
-- [Usage ring](https://sinhong2011.github.io/dracula/reference/usage-ring.md) — `dracula.usage_ring` · `main only`
+- [Week strip](https://sinhong2011.github.io/dracula/reference/week-strip.md) — `dracula.week_strip`
+- [Calendar](https://sinhong2011.github.io/dracula/reference/calendar.md) — `dracula.calendar`
+- [Task row](https://sinhong2011.github.io/dracula/reference/task-row.md) — `dracula.task_row`
+- [Agenda row](https://sinhong2011.github.io/dracula/reference/agenda-row.md) — `dracula.agenda_row`
+- [Duration picker](https://sinhong2011.github.io/dracula/reference/duration-picker.md) — `dracula.duration_picker`
+- [Usage ring](https://sinhong2011.github.io/dracula/reference/usage-ring.md) — `dracula.usage_ring`

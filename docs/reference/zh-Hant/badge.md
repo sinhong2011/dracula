@@ -1,4 +1,4 @@
-# Dracula · 徽章 · Badge · v0.6.0 與 `main`
+# Dracula · 徽章 · Badge · v0.7.0 與 `main`
 
 將草稿送審再發佈，觀察狀態徽章的變化。
 

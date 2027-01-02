@@ -1,4 +1,4 @@
-# Dracula · 進階資料表格 · Advanced data grid · v0.6.0 與 `main`
+# Dracula · 進階資料表格 · Advanced data grid · v0.7.0 與 `main`
 
 搜尋 1,000 個檔案、編輯檔名或大小，或跨欄選取儲存格。切換到「詳細資料」可查看自訂儲存格和置頂分組標題，未排序時可用把手拖曳整列。
 

@@ -64,6 +64,7 @@ fn check() needs { std.sys.Env, std.sys.Fs, std.sys.Process, std.sys.Stdio } fai
     else { args.push("--host"); args.push("--web") }
     run(blood,root,move args)?
     if !linux {
+        run(if win { "python" } else { "python3" },root,["tools/net_smoke.py"])?
         run(blood,root,["run","tools/extensions_smoke.blood","--",cli.clone()])?
         run(if win { "python" } else { "python3" },root,["tools/extension_native_tests.py"])?
         run("node",root,["--unhandled-rejections=strict","--test","tools/bridge_runtime_tests.mjs"])?

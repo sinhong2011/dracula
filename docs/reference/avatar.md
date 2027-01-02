@@ -1,4 +1,4 @@
-# Dracula · Avatar · 頭像 · 头像 · v0.6.0 and `main`
+# Dracula · Avatar · 頭像 · 头像 · v0.7.0 and `main`
 
 Switch people to see their initials in a circular avatar.
 

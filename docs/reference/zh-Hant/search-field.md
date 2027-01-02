@@ -1,4 +1,4 @@
-# Dracula · 搜尋框 · Search field · v0.6.0 與 `main`
+# Dracula · 搜尋框 · Search field · v0.7.0 與 `main`
 
 輸入文字篩選檔案。按 Enter 選取第一筆結果，按 Esc 清空搜尋框。
 

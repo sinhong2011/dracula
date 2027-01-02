@@ -1,4 +1,4 @@
-# Dracula · 清單方塊 · Listbox · v0.6.0 與 `main`
+# Dracula · 清單方塊 · Listbox · v0.7.0 與 `main`
 
 點選項目或使用方向鍵、Home、End 選取文字大小。
 

@@ -4,13 +4,13 @@ import { bindTooltips } from './tooltip.js';
 bindTooltips('.more [aria-label]:not([role="menu"]), .quick button');
 const byId = id => document.getElementById(id);
 const repo = 'https://github.com/sinhong2011/dracula';
-const unixPath = 'export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH"';
-const prefix = 'install --prefix "$HOME/.local/opt/dracula/0.6.0"';
+const unixPath = 'export PATH="$HOME/.local/opt/dracula/0.7.0/bin:$PATH"';
+const prefix = 'install --prefix "$HOME/.local/opt/dracula/0.7.0"';
 const platforms = {
   windows: [byId('shell').textContent, byId('downloadCode').textContent, byId('installCode').textContent, byId('native').textContent],
   mac: ['Download and verify · Apple silicon', [
-    'base=' + repo + '/releases/download/v0.6.0',
-    'kit=dracula-0.6.0-macos-arm64.tar.gz',
+    'base=' + repo + '/releases/download/v0.7.0',
+    'kit=dracula-0.7.0-macos-arm64.tar.gz',
     'curl -fLO "$base/$kit" &&',
     'curl -fLO "$base/$kit.sha256" &&',
     'shasum -a 256 -c "$kit.sha256"'
@@ -22,7 +22,7 @@ const platforms = {
     'dracula --version'
   ].join('\n'), 'Install the Xcode Command Line Tools with xcode-select --install. In a native arm64 terminal, verify the download before installing.'],
   linux: ['Build from source · Linux x64', [
-    'git clone --branch v0.6.0 --depth 1 ' + repo + '.git',
+    'git clone --branch v0.7.0 --depth 1 ' + repo + '.git',
     'cd dracula/cli',
     'blood build dracula_cli.main --release --frozen -o ../dracula'
   ].join('\n'), ['../dracula ' + prefix, unixPath, 'cd ../..', 'dracula --version'].join('\n'),

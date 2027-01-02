@@ -1,4 +1,4 @@
-# Dracula · Dialog · 對話框 · 对话框 · v0.6.0 and `main`
+# Dracula · Dialog · 對話框 · 对话框 · v0.7.0 and `main`
 
 Open the dialog and confirm or cancel the action.
 

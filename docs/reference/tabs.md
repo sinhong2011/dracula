@@ -1,4 +1,4 @@
-# Dracula · Tabs · 分頁標籤 · 选项卡 · v0.6.0 and `main`
+# Dracula · Tabs · 分頁標籤 · 选项卡 · v0.7.0 and `main`
 
 Switch mailboxes with a click or the arrow keys.
 

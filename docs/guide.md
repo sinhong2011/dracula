@@ -16,12 +16,14 @@ Already have a Blood project? The [integration guide](https://sinhong2011.github
 
 Your `Model` holds the data. The `draw` function reads it and builds a view. A control sends a message when someone interacts with it, and `update` changes the model. Dracula handles the window, input and transitions.
 
-The [task list](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/starter/main.blood) puts these pieces together. Try [text input](https://sinhong2011.github.io/dracula/guide/components/field) or [tabs](https://sinhong2011.github.io/dracula/guide/components/tabs) to see how other controls fit the same pattern.
+The [task list](https://github.com/sinhong2011/dracula/blob/v0.7.0/examples/starter/main.blood) puts these pieces together. Try [text input](https://sinhong2011.github.io/dracula/guide/components/field) or [tabs](https://sinhong2011.github.io/dracula/guide/components/tabs) to see how other controls fit the same pattern.
 
 ## Choose a version
 
-The [v0.6.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) includes 52 gallery examples. Run `dracula gallery` to explore them on your desktop or `dracula docs --full` to read the offline reference.
+The [v0.7.0 release](https://github.com/sinhong2011/dracula/releases/tag/v0.7.0) includes 65 gallery examples. Run `dracula gallery` to explore them on your desktop or `dracula docs --full` to read the offline reference.
 
-The source tree adds 13 unreleased examples, including the [approval card](https://sinhong2011.github.io/dracula/guide/components/approval-card), [command bar](https://sinhong2011.github.io/dracula/guide/components/command-bar) and [calendar](https://sinhong2011.github.io/dracula/guide/components/calendar). Run `blood run daybook.main` from the Dracula repository to try them together.
+The 13 Daybook examples include [approval cards](https://sinhong2011.github.io/dracula/guide/components/approval-card), a [command bar](https://sinhong2011.github.io/dracula/guide/components/command-bar) and a [calendar](https://sinhong2011.github.io/dracula/guide/components/calendar).
+
+Dracula v0.7.0 includes Daybook. Run `dracula run --example daybook` with Blood 0.0.30. The [desktop services guide](https://sinhong2011.github.io/dracula/guide/desktop-services) covers single-instance apps, deep links, file handlers, credentials, permissions, HTTP and WebSockets.
 
 [Try Daybook with native UI](https://sinhong2011.github.io/dracula/guide/daybook) to mix WinUI 3 controls or macOS Liquid Glass with the same Blood planner.

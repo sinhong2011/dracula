@@ -1,4 +1,4 @@
-# Dracula · 步進器 · Stepper · v0.6.0 與 `main`
+# Dracula · 步進器 · Stepper · v0.7.0 與 `main`
 
 將數量調整為 1 到 9，達到上下限時對應的按鈕會停用。
 

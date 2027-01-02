@@ -1,4 +1,4 @@
-# Dracula · Time picker · 時間選擇器 · 时间选择器 · v0.6.0 and `main`
+# Dracula · Time picker · 時間選擇器 · 时间选择器 · v0.7.0 and `main`
 
 Adjust the hour and minute of a daily reminder independently.
 

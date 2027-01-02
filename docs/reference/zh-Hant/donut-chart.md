@@ -1,4 +1,4 @@
-# Dracula · 環圈圖 · Donut chart · v0.6.0 與 `main`
+# Dracula · 環圈圖 · Donut chart · v0.7.0 與 `main`
 
 比較個人與團隊空間中各類檔案的占比。
 

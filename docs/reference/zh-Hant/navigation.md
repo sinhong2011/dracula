@@ -1,4 +1,4 @@
-# Dracula · 導覽 · Navigation · v0.6.0 與 `main`
+# Dracula · 導覽 · Navigation · v0.7.0 與 `main`
 
 重播導覽項目的短距離進場動畫。
 

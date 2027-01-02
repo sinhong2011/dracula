@@ -1,6 +1,6 @@
 Package {
     name: "dracula.watch"
-    version: "0.6.0"
+    version: "0.7.0"
     caps: []
     deps: [Dep { name: "dracula", allow_ffi: true }]
     test_caps: [.Fs, .Env]

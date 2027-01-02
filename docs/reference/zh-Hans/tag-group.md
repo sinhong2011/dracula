@@ -1,4 +1,4 @@
-# Dracula · 标签组 · Tag group · v0.6.0 和 `main`
+# Dracula · 标签组 · Tag group · v0.7.0 和 `main`
 
 同时选择多个标签，也能逐一取消。
 

@@ -1,4 +1,4 @@
-# Dracula · 分頁標籤 · Tabs · v0.6.0 與 `main`
+# Dracula · 分頁標籤 · Tabs · v0.7.0 與 `main`
 
 點選分頁標籤或使用方向鍵切換信箱。
 

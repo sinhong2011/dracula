@@ -1,4 +1,4 @@
-# Dracula · 键帽 · Keycaps · v0.6.0 和 `main`
+# Dracula · 键帽 · Keycaps · v0.7.0 和 `main`
 
 切换 Windows 和 macOS 的快捷键标签。
 

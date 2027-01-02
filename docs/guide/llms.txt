@@ -5,17 +5,18 @@
 ## Get started
 
 - [Introduction](https://sinhong2011.github.io/dracula/guide.md): Build native desktop apps for Windows and macOS in Blood.
-- [Install the CLI](https://sinhong2011.github.io/dracula/guide/installation.md): Install Dracula v0.6.0 on Windows x64, Apple silicon or Linux x64 and upgrade a v0.5.0 project.
+- [Install the CLI](https://sinhong2011.github.io/dracula/guide/installation.md): Install Dracula v0.7.0 on Windows x64, Apple silicon or Linux x64 and upgrade a v0.6.0 project.
 - [Build your first app](https://sinhong2011.github.io/dracula/guide/first-app.md): Run a counter, trace a button click and change the increment from one to two.
 
 ## Guides
 
-- [Add a Git dependency](https://sinhong2011.github.io/dracula/guide/package.md): Pin Dracula v0.6.0 in a Blood desktop app and track updates in package.lock.
+- [Add a Git dependency](https://sinhong2011.github.io/dracula/guide/package.md): Pin Dracula v0.7.0 in a Blood desktop app and track updates in package.lock.
 - [Add to an existing app](https://sinhong2011.github.io/dracula/guide/adoption.md): Copy Dracula into your workspace while keeping your build scripts and event loop.
 - [Stream generated UI](https://sinhong2011.github.io/dracula/guide/genui.md): Combine text, an HTML chart and a native button in one assistant reply.
 - [Review UI changes](https://sinhong2011.github.io/dracula/guide/ui-review.md): Test a dismissal with and without motion, then compare two screenshots in an offline report.
 - [App showcase](https://sinhong2011.github.io/dracula/guide/showcase.md): See how two desktop apps use Dracula alongside their own native code.
 - [Daybook with native UI](https://sinhong2011.github.io/dracula/guide/daybook.md): Mix WinUI 3 controls or macOS Liquid Glass with a Blood planner and test what happens when a menu covers a native button.
+- [Desktop services](https://sinhong2011.github.io/dracula/guide/desktop-services.md): Handle launches, store credentials and cancel background transfers in a Blood app.
 
 ## Controls
 

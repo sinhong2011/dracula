@@ -1,4 +1,4 @@
-# Dracula · 列表框 · Listbox · v0.6.0 和 `main`
+# Dracula · 列表框 · Listbox · v0.7.0 和 `main`
 
 点击选项或使用方向键、Home、End 选择文字大小。
 

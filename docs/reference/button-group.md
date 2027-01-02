@@ -1,4 +1,4 @@
-# Dracula · Button group · 按鈕群組 · 按钮组 · v0.6.0 and `main`
+# Dracula · Button group · 按鈕群組 · 按钮组 · v0.7.0 and `main`
 
 Zoom out, reset the scale or zoom in with three connected buttons.
 

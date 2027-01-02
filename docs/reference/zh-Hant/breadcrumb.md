@@ -1,4 +1,4 @@
-# Dracula · 麵包屑 · Breadcrumb · v0.6.0 與 `main`
+# Dracula · 麵包屑 · Breadcrumb · v0.7.0 與 `main`
 
 點選上層資料夾，再重設路徑回到「相片」。
 

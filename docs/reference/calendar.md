@@ -1,16 +1,10 @@
-# Dracula · Calendar · 月曆 · 月历 · `main only`
+# Dracula · Calendar · 月曆 · 月历 · v0.7.0 and `main`
 
 Browse months and compare the workload by day.
 
 Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#calendar) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner.blood#L190)
 
-Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
 ## dracula.calendar
 

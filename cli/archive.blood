@@ -70,7 +70,7 @@ priv fn archive_identifier(name: str, explicit: str, linux: bool) -> str {
     lower
 }
 
-priv fn archive_plist(name: str, id: str, version: str) -> str {
+priv fn archive_plist(name: str, id: str, version: str, desktop: Desktop = Desktop {}) -> str {
     let label = name.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     let out = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\n"
     out.push("<key>CFBundleExecutable</key><string>$label</string>\n")
@@ -79,6 +79,7 @@ priv fn archive_plist(name: str, id: str, version: str) -> str {
     out.push("<key>CFBundlePackageType</key><string>APPL</string>\n")
     out.push("<key>CFBundleShortVersionString</key><string>$version</string>\n")
     out.push("<key>CFBundleVersion</key><string>$version</string>\n")
+    out.push(desktop_plist(desktop, id))
     out.push("<key>NSHighResolutionCapable</key><true/>\n</dict></plist>\n")
     out
 }
@@ -219,7 +220,7 @@ priv fn archive_mac(package: InstallerInput, archive: str, plan: UpdatePlan)
     let exe = archive_join(mac, name)
     archive_copy(input.binary, exe)?
     archive_copy(archive_join(payload, "Dracula-LICENSE.txt"), archive_join(resources, "Dracula-LICENSE.txt"))?
-    let text = archive_plist(name, id, input.version)
+    let text = archive_plist(name, id, input.version, package.desktop)
     std.sys.Fs.write(archive_join(contents, "Info.plist"), std.bytes.of_str(text))?
     let _ = archive_run("/bin/chmod", ["0755", exe.clone()], payload)?
     if !plan.helper.is_empty() {
@@ -380,6 +381,12 @@ fn native_package(home: str, root: str, app: ArchiveInput, web: bool = false, op
         std.sys.Stdio.eprintln("Set DRACULA_BUNDLE_ID to an ASCII reverse-DNS application identifier.")
         return 1
     }
+    if (!opts.desktop.scheme.is_empty() || !opts.desktop.ext.is_empty()) && (os == 0 || (os == 2 && !opts.installer)) {
+        package_error("File and URL handlers require a macOS app or Windows --installer.")?
+    }
+    if os != 1 && (!opts.desktop.camera.is_empty() || !opts.desktop.microphone.is_empty()) {
+        package_error("Camera and microphone usage descriptions are macOS package options.")?
+    }
     let sign = package_signing(opts)?
     if os == 0 && opts.updates {
         package_error("Signed updates currently support Windows and macOS.")?
@@ -418,7 +425,7 @@ fn native_package(home: str, root: str, app: ArchiveInput, web: bool = false, op
     let setup = if os == 2 { "$stem-setup.exe" } else if os == 1 { "$stem.dmg" } else { "$stem.deb" }
     let installer = archive_join(stage, setup)
     let input = InstallerInput { app: app.clone(), stage: stage.clone(), payload: payload.clone(),
-        id: id.clone(), sign }
+        id: id.clone(), desktop: opts.desktop.clone(), sign }
     if os == 2 {
         let exe = "$name.exe"
         archive_copy(binary, archive_join(payload, exe))?

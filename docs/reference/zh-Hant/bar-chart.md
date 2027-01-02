@@ -1,4 +1,4 @@
-# Dracula · 長條圖 · Bar chart · v0.6.0 與 `main`
+# Dracula · 長條圖 · Bar chart · v0.7.0 與 `main`
 
 切換兩週的資料，比較每天的任務數。
 

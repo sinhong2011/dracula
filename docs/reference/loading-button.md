@@ -1,4 +1,4 @@
-# Dracula · Loading button · 載入按鈕 · 加载按钮 · v0.6.0 and `main`
+# Dracula · Loading button · 載入按鈕 · 加载按钮 · v0.7.0 and `main`
 
 Try a simulated download. Only the selected file shows progress. The other buttons stay in place until it finishes.
 

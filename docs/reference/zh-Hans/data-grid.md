@@ -1,4 +1,4 @@
-# Dracula · 数据表格 · Data grid · v0.6.0 和 `main`
+# Dracula · 数据表格 · Data grid · v0.7.0 和 `main`
 
 点击列标题或在标题上按 Enter 排序，使用方向键在单元格间移动。
 

@@ -1,4 +1,4 @@
-# Dracula · 面板 · Pane · v0.6.0 和 `main`
+# Dracula · 面板 · Pane · v0.7.0 和 `main`
 
 重播内容面板向上滑动并淡入的效果。
 

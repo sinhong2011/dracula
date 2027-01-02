@@ -1,16 +1,10 @@
-# Dracula · Task list · 任務清單 · 任务列表 · `main only`
+# Dracula · Task list · 任務清單 · 任务列表 · v0.7.0 and `main`
 
 Advance the workflow and watch the completed count.
 
 Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#task-list) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L102)
 
-Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
 ## dracula.task_list
 

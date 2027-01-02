@@ -1,16 +1,10 @@
-# Dracula · 任務清單 · Task list · 僅限 `main`
+# Dracula · 任務清單 · Task list · v0.7.0 與 `main`
 
 推進流程並查看完成數量。
 
 Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#task-list) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L102)
 
-此範例需使用[原始碼套件](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.6.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/#install) 執行 `dracula run --example daybook`，或[加入 Git 相依套件](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 
 ## dracula.task_list
 

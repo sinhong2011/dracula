@@ -8,6 +8,9 @@ struct ScaffoldLock {
     tray: bool
     web: bool
     watch: bool
+    activation: bool = false
+    system: bool = false
+    net: bool = false
     sqlite: bool
     updates: bool
     files: std.BTreeMap<str, str>
@@ -132,6 +135,9 @@ fn scaffold_packages(home: str, mut files: Vec<ScaffoldFile>, mut lock: Scaffold
     let packages: Vec<str> = ["dracula"]
     if lock.tray { packages.push("dracula_tray") }
     if lock.web { packages.push("dracula_web") }
+    if lock.activation { packages.push("dracula_activation") }
+    if lock.system { packages.push("dracula_system") }
+    if lock.net { packages.push("dracula_net") }
     if lock.watch { packages.push("dracula_watch") }
     if lock.sqlite { packages.push("dracula_sqlite") }
     if lock.updates { packages.push("dracula_updates") }

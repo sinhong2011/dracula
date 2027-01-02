@@ -1,4 +1,4 @@
-# Dracula · 空状态 · Empty state · v0.6.0 和 `main`
+# Dracula · 空状态 · Empty state · v0.7.0 和 `main`
 
 添加示例文件，再将它移除以返回空状态。
 

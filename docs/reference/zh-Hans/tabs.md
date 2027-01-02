@@ -1,4 +1,4 @@
-# Dracula · 选项卡 · Tabs · v0.6.0 和 `main`
+# Dracula · 选项卡 · Tabs · v0.7.0 和 `main`
 
 点击选项卡或使用方向键切换邮箱。
 

@@ -1,4 +1,4 @@
-# Dracula · Stepper · 步進器 · 步进器 · v0.6.0 and `main`
+# Dracula · Stepper · 步進器 · 步进器 · v0.7.0 and `main`
 
 Adjust the quantity from 1 to 9. Each end disables its own button.
 

@@ -1,4 +1,4 @@
-# Dracula · 搜索框 · Search field · v0.6.0 和 `main`
+# Dracula · 搜索框 · Search field · v0.7.0 和 `main`
 
 输入文字筛选文件。按 Enter 选择第一条结果，按 Esc 清空搜索框。
 

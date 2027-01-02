@@ -1,4 +1,4 @@
-# Dracula · Spinner · 載入指示器 · 加载指示器 · v0.6.0 and `main`
+# Dracula · Spinner · 載入指示器 · 加载指示器 · v0.7.0 and `main`
 
 Pause and resume a simulated sync. With reduced motion, the indicator stays still and the text shows what’s happening.
 

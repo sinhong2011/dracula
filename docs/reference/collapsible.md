@@ -1,4 +1,4 @@
-# Dracula · Collapsible · 可收合區塊 · 可折叠区块 · v0.6.0 and `main`
+# Dracula · Collapsible · 可收合區塊 · 可折叠区块 · v0.7.0 and `main`
 
 Expand or hide file details under one heading.
 

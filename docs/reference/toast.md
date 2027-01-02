@@ -1,4 +1,4 @@
-# Dracula · Toast · 短暫通知 · 短时通知 · v0.6.0 and `main`
+# Dracula · Toast · 短暫通知 · 短时通知 · v0.7.0 and `main`
 
 Show a save confirmation that clears after 2.4 seconds.
 

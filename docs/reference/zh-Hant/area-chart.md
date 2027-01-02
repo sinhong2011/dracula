@@ -1,4 +1,4 @@
-# Dracula · 面積圖 · Area chart · v0.6.0 與 `main`
+# Dracula · 面積圖 · Area chart · v0.7.0 與 `main`
 
 比較今年和去年每月的使用者人數。
 

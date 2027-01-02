@@ -16,6 +16,7 @@ test "vendoring keeps comments and CRLF while adding only one permission" {
 
 test "format one locks accept absent optional packages" {
     let lock = vendor_previous(b"{\"format\":1,\"files\":{\"pkg/dracula/package.blood\":\"ABC\"}}")?
+    assert !lock.activation && !lock.net && !lock.system
     assert !lock.sqlite && !lock.web && !lock.updates
     assert lock.files.get_cloned("pkg/dracula/package.blood") == .Some("ABC")
     let roundtrip = vendor_previous(std.bytes.of_str(std.json.encode(lock)))?

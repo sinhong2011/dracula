@@ -1,6 +1,6 @@
 # A native window with an interactive WebView
 
-Available in Dracula v0.6.0 with Blood 0.0.30.
+Available in Dracula v0.7.0 with Blood 0.0.30.
 
 The [shared counter](../examples/bridge/main.blood) keeps one value in Blood. Press **+1 from web** to invoke a native method, then press **Reset** in the native toolbar. Both counts change. **Auto +5** starts a stream. Press **Stop** before the fifth update to cancel it. An HTML chart from a model belongs in the [isolated reply preview](genui.md), which keeps scripts and messaging disabled.
 

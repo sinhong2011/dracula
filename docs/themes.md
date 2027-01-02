@@ -1,6 +1,6 @@
 # Themes and desktop controls
 
-These APIs are in the source tree after v0.6.0. From the repository root, run `blood run daybook.main`. Use the sidebar to switch appearance. The calendar, chat and review panes retain their state. The example uses local data and sends no messages to a service.
+These APIs are in v0.7.0. From the repository root, run `blood run daybook.main`. Use the sidebar to switch appearance. The calendar, chat and review panes retain their state. The example uses local data and sends no messages to a service.
 
 - On macOS, toggle [Glass surfaces](native-glass.md) for the sidebar, calendar, buttons and schedule cards. Toggle **Native toolbar** separately to compare the same three actions in AppKit and Blood.
 - On Windows 11 x64, [build the WinUI 3 adapter](native-winui.md) and switch **WinUI 3** on or off. Daybook passes the current palette and locale to the native navigation, calendar, buttons and agenda rows each frame.

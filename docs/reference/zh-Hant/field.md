@@ -1,4 +1,4 @@
-# Dracula · 輸入框 · Text field · v0.6.0 與 `main`
+# Dracula · 輸入框 · Text field · v0.7.0 與 `main`
 
 輸入訊息後按 Enter 送出。
 

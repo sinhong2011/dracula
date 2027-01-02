@@ -1,4 +1,4 @@
-# Dracula · Gauge · 儀表 · 仪表 · v0.6.0 and `main`
+# Dracula · Gauge · 儀表 · 仪表 · v0.7.0 and `main`
 
 Change storage usage to move the semicircular meter.
 

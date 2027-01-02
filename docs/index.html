@@ -61,7 +61,7 @@
 </header>
 <main>
   <section class="hero" aria-labelledby="title">
-    <a class="tag" href="https://github.com/sinhong2011/dracula/releases/tag/v0.6.0"><span>v0.6.0</span>Native CLI for Blood 0.0.30 <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
+    <a class="tag" href="https://github.com/sinhong2011/dracula/releases/tag/v0.7.0"><span>v0.7.0</span>Native CLI for Blood 0.0.30 <svg class="icon" width="16" height="16" aria-hidden="true"><use href="#ico-arrow"/></svg></a>
     <h1 id="title">Native desktop apps<br><em>built with Blood.</em></h1>
     <p class="intro">Build for Windows, macOS and Linux with a native CLI, 14 project templates and reusable UI components.</p>
     <div class="actions">
@@ -165,19 +165,20 @@
         <p id="native">Install Visual Studio C++ x64 Build Tools, the Windows SDK and LLVM. In Command Prompt, compare the two SHA-256 values before installing. Stop if they differ.</p>
         <p>Upgrading from v0.5.0? Keep the previous kit while you test your projects. The commands use a new folder and update PATH for this terminal.</p>
         <p><a id="review" href="guide/installation/">Installation and upgrade guide ↗</a></p>
-        <p><a href="https://github.com/sinhong2011/dracula/releases/tag/v0.6.0">All v0.6.0 downloads ↗</a></p>
+        <p><a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml"><img src="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.30 testing on Windows and macOS" height="20"></a></p>
+        <p><a href="https://github.com/sinhong2011/dracula/releases/tag/v0.7.0">All v0.7.0 downloads ↗</a></p>
       </div>
       <div class="steps">
         <div class="terminal"><div><span id="shell">Download and verify · Windows x64</span><button data-copy="downloadCode">Copy</button></div>
-<pre id="downloadCode">set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.6.0"
-set "KIT=dracula-0.6.0-windows-x64.zip"
+<pre id="downloadCode">set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.7.0"
+set "KIT=dracula-0.7.0-windows-x64.zip"
 curl.exe -fLO "%BASE%/%KIT%"
 curl.exe -fLO "%BASE%/%KIT%.sha256"
 certutil -hashfile "%KIT%" SHA256
 type "%KIT%.sha256"</pre></div>
-        <div class="terminal"><div><span>Install v0.6.0</span><button data-copy="installCode">Copy</button></div>
-<pre id="installCode">tar.exe -xf "%KIT%" &amp;&amp; dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.6.0"
-set "PATH=%LOCALAPPDATA%\DraculaCLI\0.6.0\bin;%PATH%"
+        <div class="terminal"><div><span>Install v0.7.0</span><button data-copy="installCode">Copy</button></div>
+<pre id="installCode">tar.exe -xf "%KIT%" &amp;&amp; dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.7.0"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\0.7.0\bin;%PATH%"
 dracula --version</pre></div>
         <div class="terminal"><div><span>First window</span><button data-copy="startCode">Copy</button></div>
 <pre id="startCode">dracula doctor
@@ -213,12 +214,12 @@ dracula dev</pre></div>
     <div class="columns gallery">
       <a href="images/gallery.png"><img src="images/gallery.png" alt="Interactive gallery of controls with a live code inspector" loading="lazy"></a>
       <div>
-        <p><a href="gallery/#button">Try the components online</a> or launch the desktop gallery. <a href="gallery/#time-picker">Set a reminder</a>, <a href="gallery/#heatmap">compare project activity</a> or <a href="gallery/#gauge">adjust a gauge</a>. Select an example to inspect its Blood code and copy it into your app.</p>
+        <p><a href="guide/desktop-services/">Connect desktop services</a>, <a href="gallery/#button">try the components online</a> or launch the desktop gallery. <a href="gallery/#time-picker">Set a reminder</a>, <a href="gallery/#heatmap">compare project activity</a> or <a href="gallery/#gauge">adjust a gauge</a>. Select an example to inspect its Blood code and copy it into your app.</p>
         <div class="terminal"><div><span>With the CLI</span><button data-copy="galleryCode">Copy</button></div><pre id="galleryCode">dracula gallery</pre></div>
         <h3>Try it without a compiler</h3>
-        <p>The v0.6.0 downloads include 52 examples. The <a href="gallery/">web gallery</a> has 13 more. See how <a href="guide/daybook/">Daybook mixes Blood UI with WinUI 3 and macOS Liquid Glass</a> in the desktop screenshots.</p>
+        <p>The <a href="gallery/">65 examples</a> in v0.7.0 include 52 gallery controls and 13 Daybook examples. See how <a href="guide/daybook/">Daybook mixes Blood UI with WinUI 3 and macOS Liquid Glass</a> in the desktop screenshots.</p>
         <p>These preview builds are unsigned on Windows and ad hoc signed on macOS.</p>
-        <div class="links"><a href="https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-windows-x64.zip">Windows x64 ↓</a><a href="https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-macos-arm64.zip">Apple silicon ↓</a></div>
+        <div class="links"><a href="https://github.com/sinhong2011/dracula/releases/download/v0.7.0/gallery-0.1.0-windows-x64.zip">Windows x64 ↓</a><a href="https://github.com/sinhong2011/dracula/releases/download/v0.7.0/gallery-0.1.0-macos-arm64.zip">Apple silicon ↓</a></div>
       </div>
     </div>
   </section>

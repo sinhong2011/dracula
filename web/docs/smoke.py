@@ -44,10 +44,10 @@ def check_installation(page):
         expect(button).to_have_attribute("aria-pressed", "true")
         download = page.locator("#downloadCode").inner_text()
         code = page.locator("#installCode").inner_text()
-        assert "v0.6.0" in download and marker in download
+        assert "v0.7.0" in download and marker in download
         if os != "linux":
             assert ".sha256" in download and ("certutil" if os == "windows" else "shasum") in download
-        assert "0.6.0" in code and "dracula --version" in code
+        assert "0.7.0" in code and "dracula --version" in code
         assert "install --prefix" in code and ".ps1" not in code and "pwsh" not in code
         for block, text in [("downloadCode", download), ("installCode", code)]:
             page.locator(f'[data-copy="{block}"]').click()
@@ -64,13 +64,22 @@ def check_installation(page):
     expect(page.locator("#setup")).to_have_attribute("href", "../guide/installation/")
     page.goto(SITE + "gallery/#approval-card")
     expect(page.locator("#install-note")).to_be_visible()
-    expect(page.locator("#commands")).to_contain_text("blood run daybook.main")
+    expect(page.locator("#commands")).to_contain_text("dracula run --example daybook")
     expect(page.locator("#desktop-example")).to_have_attribute("href", re.compile(r"/examples/daybook$"))
     expect(page.get_by_role("button", name="Allow once", exact=True)).to_be_visible()
     page.goto(GUIDE + "zh-hant/components/calendar/")
     expect(page.locator("h1")).to_have_text("月曆")
     expect(page.frame_locator("iframe.preview").get_by_role("button", name="下個月")).to_be_visible()
     page.goto(SITE)
+
+
+def check_services(page):
+    for prefix in ("", "zh-hant/", "zh-hans/"):
+        page.goto(GUIDE + prefix)
+        page.locator("html[data-ashlar-hydrated]").wait_for()
+        page.locator('.typeset a[href$="/desktop-services"]').first.click()
+        for command in ("dracula add activation", "dracula add net", "dracula add system", "--file-ext"):
+            expect(page.locator("article")).to_contain_text(command)
 
 
 def check_daybook(page):
@@ -221,9 +230,10 @@ def run(browser, live):
     traditional.click()
     expect(page).to_have_url(GUIDE + "zh-hant/showcase/#ashlardisplay")
     expect(page.locator("#ashlardisplay")).to_be_in_viewport()
+    check_services(page)
     check_daybook(page)
     assert not errors, errors
-    print("Passed navigation, search, Markdown, WASM, theme, mobile, languages, showcase and Daybook")
+    print("Passed navigation, search, Markdown, WASM, theme, mobile, languages, showcase, desktop services and Daybook")
     ctx.close()
 
 

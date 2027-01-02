@@ -2,7 +2,7 @@
 
 Daybook can put a native Windows calendar beside a Blood planner. Pick a date in either view and both follow the same model. You can switch renderers while keeping the selected date, task status and draft text.
 
-The optional adapter is available in the source tree after v0.6.0. It targets **Windows 11 x64** with **Windows App Runtime 1.8 x64** installed. The default Blood build works independently of these prerequisites. If you used the earlier adapter, rebuild **both the Blood executable and the DLL** for [ABI 2](#upgrade-and-fallback).
+The optional adapter is available in v0.7.0. It targets **Windows 11 x64** with **Windows App Runtime 1.8 x64** installed. The default Blood build works independently of these prerequisites. If you used the earlier adapter, rebuild **both the Blood executable and the DLL** for [ABI 2](#upgrade-and-fallback).
 
 | Light | Dark |
 | --- | --- |

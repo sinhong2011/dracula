@@ -35,6 +35,9 @@ priv fn vendor_previous(bytes: [u8]) -> ScaffoldLock fails { std.json.Bad } {
     let c = std.json.Cursor.new(bytes)
     ScaffoldLock {
         format: c.field("format")?.as_u64()?, tray: vendor_flag(c,"tray")?, web: vendor_flag(c,"web")?,
+        activation: vendor_flag(c,"activation")?,
+        system: vendor_flag(c,"system")?,
+        net: vendor_flag(c,"net")?,
         watch: vendor_flag(c,"watch")?, sqlite: vendor_flag(c,"sqlite")?, updates: vendor_flag(c,"updates")?,
         files: c.field("files")?.decode<std.BTreeMap<str,str>>()?
     }
@@ -202,6 +205,9 @@ test "greeting preserves the name" {
     }
     let next = ScaffoldLock { tray: previous.tray || feature == "tray", web: previous.web || feature == "web",
         sqlite: previous.sqlite || feature == "sqlite", updates: previous.updates || feature == "updates",
+        activation: previous.activation || feature == "activation",
+        system: previous.system || feature == "system",
+        net: previous.net || feature == "net",
         watch: previous.watch || feature == "watch", files: std.BTreeMap.new() }
     let edits: Vec<ScaffoldFile> = []
     if action == "add" {
@@ -242,7 +248,7 @@ test "greeting preserves the name" {
         changes.push(i)
     }
     let lint = cli_join(root,"blood-lint.json")
-    let add_lint = feature == "sqlite" && !plain_file(lint)?
+    let add_lint = (feature == "sqlite" || feature == "net") && !plain_file(lint)?
     if !plain_dir(pkg)? { std.sys.Fs.create_dir(pkg)? }
     for dir in mut_dirs { std.sys.Fs.create_dir(dir)? }
     for i in changes {
@@ -272,8 +278,8 @@ fn vendor_command(home: str, action: str, args: Vec<str>) -> u8
         else if (action == "adopt" || action == "sync") && !a.starts_with("-") && path.is_empty() { path = a.clone() }
         else if action == "add" && feature.is_empty() {
             match a {
-                "web" | "tray" | "sqlite" | "updates" | "watch" | "i18n" => { feature = a.clone() }
-                _ => return vendor_error("Use add with tray, web, watch, sqlite, updates or i18n.")
+                "web" | "tray" | "sqlite" | "updates" | "watch" | "activation" | "net" | "system" | "i18n" => { feature = a.clone() }
+                _ => return vendor_error("Use add with tray, web, watch, sqlite, updates, activation, system, net or i18n.")
             }
         } else { return vendor_error("Invalid arguments for $action.") }
         i += 1

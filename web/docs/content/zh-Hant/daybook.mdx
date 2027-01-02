@@ -6,14 +6,14 @@ order: 9
 
 在月曆選一天，將專注時間設為 **45 分鐘**，再勾選一項工作。關閉側邊欄的原生介面選項，日期、時長與勾選狀態都會保留。[Daybook](https://github.com/sinhong2011/dracula/tree/main/examples/daybook) 的原生控制項和 Blood 元件共用同一份資料。
 
-**請使用 `main` 分支。** [v0.6.0 安裝包](@GUIDE@/installation)尚未收錄 Daybook 和這些原生整合功能。可以先在瀏覽器試用 [Blood 月曆](@GUIDE@/components/calendar)，再開啟桌面版操作系統原生控制項。
+[安裝 v0.7.0](@GUIDE@/installation) 後執行 `dracula run --example daybook`。也可以先在瀏覽器試用 [Blood 月曆](@GUIDE@/components/calendar)，再開啟桌面版操作系統原生控制項。
 
 ## 從原始碼啟動
 
 安裝 Git 和 [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30)，將兩者加入 PATH。macOS 可用 `xcode-select --install` 安裝 Xcode Command Line Tools。Windows 需安裝 Visual Studio C++ x64 建置工具、Windows SDK，以及含 Clang 和 `lld-link` 的 LLVM。
 
 ```sh
-git clone --branch main https://github.com/sinhong2011/dracula.git
+git clone --branch v0.7.0 https://github.com/sinhong2011/dracula.git
 cd dracula
 blood run daybook.main
 ```

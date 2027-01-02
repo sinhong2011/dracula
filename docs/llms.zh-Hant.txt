@@ -1,12 +1,12 @@
 # Dracula · 元件索引
 
-> Dracula 是使用 Blood 0.0.30 開發 Windows 和 macOS 桌面應用程式的框架。以下 65 份文件涵蓋函式簽名、參數與程式碼。v0.6.0 已收錄 52 個元件範例。
+> Dracula 是使用 Blood 0.0.30 開發 Windows 和 macOS 桌面應用程式的框架。以下 65 份文件涵蓋函式簽名、參數與程式碼。v0.7.0 已收錄 65 個元件範例。
 
 [安裝與開發](https://sinhong2011.github.io/dracula/guide/zh-hant/llms.txt) · [JSON](https://sinhong2011.github.io/dracula/gallery/catalog.json) · [English](https://sinhong2011.github.io/dracula/llms.txt) · [Full guide (EN)](https://sinhong2011.github.io/dracula/llms-full.txt)
 
 [Dracula Skill](https://github.com/sinhong2011/dracula/blob/main/.agents/skills/dracula/SKILL.md) · `dracula docs --lang zh-Hant` · `dracula skills install`
 
-[對話中的生成式介面 (v0.6.0)](https://sinhong2011.github.io/dracula/genui.md) · [HTML / OpenUI / ChatKit](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hant)
+[對話中的生成式介面 (v0.7.0)](https://sinhong2011.github.io/dracula/genui.md) · [HTML / OpenUI / ChatKit](https://sinhong2011.github.io/dracula/replies/?lang=zh-Hant)
 
 [原生服務與外掛 (EN)](https://sinhong2011.github.io/dracula/services.md) · [WebView (EN)](https://sinhong2011.github.io/dracula/bridge.md)
 
@@ -28,7 +28,7 @@
 
 [畫面比對與動效檢查 (EN)](https://sinhong2011.github.io/dracula/ui-review.md)
 
-[Daybook · WinUI 3 · Liquid Glass](https://sinhong2011.github.io/dracula/guide/zh-hant/daybook.md) · [MimoTrip · AshlarDisplay](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase.md)
+[桌面服務](https://sinhong2011.github.io/dracula/guide/zh-hant/desktop-services.md) · [Daybook · WinUI 3 · Liquid Glass](https://sinhong2011.github.io/dracula/guide/zh-hant/daybook.md) · [MimoTrip · AshlarDisplay](https://sinhong2011.github.io/dracula/guide/zh-hant/showcase.md)
 
 ## 控制項
 
@@ -105,19 +105,19 @@
 
 ## 對話
 
-- [對話氣泡](https://sinhong2011.github.io/dracula/reference/zh-Hant/chat-bubble.md) — `dracula.chat_bubble` · `main`
-- [活動記錄](https://sinhong2011.github.io/dracula/reference/zh-Hant/activity-log.md) — `dracula.activity_log` · `main`
-- [任務清單](https://sinhong2011.github.io/dracula/reference/zh-Hant/task-list.md) — `dracula.task_list` · `main`
-- [核准卡](https://sinhong2011.github.io/dracula/reference/zh-Hant/approval-card.md) — `dracula.approval_card` · `main`
-- [提問卡](https://sinhong2011.github.io/dracula/reference/zh-Hant/question-card.md) — `dracula.question_card` · `main`
-- [訊息輸入列](https://sinhong2011.github.io/dracula/reference/zh-Hant/composer.md) — `dracula.composer` · `main`
-- [指令列](https://sinhong2011.github.io/dracula/reference/zh-Hant/command-bar.md) — `dracula.command_bar` · `main`
+- [對話氣泡](https://sinhong2011.github.io/dracula/reference/zh-Hant/chat-bubble.md) — `dracula.chat_bubble`
+- [活動記錄](https://sinhong2011.github.io/dracula/reference/zh-Hant/activity-log.md) — `dracula.activity_log`
+- [任務清單](https://sinhong2011.github.io/dracula/reference/zh-Hant/task-list.md) — `dracula.task_list`
+- [核准卡](https://sinhong2011.github.io/dracula/reference/zh-Hant/approval-card.md) — `dracula.approval_card`
+- [提問卡](https://sinhong2011.github.io/dracula/reference/zh-Hant/question-card.md) — `dracula.question_card`
+- [訊息輸入列](https://sinhong2011.github.io/dracula/reference/zh-Hant/composer.md) — `dracula.composer`
+- [指令列](https://sinhong2011.github.io/dracula/reference/zh-Hant/command-bar.md) — `dracula.command_bar`
 
 ## 行程規劃
 
-- [週進度列](https://sinhong2011.github.io/dracula/reference/zh-Hant/week-strip.md) — `dracula.week_strip` · `main`
-- [月曆](https://sinhong2011.github.io/dracula/reference/zh-Hant/calendar.md) — `dracula.calendar` · `main`
-- [任務列](https://sinhong2011.github.io/dracula/reference/zh-Hant/task-row.md) — `dracula.task_row` · `main`
-- [行程列](https://sinhong2011.github.io/dracula/reference/zh-Hant/agenda-row.md) — `dracula.agenda_row` · `main`
-- [時長選擇器](https://sinhong2011.github.io/dracula/reference/zh-Hant/duration-picker.md) — `dracula.duration_picker` · `main`
-- [用量環](https://sinhong2011.github.io/dracula/reference/zh-Hant/usage-ring.md) — `dracula.usage_ring` · `main`
+- [週進度列](https://sinhong2011.github.io/dracula/reference/zh-Hant/week-strip.md) — `dracula.week_strip`
+- [月曆](https://sinhong2011.github.io/dracula/reference/zh-Hant/calendar.md) — `dracula.calendar`
+- [任務列](https://sinhong2011.github.io/dracula/reference/zh-Hant/task-row.md) — `dracula.task_row`
+- [行程列](https://sinhong2011.github.io/dracula/reference/zh-Hant/agenda-row.md) — `dracula.agenda_row`
+- [時長選擇器](https://sinhong2011.github.io/dracula/reference/zh-Hant/duration-picker.md) — `dracula.duration_picker`
+- [用量環](https://sinhong2011.github.io/dracula/reference/zh-Hant/usage-ring.md) — `dracula.usage_ring`

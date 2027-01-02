@@ -1,4 +1,4 @@
-# Dracula · 按鈕 · Buttons · v0.6.0 與 `main`
+# Dracula · 按鈕 · Buttons · v0.7.0 與 `main`
 
 試按儲存、取消與刪除，比較三種按鈕樣式。
 

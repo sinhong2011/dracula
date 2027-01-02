@@ -8,7 +8,7 @@ Open the [mixed reply demo](https://sinhong2011.github.io/dracula/replies/?lang=
 
 ## Decode one reply
 
-Use the [v0.6.0 release](https://github.com/sinhong2011/dracula/tree/v0.6.0) for this example. Use a fresh `ReplyStream` for each message. Here `chunks` supplies UTF-8 byte slices of the message text after your client decodes the transport.
+Use the [v0.7.0 release](https://github.com/sinhong2011/dracula/tree/v0.7.0) for this example. Use a fresh `ReplyStream` for each message. Here `chunks` supplies UTF-8 byte slices of the message text after your client decodes the transport.
 
 ```blood
 let stream = dracula.ReplyStream.new()
@@ -27,4 +27,4 @@ If you receive raw OpenAI server-sent events, use `dracula.OpenAiStream` in both
 2. Once the fence closes, render `html` with `dracula.web.Html.parse` or pass the parsed `openui` or `chatkit` tree to `dracula.generated`. Keep the card key stable so redraws do not replay its entrance.
 3. Enable actions only after `finish()` succeeds. Check each action and payload against the operations your app allows. On cancellation call `stream.cancel()`. Clear previews on cancellation or failure.
 
-See the [hybrid app](https://github.com/sinhong2011/dracula/blob/v0.6.0/examples/hybrid/main.blood) for click handling and the [full integration guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/genui.md) for browser and desktop examples. [Test the exit animation](@GUIDE@/ui-review) by stopping a stream.
+See the [hybrid app](https://github.com/sinhong2011/dracula/blob/v0.7.0/examples/hybrid/main.blood) for click handling and the [full integration guide](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/genui.md) for browser and desktop examples. [Test the exit animation](@GUIDE@/ui-review) by stopping a stream.

@@ -4,7 +4,7 @@ Run the same interaction twice, check what changed and open a single HTML file t
 
 ## Try it in this checkout
 
-Use the [v0.6.0 native CLI](../README.md#install-the-cli) with Blood 0.0.30. Run these examples in the framework checkout so the sample configurations and scenarios are available.
+Use the [v0.7.0 native CLI](../README.md#install-the-cli) with Blood 0.0.30. Run these examples in the framework checkout so the sample configurations and scenarios are available.
 
 UI review needs Python 3.10 or later. The CLI checks `DRACULA_PYTHON`, then the virtual environment at `~/.dracula-review`, then Python on PATH. Run the setup for your platform once.
 

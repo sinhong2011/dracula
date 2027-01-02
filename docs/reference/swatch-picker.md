@@ -1,4 +1,4 @@
-# Dracula · Swatch picker · 色票選擇器 · 色板选择器 · v0.6.0 and `main`
+# Dracula · Swatch picker · 色票選擇器 · 色板选择器 · v0.7.0 and `main`
 
 Pick a color with a click or the arrow keys and read its hex value.
 

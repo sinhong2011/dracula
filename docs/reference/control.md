@@ -1,4 +1,4 @@
-# Dracula · Control · 控制項 · 控件 · v0.6.0 and `main`
+# Dracula · Control · 控制項 · 控件 · v0.7.0 and `main`
 
 Toggle the color and corner radius of one control.
 

@@ -1,4 +1,4 @@
-# Dracula · Progress tracker · 進度追蹤 · 进度跟踪 · v0.6.0 and `main`
+# Dracula · Progress tracker · 進度追蹤 · 进度跟踪 · v0.7.0 and `main`
 
 Follow account setup from the first step to completion, then reset it.
 

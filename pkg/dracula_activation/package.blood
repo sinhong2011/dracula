@@ -1,0 +1,13 @@
+Package {
+    name: "dracula.activation"
+    version: "0.7.0"
+    caps: []
+    ffi: Ffi {
+        symbols: ["dracula_activation_*"]
+        links: [
+            Link { target: "windows", c_sources: ["activation.c"], libs: ["advapi32"] }
+            Link { target: "macos", c_sources: ["apple.m"], c_flags: ["-std=c23", "-fobjc-arc"], frameworks: ["AppKit"] }
+            Link { target: "linux", c_sources: ["activation.c"] }
+        ]
+    }
+}

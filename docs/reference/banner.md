@@ -1,4 +1,4 @@
-# Dracula · Banner · 橫幅 · 横幅 · v0.6.0 and `main`
+# Dracula · Banner · 橫幅 · 横幅 · v0.7.0 and `main`
 
 Dismiss an update announcement and show it again.
 

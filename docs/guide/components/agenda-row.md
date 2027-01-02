@@ -6,13 +6,7 @@ Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gall
 
 ## Installation
 
-Use the [source package](https://sinhong2011.github.io/dracula/guide/adoption) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/guide/installation) or [add the Git dependency](https://sinhong2011.github.io/dracula/guide/package).
 
 ## dracula.agenda_row
 

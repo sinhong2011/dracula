@@ -1,16 +1,10 @@
-# Dracula · Chat bubble · 對話氣泡 · 对话气泡 · `main only`
+# Dracula · Chat bubble · 對話氣泡 · 对话气泡 · v0.7.0 and `main`
 
 Compare a sent message with the reply.
 
 Blood 0.0.30 · [Interactive example](https://sinhong2011.github.io/dracula/gallery/#chat-bubble) · [Source](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L9)
 
-Use the [source package](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.en.md) for this example. The v0.6.0 downloads do not include it.
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+Run `dracula run --example daybook` with the [CLI](https://sinhong2011.github.io/dracula/#install) or [add the Git dependency](https://github.com/sinhong2011/dracula/blob/main/docs/package.md).
 
 ## dracula.chat_bubble
 

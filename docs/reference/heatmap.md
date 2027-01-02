@@ -1,4 +1,4 @@
-# Dracula · Heatmap · 熱圖 · 热力图 · v0.6.0 and `main`
+# Dracula · Heatmap · 熱圖 · 热力图 · v0.7.0 and `main`
 
 Explore commit activity across two projects over 48 days.
 

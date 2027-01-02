@@ -1,4 +1,4 @@
-# Dracula · 進度追蹤 · Progress tracker · v0.6.0 與 `main`
+# Dracula · 進度追蹤 · Progress tracker · v0.7.0 與 `main`
 
 逐步完成帳戶設定，再重設流程。
 

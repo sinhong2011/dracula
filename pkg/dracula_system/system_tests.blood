@@ -1,0 +1,60 @@
+namespace dracula.system
+
+test "credential validation rejects invalid data before storage" {
+    provide { Host } {
+        let c = Credentials { service: "test" }
+        assert c.get("") is .Error(.Invalid)
+        assert c.set("account", "") == .Invalid
+        assert c.set("user\u{0}a", "value") == .Invalid
+        assert c.remove("") == .Invalid
+        let empty = Credentials { service: "" }
+        assert empty.get("key") is .Error(.Invalid)
+        let key = "x"
+        for _ in 0..9 { key = "$key$key" }
+        assert c.set(key, "value") == .Invalid
+        let value = "$key$key$key$key$key!"
+        assert c.set("key", value) == .Invalid
+    }
+}
+
+test "permission status probes never initiate a request" {
+    provide { Host } {
+        for kind in [Permission.Camera, .Microphone, .ScreenRecording, .Accessibility] {
+            let state = permission(kind)
+            assert state != .Pending
+            if std.os.target_os() == 1u8 {
+                assert settings_url(kind) is .Some(_)
+                assert state != .Unsupported
+            } else if std.os.target_os() == 2u8 && (kind == .Camera || kind == .Microphone) {
+                assert settings_url(kind) is .Some(_)
+            } else {
+                assert state == .Unsupported
+                assert settings_url(kind) is .None
+            }
+        }
+    }
+}
+
+test "system credential round trip only when opted in" {
+    provide { Host, std.sys.SystemEnv } {
+        let token = std.sys.Env.var("DRACULA_SYSTEM_TEST_TOKEN") ?? ""
+        if token.len() < 20 { return }
+        let c = Credentials { service: "dracula-test-$token" }
+        let other = Credentials { service: "dracula-test-other-$token" }
+        assert c.get("Å本") is .Error(.Missing)
+        assert c.get("Å本a") is .Error(.Missing)
+        assert c.set("Å本", "one 🦇") == .Ok
+        defer { let _ = c.remove("Å本") }
+        let .Found(first) = c.get("Å本") else { assert false; return }
+        assert first == "one 🦇"
+        assert c.get("Å本a") is .Error(.Missing)
+        assert c.get("å本") is .Error(.Missing)
+        assert other.get("Å本") is .Error(.Missing)
+        assert c.set("Å本", "two") == .Ok
+        let .Found(second) = c.get("Å本") else { assert false; return }
+        assert second == "two"
+        assert c.remove("Å本") == .Ok
+        assert c.get("Å本") is .Error(.Missing)
+        assert c.remove("Å本") == .Missing
+    }
+}

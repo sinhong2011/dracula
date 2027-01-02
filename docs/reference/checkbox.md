@@ -1,4 +1,4 @@
-# Dracula · Checkbox · 核取方塊 · 复选框 · v0.6.0 and `main`
+# Dracula · Checkbox · 核取方塊 · 复选框 · v0.7.0 and `main`
 
 Choose email updates, push notifications or both.
 

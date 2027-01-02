@@ -1,4 +1,4 @@
-# Dracula · Sparkline · 趨勢圖 · 趋势图 · v0.6.0 and `main`
+# Dracula · Sparkline · 趨勢圖 · 趋势图 · v0.7.0 and `main`
 
 Switch time ranges to compare peaks across 17 samples.
 

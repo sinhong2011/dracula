@@ -1,4 +1,4 @@
-# Dracula · 单选组 · Radio group · v0.6.0 和 `main`
+# Dracula · 单选组 · Radio group · v0.7.0 和 `main`
 
 点击选项或使用方向键选择通知频率。
 

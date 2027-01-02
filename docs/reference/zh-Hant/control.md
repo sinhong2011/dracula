@@ -1,4 +1,4 @@
-# Dracula · 控制項 · Control · v0.6.0 與 `main`
+# Dracula · 控制項 · Control · v0.7.0 與 `main`
 
 切換同一控制項的顏色與圓角半徑。
 

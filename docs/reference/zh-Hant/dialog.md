@@ -1,4 +1,4 @@
-# Dracula · 對話框 · Dialog · v0.6.0 與 `main`
+# Dracula · 對話框 · Dialog · v0.7.0 與 `main`
 
 開啟對話框，選擇確認或取消。
 

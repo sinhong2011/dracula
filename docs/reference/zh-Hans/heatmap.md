@@ -1,4 +1,4 @@
-# Dracula · 热力图 · Heatmap · v0.6.0 和 `main`
+# Dracula · 热力图 · Heatmap · v0.7.0 和 `main`
 
 查看两个项目在 48 天内的提交活动。
 

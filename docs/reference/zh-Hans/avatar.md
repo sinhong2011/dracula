@@ -1,4 +1,4 @@
-# Dracula · 头像 · Avatar · v0.6.0 和 `main`
+# Dracula · 头像 · Avatar · v0.7.0 和 `main`
 
 切换人物，查看圆形头像中的姓名缩写。
 

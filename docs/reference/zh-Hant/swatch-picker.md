@@ -1,4 +1,4 @@
-# Dracula · 色票選擇器 · Swatch picker · v0.6.0 與 `main`
+# Dracula · 色票選擇器 · Swatch picker · v0.7.0 與 `main`
 
 點選色票或用方向鍵選色，查看對應的十六進位色碼。
 

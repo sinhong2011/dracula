@@ -1,16 +1,10 @@
-# Dracula · 命令栏 · Command bar · 仅限 `main`
+# Dracula · 命令栏 · Command bar · v0.7.0 和 `main`
 
 筛选命令并执行本地操作。
 
 Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#command-bar) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/command_bar.blood#L53)
 
-此示例需要使用[源码包](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.6.0 下载版尚未收录。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+通过 [CLI](https://sinhong2011.github.io/dracula/#install) 运行 `dracula run --example daybook`，或[添加 Git 依赖](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 
 ## dracula.command_bar
 

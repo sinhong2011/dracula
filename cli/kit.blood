@@ -22,10 +22,12 @@ priv fn kit_files(home: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.Io
     let paths: Vec<str> = [
         "VERSION","LICENSE","CLI-HELP.txt","workspace.blood","package.lock","blood-lint.json",".gitignore",
         ".agents/skills/dracula/SKILL.md","docs/llms.txt","docs/llms-full.txt","docs/llms.zh-Hant.txt","docs/llms.zh-Hans.txt",
+        "docs/activation.md","docs/network.md","docs/system.md",
         "docs/themes.md","docs/native-glass.md","docs/planner.md","docs/conversation.md",
         "docs/typography.md","sdk/winui/Dracula.Typography.xaml",
         "docs/native-winui.md","sdk/winui/adapter.cpp","sdk/winui/BUILD.md",
         "tools/build_winui.blood","tools/winui_test.cpp",
+        "tools/activation_test.c","tools/net_probe.blood","tools/net_smoke.py",
         "docs/images/daybook-winui-menu.png","docs/images/daybook-winui-popover.png","docs/images/daybook-winui-dialog.png",
         "docs/images/daybook-mac-menu.png","docs/images/daybook-mac-popover.png","docs/images/daybook-mac-dialog.png",
         "docs/images/daybook-winui.png","docs/images/daybook-winui-dark.png",
@@ -48,7 +50,8 @@ priv fn kit_files(home: str) -> Vec<str> needs { std.sys.Fs } fails { std.sys.Io
         "desktop.py","desktop_windows.py","desktop_macos.py","desktop_macos.m","tray_windows.py","tray_macos.py","tray_macos.m"] {
         paths.push("tools/ui_review/$file")
     }
-    for dir in ["pkg/dracula","pkg/dracula_tray","pkg/dracula_updates","pkg/dracula_watch","pkg/dracula_web","pkg/dracula_sqlite",
+    for dir in ["pkg/dracula","pkg/dracula_tray","pkg/dracula_updates","pkg/dracula_watch",
+                "pkg/dracula_activation","pkg/dracula_system","pkg/dracula_net","pkg/dracula_web","pkg/dracula_sqlite",
                 "tools/update_blood","sdk/embed","sdk/embed/examples","web/app","web/gallery/app","web/replies"] {
         kit_sources(home,dir,mut paths)?
     }

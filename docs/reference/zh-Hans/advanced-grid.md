@@ -1,4 +1,4 @@
-# Dracula · 高级数据表格 · Advanced data grid · v0.6.0 和 `main`
+# Dracula · 高级数据表格 · Advanced data grid · v0.7.0 和 `main`
 
 搜索 1,000 个文件、编辑文件名或大小，或跨列选中单元格。切换到“详细信息”可查看自定义单元格和置顶分组标题，未排序时可用手柄拖动整行。
 

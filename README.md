@@ -4,7 +4,9 @@
 <p align="center"><strong>English</strong> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.zh-Hans.md">简体中文</a></p>
 
 <p align="center">
+  <a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml?query=branch%3Amain"><strong>Blood 0.0.30 compatibility</strong></a> ·
   <a href="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml?query=branch%3Amain"><img src="https://github.com/sinhong2011/dracula/actions/workflows/blood.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.30 checks and native tests on Windows x64 and macOS arm64"></a>
+  <a href="https://github.com/sinhong2011/dracula/actions/workflows/linux.yml?query=branch%3Amain"><img src="https://github.com/sinhong2011/dracula/actions/workflows/linux.yml/badge.svg?branch=main&amp;event=push" alt="Blood 0.0.30 on Linux x64"></a>
 </p>
 
 <p align="center">
@@ -16,13 +18,13 @@
 
 Dracula handles windows, input, transitions and clipboard feedback. You keep your app state in a `Model`, draw it with Blood’s `ui.View`, and handle messages in `update`. The [starter](examples/starter/main.blood) shows how those pieces fit together in a working task list.
 
-[Documentation](https://sinhong2011.github.io/dracula/guide/) · [App showcase](https://sinhong2011.github.io/dracula/guide/showcase/) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Releases](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) · [Git dependency](docs/package.md) · [CLI commands](CLI-HELP.txt)
+[Documentation](https://sinhong2011.github.io/dracula/guide/) · [App showcase](https://sinhong2011.github.io/dracula/guide/showcase/) · [Live demo](https://sinhong2011.github.io/dracula/live/) · [Releases](https://github.com/sinhong2011/dracula/releases/tag/v0.7.0) · [Git dependency](docs/package.md) · [CLI commands](CLI-HELP.txt)
 
 **[Try 65 WebAssembly examples](https://sinhong2011.github.io/dracula/gallery/)** in English, Traditional Chinese or Simplified Chinese. [Sort a data grid](https://sinhong2011.github.io/dracula/gallery/#data-grid), [set a reminder](https://sinhong2011.github.io/dracula/gallery/#time-picker) or [switch tabs](https://sinhong2011.github.io/dracula/gallery/#tabs) with the keyboard. Each example includes a Blood snippet to copy, API parameters and a source link.
 
 Share the [documentation index](https://sinhong2011.github.io/dracula/llms.txt) or [full guide](https://sinhong2011.github.io/dracula/llms-full.txt) with a coding assistant. Choose **Copy for AI** on any component page for the example and API in your language. The [JSON catalog](https://sinhong2011.github.io/dracula/gallery/catalog.json) includes signatures, release availability and direct Markdown links in [English](https://sinhong2011.github.io/dracula/reference/tabs.md), [繁體中文](https://sinhong2011.github.io/dracula/reference/zh-Hant/tabs.md) and [简体中文](https://sinhong2011.github.io/dracula/reference/zh-Hans/tabs.md).
 
-Download the native gallery for [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-windows-x64.zip) or [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/gallery-0.1.0-macos-arm64.zip) to try the examples without a compiler.
+Download the native gallery for [Windows x64](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/gallery-0.1.0-windows-x64.zip) or [macOS arm64](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/gallery-0.1.0-macos-arm64.zip) to try the examples without a compiler.
 
 [Try visual replies](https://sinhong2011.github.io/dracula/replies/) · Mix a local HTML chart with native controls from OpenUI Lang or ChatKit widget JSON in one conversation. See the [integration guide](docs/genui.md) and [desktop example](examples/hybrid).
 
@@ -36,7 +38,13 @@ Download the native gallery for [Windows x64](https://github.com/sinhong2011/dra
 | --- | --- |
 | [![Blood filter menu over the WinUI sidebar and calendar](docs/images/daybook-winui-menu.png)](docs/images/daybook-winui-menu.png) | [![Blood agenda summary over the glass sidebar, with the AppKit toolbar dimmed](docs/images/daybook-mac-popover.png)](docs/images/daybook-mac-popover.png) |
 
-Run `blood run daybook.main` from a checkout of `main` with Blood 0.0.30. Daybook and the 13 new gallery examples are available from source. The v0.6.0 packages include the original 52 examples.
+Dracula v0.7.0 includes Daybook. Run `dracula run --example daybook` with Blood 0.0.30. The [desktop services guide](https://sinhong2011.github.io/dracula/guide/desktop-services/) covers single-instance apps, deep links, file handlers, credentials, permissions, HTTP and WebSockets.
+
+```sh
+dracula add activation
+dracula add system
+dracula add net
+```
 
 - **Windows 11 x64** · Install Windows App Runtime 1.8 and [build the adapter and app together](sdk/winui/BUILD.md). Enable **WinUI 3** for native navigation, calendar, buttons and agenda rows. Without the adapter, the app uses Blood controls.
 - **macOS** · Toggle the [AppKit toolbar and glass surfaces](docs/native-glass.md) separately. macOS 26 uses Liquid Glass. Earlier versions use Vibrancy.
@@ -45,7 +53,7 @@ Run `blood run daybook.main` from a checkout of `main` with Blood 0.0.30. Dayboo
 
 ## Install the CLI
 
-[Dracula v0.6.0](https://github.com/sinhong2011/dracula/releases/tag/v0.6.0) ships a native CLI for Windows x64 and Apple silicon. Linux x64 builds from source. To develop apps, put [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Git on PATH. The CLI runs without PowerShell or Go.
+[Dracula v0.7.0](https://github.com/sinhong2011/dracula/releases/tag/v0.7.0) ships a native CLI for Windows x64 and Apple silicon. Linux x64 builds from source. To develop apps, put [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) and Git on PATH. The CLI runs without PowerShell or Go.
 
 | Platform | Native build tools |
 | --- | --- |
@@ -53,42 +61,42 @@ Run `blood run daybook.main` from a checkout of `main` with Blood 0.0.30. Dayboo
 | macOS (Apple silicon) | Xcode Command Line Tools |
 | [Linux x64](docs/linux.md) | Clang 19+, wgpu-native 29, Vulkan and the desktop development libraries |
 
-Use a new, empty folder for the download. Choose an unused directory for `--prefix`. These commands put v0.6.0 first on PATH for the current terminal. To keep the change, add the installed `bin` directory to your user PATH or shell profile.
+Use a new, empty folder for the download. Choose an unused directory for `--prefix`. These commands put v0.7.0 first on PATH for the current terminal. To keep the change, add the installed `bin` directory to your user PATH or shell profile.
 
 ### Windows x64 · Command Prompt
 
 ```bat
-set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.6.0"
-set "KIT=dracula-0.6.0-windows-x64.zip"
+set "BASE=https://github.com/sinhong2011/dracula/releases/download/v0.7.0"
+set "KIT=dracula-0.7.0-windows-x64.zip"
 curl.exe -fLO "%BASE%/%KIT%"
 curl.exe -fLO "%BASE%/%KIT%.sha256"
 certutil -hashfile "%KIT%" SHA256
 type "%KIT%.sha256"
 ```
 
-If `curl.exe` cannot download the files, save the [Windows ZIP](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip) and [checksum](https://github.com/sinhong2011/dracula/releases/download/v0.6.0/dracula-0.6.0-windows-x64.zip.sha256) in the same folder using your browser. Run the `set "KIT=dracula-0.6.0-windows-x64.zip"`, `certutil` and `type` lines above in that folder.
+If `curl.exe` cannot download the files, save the [Windows ZIP](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/dracula-0.7.0-windows-x64.zip) and [checksum](https://github.com/sinhong2011/dracula/releases/download/v0.7.0/dracula-0.7.0-windows-x64.zip.sha256) in the same folder using your browser. Run the `set "KIT=dracula-0.7.0-windows-x64.zip"`, `certutil` and `type` lines above in that folder.
 
 Compare the 64-character SHA-256 value printed by `certutil` with the first field in the checksum file. **Continue only if they match.**
 
 ```bat
-tar.exe -xf "%KIT%" && dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.6.0"
-set "PATH=%LOCALAPPDATA%\DraculaCLI\0.6.0\bin;%PATH%"
+tar.exe -xf "%KIT%" && dracula\bin\dracula.exe install --prefix "%LOCALAPPDATA%\DraculaCLI\0.7.0"
+set "PATH=%LOCALAPPDATA%\DraculaCLI\0.7.0\bin;%PATH%"
 dracula --version
 ```
 
 ### macOS · Apple silicon
 
-The following commands verify the checksum before extraction. A successful installation prints `Dracula 0.6.0`.
+The following commands verify the checksum before extraction. A successful installation prints `Dracula 0.7.0`.
 
 ```sh
-base=https://github.com/sinhong2011/dracula/releases/download/v0.6.0
-kit=dracula-0.6.0-macos-arm64.tar.gz
+base=https://github.com/sinhong2011/dracula/releases/download/v0.7.0
+kit=dracula-0.7.0-macos-arm64.tar.gz
 curl -fLO "$base/$kit" &&
 curl -fLO "$base/$kit.sha256" &&
 shasum -a 256 -c "$kit.sha256" &&
 tar -xzf "$kit" &&
-./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.6.0" &&
-export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH" &&
+./dracula/bin/dracula install --prefix "$HOME/.local/opt/dracula/0.7.0" &&
+export PATH="$HOME/.local/opt/dracula/0.7.0/bin:$PATH" &&
 dracula --version
 ```
 
@@ -97,17 +105,17 @@ dracula --version
 Follow the [Linux setup guide](docs/linux.md) first. See [building the CLI](docs/blood-0.0.30.md) for source builds on other platforms.
 
 ```sh
-git clone --branch v0.6.0 --depth 1 https://github.com/sinhong2011/dracula.git
+git clone --branch v0.7.0 --depth 1 https://github.com/sinhong2011/dracula.git
 cd dracula/cli
 blood build dracula_cli.main --release --frozen -o ../dracula
-../dracula install --prefix "$HOME/.local/opt/dracula/0.6.0"
-export PATH="$HOME/.local/opt/dracula/0.6.0/bin:$PATH"
+../dracula install --prefix "$HOME/.local/opt/dracula/0.7.0"
+export PATH="$HOME/.local/opt/dracula/0.7.0/bin:$PATH"
 cd ../..
 ```
 
-## Upgrade from v0.5.0
+## Upgrade from v0.6.0
 
-Install v0.6.0 alongside v0.5.0 using the steps above. Run `dracula --version` and `dracula doctor` to verify the active kit and compiler. Keep the old installation until your apps pass their tests.
+Install v0.7.0 alongside v0.6.0 using the steps above. Run `dracula --version` and `dracula doctor` to verify the active kit and compiler. Keep the old installation until your apps pass their tests.
 
 For a project with `dracula.lock`, commit or back up your changes first. Set `toolchain: "0.0.30"` in `workspace.blood`. From the project root, run the following commands. `dracula update` syncs the project's framework packages. The CLI itself stays at the installed version.
 
@@ -162,7 +170,7 @@ Keep `dracula.lock` and `package.lock` in version control. For an app you alread
 <details>
 <summary>Run the starter directly from source</summary>
 
-Run these commands in the [v0.6.0 source tree](https://github.com/sinhong2011/dracula/tree/v0.6.0).
+Run these commands in the [v0.7.0 source tree](https://github.com/sinhong2011/dracula/tree/v0.7.0).
 
 ```sh
 dracula doctor

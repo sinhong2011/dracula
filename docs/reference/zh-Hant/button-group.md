@@ -1,4 +1,4 @@
-# Dracula · 按鈕群組 · Button group · v0.6.0 與 `main`
+# Dracula · 按鈕群組 · Button group · v0.7.0 與 `main`
 
 用一組相連的按鈕縮小、重設或放大文字。
 

@@ -1,4 +1,4 @@
-# Dracula · 資料表格 · Data grid · v0.6.0 與 `main`
+# Dracula · 資料表格 · Data grid · v0.7.0 與 `main`
 
 點選欄位標題或在標題上按 Enter 排序，使用方向鍵在儲存格間移動。
 

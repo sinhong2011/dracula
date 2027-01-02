@@ -1,4 +1,4 @@
-# Dracula · 导航 · Navigation · v0.6.0 和 `main`
+# Dracula · 导航 · Navigation · v0.7.0 和 `main`
 
 重播导航项的短距离入场动画。
 

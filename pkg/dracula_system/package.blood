@@ -1,0 +1,18 @@
+Package {
+    name: "dracula.system"
+    version: "0.7.0"
+    caps: []
+    test_caps: [.Env]
+    ffi: Ffi {
+        symbols: ["dracula_system_credential", "dracula_system_permission"]
+        links: [
+            Link { target: "windows", c_sources: ["system_win.c"], libs: ["advapi32", "runtimeobject"] }
+            Link {
+                target: "macos", c_sources: ["system_mac.m"]
+                c_flags: ["-std=c23", "-fobjc-arc"]
+                frameworks: ["Foundation", "Security", "AVFoundation", "ApplicationServices", "CoreGraphics"]
+            }
+            Link { target: "linux", c_sources: ["system_stub.c"] }
+        ]
+    }
+}

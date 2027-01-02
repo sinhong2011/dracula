@@ -2,11 +2,11 @@
 
 > Test a dismissal with and without motion, then compare two screenshots in an offline report.
 
-Run these commands from a trusted checkout of [v0.6.0](https://github.com/sinhong2011/dracula/tree/v0.6.0) with the [native Dracula CLI](https://sinhong2011.github.io/dracula/guide/installation) on Windows or macOS. Follow the [one-time setup](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md#try-it-in-this-checkout) to install Python 3.10 or later, Pillow, Playwright and Chromium.
+Run these commands from a trusted checkout of [v0.7.0](https://github.com/sinhong2011/dracula/tree/v0.7.0) with the [native Dracula CLI](https://sinhong2011.github.io/dracula/guide/installation) on Windows or macOS. Follow the [one-time setup](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/ui-review.md#try-it-in-this-checkout) to install Python 3.10 or later, Pillow, Playwright and Chromium.
 
 ## Check the exit animation
 
-These [two scenarios](https://github.com/sinhong2011/dracula/blob/v0.6.0/.ui-review/config.json) stop a [streaming reply](https://sinhong2011.github.io/dracula/guide/genui) while its chart is loading.
+These [two scenarios](https://github.com/sinhong2011/dracula/blob/v0.7.0/.ui-review/config.json) stop a [streaming reply](https://sinhong2011.github.io/dracula/guide/genui) while its chart is loading.
 
 ```sh
 dracula ui-review motion --screen "sse-stop,sse-stop-reduced"
@@ -29,4 +29,4 @@ dracula ui-review capture --screen mixed-return
 dracula ui-review compare --baseline BEFORE_ID
 ```
 
-Open the second report to inspect the highlighted pixels. The comparison leaves approved baselines unchanged. Review screenshots for private data before sharing. The [full UI review guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md) covers native windows, tray menus and multi-step tests.
+Open the second report to inspect the highlighted pixels. The comparison leaves approved baselines unchanged. Review screenshots for private data before sharing. The [full UI review guide](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/ui-review.md) covers native windows, tray menus and multi-step tests.

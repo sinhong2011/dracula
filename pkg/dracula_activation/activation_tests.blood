@@ -1,0 +1,60 @@
+namespace dracula.activation
+
+test "activation envelope preserves unicode, empty arguments and ordering" {
+    let .Some(frame) = encode(["", "text", "一 週🦇", ""]) else { assert false; return }
+    let .Some(event) = decode(frame) else { assert false; return }
+    assert event.kind == .Launch && event.arguments.len() == 4
+    assert event.arguments[0] == "" && event.arguments[1] == "text"
+    assert event.arguments[2] == "一 週🦇" && event.arguments[3] == ""
+    let .Some(empty) = decode("L") else { assert false; return }
+    assert empty.arguments.len() == 0
+    let file = if std.os.target_os() == 2u8 { "C:\\Notes\\日 記.txt" } else { "/tmp/日 記.txt" }
+    let .Some(path) = encode(["--dracula-file",file.clone()]) else { assert false; return }
+    let .Some(opened) = decode(path) else { assert false; return }
+    assert opened.kind == .File && opened.arguments.len() == 1 && opened.arguments[0] == file
+}
+
+test "activation rejects malformed and oversized messages" {
+    for bad in ["", "!", "U", "F", "F\u{0}relative", "U\u{0}a:b\u{0}c", "Lx"] {
+        assert decode(bad) is .None
+    }
+    assert encode(["--dracula-file"]) is .None
+    assert encode(["--dracula-url","a:b","--flag"]) is .None
+    assert encode(["--dracula-url","notes://open/%7"]) is .None
+    assert encode(["--dracula-url","notes://open/%gg"]) is .None
+    assert encode(["--dracula-url","notes://open/hello%20world"]) is .Some(_)
+    assert encode(["--dracula-file","/a","--argument"]) is .None
+    assert encode(["--dracula-file","./file.txt"]) is .None
+    assert encode(["a\u{0}b"]) is .None
+    for bad in ["", "://example", "1:unsafe", "missing", "x:", "x:one two", "x:\n", "x:a\"b", "x:a\\b"] {
+        assert encode(["--dracula-url",bad.clone()]) is .None
+    }
+    let many: Vec<str> = []
+    for _ in 0..65 { many.push("") }
+    assert encode(many.view_of()) is .None
+    let large = std.bytes.Bytes.new()
+    for _ in 0..8191 { large.push_str("z") }
+    let big = std.bytes.Bytes.into_str(move large)?
+    assert encode([big]) is .None
+}
+
+test "primary drains its launch once and closes idempotently" {
+    provide { Host } {
+        for id in ["", ".", "test", "a/b.c", "x..y", "a.b\u{0}c"] {
+            assert start_with(id, []) == .Invalid
+        }
+        let id = "org.dracula.activation-native-test"
+        assert start_with(id, ["--dracula-url","notes://open/hello?tab=1"]) == .Primary
+        defer close()
+        assert start_with(id, []) == .Busy
+        let short: [u8; 1] = [1u8]
+        assert Host.pending() > 0 && Host.read(mut short) == 0 && short[0] == 1
+        let .Some(first) = poll() else { assert false; return }
+        assert first.kind == .DeepLink && first.arguments[0] == "notes://open/hello?tab=1"
+        assert poll() is .None
+        close()
+        close()
+        assert start_with(id, []) == .Primary
+        assert poll() is .Some(_)
+    }
+}

@@ -1,4 +1,4 @@
-# Dracula · 標籤群組 · Tag group · v0.6.0 與 `main`
+# Dracula · 標籤群組 · Tag group · v0.7.0 與 `main`
 
 同時選取多個標籤，也能逐一取消。
 

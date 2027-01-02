@@ -1,0 +1,57 @@
+namespace net_probe
+
+fn next(job: dracula.net.Job) -> dracula.net.Event needs { dracula.net.Host, std.sys.Clock } {
+    for _ in 0..800 {
+        let event = job.poll()
+        if !(event is .Pending) { return move event }
+        std.sys.Clock.sleep(std.time.millis(10))
+    }
+    .Pending
+}
+
+fn smoke() -> u8 needs { dracula.net.Host, std.sys.Clock } {
+    let origin = "http://127.0.0.1:PORT"
+    let .Some(slow) = dracula.net.fetch("$origin/slow") else { return 1 }
+    defer slow.close()
+    let .Some(job) = dracula.net.fetch("$origin/post?query=ok", .Post, b"demo", dracula.net.Options {
+        headers: ["X-Test: probe"]
+    }) else { return 2 }
+    defer job.close()
+    let .Status(status) = next(job) else { return 3 }
+    if status != 201 { return 4 }
+    let result = ""
+    while true {
+        match next(job) {
+            .Bytes(bytes) => {
+                let .Ok(text) = try std.text.from_utf8_slice(bytes.view_of()) else { return 5 }
+                result.push(text)
+            }
+            .Done => break
+            _ => return 6
+        }
+    }
+    if result != "reply" { return 7 }
+    if !(next(slow) is .Status(_)) { return 8 }
+    slow.cancel()
+    if !(slow.poll() is .Cancelled) { return 9 }
+    let .Some(ws) = dracula.net.websocket("ws://127.0.0.1:PORT/echo") else { return 10 }
+    defer ws.close()
+    if !(next(ws) is .Open) { return 11 }
+    if !ws.send_text("Dracula 測試") { return 12 }
+    let .Text(reply) = next(ws) else { return 13 }
+    if reply != "Dracula 測試" { return 14 }
+    if !ws.send_binary(b"XYZ") { return 15 }
+    let .Binary(data) = next(ws) else { return 16 }
+    if data.len() != 3 || data[0] != 88 || data[2] != 90 { return 17 }
+    ws.cancel()
+    if !(ws.poll() is .Cancelled) || ws.send_text("late") { return 18 }
+    let .Some(check) = dracula.net.fetch("$origin/verify") else { return 19 }
+    defer check.close()
+    let .Status(code) = next(check) else { return 20 }
+    if code != 204 { return 21 }
+    0
+}
+
+pub fn main() -> u8 needs { std.sys.Clock } {
+    provide { dracula.net.Host } { smoke() }
+}

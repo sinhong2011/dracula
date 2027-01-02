@@ -1,0 +1,27 @@
+namespace dracula.net
+
+test "invalid or unsafe network inputs never acquire a slot" {
+    provide { Host } {
+        assert fetch("file:///etc/hosts") is .None
+        assert fetch("https://bad@host") is .None
+        assert fetch("http:///bad") is .None
+        assert fetch("https://host/\u{0}") is .None
+        assert fetch("https://host", .Get, b"body") is .None
+        assert websocket("https://host") is .None
+        assert websocket("ws://host", Options { timeout_ms: 0 }) is .None
+        for header in ["Content-Length: 1", "Host: other", "X: a\r\nY: b", "x", "Upgrade: foo"] {
+            assert fetch("https://host", .Get, b"", Options { headers: [header.clone()] }) is .None
+        }
+    }
+}
+
+test "closed jobs reject sends and cancellation is idempotent" {
+    provide { Host } {
+        let job = Job {}
+        job.cancel()
+        job.close()
+        assert !job.send_text("not connected")
+        assert !job.send_binary(b"")
+        assert job.poll() is .Cancelled
+    }
+}

@@ -1,4 +1,4 @@
-# Dracula · Tag group · 標籤群組 · 标签组 · v0.6.0 and `main`
+# Dracula · Tag group · 標籤群組 · 标签组 · v0.7.0 and `main`
 
 Combine several tags or turn each one off independently.
 

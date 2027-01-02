@@ -1,4 +1,4 @@
-# Dracula · Inline notices · 行內提示 · 行内提示 · v0.6.0 and `main`
+# Dracula · Inline notices · 行內提示 · 行内提示 · v0.7.0 and `main`
 
 Compare information, success and error messages in place.
 

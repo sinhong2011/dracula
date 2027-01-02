@@ -1,6 +1,6 @@
 Package {
     name: "dracula"
-    version: "0.6.0"
+    version: "0.7.0"
     caps: []
     ffi: Ffi {
         symbols: ["dracula_linux_font", "dracula_glass_*", "dracula_winui_*"]

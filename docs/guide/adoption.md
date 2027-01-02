@@ -2,7 +2,7 @@
 
 > Copy Dracula into your workspace while keeping your build scripts and event loop.
 
-Use [the native v0.6.0 CLI](https://sinhong2011.github.io/dracula/guide/installation) with Blood 0.0.30 to copy Dracula into your workspace. To let Blood manage Dracula in `package.lock`, follow the [Git dependency guide](https://sinhong2011.github.io/dracula/guide/package).
+Use [the native v0.7.0 CLI](https://sinhong2011.github.io/dracula/guide/installation) with Blood 0.0.30 to copy Dracula into your workspace. To let Blood manage Dracula in `package.lock`, follow the [Git dependency guide](https://sinhong2011.github.io/dracula/guide/package).
 
 ## Prepare the workspace
 
@@ -60,4 +60,4 @@ Install the desired version of the CLI, then run this command in the app directo
 dracula sync .
 ```
 
-If `sync` reports local changes, review them before retrying. Repeat the app checks above. The [full adoption guide](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/adoption.en.md) covers tray menus, keyboard focus and custom event loops.
+If `sync` reports local changes, review them before retrying. Repeat the app checks above. The [full adoption guide](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/adoption.en.md) covers tray menus, keyboard focus and custom event loops.

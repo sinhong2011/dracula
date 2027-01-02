@@ -1,4 +1,4 @@
-# Dracula · Progress bar · 進度條 · 进度条 · v0.6.0 and `main`
+# Dracula · Progress bar · 進度條 · 进度条 · v0.7.0 and `main`
 
 Adjust the percentage with −10 and +10 to see the bar fill.
 

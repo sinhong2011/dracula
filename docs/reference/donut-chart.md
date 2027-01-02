@@ -1,4 +1,4 @@
-# Dracula · Donut chart · 環圈圖 · 环形图 · v0.6.0 and `main`
+# Dracula · Donut chart · 環圈圖 · 环形图 · v0.7.0 and `main`
 
 Compare file types in personal and team storage.
 

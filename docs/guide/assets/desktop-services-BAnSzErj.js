@@ -1,0 +1,1 @@
+var e={description:`在 Blood 應用處理第二次啟動、儲存憑證與取消背景連線。`,toc:[{depth:2,id:`用同一個視窗開啟檔案與連結`,text:`用同一個視窗開啟檔案與連結`},{depth:2,id:`系統憑證與權限`,text:`系統憑證與權限`},{depth:2,id:`背景-http-和-websocket`,text:`背景 HTTP 和 WebSocket`}]};export{e as default};

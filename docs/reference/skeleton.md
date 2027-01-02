@@ -1,4 +1,4 @@
-# Dracula · Skeleton · 骨架畫面 · 骨架屏 · v0.6.0 and `main`
+# Dracula · Skeleton · 骨架畫面 · 骨架屏 · v0.7.0 and `main`
 
 Switch between a loading placeholder and the finished profile.
 

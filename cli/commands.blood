@@ -20,6 +20,7 @@ struct Options {
     sign: bool = false
     notarize: bool = false
     installer: bool = false
+    desktop: Desktop = Desktop {}
     updates: bool = false
 }
 
@@ -30,12 +31,15 @@ fn parse_options(action: str, args: Vec<str>) -> Option<Options> {
         let a = args[i]
         i += 1
         if action == "stats" && a != "--project" && a != "-p" && a != "--json" { return .None }
-        if a == "--project" || a == "-p" || a == "--template" || a == "--linker" || a == "-k" || a == "--example" {
+        if action == "package" && (a == "--scheme" || a == "--file-ext" || a == "--camera-usage" || a == "--microphone-usage") {
+            if i >= args.len() || !desktop_option(mut o.desktop, a, args[i]) { return .None }
+            i += 1
+        } else if a == "--project" || a == "-p" || a == "--template" || a == "--linker" || a == "-k" || a == "--example" {
             if i >= args.len() || args[i].is_empty() || args[i].starts_with("-") { return .None }
             let value = args[i]
             if a == "--template" && action == "new" && o.template.is_empty() { o.template = value.clone() }
             else if a == "--example" && o.example.is_empty() && (action == "package" || action == "build" || action == "run") &&
-                (value == "starter" || value == "gallery" || value == "traydemo") { o.example = value.clone() }
+                (value == "starter" || value == "daybook" || value == "gallery" || value == "traydemo") { o.example = value.clone() }
             else if a == "-k" && action == "test" && o.filter.is_empty() { o.filter = value.clone() }
             else if a == "--linker" && o.linker.is_empty() && (value == "auto" || value == "clang") { o.linker = value.clone() }
             else if (a == "--project" || a == "-p") && action != "new" && o.project.is_empty() { o.project = value.clone() }

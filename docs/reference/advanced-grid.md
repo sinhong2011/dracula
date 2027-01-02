@@ -1,4 +1,4 @@
-# Dracula · Advanced data grid · 進階資料表格 · 高级数据表格 · v0.6.0 and `main`
+# Dracula · Advanced data grid · 進階資料表格 · 高级数据表格 · v0.7.0 and `main`
 
 Search 1,000 files, edit names and sizes, or select a range. Choose Details for custom cells and pinned groups. Drag a row by its grip before sorting.
 

@@ -1,4 +1,4 @@
-# Dracula · 熱圖 · Heatmap · v0.6.0 與 `main`
+# Dracula · 熱圖 · Heatmap · v0.7.0 與 `main`
 
 查看兩個專案在 48 天內的提交活動。
 

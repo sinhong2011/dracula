@@ -1,4 +1,4 @@
-# Dracula · Keycaps · 鍵帽 · 键帽 · v0.6.0 and `main`
+# Dracula · Keycaps · 鍵帽 · 键帽 · v0.7.0 and `main`
 
 Switch between Windows and macOS shortcut labels.
 

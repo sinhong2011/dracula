@@ -1,4 +1,4 @@
-# Dracula · Pagination · 分頁 · 分页 · v0.6.0 and `main`
+# Dracula · Pagination · 分頁 · 分页 · v0.7.0 and `main`
 
 Jump to a page or move one page at a time with the arrows.
 

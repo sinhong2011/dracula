@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "release": "v0.6.0",
+  "release": "v0.7.0",
   "bloodVersion": "0.0.30",
   "locales": [
     "en",
@@ -169,6 +169,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L103",
       "markdown": "https://sinhong2011.github.io/dracula/reference/button.md",
@@ -255,6 +256,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L39",
       "markdown": "https://sinhong2011.github.io/dracula/reference/switch.md",
@@ -350,6 +352,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L128",
       "markdown": "https://sinhong2011.github.io/dracula/reference/segmented.md",
@@ -445,6 +448,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/adjust.blood#L44",
       "markdown": "https://sinhong2011.github.io/dracula/reference/slider.md",
@@ -540,6 +544,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L150",
       "markdown": "https://sinhong2011.github.io/dracula/reference/field.md",
@@ -626,6 +631,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L37",
       "markdown": "https://sinhong2011.github.io/dracula/reference/sparkline.md",
@@ -730,6 +736,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L73",
       "markdown": "https://sinhong2011.github.io/dracula/reference/bars.md",
@@ -843,6 +850,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L4",
       "markdown": "https://sinhong2011.github.io/dracula/reference/ring.md",
@@ -956,6 +964,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/charts.blood#L14",
       "markdown": "https://sinhong2011.github.io/dracula/reference/progress.md",
@@ -1033,6 +1042,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/kit.blood#L184",
       "markdown": "https://sinhong2011.github.io/dracula/reference/notice.md",
@@ -1101,6 +1111,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/app.blood#L42",
       "markdown": "https://sinhong2011.github.io/dracula/reference/toast.md",
@@ -1196,6 +1207,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/controls.blood#L90",
       "markdown": "https://sinhong2011.github.io/dracula/reference/dialog.md",
@@ -1264,6 +1276,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31",
       "markdown": "https://sinhong2011.github.io/dracula/reference/navigation.md",
@@ -1332,6 +1345,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31",
       "markdown": "https://sinhong2011.github.io/dracula/reference/pane.md",
@@ -1400,6 +1414,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31",
       "markdown": "https://sinhong2011.github.io/dracula/reference/popup.md",
@@ -1468,6 +1483,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/motion.blood#L31",
       "markdown": "https://sinhong2011.github.io/dracula/reference/control.md",
@@ -1563,6 +1579,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/menu.blood#L47",
       "markdown": "https://sinhong2011.github.io/dracula/reference/menu.md",
@@ -1658,6 +1675,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/tooltip.blood#L37",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tooltip.md",
@@ -1744,6 +1762,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L53",
       "markdown": "https://sinhong2011.github.io/dracula/reference/checkbox.md",
@@ -1830,6 +1849,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L91",
       "markdown": "https://sinhong2011.github.io/dracula/reference/radio-group.md",
@@ -1907,6 +1927,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L104",
       "markdown": "https://sinhong2011.github.io/dracula/reference/badge.md",
@@ -1993,6 +2014,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L121",
       "markdown": "https://sinhong2011.github.io/dracula/reference/avatar.md",
@@ -2079,6 +2101,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L173",
       "markdown": "https://sinhong2011.github.io/dracula/reference/breadcrumb.md",
@@ -2174,6 +2197,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/widgets.blood#L202",
       "markdown": "https://sinhong2011.github.io/dracula/reference/pagination.md",
@@ -2278,6 +2302,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L22",
       "markdown": "https://sinhong2011.github.io/dracula/reference/stepper.md",
@@ -2364,6 +2389,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L74",
       "markdown": "https://sinhong2011.github.io/dracula/reference/rating.md",
@@ -2477,6 +2503,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L106",
       "markdown": "https://sinhong2011.github.io/dracula/reference/search-field.md",
@@ -2563,6 +2590,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L151",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tag-group.md",
@@ -2658,6 +2686,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L190",
       "markdown": "https://sinhong2011.github.io/dracula/reference/accordion.md",
@@ -2744,6 +2773,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/forms.blood#L224",
       "markdown": "https://sinhong2011.github.io/dracula/reference/tabs.md",
@@ -2839,6 +2869,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L7",
       "markdown": "https://sinhong2011.github.io/dracula/reference/swatch-picker.md",
@@ -2907,6 +2938,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L42",
       "markdown": "https://sinhong2011.github.io/dracula/reference/kbd.md",
@@ -2975,6 +3007,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L78",
       "markdown": "https://sinhong2011.github.io/dracula/reference/stat-card.md",
@@ -3052,6 +3085,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L93",
       "markdown": "https://sinhong2011.github.io/dracula/reference/empty-state.md",
@@ -3120,6 +3154,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L119",
       "markdown": "https://sinhong2011.github.io/dracula/reference/skeleton.md",
@@ -3197,6 +3232,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/showcase.blood#L140",
       "markdown": "https://sinhong2011.github.io/dracula/reference/progress-tracker.md",
@@ -3274,6 +3310,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L5",
       "markdown": "https://sinhong2011.github.io/dracula/reference/button-group.md",
@@ -3360,6 +3397,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L31",
       "markdown": "https://sinhong2011.github.io/dracula/reference/listbox.md",
@@ -3446,6 +3484,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L91",
       "markdown": "https://sinhong2011.github.io/dracula/reference/time-picker.md",
@@ -3523,6 +3562,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L137",
       "markdown": "https://sinhong2011.github.io/dracula/reference/avatar-group.md",
@@ -3618,6 +3658,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L164",
       "markdown": "https://sinhong2011.github.io/dracula/reference/banner.md",
@@ -3713,6 +3754,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/patterns.blood#L204",
       "markdown": "https://sinhong2011.github.io/dracula/reference/collapsible.md",
@@ -3790,6 +3832,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L55",
       "markdown": "https://sinhong2011.github.io/dracula/reference/bar-chart.md",
@@ -3867,6 +3910,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L106",
       "markdown": "https://sinhong2011.github.io/dracula/reference/area-chart.md",
@@ -3944,6 +3988,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L170",
       "markdown": "https://sinhong2011.github.io/dracula/reference/donut-chart.md",
@@ -4030,6 +4075,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L188",
       "markdown": "https://sinhong2011.github.io/dracula/reference/heatmap.md",
@@ -4116,6 +4162,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L210",
       "markdown": "https://sinhong2011.github.io/dracula/reference/gauge.md",
@@ -4193,6 +4240,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/insights.blood#L179",
       "markdown": "https://sinhong2011.github.io/dracula/reference/breakdown-chart.md",
@@ -4295,6 +4343,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/grid.blood#L265",
       "markdown": "https://sinhong2011.github.io/dracula/reference/data-grid.md",
@@ -4414,6 +4463,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L43",
       "markdown": "https://sinhong2011.github.io/dracula/reference/loading-button.md",
@@ -4486,6 +4536,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/loading.blood#L29",
       "markdown": "https://sinhong2011.github.io/dracula/reference/spinner.md",
@@ -4592,6 +4643,7 @@
           ]
         }
       ],
+      "daybook": false,
       "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/advanced_grid.blood#L353",
       "markdown": "https://sinhong2011.github.io/dracula/reference/advanced-grid.md",
@@ -4678,7 +4730,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L9",
       "markdown": "https://sinhong2011.github.io/dracula/reference/chat-bubble.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#chat-bubble",
@@ -4773,7 +4826,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L36",
       "markdown": "https://sinhong2011.github.io/dracula/reference/activity-log.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#activity-log",
@@ -4841,7 +4895,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L102",
       "markdown": "https://sinhong2011.github.io/dracula/reference/task-list.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#task-list",
@@ -4943,7 +4998,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L160",
       "markdown": "https://sinhong2011.github.io/dracula/reference/approval-card.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#approval-card",
@@ -5038,7 +5094,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L209",
       "markdown": "https://sinhong2011.github.io/dracula/reference/question-card.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#question-card",
@@ -5124,7 +5181,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/command_bar.blood#L140",
       "markdown": "https://sinhong2011.github.io/dracula/reference/composer.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#composer",
@@ -5224,7 +5282,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/command_bar.blood#L53",
       "markdown": "https://sinhong2011.github.io/dracula/reference/command-bar.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#command-bar",
@@ -5310,7 +5369,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner.blood#L138",
       "markdown": "https://sinhong2011.github.io/dracula/reference/week-strip.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#week-strip",
@@ -5402,7 +5462,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner.blood#L190",
       "markdown": "https://sinhong2011.github.io/dracula/reference/calendar.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#calendar",
@@ -5488,7 +5549,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L138",
       "markdown": "https://sinhong2011.github.io/dracula/reference/task-row.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#task-row",
@@ -5565,7 +5627,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L160",
       "markdown": "https://sinhong2011.github.io/dracula/reference/agenda-row.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#agenda-row",
@@ -5651,7 +5714,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L52",
       "markdown": "https://sinhong2011.github.io/dracula/reference/duration-picker.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#duration-picker",
@@ -5737,7 +5801,8 @@
           ]
         }
       ],
-      "mainOnly": true,
+      "daybook": true,
+      "mainOnly": false,
       "source": "https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L212",
       "markdown": "https://sinhong2011.github.io/dracula/reference/usage-ring.md",
       "preview": "https://sinhong2011.github.io/dracula/gallery/#usage-ring",

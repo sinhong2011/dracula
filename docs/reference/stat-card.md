@@ -1,4 +1,4 @@
-# Dracula · Stat card · 統計卡 · 统计卡 · v0.6.0 and `main`
+# Dracula · Stat card · 統計卡 · 统计卡 · v0.7.0 and `main`
 
 Compare active users and weekly changes across two weeks.
 

@@ -1,4 +1,4 @@
-# Dracula · 骨架屏 · Skeleton · v0.6.0 和 `main`
+# Dracula · 骨架屏 · Skeleton · v0.7.0 和 `main`
 
 在加载中的骨架屏和完整个人资料之间切换。
 

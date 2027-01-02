@@ -5,17 +5,18 @@
 ## 快速开始
 
 - [认识 Dracula](https://sinhong2011.github.io/dracula/guide/zh-hans.md): 用 Blood 开发 Windows 和 macOS 原生桌面应用。
-- [安装 CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation.md): 在 Windows x64、搭载 Apple 芯片的 Mac 或 Linux x64 上安装 Dracula v0.6.0，并升级 v0.5.0 项目。
+- [安装 CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation.md): 在 Windows x64、搭载 Apple 芯片的 Mac 或 Linux x64 上安装 Dracula v0.7.0，并升级 v0.6.0 项目。
 - [创建第一个应用](https://sinhong2011.github.io/dracula/guide/zh-hans/first-app.md): 运行计数器，跟踪按钮发出的消息，再让每次点击从加一改为加二。
 
 ## 使用指南
 
-- [添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package.md): 在 Blood 桌面应用中指定 Dracula v0.6.0，并用 package.lock 跟踪版本。
+- [添加 Git 依赖](https://sinhong2011.github.io/dracula/guide/zh-hans/package.md): 在 Blood 桌面应用中指定 Dracula v0.7.0，并用 package.lock 跟踪版本。
 - [接入现有项目](https://sinhong2011.github.io/dracula/guide/zh-hans/adoption.md): 将 Dracula 源码加入工作区，保留原有的构建脚本和事件循环。
 - [流式渲染生成式界面](https://sinhong2011.github.io/dracula/guide/zh-hans/genui.md): 在同一条回复中，依次显示文字、HTML 图表和原生按钮。
 - [检查界面变更](https://sinhong2011.github.io/dracula/guide/zh-hans/ui-review.md): 检查常规模式和减少动态效果模式下的退场动画，再用离线报告对比修改前后的画面。
 - [应用案例](https://sinhong2011.github.io/dracula/guide/zh-hans/showcase.md): 看看两款桌面应用如何将 Dracula 接入现有的原生程序。
 - [Daybook 的原生界面](https://sinhong2011.github.io/dracula/guide/zh-hans/daybook.md): 在 Blood 日程表中混用 WinUI 3 控件或 macOS Liquid Glass，测试菜单盖住原生按钮时如何处理点击和焦点。
+- [桌面服务](https://sinhong2011.github.io/dracula/guide/zh-hans/desktop-services.md): 在 Blood 应用中处理再次启动、保存凭据并取消后台连接。
 
 ## 控件
 

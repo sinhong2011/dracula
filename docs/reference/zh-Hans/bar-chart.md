@@ -1,4 +1,4 @@
-# Dracula · 柱状图 · Bar chart · v0.6.0 和 `main`
+# Dracula · 柱状图 · Bar chart · v0.7.0 和 `main`
 
 切换两周的数据，比较每天的任务数。
 

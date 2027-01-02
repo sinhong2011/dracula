@@ -1,4 +1,4 @@
-# Dracula · Segmented control · 分段選項 · 分段控件 · v0.6.0 and `main`
+# Dracula · Segmented control · 分段選項 · 分段控件 · v0.7.0 and `main`
 
 Switch between day, week and month.
 

@@ -322,18 +322,14 @@ for (const b of all('[data-size]')) b.onclick = () => {
 }
 
 function install() {
-  const fromSource = items[current].mainOnly
-  $('#desktop-example').href = 'https://github.com/sinhong2011/dracula/tree/main/examples/' + (fromSource ? 'daybook' : 'gallery')
-  $('#methods').hidden = fromSource
-  $('#install-note').hidden = !fromSource
+  const daybook = items[current].daybook
+  $('#desktop-example').href = 'https://github.com/sinhong2011/dracula/tree/main/examples/' + (daybook ? 'daybook' : 'gallery')
+  $('#methods').hidden = daybook
+  $('#install-note').hidden = !daybook
   const setup = $('#setup')
-  if (fromSource) {
-    $('#install-label').textContent = 'Git · main'
-    $('#commands').textContent = [
-      'git clone https://github.com/sinhong2011/dracula.git',
-      'cd dracula',
-      'blood run daybook.main'
-    ].join('\n')
+  if (daybook) {
+    $('#install-label').textContent = 'Dracula CLI'
+    $('#commands').textContent = 'dracula run --example daybook'
     setup.replaceChildren(icon('external'), t('prerequisites'))
     setup.href = guideBase() + 'installation/'
     return

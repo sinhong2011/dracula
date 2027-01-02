@@ -1,16 +1,10 @@
-# Dracula · 行程列 · Agenda row · 僅限 `main`
+# Dracula · 行程列 · Agenda row · v0.7.0 與 `main`
 
 查看行程並標為完成。
 
 Blood 0.0.30 · [互動範例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hant#agenda-row) · [原始碼](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/planner_tasks.blood#L160)
 
-此範例需使用[原始碼套件](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.6.0 下載版尚未收錄。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+透過 [CLI](https://sinhong2011.github.io/dracula/#install) 執行 `dracula run --example daybook`，或[加入 Git 相依套件](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 
 ## dracula.agenda_row
 

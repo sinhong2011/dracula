@@ -2,7 +2,7 @@
 export const text = {
   components: ['Components', '元件', '组件'],
   intro: ['Try {count} examples in WebAssembly. Open one to explore its Blood code and API.', '在瀏覽器中試用 {count} 個 WebAssembly 範例，點開元件查看 Blood 程式碼與 API。', '在浏览器中试用 {count} 个 WebAssembly 示例，点开组件查看 Blood 代码与 API。'],
-  sourceOnly: ['Unreleased. Run Daybook from source to try this component.', '此元件尚未發佈，可從原始碼執行 Daybook 試用。', '此组件尚未发布，可从源码运行 Daybook 试用。'],
+  sourceOnly: ['Included in Daybook with the CLI.', 'CLI 已收錄 Daybook 範例。', 'CLI 已收录 Daybook 示例。'],
   adopt: ['Use the source package in an existing app', '將原始碼套件加入現有專案', '将源码包加入现有项目'],
   install: ['Install', '安裝', '安装'],
   docs: ['Docs', '文件', '文档'],

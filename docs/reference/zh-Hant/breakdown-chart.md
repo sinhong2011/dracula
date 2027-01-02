@@ -1,4 +1,4 @@
-# Dracula · 占比圖 · Breakdown chart · v0.6.0 與 `main`
+# Dracula · 占比圖 · Breakdown chart · v0.7.0 與 `main`
 
 比較專注工作、會議與行政事務各占多少時間。
 

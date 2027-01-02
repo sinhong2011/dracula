@@ -1,4 +1,4 @@
-# Dracula · Radio group · 單選群組 · 单选组 · v0.6.0 and `main`
+# Dracula · Radio group · 單選群組 · 单选组 · v0.7.0 and `main`
 
 Pick a delivery frequency with a click or the arrow keys.
 

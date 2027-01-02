@@ -1,4 +1,4 @@
-# Dracula · 加载按钮 · Loading button · v0.6.0 和 `main`
+# Dracula · 加载按钮 · Loading button · v0.7.0 和 `main`
 
 试试模拟下载。只有选中的文件会显示进度，其他按钮留在原位，等下载完成后即可使用。
 

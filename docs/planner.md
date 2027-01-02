@@ -1,6 +1,6 @@
 # Calendars, tasks and usage rings
 
-Use [the calendar controls](../pkg/dracula/planner.blood) and [task rows](../pkg/dracula/planner_tasks.blood) with a palette and a model that your application owns. These additions are available in the source checkout after v0.6.0. They require no platform-specific calendar service.
+Use [the calendar controls](../pkg/dracula/planner.blood) and [task rows](../pkg/dracula/planner_tasks.blood) with a palette and a model that your application owns. These additions are available in v0.7.0. They require no platform-specific calendar service.
 
 ## Share one date between the week and month
 

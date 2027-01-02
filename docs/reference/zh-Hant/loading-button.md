@@ -1,4 +1,4 @@
-# Dracula · 載入按鈕 · Loading button · v0.6.0 與 `main`
+# Dracula · 載入按鈕 · Loading button · v0.7.0 與 `main`
 
 試試模擬下載。只有選取的檔案會顯示進度，其他按鈕留在原位，等下載完成後即可使用。
 

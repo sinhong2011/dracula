@@ -1,4 +1,4 @@
-# Dracula · 进度跟踪 · Progress tracker · v0.6.0 和 `main`
+# Dracula · 进度跟踪 · Progress tracker · v0.7.0 和 `main`
 
 逐步完成账户设置，再重置流程。
 

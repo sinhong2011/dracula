@@ -1,6 +1,6 @@
 # Mix native glass with Blood controls
 
-Available in the source checkout after 0.6.0. The core package includes the AppKit adapter. Existing windows remain unchanged until you opt in.
+Available in v0.7.0. The core package includes the AppKit adapter. Existing windows remain unchanged until you opt in.
 
 Run `blood run daybook.main` on a Mac. **Glass surfaces** places AppKit material behind the sidebar, calendar, seven buttons and three schedule cards. Blood draws their content and handles focus, accessibility and clicks. **Native toolbar** independently switches the three actions at the top right to AppKit buttons. Turn both off for a fully Blood-rendered layout. The switches work with [all three themes](themes.md).
 

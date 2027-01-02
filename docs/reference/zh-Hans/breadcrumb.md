@@ -1,4 +1,4 @@
-# Dracula · 面包屑 · Breadcrumb · v0.6.0 和 `main`
+# Dracula · 面包屑 · Breadcrumb · v0.7.0 和 `main`
 
 点击上级文件夹，再重置路径回到“照片”。
 

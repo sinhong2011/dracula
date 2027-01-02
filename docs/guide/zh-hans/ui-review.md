@@ -2,11 +2,11 @@
 
 > 检查常规模式和减少动态效果模式下的退场动画，再用离线报告对比修改前后的画面。
 
-请在 Windows 或 macOS 上使用[原生 Dracula CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation)，从可信的 [v0.6.0](https://github.com/sinhong2011/dracula/tree/v0.6.0)项目根目录运行以下命令。首次使用时，请按照[环境配置步骤](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md#try-it-in-this-checkout)安装 Python 3.10 或更高版本、Pillow、Playwright 和 Chromium。
+请在 Windows 或 macOS 上使用[原生 Dracula CLI](https://sinhong2011.github.io/dracula/guide/zh-hans/installation)，从可信的 [v0.7.0](https://github.com/sinhong2011/dracula/tree/v0.7.0)项目根目录运行以下命令。首次使用时，请按照[环境配置步骤](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/ui-review.md#try-it-in-this-checkout)安装 Python 3.10 或更高版本、Pillow、Playwright 和 Chromium。
 
 ## 检查退场动画
 
-这[两个测试场景](https://github.com/sinhong2011/dracula/blob/v0.6.0/.ui-review/config.json)都会在图表加载期间停止[流式回复](https://sinhong2011.github.io/dracula/guide/zh-hans/genui)。
+这[两个测试场景](https://github.com/sinhong2011/dracula/blob/v0.7.0/.ui-review/config.json)都会在图表加载期间停止[流式回复](https://sinhong2011.github.io/dracula/guide/zh-hans/genui)。
 
 ```sh
 dracula ui-review motion --screen "sse-stop,sse-stop-reduced"
@@ -29,4 +29,4 @@ dracula ui-review capture --screen mixed-return
 dracula ui-review compare --baseline BEFORE_ID
 ```
 
-打开第二次的报告，查看标出的像素差异。这次对比会保留已批准的基准图。分享前请确认截图没有私人数据。[完整指南](https://github.com/sinhong2011/dracula/blob/v0.6.0/docs/ui-review.md)还介绍了原生窗口、系统托盘菜单和多步操作的测试方法。
+打开第二次的报告，查看标出的像素差异。这次对比会保留已批准的基准图。分享前请确认截图没有私人数据。[完整指南](https://github.com/sinhong2011/dracula/blob/v0.7.0/docs/ui-review.md)还介绍了原生窗口、系统托盘菜单和多步操作的测试方法。

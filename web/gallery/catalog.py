@@ -27,7 +27,8 @@ GROUPS = {
     "planner": ["week-strip", "calendar", "task-row", "agenda-row", "duration-picker", "usage-ring"],
 }
 # Add slugs here only while a component is newer than the published kit.
-MAIN_ONLY = set(GROUPS["conversation"] + GROUPS["planner"])
+DAYBOOK_IDS = set(GROUPS["conversation"] + GROUPS["planner"])
+MAIN_ONLY = set()
 SEARCH_ALIASES = {
     "approval-card": ["DiffLine", "patch", "diff", "核准", "批准"],
     "calendar": ["dracula.calendar_compact", "month", "月曆", "月历"],
@@ -929,7 +930,7 @@ def catalog():
         yield dict(id=slug, name=name, summary=summary, hint=hint, code=snippets[item],
                    **({"aliases": SEARCH_ALIASES[slug]} if slug in SEARCH_ALIASES else {}),
                    fn=f"dracula.{function}", signature=signature, params=params,
-                   mainOnly=slug in MAIN_ONLY, source=f"{REPO}/blob/main/{source}#L{line}",
+                   daybook=slug in DAYBOOK_IDS, mainOnly=slug in MAIN_ONLY, source=f"{REPO}/blob/main/{source}#L{line}",
                    markdown=SITE + reference_path(slug, 0), preview=f"{SITE}gallery/#{slug}",
                    markdownByLocale={locale: SITE + reference_path(slug, i) for i, locale in enumerate(LOCALES)})
 
@@ -956,7 +957,7 @@ def reference(item, lang=0, standalone=True):
     if item["id"] == "toast":
         context = tr("Call this method in `update` on the mutable app.",
                      "在 `update` 中透過可變的 app 呼叫此方法。", "在 `update` 中通过可变的 app 调用此方法。")
-    elif item["mainOnly"]:
+    elif item["daybook"]:
         context = tr(
             "In `draw`, `s` is the Daybook model. Handle each message in `update`.",
             "在 `draw` 中，`s` 代表 Daybook 模型。請在 `update` 處理訊息。",
@@ -982,6 +983,8 @@ def reference(item, lang=0, standalone=True):
                 f"Run `dracula gallery` with the [CLI]({SITE}#install) or [add the Git dependency]({package}).",
                 f"透過 [CLI]({SITE}#install) 執行 `dracula gallery`，或[加入 Git 相依套件]({package})。",
                 f"通过 [CLI]({SITE}#install) 运行 `dracula gallery`，或[添加 Git 依赖]({package})。")
+        if item["daybook"]:
+            install = install.replace("dracula gallery", "dracula run --example daybook")
         links = f"Blood {BLOOD} · {links}\n\n{install}"
     if context:
         context += "\n\n"
@@ -1014,7 +1017,7 @@ def reference(item, lang=0, standalone=True):
         web = tr("WASM example", "WASM 範例", "WASM 示例")
         all_items = tr("All components", "全部元件", "全部组件")
         index = "llms.txt" if not lang else f"llms.{LOCALES[lang]}.txt"
-        example = "daybook" if item["mainOnly"] else "gallery"
+        example = "daybook" if item["daybook"] else "gallery"
         result += (f"\n[{desktop}]({REPO}/blob/main/examples/{example}/main.blood) · "
                    f"[{web}]({REPO}/tree/main/web/gallery/app) · [{all_items}]({SITE}{index})\n")
     return result
@@ -1066,6 +1069,7 @@ def chinese_index(by_id, lang):
              f"[{updates} (EN)]({SITE}updates.md)", "",
              f"[{installers} (EN)]({SITE}signing.md)", "",
              f"[{review} (EN)]({SITE}ui-review.md)", "",
+             f"[{'桌面服務' if hant else '桌面服务'}]({SITE}guide/{LOCALES[lang].lower()}/desktop-services.md) · "
              f"[Daybook · WinUI 3 · Liquid Glass]({SITE}guide/{LOCALES[lang].lower()}/daybook.md) · "
              f"[MimoTrip · AshlarDisplay]({SITE}guide/{LOCALES[lang].lower()}/showcase.md)", ""]
     for group, slugs in GROUPS.items():
@@ -1104,6 +1108,7 @@ def outputs():
 ## Getting started
 
 - [Documentation index]({SITE}guide/llms.txt) — guides and component pages, also available as [one Markdown file]({SITE}guide/llms-full.txt).
+- [Desktop services]({SITE}guide/desktop-services.md) — dracula add activation, system or net for desktop apps.
 - [Daybook]({SITE}guide/daybook.md) — mix WinUI 3 or Liquid Glass with Blood UI and test overlays on both platforms.
 - [App showcase]({SITE}guide/showcase.md) — MimoTrip and AshlarDisplay.
 - [Full text]({SITE}llms-full.txt) — installation, CLI, a complete app and all {len(items)} component examples.
@@ -1273,7 +1278,7 @@ playback or Off to jump directly to the final state.
 ## Component reference
 
 Each signature comes from the Blood package on `main`. The snippets use the
-[desktop gallery]({REPO}/blob/main/examples/gallery/main.blood) or the unreleased
+[desktop gallery]({REPO}/blob/main/examples/gallery/main.blood) or the
 [Daybook example]({REPO}/blob/main/examples/daybook/main.blood). In `draw`, `v` is the view,
 `p = dracula.palette(app.dark)` supplies the colors and `s` is your model. Adapt the fields
 and `Msg` variants below to your app. Handle each message in `update`. The gallery uses

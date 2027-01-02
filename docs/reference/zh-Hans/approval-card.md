@@ -1,16 +1,10 @@
-# Dracula · 审批卡 · Approval card · 仅限 `main`
+# Dracula · 审批卡 · Approval card · v0.7.0 和 `main`
 
 查看逐行差异，决定是否允许修改。
 
 Blood 0.0.30 · [交互示例](https://sinhong2011.github.io/dracula/gallery/?lang=zh-Hans#approval-card) · [源代码](https://github.com/sinhong2011/dracula/blob/main/pkg/dracula/conversation.blood#L160)
 
-此示例需要使用[源码包](https://github.com/sinhong2011/dracula/blob/main/docs/adoption.md)，v0.6.0 下载版尚未收录。
-
-```sh
-git clone https://github.com/sinhong2011/dracula.git
-cd dracula
-blood run daybook.main
-```
+通过 [CLI](https://sinhong2011.github.io/dracula/#install) 运行 `dracula run --example daybook`，或[添加 Git 依赖](https://github.com/sinhong2011/dracula/blob/main/docs/package.md)。
 
 ## dracula.approval_card
 

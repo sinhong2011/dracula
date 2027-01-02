@@ -1,4 +1,4 @@
-# Dracula · Menu · 選單 · 菜单 · v0.6.0 and `main`
+# Dracula · Menu · 選單 · 菜单 · v0.7.0 and `main`
 
 Choose a language for this preview. The documentation stays in your current language.
 

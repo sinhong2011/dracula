@@ -1,4 +1,4 @@
-# Dracula · 核取方塊 · Checkbox · v0.6.0 與 `main`
+# Dracula · 核取方塊 · Checkbox · v0.7.0 與 `main`
 
 選擇電子郵件更新、推播通知，或同時開啟兩者。
 

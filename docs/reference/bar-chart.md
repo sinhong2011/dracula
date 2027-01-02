@@ -1,4 +1,4 @@
-# Dracula · Bar chart · 長條圖 · 柱状图 · v0.6.0 and `main`
+# Dracula · Bar chart · 長條圖 · 柱状图 · v0.7.0 and `main`
 
 Compare seven daily task counts across two weeks.
 

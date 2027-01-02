@@ -1,4 +1,4 @@
-# Dracula · Breadcrumb · 麵包屑 · 面包屑 · v0.6.0 and `main`
+# Dracula · Breadcrumb · 麵包屑 · 面包屑 · v0.7.0 and `main`
 
 Go back to a parent folder, then reset the path to Photos.
 

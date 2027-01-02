@@ -1,4 +1,4 @@
-# Dracula · 头像组 · Avatar group · v0.6.0 和 `main`
+# Dracula · 头像组 · Avatar group · v0.7.0 和 `main`
 
 展开头像组，查看其余成员的姓名缩写。
 

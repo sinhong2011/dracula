@@ -1,4 +1,4 @@
-# Dracula · 步进器 · Stepper · v0.6.0 和 `main`
+# Dracula · 步进器 · Stepper · v0.7.0 和 `main`
 
 将数量调整为 1 到 9，达到上下限时对应的按钮会禁用。
 

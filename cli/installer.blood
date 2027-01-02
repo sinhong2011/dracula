@@ -7,6 +7,7 @@ struct InstallerInput {
     stage: str
     payload: str
     id: str
+    desktop: Desktop = Desktop {}
     sign: PackageSigning
 }
 
@@ -66,6 +67,7 @@ priv fn installer_win(input: InstallerInput, names: Vec<str>, output: str)
         archive_copy(std.sys.Process.self_path()?, archive_join(dir, "signer.exe"))?
         source.push("!uninstfinalize 'signer.exe __sign-nsis \"%1\"' = 0\n")
     }
+    source.push("!define SCHEME \"${input.desktop.scheme}\"\n!define EXT \"${input.desktop.ext}\"\n")
     source.push(nsis_template())
     std.sys.Fs.write(archive_join(dir, "setup.nsi"), std.bytes.of_str(source))?
     let _ = archive_run(nsis, ["/NOCONFIG", "/V2", "/WX", "/INPUTCHARSET", "UTF8", "setup.nsi"], dir)?
@@ -219,6 +221,31 @@ Section "Install"
     IfFileExists "$INSTDIR\WebView2-LICENSE.txt" conflict
     IfFileExists "$INSTDIR\WebView2-NOTICE.txt" conflict
   prepare:
+; An upgrade keeps its registrations. To change them uninstall first.
+    ReadRegStr $8 HKCU "${KEY}" "DraculaScheme"
+    StrCmp $8 "" +2
+    StrCmp $8 "${SCHEME}" 0 conflict
+    ReadRegStr $8 HKCU "${KEY}" "DraculaExt"
+    StrCmp $8 "" +2
+    StrCmp $8 "${EXT}" 0 conflict
+!if "${SCHEME}" != ""
+    ReadRegStr $8 HKCR "${SCHEME}\shell\open\command" ""
+    StrCmp $8 '"$INSTDIR\${APP}.exe" --dracula-url "%1"' schemeReady
+    ClearErrors
+    ReadRegStr $8 HKCR "${SCHEME}" ""
+    IfErrors +2
+    Goto conflict
+    EnumRegKey $8 HKCR "${SCHEME}" 0
+    StrCmp $8 "" 0 conflict
+    EnumRegValue $8 HKCR "${SCHEME}" 0
+    StrCmp $8 "" 0 conflict
+  schemeReady:
+!endif
+!if "${EXT}" != ""
+    ReadRegStr $8 HKCR "${ID}.File.${EXT}\shell\open\command" ""
+    StrCmp $8 "" +2
+    StrCmp $8 '"$INSTDIR\${APP}.exe" --dracula-file "%1"' 0 conflict
+!endif
     ; Finish extraction before changing an existing installation.
     ClearErrors
     InitPluginsDir
@@ -258,6 +285,23 @@ Section "Install"
     RMDir "$INSTDIR\.dracula-previous"
     IfErrors conflict
     IfFileExists "$INSTDIR\.dracula-previous" conflict
+    ClearErrors
+!if "${SCHEME}" != ""
+    WriteRegStr HKCU "Software\Classes\${SCHEME}" "" "URL:${APP}"
+    WriteRegStr HKCU "Software\Classes\${SCHEME}" "URL Protocol" ""
+    WriteRegStr HKCU "Software\Classes\${SCHEME}\shell\open\command" "" '"$INSTDIR\${APP}.exe" --dracula-url "%1"'
+    WriteRegStr HKCU "${KEY}" "DraculaScheme" "${SCHEME}"
+!endif
+!if "${EXT}" != ""
+    WriteRegStr HKCU "Software\Classes\${ID}.File.${EXT}" "" "${APP} document"
+    WriteRegStr HKCU "Software\Classes\${ID}.File.${EXT}\shell\open\command" "" '"$INSTDIR\${APP}.exe" --dracula-file "%1"'
+    WriteRegStr HKCU "Software\Classes\.${EXT}\OpenWithProgids" "${ID}.File.${EXT}" ""
+    WriteRegStr HKCU "${KEY}" "DraculaExt" "${EXT}"
+!endif
+    IfErrors conflict
+!if "${EXT}${SCHEME}" != ""
+    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+!endif
     Goto done
   rollback:
     !insertmacro ManagedFiles Remove "${WEB}" "${UPDATES}"
@@ -295,6 +339,29 @@ Section "Uninstall"
     RMDir "$INSTDIR\.dracula-previous"
     IfErrors conflict
     IfFileExists "$INSTDIR\.dracula-previous" conflict
+!if "${SCHEME}" != ""
+    ReadRegStr $8 HKCU "Software\Classes\${SCHEME}\shell\open\command" ""
+    StrCmp $8 '"$INSTDIR\${APP}.exe" --dracula-url "%1"' 0 skipScheme
+    DeleteRegKey HKCU "Software\Classes\${SCHEME}\shell\open\command"
+    DeleteRegKey /ifempty HKCU "Software\Classes\${SCHEME}\shell\open"
+    DeleteRegKey /ifempty HKCU "Software\Classes\${SCHEME}\shell"
+    DeleteRegValue HKCU "Software\Classes\${SCHEME}" "URL Protocol"
+    DeleteRegValue HKCU "Software\Classes\${SCHEME}" ""
+    DeleteRegKey /ifempty HKCU "Software\Classes\${SCHEME}"
+  skipScheme:
+!endif
+!if "${EXT}" != ""
+    ReadRegStr $8 HKCU "Software\Classes\${ID}.File.${EXT}\shell\open\command" ""
+    StrCmp $8 '"$INSTDIR\${APP}.exe" --dracula-file "%1"' 0 skipFile
+    DeleteRegValue HKCU "Software\Classes\.${EXT}\OpenWithProgids" "${ID}.File.${EXT}"
+    DeleteRegKey /ifempty HKCU "Software\Classes\.${EXT}\OpenWithProgids"
+    DeleteRegKey /ifempty HKCU "Software\Classes\.${EXT}"
+    DeleteRegKey HKCU "Software\Classes\${ID}.File.${EXT}"
+  skipFile:
+!endif
+!if "${EXT}${SCHEME}" != ""
+    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+!endif
     Delete "$SMPROGRAMS\${APP}.lnk"
     DeleteRegKey HKCU "${KEY}"
     SetOutPath "$TEMP"

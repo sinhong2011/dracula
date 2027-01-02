@@ -1,4 +1,4 @@
-# Dracula · 横幅 · Banner · v0.6.0 和 `main`
+# Dracula · 横幅 · Banner · v0.7.0 和 `main`
 
 关闭更新公告，再次显示横幅。
 

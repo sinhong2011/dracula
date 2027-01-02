@@ -1,0 +1,1 @@
+var e={description:`Handle launches, store credentials and cancel background transfers in a Blood app.`,toc:[{depth:2,id:`one-window-for-files-and-links`,text:`One window for files and links`},{depth:2,id:`credentials-and-permissions`,text:`Credentials and permissions`},{depth:2,id:`background-http-and-websockets`,text:`Background HTTP and WebSockets`}]};export{e as default};

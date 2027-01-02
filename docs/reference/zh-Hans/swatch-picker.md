@@ -1,4 +1,4 @@
-# Dracula · 色板选择器 · Swatch picker · v0.6.0 和 `main`
+# Dracula · 色板选择器 · Swatch picker · v0.7.0 和 `main`
 
 点击色板或使用方向键选色，查看对应的十六进制色值。
 

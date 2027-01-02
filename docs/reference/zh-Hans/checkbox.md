@@ -1,4 +1,4 @@
-# Dracula · 复选框 · Checkbox · v0.6.0 和 `main`
+# Dracula · 复选框 · Checkbox · v0.7.0 和 `main`
 
 选择邮件更新、推送通知，或同时开启两者。
 

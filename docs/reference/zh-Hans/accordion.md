@@ -1,4 +1,4 @@
-# Dracula · 折叠面板 · Accordion · v0.6.0 和 `main`
+# Dracula · 折叠面板 · Accordion · v0.7.0 和 `main`
 
 点击问题展开答案，再点一次即可收起。
 

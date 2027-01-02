@@ -1,4 +1,4 @@
-# Dracula · 統計卡 · Stat card · v0.6.0 與 `main`
+# Dracula · 統計卡 · Stat card · v0.7.0 與 `main`
 
 切換兩週的活躍使用者人數，查看各週增減幅度。
 

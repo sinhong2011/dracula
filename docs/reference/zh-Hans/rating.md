@@ -1,4 +1,4 @@
-# Dracula · 评分 · Rating · v0.6.0 和 `main`
+# Dracula · 评分 · Rating · v0.7.0 和 `main`
 
 点击星星或使用方向键评分。
 

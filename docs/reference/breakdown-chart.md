@@ -1,4 +1,4 @@
-# Dracula · Breakdown chart · 占比圖 · 占比图 · v0.6.0 and `main`
+# Dracula · Breakdown chart · 占比圖 · 占比图 · v0.7.0 and `main`
 
 Compare time spent on focus work, meetings and admin.
 

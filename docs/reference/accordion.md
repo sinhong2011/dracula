@@ -1,4 +1,4 @@
-# Dracula · Accordion · 手風琴 · 折叠面板 · v0.6.0 and `main`
+# Dracula · Accordion · 手風琴 · 折叠面板 · v0.7.0 and `main`
 
 Open a question to read its answer. Select it again to collapse it.
 
